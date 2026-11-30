@@ -595,6 +595,30 @@ describe('generateReportSubmissions (resubmission columns)', () => {
     ])
   })
 
+  it('moves the status back to the flagged submission when its replacement is unsubmitted', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+    await buildUnsubmittedReport(reportsRepo, {
+      ...keyOf(org),
+      ...JANUARY,
+      submissionNumber: 2
+    })
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      },
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
   it('blanks the status when the registration is cancelled', async () => {
     const org = orgs.approved({ overrides: { status: cancelledFromMarch } })
     await submitJanuary(org)

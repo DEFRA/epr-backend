@@ -22,6 +22,7 @@ import {
 } from '#domain/organisations/model.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
+import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { reportingPeriodsByKind } from '#reports/application/report-calendar.js'
 import { groupByRegistration } from '#reports/application/report-compliance.js'
 import { periodicReportForYear } from '#reports/domain/periodic-report-for-year.js'
@@ -269,7 +270,10 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
           current: mergedPeriod.report,
           previousSubmissions: mergedPeriod.previousSubmissions
         })
-        const latest = submitted.at(-1)
+        // As the calendar: an unsubmitted report keeps submittedAt but is not live.
+        const latest = submitted.findLast(
+          (report) => report.status === REPORT_STATUS.SUBMITTED
+        )
         const reports = submitted.length ? submitted : [null]
         return reports.map((report) =>
           buildRow(
