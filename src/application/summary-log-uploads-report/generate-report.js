@@ -1,6 +1,6 @@
 /** @import {SummaryLogUploadReportRow} from './types.js' */
 /** @import {Organisation, Registration} from '#organisation-read-model/index.js' */
-/** @import {SummaryLogStats} from '#repositories/summary-logs/port.js' */
+/** @import {SummaryLogStats} from '#summary-logs/repository/port.js' */
 /** @import {OrganisationNumber, RegistrationNumber, AccreditationNumber} from '#domain/organisations/numbers.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
@@ -145,7 +145,7 @@ async function transform(summaryLogsStatsList, registrationLookup) {
 
 /**
  * @param {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository - Organisation read model
- * @param {import('#repositories/summary-logs/port.js').SummaryLogsRepository} summaryLogsRepo - Summary logs repository
+ * @param {import('#summary-logs/repository/port.js').SummaryLogsRepository} summaryLogsRepo - Summary logs repository
  * @param {Year} year
  * @returns {Promise<{summaryLogUploads: SummaryLogUploadReportRow[], generatedAt: string}>} Report data with generation timestamp
  */

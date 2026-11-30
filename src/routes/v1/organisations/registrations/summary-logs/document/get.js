@@ -10,7 +10,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { summaryLogDocumentResponseSchema } from './response.schema.js'
 
 /** @import { HapiRequest } from '#common/hapi-types.js' */
-/** @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
 export const summaryLogDocument = {
   method: 'GET',

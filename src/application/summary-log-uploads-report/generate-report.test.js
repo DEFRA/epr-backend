@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { generateSummaryLogUploadsReport } from './generate-report.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import {
   buildReadOrganisation,
   buildReadReprocessorRegistration,

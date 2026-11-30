@@ -15,7 +15,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import {
@@ -30,7 +30,7 @@ import { nextYear, toYear } from '#common/helpers/dates/year.js'
 import {
   buildSummaryLogCommit,
   summaryLogFactory
-} from '#repositories/summary-logs/contract/test-data.js'
+} from '#summary-logs/repository/contract/test-data.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import {
   PROCESSING_TYPES,
@@ -52,7 +52,7 @@ vi.mock('#application/summary-logs/metrics.js')
  * against no prior submission, carrying the commit validation saved, and
  * submitting.
  *
- * @param {import('#repositories/summary-logs/port.js').SummaryLogsRepository} repository
+ * @param {import('#summary-logs/repository/port.js').SummaryLogsRepository} repository
  * @param {string} id
  * @param {Record<string, unknown>} overrides
  */
