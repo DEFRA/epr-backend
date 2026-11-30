@@ -36,7 +36,7 @@ These rules are the default, and code departs from them where there is a reason 
 
 Two exceptions are known, and others may turn up:
 
-- **The organisation read model's port may mix them for reads.** It also serves the 2027+ accreditations that re-ex reads from Reg Accred.
+- **The organisation read model's port may mix them, for reads only.** It also serves the 2027+ accreditations that re-ex reads from Reg Accred.
 - **The `PUT` of `/v1/organisations/{id}` and its dev endpoint replace a whole organisation document,** nested registrations and accreditations included. They sit with organisations.
 
 ## Entry points
@@ -79,11 +79,11 @@ A plugin names the ports it needs. Hapi checks them when the server initialises 
 Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, and `serverPlugins` adds the shared plugins around them.
 
 - **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config.
-- **Every other plugin that provides a port or needs one is infrastructure,** such as an adapter plugin or a plugin that runs a module's queue command handlers.
+- **Every other plugin that provides a port or needs one is infrastructure,** such as an adapter plugin or the queue consumer.
 - **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own implementation of the port through `createTestServer`'s `repositories` option.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
 
 ## Tests
 
 - **Tests replace a port, never anything built from it.**
-- **A module's contract tests run its real adapter from inside the module,** and replace nothing.
+- **A module's contract tests run every adapter of each port it provides, from inside the module,** and replace nothing.
