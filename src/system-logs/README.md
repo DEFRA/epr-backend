@@ -10,10 +10,16 @@ Code outside the module imports from three entry points:
 
 [`src/modules.md`](../modules.md) describes the shape every module takes.
 
-Lint refuses any other import into the module, but it cannot see a JSDoc `@import`.
+Lint refuses any other import into the module, but it cannot see a JSDoc type import or a `vi.mock` path.
 
 ## Shape
 
 - **`domain/`** holds the sub-category and action of a summary log submission's system log, which the repository's summary log query matches. It imports nothing else from the module.
 - **`repository/`** holds the port, its MongoDB and in-memory adapters, and the contract tests both adapters pass.
 - **`routes/`** holds the search route.
+
+## Gaps from the guide
+
+- **The route plugin** declares `organisationsRepository`, a plugin name, while its handler reads the `organisationAdministrationRepository` port.
+- **`test-support.js`** exports `createMongoSystemLogsRepository` for the MongoDB test in `src/non-prod-data-reset/`.
+- **The code that writes a system log,** such as `recordSystemLog` and `SYSTEM_USER`, stays in `src/auditing/`.
