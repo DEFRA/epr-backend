@@ -19,8 +19,13 @@ import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js
 import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
 import { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
 import { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
-import { reportKeyOf } from '#reports/repository/contract/test-data.js'
+import {
+  DEFAULT_CHANGED_BY,
+  reportKeyOf
+} from '#reports/repository/contract/test-data.js'
 import { config } from '#root/config.js'
+import { CADENCE } from '#reports/domain/cadence.js'
+import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
 const FIXED_DATE = new Date('2026-04-17T10:00:00.000Z')
@@ -82,7 +87,10 @@ describe('generateReportSubmissions (integration)', () => {
     const rowFor = (org) => ({
       ...baseRow,
       registrationNumber: `REG${org.organisationNumber}`,
-      accreditationNumber: `ACC${org.organisationNumber}`
+      accreditationNumber: `ACC${org.organisationNumber}`,
+      resubmissionStatus: '',
+      summaryLogChangedDate: '',
+      operatorRequestedResubmissionDate: ''
     })
 
     const emptyTonnage = {
@@ -420,6 +428,255 @@ describe('generateReportSubmissions (integration)', () => {
     expect(correction.freeTonnagePrnsPerns).toBe(8)
     expect(correction.totalRevenuePrnsPerns).toBe(60000)
     expect(correction.noteToRegulator).toBe('Note on the corrected submission')
+  })
+})
+
+describe('generateReportSubmissions (resubmission columns)', () => {
+  const JANUARY = { year: toYear(2026), cadence: CADENCE.monthly, period: 1 }
+  const SUMMARY_LOG_CHANGED_AT = '2026-04-14T09:12:00.000Z'
+  const OPERATOR_REQUESTED_AT = '2026-05-02T15:40:00.000Z'
+  /** @type {import('#organisation-read-model/index.js').Status<'approved' | 'cancelled'>} */
+  const cancelledFromMarch = {
+    current: 'cancelled',
+    lastUpdatedAt: '2026-03-01T00:00:00.000Z',
+    timeline: [
+      ...approvedStatusFrom('2026-01-01').timeline,
+      { status: 'cancelled', at: '2026-03-01T00:00:00.000Z' }
+    ]
+  }
+
+  /** @type {ReturnType<typeof servedOrganisations>} */
+  let orgs
+  /** @type {import('#reports/repository/port.js').ReportsRepository} */
+  let reportsRepo
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(FIXED_DATE)
+    orgs = servedOrganisations()
+    reportsRepo = createInMemoryReportsRepository()()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** @param {import('#organisation-read-model/index.js').Organisation} org */
+  const keyOf = (org) => reportKeyOf(org, registrationOf(org))
+
+  /**
+   * @param {import('#organisation-read-model/index.js').Organisation} org
+   * @param {{ submissionNumber?: number }} [overrides]
+   */
+  const submitJanuary = (org, overrides = {}) =>
+    buildSubmittedReport(reportsRepo, {
+      ...keyOf(org),
+      ...JANUARY,
+      ...overrides
+    })
+
+  /** @param {import('#organisation-read-model/index.js').Organisation} org */
+  const flagBySummaryLog = (org) =>
+    reportsRepo.markSubmittedReportsRequiringResubmission({
+      ...keyOf(org),
+      summaryLogId: toSummaryLogFileId('summary-log-restating-january'),
+      uploadedAt: SUMMARY_LOG_CHANGED_AT,
+      periods: [JANUARY]
+    })
+
+  /**
+   * @param {import('#organisation-read-model/index.js').Organisation} org
+   * @param {number} [submissionNumber]
+   */
+  const flagByOperator = (org, submissionNumber = 1) =>
+    reportsRepo.markSubmittedReportRequiringResubmissionByOperator({
+      ...keyOf(org),
+      ...JANUARY,
+      submissionNumber,
+      requestedBy: DEFAULT_CHANGED_BY,
+      requestedAt: OPERATOR_REQUESTED_AT
+    })
+
+  /** @param {string} reportingPeriod */
+  const rowsFor = async (reportingPeriod) => {
+    const { reportSubmissions } = await generateReportSubmissions(
+      orgs.repository(),
+      reportsRepo
+    )
+    return reportSubmissions
+      .filter((row) => row.reportingPeriod === reportingPeriod)
+      .map(
+        ({
+          resubmissionStatus,
+          summaryLogChangedDate,
+          operatorRequestedResubmissionDate
+        }) => ({
+          resubmissionStatus,
+          summaryLogChangedDate,
+          operatorRequestedResubmissionDate
+        })
+      )
+  }
+
+  it('shows Requires resubmission and the summary log date on a flagged latest submission', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
+  it('shows the operator requested date on an operator-flagged submission', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagByOperator(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '',
+        operatorRequestedResubmissionDate: '2026-05-02'
+      }
+    ])
+  })
+
+  it('fills both dates when flagged for both reasons', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+    await flagByOperator(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: '2026-05-02'
+      }
+    ])
+  })
+
+  it('keeps the status while a replacement draft is in progress', async () => {
+    const org = orgs.approved()
+    await seedInFlightResubmission(reportsRepo, { ...keyOf(org), ...JANUARY })
+    await flagByOperator(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '',
+        operatorRequestedResubmissionDate: '2026-05-02'
+      }
+    ])
+  })
+
+  it('superseded flagged submission keeps its dates but not the status', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+    await submitJanuary(org, { submissionNumber: 2 })
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      },
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
+  it('blanks the status when the registration is cancelled', async () => {
+    const org = orgs.approved({ overrides: { status: cancelledFromMarch } })
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
+  it('blanks the status when the accreditation is cancelled', async () => {
+    const org = orgs.approved({
+      overrides: {
+        accreditations: accreditationsByYear(
+          buildReadAccreditation({
+            accreditationNumber: toAccreditationNumber('ACC-CANCELLED'),
+            status: cancelledFromMarch,
+            year: toYear(2026)
+          })
+        )
+      }
+    })
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
+  it('keeps the status when the accreditation is suspended', async () => {
+    const org = orgs.approved({
+      overrides: {
+        accreditations: accreditationsByYear(
+          buildReadAccreditation({
+            accreditationNumber: toAccreditationNumber('ACC-SUSPENDED'),
+            status:
+              /** @type {import('#organisation-read-model/index.js').Status<'approved' | 'suspended'>} */ ({
+                current: 'suspended',
+                lastUpdatedAt: '2026-03-01T00:00:00.000Z',
+                timeline: [
+                  ...approvedStatusFrom('2026-01-01').timeline,
+                  { status: 'suspended', at: '2026-03-01T00:00:00.000Z' }
+                ]
+              }),
+            year: toYear(2026)
+          })
+        )
+      }
+    })
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+
+    expect(await rowsFor('Jan 2026')).toEqual([
+      {
+        resubmissionStatus: 'Requires resubmission',
+        summaryLogChangedDate: '2026-04-14',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
+  })
+
+  it('leaves all three blank for a period with nothing submitted', async () => {
+    const org = orgs.approved()
+    await submitJanuary(org)
+    await flagBySummaryLog(org)
+
+    expect(await rowsFor('Feb 2026')).toEqual([
+      {
+        resubmissionStatus: '',
+        summaryLogChangedDate: '',
+        operatorRequestedResubmissionDate: ''
+      }
+    ])
   })
 })
 
