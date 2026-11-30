@@ -17,7 +17,7 @@ Domain vocabulary, such as a model's types or the format of a registration numbe
 
 ## Where a module's boundary goes
 
-A module's boundary follows which service owns its data in the end, so that code leaves with the data it serves. Re-ex is handing some of its data to other services:
+A module's boundary follows which service owns its data in the end, so the code that serves a kind of data sits behind one boundary. Re-ex is handing some of its data to other services:
 
 | Data                 | Owning service in the end                        |
 | -------------------- | ------------------------------------------------ |
@@ -28,7 +28,7 @@ A module's boundary follows which service owns its data in the end, so that code
 
 Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
 
-- **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it leaves for Reg Accred when that module is deleted.
+- **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it can be dealt with as one piece when that data goes to Reg Accred.
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
 - **A port that writes serves data on one side of that line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
 - **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
