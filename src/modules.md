@@ -25,7 +25,6 @@ A module's boundary follows which service owns its data in the end, so that code
 | Registrations        | Reg Accred                                       |
 | 2026 accreditations  | Reg Accred                                       |
 | 2027+ accreditations | Reg Accred                                       |
-| Overseas sites       | Reg Accred                                       |
 
 Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
 
@@ -33,7 +32,6 @@ Everything else, such as waste records, waste balances, PRNs and operator report
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
 - **A port that writes serves data on one side of that line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
 - **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
-- **Code that edits an overseas site leaves with the sites,** and re-ex reads the sites from Reg Accred.
 
 Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations. New code does not use them.
 
@@ -43,7 +41,7 @@ A module has up to three entry points, and each lists its exports by name.
 
 - **`index.js`** is the public interface. It holds the module's types, including the type of each port it provides, its constants and its pure rules. It loads no route, adapter or Hapi code. Any code may import it.
 - **`plugin.js`** holds the module's production plugins: its route plugin, one adapter plugin for each port it provides, and any command handlers the queue consumer runs for it. Only code in `src/server/`, `src/plugins/` and `src/test/` imports it.
-- **`test-support.js`** holds the module's in-memory adapters, their plugins and its test builders, for other code's tests. It exports no real adapter. Only tests import it.
+- **`test-support.js`** holds the module's in-memory adapters, their plugins and its test builders, for other code's tests. Only tests import it.
 
 Code outside a module reaches it through these three files only. That covers every import, including a JSDoc type import, such as `@import` or `import()` in a type annotation, and the path given to `vi.mock`.
 
@@ -88,4 +86,3 @@ Both the production server in `src/server/server.js` and the test server in `src
 
 - **Tests replace a port, never anything built from it.**
 - **A module's contract tests run its real adapter from inside the module,** and replace nothing.
-- **A test outside the module that needs the real adapter registers the module's plugins on a test server** in `src/test/`.
