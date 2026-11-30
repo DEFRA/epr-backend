@@ -28,11 +28,13 @@ A module's boundary follows which service owns its data in the end, so the code 
 
 Overseas sites go to Reg Accred too. Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
 
+These rules are the default, and code departs from them where there is a reason to:
+
 - **Code that serves or changes only registrations and accreditations sits in a module of its own.**
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
-- **A port never mixes registrations or accreditations with other data.** A port of the organisations module reads and writes organisations.
+- **A port doesn't mix registrations or accreditations with other data.** A port of the organisations module reads and writes organisations.
 
-That rule has two exceptions:
+Two exceptions are known, and others may turn up:
 
 - **The organisation read model's port may mix them for reads.** It also serves the 2027+ accreditations that re-ex reads from Reg Accred.
 - **The `PUT` of `/v1/organisations/{id}` and its dev endpoint replace a whole organisation document,** nested registrations and accreditations included. They sit with organisations.
