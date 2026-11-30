@@ -33,7 +33,7 @@ Everything else, such as waste records, waste balances, PRNs and operator report
 - **A port that writes serves data on one side of that line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
 - **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
 
-Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations. New code does not use them.
+Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations. They should hardly be used.
 
 ## Entry points
 
@@ -71,13 +71,13 @@ A module offers routes, ports, or both.
 A plugin names the ports it needs. Hapi checks them when the server initialises and refuses to start while a provider is missing, so every server, test servers included, is initialised before use.
 
 - **An adapter reads its dependencies only when the server starts,** so the order of the server's plugin list does not matter.
-- **A plugin that reads a port only at runtime lists it in Hapi's `dependencies` field,** and reads it in its handlers or its `start` listener. A route plugin and the queue consumer both work this way.
+- **A plugin that reads a port only at runtime lists it in Hapi's `dependencies` field,** and reads it in its handlers or its `start` listener. That includes a route plugin and the queue consumer.
 
 ## Registering plugins
 
 Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, and `serverPlugins` adds the shared plugins around them.
 
-- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. `serverPlugins` adds or leaves out the module routes as that one list, so a route plugin registered anywhere else escapes that choice and the test of it.
+- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. `serverPlugins` registers the module routes as that one list, and its test checks them there, so the test does not cover a route plugin registered anywhere else.
 - **Every other plugin that differs between production and tests is infrastructure,** such as an adapter plugin or a plugin that runs a module's queue command handlers.
 - **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own implementation of the port through `createTestServer`'s `repositories` option.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
