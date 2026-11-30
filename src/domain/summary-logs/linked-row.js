@@ -160,7 +160,7 @@ const comparableValueOf = ({ columnSchema, isRounded, isYesNo }, cellValue) => {
     // As classification reads them: the accredited table stores them as typed
     return isYesNo ? yesNoOf(read.trim()) : read.trim()
   }
-  // Stored tonnages are held to two decimal places (coerceStoredTonnages)
+  // Stored tonnages are held to two decimal places (coerceTonnagesForStorage)
   return isRounded && typeof read === 'number'
     ? roundToTwoDecimalPlaces(read)
     : read
