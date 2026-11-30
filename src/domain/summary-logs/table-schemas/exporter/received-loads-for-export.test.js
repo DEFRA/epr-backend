@@ -260,7 +260,7 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
     })
 
     describe('BASEL_EXPORT_CODE validation', () => {
-      it.each(['B1010', 'GB040', 'A1010', 'Y46', 'Aluminium - unlisted'])(
+      it.each(['B1010', 'GB040', 'A1010', 'Y46'])(
         'accepts valid Basel code %s',
         (code) => {
           const { error } = validationSchema.validate({
@@ -269,6 +269,15 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
           expect(error).toBeUndefined()
         }
       )
+
+      // This table is the 2026 one, which the 2027 table extends, so it pins
+      // PAE-2330's decision that every year accepts the option.
+      it("accepts 'Aluminium - unlisted', the non-Basel aluminium option, in every year", () => {
+        const { error } = validationSchema.validate({
+          BASEL_EXPORT_CODE: 'Aluminium - unlisted'
+        })
+        expect(error).toBeUndefined()
+      })
 
       it.each(['INVALID', 'Z9999'])(
         'rejects Basel code %s not in allowed list',
