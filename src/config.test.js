@@ -97,6 +97,24 @@ describe('config', () => {
     })
   })
 
+  describe('rejecting future dates', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('should reject future dates when FEATURE_FLAG_REJECT_FUTURE_DATES is not set', () => {
+      vi.stubEnv('FEATURE_FLAG_REJECT_FUTURE_DATES', undefined)
+
+      expect(getConfig().get('featureFlags.rejectFutureDates')).toBe(true)
+    })
+
+    it('should accept future dates when FEATURE_FLAG_REJECT_FUTURE_DATES is false', () => {
+      vi.stubEnv('FEATURE_FLAG_REJECT_FUTURE_DATES', 'false')
+
+      expect(getConfig().get('featureFlags.rejectFutureDates')).toBe(false)
+    })
+  })
+
   describe('#isProductionEnvironment', () => {
     afterEach(() => {
       config.reset('cdpEnvironment')
