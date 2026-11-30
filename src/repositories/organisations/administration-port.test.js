@@ -31,7 +31,9 @@ const ADMINISTRATION_PORT_MODULES = [
   'src/overseas-sites/application/process-import-file.js',
   'src/overseas-sites/application/process-import.js',
   'src/overseas-sites/imports/worker/ors-import-commands.js',
-  'src/routes/v1/system-logs/get-search.js',
+
+  // System log search
+  'src/system-logs/routes/get-search.js',
 
   // Data loading, seeding, resets and diagnostics
   'src/forms-submission-data/migration/migration-delta-calculator.js',

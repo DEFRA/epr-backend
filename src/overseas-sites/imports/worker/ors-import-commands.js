@@ -17,7 +17,7 @@ import { SYSTEM_USER } from '#root/auditing/helpers.js'
 /** @import {OrsImportsRepository} from '../repository/port.js' */
 /** @import {OverseasSitesRepository} from '../../repository/port.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */
-/** @import {SystemLogsRepository, SystemLogHumanActor} from '#repositories/system-logs/port.js' */
+/** @import {SystemLogsRepository, SystemLogHumanActor} from '#system-logs/index.js' */
 /** @import {CommandHandler} from '#server/queue-consumer/consumer.js' */
 
 const userSchema = Joi.object({

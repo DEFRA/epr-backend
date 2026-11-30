@@ -30,8 +30,10 @@ import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
 import { createSummaryLogsRepository } from '#repositories/summary-logs/mongodb.js'
-import { buildSystemLog } from '#repositories/system-logs/contract/test-data.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/mongodb.js'
+import {
+  buildSystemLog,
+  createMongoSystemLogsRepository
+} from '#system-logs/test-support.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import {
   buildSummaryLogRowStateEntry,
@@ -130,7 +132,7 @@ const it = /** @type {import('vitest').TestAPI<ResetTestFixtures>} */ (
       )
       const overseasSitesFactory =
         await createMongoOverseasSitesRepository(database)
-      const systemLogsFactory = await createSystemLogsRepository(database)
+      const systemLogsFactory = await createMongoSystemLogsRepository(database)
       const summaryLogRowStatesFactory =
         await createMongoSummaryLogRowStatesRepository(database)
       const externalAccreditationsFactory =

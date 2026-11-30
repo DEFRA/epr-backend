@@ -20,6 +20,7 @@ import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter
 import { overseasSitesRoutesPlugin } from '#overseas-sites/plugin.js'
 import { router } from '#plugins/router.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
+import { systemLogsRoutesPlugin } from '#system-logs/plugin.js'
 import { wasteRecordsExport } from '#waste-records-export/plugin.js'
 
 function getSwaggerPlugins() {
@@ -55,7 +56,7 @@ function getSwaggerPlugins() {
  *
  * @param {ReturnType<typeof import('#root/config.js').getConfig>} config
  */
-const moduleRoutePlugins = (config) => [
+export const moduleRoutePlugins = (config) => [
   {
     plugin: organisationsRoutesPlugin,
     options: { devEndpoints: config.get('featureFlags.devEndpoints') }
@@ -68,6 +69,7 @@ const moduleRoutePlugins = (config) => [
     }
   },
   registrationAccreditationAdminRoutesPlugin,
+  systemLogsRoutesPlugin,
   wasteRecordsExport
 ]
 
