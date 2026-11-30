@@ -8,32 +8,71 @@ import {
 } from '#domain/summary-logs/table-schemas/index.js'
 
 import { parse, PARSE_DEFAULTS } from './exceljs-parser.js'
+import { templateDropdowns } from './template-dropdowns-test-helpers.js'
+
+/** @import { TemplateDropdown } from './template-dropdowns-test-helpers.js' */
+/** @import { TableSchemas } from '#domain/summary-logs/table-schemas/index.js' */
+
+/**
+ * Each dropdown value the service would refuse, as "TABLE.FIELD (cells): value".
+ * A column with no value rule accepts anything, so it is skipped.
+ *
+ * @param {TemplateDropdown[]} dropdowns
+ * @param {TableSchemas} tableSchemas
+ * @returns {string[]}
+ */
+const refusedDropdownValues = (dropdowns, tableSchemas) =>
+  dropdowns.flatMap(({ table, field, cells, values }) => {
+    const schema = tableSchemas[table]
+    if (!(field in (schema.validationSchema.describe().keys ?? {}))) {
+      return []
+    }
+    const fieldSchema = schema.validationSchema.extract(field)
+    const placeholders = schema.unfilledValues[field] ?? []
+    return values
+      .filter(
+        (value) =>
+          !placeholders.includes(String(value)) &&
+          fieldSchema.validate(value).error
+      )
+      .map((value) => `${table}.${field} (${cells}): ${String(value)}`)
+  })
 
 describe('2027 summary log templates', () => {
   describe.each([
     {
       fixture: 'summary-log-exporter.xlsx',
-      processingType: PROCESSING_TYPES.EXPORTER
+      processingType: PROCESSING_TYPES.EXPORTER,
+      dropdownFields: ['BASEL_EXPORT_CODE', 'DESCRIPTION_WASTE', 'EWC_CODE']
     },
     {
       fixture: 'summary-log-exporter-registered-only.xlsx',
-      processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY
+      processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
+      dropdownFields: ['BASEL_EXPORT_CODE', 'MONTH_RECEIVED_FOR_EXPORT']
     },
     {
       fixture: 'summary-log-reprocessor-input.xlsx',
-      processingType: PROCESSING_TYPES.REPROCESSOR_INPUT
+      processingType: PROCESSING_TYPES.REPROCESSOR_INPUT,
+      dropdownFields: ['DESCRIPTION_WASTE', 'EWC_CODE']
     },
     {
       fixture: 'summary-log-reprocessor-output.xlsx',
-      processingType: PROCESSING_TYPES.REPROCESSOR_OUTPUT
+      processingType: PROCESSING_TYPES.REPROCESSOR_OUTPUT,
+      dropdownFields: ['ADD_PRODUCT_WEIGHT']
     },
     {
       fixture: 'summary-log-reprocessor-registered-only.xlsx',
-      processingType: PROCESSING_TYPES.REPROCESSOR_REGISTERED_ONLY
+      processingType: PROCESSING_TYPES.REPROCESSOR_REGISTERED_ONLY,
+      dropdownFields: [
+        'HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION',
+        'MONTH_RECEIVED_FOR_REPROCESSING'
+      ]
     }
-  ])('$fixture', ({ fixture, processingType }) => {
+  ])('$fixture', ({ fixture, processingType, dropdownFields }) => {
     /** @type {Awaited<ReturnType<typeof parse>>} */
     let parsed
+    /** @type {TemplateDropdown[]} */
+    let dropdowns
 
     beforeAll(async () => {
       const buffer = await readFile(
@@ -48,7 +87,23 @@ describe('2027 summary log templates', () => {
         ...PARSE_DEFAULTS,
         unfilledValues: unfilledValuesForYear(toYear(2027))
       })
+      dropdowns = await templateDropdowns(buffer, parsed)
     }, 50_000)
+
+    it('reads the dropdowns of the columns the service validates', () => {
+      expect(dropdowns.map(({ field }) => field)).toEqual(
+        expect.arrayContaining(dropdownFields)
+      )
+    })
+
+    it('offers only values the 2027 template definition accepts', () => {
+      expect(
+        refusedDropdownValues(
+          dropdowns,
+          tableSchemasOf(toYear(2027), processingType)
+        )
+      ).toEqual([])
+    })
 
     it('is a 2027.01 template for its processing type', () => {
       expect(parsed.meta.PROCESSING_TYPE.value).toBe(processingType)
