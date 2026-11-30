@@ -823,8 +823,14 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     describe('a received date on a linked row whose 2026 row is refused', () => {
-      /** @param {Record<string, unknown>} [row] */
-      const uploadReceivedAfterRefusal = async (row = {}) => {
+      /**
+       * @param {Record<string, unknown>} [row]
+       * @param {Record<string, unknown>} [previousYearAnswers]
+       */
+      const uploadReceivedIn2027 = async (
+        row = {},
+        previousYearAnswers = { wasteRefused: 'Yes' }
+      ) => {
         const env = await setup()
         await submitted(
           env,
@@ -832,7 +838,7 @@ describe('2027 rows linked to a 2026 row', () => {
           'log-2026',
           accredited2026Log({
             ...EXPORTED_IN_DECEMBER_2026,
-            wasteRefused: 'Yes'
+            ...previousYearAnswers
           })
         )
         return upload(
@@ -866,31 +872,42 @@ describe('2027 rows linked to a 2026 row', () => {
       it('rejects it on that cell while 2026 can still be corrected', async () => {
         beforeThe2026CorrectionDeadline()
 
-        const validated = await uploadReceivedAfterRefusal()
+        const validated = await uploadReceivedIn2027()
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
         expect(validated.validation.failures).toStrictEqual(
-          onTheReceivedDate('PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED')
+          onTheReceivedDate('PREVIOUS_YEAR_ROW_REFUSED')
         )
       })
 
       it('rejects it on that cell once 2026 has closed', async () => {
         afterThe2026CorrectionDeadline()
 
-        const validated = await uploadReceivedAfterRefusal()
+        const validated = await uploadReceivedIn2027()
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
         expect(validated.validation.failures).toStrictEqual(
-          onTheReceivedDate('PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED_CLOSED')
+          onTheReceivedDate('PREVIOUS_YEAR_ROW_REFUSED_CLOSED')
         )
       })
 
       it('accepts it once 2026 has closed, when the linked row answers No', async () => {
         afterThe2026CorrectionDeadline()
 
-        const validated = await uploadReceivedAfterRefusal({
+        const validated = await uploadReceivedIn2027({
           wasteRefused: 'No'
         })
+
+        expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+      })
+
+      it('accepts it when the 2026 row is stopped, not refused', async () => {
+        beforeThe2026CorrectionDeadline()
+
+        const validated = await uploadReceivedIn2027(
+          {},
+          { wasteStopped: 'Yes' }
+        )
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
       })

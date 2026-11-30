@@ -20,6 +20,8 @@ import { checkCrossYearRules } from './index.js'
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {CrossYearTableSchema} from './index.js' */
 
 const HEADERS = [
   'ROW_ID',
@@ -33,45 +35,54 @@ const HEADERS = [
   'WAS_THE_WASTE_STOPPED'
 ]
 
+/** @type {YearLinking} */
+const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
+  previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
+  suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
+  mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
+  answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
+  prefilledOnLinkedRow: {},
+  /**
+   * @param {Record<string, unknown>} row
+   * @param {Year} year
+   */
+  completionsOf: (row, year) => [
+    ...(isDateNoLaterThan(row.DATE_RECEIVED_BY_OSR, year)
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
+            field: 'DATE_RECEIVED_BY_OSR'
+          }
+        ]
+      : []),
+    ...(row.DATE_REPATRIATED
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
+            field: 'DATE_REPATRIATED'
+          }
+        ]
+      : []),
+    ...(row.WAS_THE_WASTE_STOPPED === 'No'
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
+            field: 'PREVIOUS_YEAR_ROW_ID'
+          }
+        ]
+      : [])
+  ]
+}
+
 const tableSchemas = {
   LOADS: {
     rowIdField: 'ROW_ID',
     linking: {
-      previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
-      suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
-      mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
-      answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
-      prefilledOnLinkedRow: {},
-      /**
-       * @param {Record<string, unknown>} row
-       * @param {Year} year
-       */
-      completionsOf: (row, year) => [
-        ...(isDateNoLaterThan(row.DATE_RECEIVED_BY_OSR, year)
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-                field: 'DATE_RECEIVED_BY_OSR'
-              }
-            ]
-          : []),
-        ...(row.DATE_REPATRIATED
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-                field: 'DATE_REPATRIATED'
-              }
-            ]
-          : []),
-        ...(row.WAS_THE_WASTE_STOPPED === 'No'
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-                field: 'PREVIOUS_YEAR_ROW_ID'
-              }
-            ]
-          : [])
-      ]
+      ...LINKING_WITHOUT_RECEIVED_OVERSEAS,
+      receivedOverseas: {
+        dateField: 'DATE_RECEIVED_BY_OSR',
+        refusedField: 'WAS_THE_WASTE_REFUSED'
+      }
     },
     validationSchema: Joi.object({
       ROW_ID: Joi.number(),
@@ -87,6 +98,12 @@ const BEFORE_2026_CORRECTION_DEADLINE = {
   createdAt: new Date('2027-01-10T09:00:00.000Z'),
   registeredOnly: false,
   rejectsFutureDates: true
+}
+
+/** @type {SummaryLogValidationOptions} */
+const AFTER_2026_CORRECTION_DEADLINE = {
+  ...BEFORE_2026_CORRECTION_DEADLINE,
+  createdAt: new Date('2027-02-28T00:00:00.000Z')
 }
 
 const KEPT_AS_ENTERED = new Set(['ROW_ID', 'PREVIOUS_YEAR_ROW_ID'])
@@ -214,7 +231,7 @@ const previousYearLinkIssue = (
 /**
  * @param {FilledInRow[]} rows
  * @param {SummaryLogValidationOptions} [options]
- * @param {typeof tableSchemas} [schemas]
+ * @param {Record<string, CrossYearTableSchema>} [schemas]
  */
 const check = (
   rows,
@@ -329,10 +346,10 @@ describe('checkCrossYearRules', () => {
 
   it('accepts a supplied date once the earlier year can no longer be corrected', () => {
     expect(
-      check([filledInRow({ dateOfExport: '2026-12-28' })], {
-        ...BEFORE_2026_CORRECTION_DEADLINE,
-        createdAt: new Date('2027-02-28T00:00:00.000Z')
-      })
+      check(
+        [filledInRow({ dateOfExport: '2026-12-28' })],
+        AFTER_2026_CORRECTION_DEADLINE
+      )
     ).toStrictEqual([])
   })
 
@@ -821,7 +838,7 @@ describe('checkCrossYearRules', () => {
     })
   })
 
-  describe('a linked row with a received date whose previous year row is stopped or refused', () => {
+  describe('a linked row with a received date whose previous year row is refused', () => {
     const RECEIVED_DATE_CELL = {
       row: 8,
       rowId: '1001',
@@ -829,26 +846,14 @@ describe('checkCrossYearRules', () => {
       header: 'DATE_RECEIVED_BY_OSR'
     }
 
-    /** @type {SummaryLogValidationOptions} */
-    const AFTER_2026_CORRECTION_DEADLINE = {
-      ...BEFORE_2026_CORRECTION_DEADLINE,
-      createdAt: new Date('2027-02-28T00:00:00.000Z')
-    }
-
     /**
      * @param {{
      *   previousYear: Record<string, unknown>,
      *   suppliedFields?: string[],
-     *   wasteRefused?: string | null,
-     *   wasteStopped?: string | null
+     *   wasteRefused?: string | null
      * }} row
      */
-    const receivedRow = ({
-      previousYear,
-      suppliedFields = [],
-      wasteRefused = null,
-      wasteStopped = null
-    }) =>
+    const receivedRow = ({ previousYear, suppliedFields = [], wasteRefused }) =>
       filledInRow({
         dateOfExport: '2026-11-01',
         suppliedFields: [
@@ -858,7 +863,6 @@ describe('checkCrossYearRules', () => {
         ],
         dateReceivedByOsr: '2027-01-06',
         wasteRefused,
-        wasteStopped,
         previousYearCompletion: previousYear
       })
 
@@ -877,20 +881,7 @@ describe('checkCrossYearRules', () => {
       expect(
         check([receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })])
       ).toStrictEqual([
-        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED)
-      ])
-    })
-
-    it('rejects it with the closed-year code once the previous year can no longer be corrected', () => {
-      expect(
-        check(
-          [receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })],
-          AFTER_2026_CORRECTION_DEADLINE
-        )
-      ).toStrictEqual([
-        receivedDateIssue(
-          VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED_CLOSED
-        )
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
       ])
     })
 
@@ -898,12 +889,12 @@ describe('checkCrossYearRules', () => {
       {
         description: 'the open-year code on the last correction day',
         createdAt: '2027-02-27T23:59:59.000Z',
-        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED
       },
       {
         description: 'the closed-year code the day after',
         createdAt: '2027-02-28T00:00:00.000Z',
-        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED_CLOSED
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED_CLOSED
       }
     ])('uses $description', ({ createdAt, errorCode }) => {
       expect(
@@ -914,11 +905,24 @@ describe('checkCrossYearRules', () => {
       ).toStrictEqual([receivedDateIssue(errorCode)])
     })
 
-    it('rejects a previous year row stopped, left blank on the linked row', () => {
+    it('accepts a received date on a linked row whose previous year row is stopped', () => {
       expect(
         check([receivedRow({ previousYear: { WAS_THE_WASTE_STOPPED: 'Yes' } })])
+      ).toStrictEqual([])
+    })
+
+    it('rejects a previous year row both refused and stopped', () => {
+      expect(
+        check([
+          receivedRow({
+            previousYear: {
+              WAS_THE_WASTE_REFUSED: 'Yes',
+              WAS_THE_WASTE_STOPPED: 'Yes'
+            }
+          })
+        ])
       ).toStrictEqual([
-        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED)
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
       ])
     })
 
@@ -932,22 +936,7 @@ describe('checkCrossYearRules', () => {
           })
         ])
       ).toStrictEqual([
-        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED)
-      ])
-    })
-
-    it('raises one issue when the previous year row is both refused and stopped', () => {
-      expect(
-        check([
-          receivedRow({
-            previousYear: {
-              WAS_THE_WASTE_REFUSED: 'Yes',
-              WAS_THE_WASTE_STOPPED: 'Yes'
-            }
-          })
-        ])
-      ).toStrictEqual([
-        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED)
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
       ])
     })
 
@@ -963,10 +952,7 @@ describe('checkCrossYearRules', () => {
           })
         ])
       ).toStrictEqual([
-        receivedDateIssue(
-          VALIDATION_CODE.PREVIOUS_YEAR_ROW_STOPPED_OR_REFUSED,
-          null
-        )
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED, null)
       ])
     })
 
@@ -1017,6 +1003,21 @@ describe('checkCrossYearRules', () => {
             previousYearCompletion: { WAS_THE_WASTE_REFUSED: 'Yes' }
           })
         ])
+      ).toStrictEqual([])
+    })
+
+    it('ignores a table that does not record loads received overseas', () => {
+      expect(
+        check(
+          [receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })],
+          BEFORE_2026_CORRECTION_DEADLINE,
+          {
+            LOADS: {
+              ...tableSchemas.LOADS,
+              linking: LINKING_WITHOUT_RECEIVED_OVERSEAS
+            }
+          }
+        )
       ).toStrictEqual([])
     })
   })

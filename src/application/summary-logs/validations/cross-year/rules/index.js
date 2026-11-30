@@ -1,7 +1,7 @@
 import { earlierYearDates } from './earlier-year-dates.js'
 import { previousYearRowComplete } from './previous-year-row-complete.js'
 import { previousYearRowValueDiffers } from './previous-year-row-value-differs.js'
-import { receivedButStoppedOrRefused } from './received-but-stopped-or-refused.js'
+import { receivedButRefused } from './received-but-refused.js'
 
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {FoundLinkedRow} from '../index.js' */
@@ -21,7 +21,7 @@ const LINKED_ROW_RULE_TIERS = Object.freeze([
   Object.freeze([
     earlierYearDates,
     previousYearRowValueDiffers,
-    receivedButStoppedOrRefused
+    receivedButRefused
   ])
 ])
 
