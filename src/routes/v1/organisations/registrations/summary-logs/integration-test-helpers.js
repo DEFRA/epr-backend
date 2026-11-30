@@ -705,8 +705,8 @@ export const openNextYear = () => {
   onTestFinished(() => config.reset('openNextYear'))
 }
 
-export const rejectFutureDates = () => {
-  config.set('featureFlags.rejectFutureDates', true)
+export const allowFutureDates = () => {
+  config.set('featureFlags.rejectFutureDates', false)
   onTestFinished(() => config.reset('featureFlags.rejectFutureDates'))
 }
 
