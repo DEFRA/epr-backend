@@ -4,7 +4,14 @@ import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-
 import { overseasSitesRoutesPlugin } from './plugin.js'
 
 describe('overseasSitesRoutesPlugin', () => {
-  const providers = overseasSitesRoutesPlugin.dependencies
+  const providers = [
+    'overseasSitesRepository',
+    'orsImportsRepository',
+    'organisationReadRepository',
+    'uploadsRepository',
+    'systemLogsRepository',
+    'sqs-command-executor'
+  ]
 
   const stubPlugin = (/** @type {string} */ name) => ({
     name,
@@ -29,6 +36,10 @@ describe('overseasSitesRoutesPlugin', () => {
     )
     return server
   }
+
+  it('declares the plugins whose ports its handlers read', () => {
+    expect(overseasSitesRoutesPlugin.dependencies).toEqual(providers)
+  })
 
   it.each(providers)('refuses to initialise without %s', async (missing) => {
     const server = await serverWith(

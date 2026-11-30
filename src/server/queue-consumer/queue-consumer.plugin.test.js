@@ -91,7 +91,17 @@ describe('commandQueueConsumerPlugin', () => {
   })
 
   describe('startup', () => {
-    const providers = commandQueueConsumerPlugin.dependencies
+    const providers = [
+      'summaryLogsRepository',
+      'organisationsRepository',
+      'organisationReadRepository',
+      'wasteBalanceService',
+      'uploadsRepository',
+      'reportsRepository',
+      'systemLogsRepository',
+      'overseasSitesRepository',
+      'orsImportsRepository'
+    ]
 
     const stubRepositoryPlugin = (name) => ({
       name,
@@ -117,6 +127,10 @@ describe('commandQueueConsumerPlugin', () => {
       const hapiServer = await serverWith(providers)
 
       await expect(hapiServer.initialize()).resolves.toBeUndefined()
+    })
+
+    it('declares the plugins whose ports the command handlers read', () => {
+      expect(commandQueueConsumerPlugin.dependencies).toEqual(providers)
     })
 
     it.each(providers)('refuses to initialise without %s', async (missing) => {
