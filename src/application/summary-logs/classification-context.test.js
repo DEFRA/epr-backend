@@ -18,12 +18,12 @@ import {
   whileRegAccredIsDown
 } from '#organisation-read-model/test-support.js'
 import { validityOf } from '#waste-balances/application/read-model-accreditations.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import {
+  createInMemoryLedgerRepository,
   buildLedgerEvent,
   buildLedgerId,
   buildPrnCreatedEvent
-} from '#waste-balances/repository/ledger-test-data.js'
+} from '#waste-balances/test-support.js'
 import { partialMock } from '#test/type-helpers.js'
 
 /** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */

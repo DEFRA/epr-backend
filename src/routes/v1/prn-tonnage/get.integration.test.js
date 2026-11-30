@@ -22,7 +22,7 @@ import {
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { REGISTRATION_TYPE } from '#application/prn-tonnage/aggregate-prn-tonnage.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
