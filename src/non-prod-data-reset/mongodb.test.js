@@ -17,7 +17,7 @@ import { createPackagingRecyclingNotesRepository } from '#packaging-recycling-no
 import {
   buildCreateReportParams,
   uniqueRegistrationNumber
-} from '#reports/repository/contract/test-data.js'
+} from '#reports/test-support.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
 import { createReportsRepository } from '#reports/repository/mongodb.js'
 import {

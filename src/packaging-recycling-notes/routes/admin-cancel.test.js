@@ -11,12 +11,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
+  createInMemoryReportsRepository,
   buildCreateReportParams,
   DEFAULT_ORG_NUMBER,
   DEFAULT_REG_NUMBER
-} from '#reports/repository/contract/test-data.js'
+} from '#reports/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
