@@ -35,7 +35,7 @@ Everything else, such as waste records, waste balances, PRNs and operator report
 - **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
 - **Code that edits an overseas site leaves with the sites,** and re-ex reads the sites from Reg Accred.
 
-Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations.
+Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations. New code does not use them.
 
 ## Entry points
 
@@ -77,10 +77,11 @@ A plugin names the ports it needs. Hapi checks them when the server initialises 
 
 ## Registering plugins
 
-Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, which is its adapter plugins and the plugins that depend on them, and `serverPlugins` adds the shared plugins around them.
+Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, and `serverPlugins` adds the shared plugins around them.
 
-- **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own adapter for that port.
-- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. The test of `serverPlugins` checks the module routes by what that list registers, so it cannot catch a route plugin registered anywhere else.
+- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. `serverPlugins` adds or leaves out the module routes as that one list, so a route plugin registered anywhere else escapes that choice and the test of it.
+- **Every other plugin that differs between production and tests is infrastructure,** such as an adapter plugin or a plugin that runs a module's queue command handlers.
+- **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own implementation of the port through `createTestServer`'s `repositories` option.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
 
 ## Tests
