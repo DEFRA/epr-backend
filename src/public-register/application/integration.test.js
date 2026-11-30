@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generatePublicRegister } from './generate-public-register.js'
 import { createInMemoryPublicRegisterRepository } from '#public-register/repository/inmemory.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import {
   createInMemoryOrganisationReadRepository,
   buildReadApprovedOrganisation

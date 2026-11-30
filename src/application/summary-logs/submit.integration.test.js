@@ -22,9 +22,9 @@ import {
 import {
   buildCreateReportParams,
   createAndSubmitReport,
-  reportKeyOf
-} from '#reports/repository/contract/test-data.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+  reportKeyOf,
+  createInMemoryReportsRepository
+} from '#reports/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'

@@ -27,11 +27,13 @@ import { createWasteBalanceService } from '#waste-balances/application/waste-bal
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import {
+  createInMemoryReportsRepository,
+  reportKeyOf
+} from '#reports/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
-import { reportKeyOf } from '#reports/repository/contract/test-data.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
 import { createTestServer } from '#test/create-test-server.js'

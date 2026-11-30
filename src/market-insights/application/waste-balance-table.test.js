@@ -26,9 +26,11 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { resolveMaterial } from '#domain/organisations/registration-utils.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport,
+  buildUnsubmittedReport
+} from '#reports/test-support.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import {
   EXPORTER_AND_REPROCESSOR,

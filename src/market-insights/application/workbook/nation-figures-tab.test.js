@@ -8,7 +8,12 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport,
+  createAccreditedOperatorInserter,
+  uniqueRegistrationNumber
+} from '#reports/test-support.js'
 import {
   accreditationsByYear,
   approvedStatusFrom,
@@ -18,11 +23,8 @@ import {
   servedOrganisations
 } from '#organisation-read-model/test-support.js'
 import { readMarketInsightsFigures } from '#market-insights/application/read-figures.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { uniqueRegistrationNumber } from '#reports/repository/contract/test-data.js'
 import { frameOf } from './cells.js'
 import { addNationFigures } from './nation-figures-tab.js'
 import {
@@ -42,7 +44,7 @@ const insertAccreditedOperator =
 /** @import { Material, RegulatorValue } from '#domain/organisations/model.js' */
 /** @import { AccreditationStatus, OrganisationReadRepository, StatusTimeline } from '#organisation-read-model/index.js' */
 /** @import { CreateReportBase, ReportsRepository } from '#reports/repository/port.js' */
-/** @import { AccreditedFor } from '#vite/helpers/insert-accredited-operator.js' */
+/** @import { AccreditedFor } from '#reports/test-support.js' */
 /** @import { TabContents } from './cells.js' */
 /** @import { NationFiguresTabName } from './nation-figures-tab.js' */
 

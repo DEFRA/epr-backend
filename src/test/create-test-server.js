@@ -16,7 +16,7 @@ import { createInMemoryOverseasSitesRepositoryPlugin } from '#overseas-sites/ind
 import { createInMemoryOrsImportsRepositoryPlugin } from '#overseas-sites/imports/repository/inmemory.js'
 import { createInMemoryOrganisationReadRepositoryPlugin } from '#organisation-read-model/test-support.js'
 import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
-import { createInMemoryReportsRepositoryPlugin } from '#reports/repository/inmemory.plugin.js'
+import { createInMemoryReportsRepositoryPlugin } from '#reports/test-support.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
 import { prnEventsPlugin } from '#packaging-recycling-notes/application/prn-events.plugin.js'
 import { createInMemoryFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/inmemory.plugin.js'
