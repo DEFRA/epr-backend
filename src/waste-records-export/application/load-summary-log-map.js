@@ -1,5 +1,5 @@
 /** @import {OrganisationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
-/** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
+/** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 
 /**
  * Load all summary logs for a single (org, registration) pair into a Map

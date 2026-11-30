@@ -17,7 +17,7 @@
  * @import {FormSubmissionsRepository} from '#repositories/form-submissions/port.js'
  * @import {OrganisationAdministrationRepository} from '#repositories/organisations/administration-port.js'
  * @import {OrganisationLinkingRepository} from '#repositories/organisations/linking-port.js'
- * @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js'
+ * @import {SummaryLogsRepository} from '#summary-logs/repository/port.js'
  * @import {SystemLogsRepository} from '#repositories/system-logs/port.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'

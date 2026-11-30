@@ -38,9 +38,9 @@ import {
   createStandardMeta,
   tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'

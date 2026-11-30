@@ -18,6 +18,7 @@
       "#root/*": ["./src/*"],
       "#routes/*": ["./src/routes/*"],
       "#server/*": ["./src/server/*"],
+      "#summary-logs/*": ["./src/summary-logs/*"],
       "#test/*": ["./src/test/*"],
       "#vite/*": ["./.vite/*"]
     },

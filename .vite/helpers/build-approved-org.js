@@ -8,7 +8,7 @@ import {
   prepareOrgUpdate,
   getValidDateRange
 } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */

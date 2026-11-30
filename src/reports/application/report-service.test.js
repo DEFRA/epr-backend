@@ -44,7 +44,7 @@ const ACCREDITATION_NUMBER = toAccreditationNumber('A24ER5000000001PL')
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { RegistrationKey } from '#reports/repository/port.js'
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogStores } from '#vite/helpers/submit-summary-log.js'
  * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
  */
