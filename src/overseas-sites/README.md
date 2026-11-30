@@ -25,14 +25,15 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 ## Gaps from the guide
 
-- **The ORS import** writes each registration's site map through the organisation administration port's `replaceRegistrationOverseasSites`, so a port outside the module carries registrations alongside organisation data.
-- **The admin list** reads its sites through the organisation read model, not through the module's own port, though ADR 0061 says a module controls its own data.
-- **The ORS imports repository** has no contract tests across its two adapters.
-- **The ORS import command executor** is a request decoration in `src/adapters/`, not a port adapter, and the routes plugin waits for it by its plugin name.
-- **The registration service client** sits inside the module and is called directly by one admin route, not through a port adapter.
-- **The ORS spreadsheet parser** and the import's file processing import summary logs' parser from `src/adapters/`.
-- **`test-support.js`** exports `createMongoOverseasSitesRepository` for the tests outside the module that build a real repository.
-- **The module imports** the command handler type and the permanent error class from `src/server/`.
-- **The queue consumer** in `src/server/` builds the ORS import handlers' dependencies itself, so it knows which ports the module's handlers use.
-- **The non-prod data reset** deletes from the overseas sites collection directly.
-- **The ORS import's tests** replace the services built from its ports, not the ports.
+Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs from.
+
+- **The map from ORS id to overseas site** lives in the organisation document, and the ORS import writes it through the organisation administration port's `replaceRegistrationOverseasSites`. The rule: "A module's boundary follows which service owns its data in the end."
+- **The ORS imports repository** has no contract tests. The rule: "A module's contract tests run every adapter of each port it provides."
+- **The ORS import command executor** is a plugin in `src/adapters/` that reads its own config and puts a worker on each request, and the worker is not a key in `ServerApp`. The routes plugin waits for it by its plugin name. The rule: "Each adapter of a port is its own plugin, made with `portAdapter`", and "An adapter never sees config or a feature flag."
+- **The registration service client** sits inside the module, and one admin route calls it directly, not through a port adapter. The rule: a module owns "the ports for its data and every adapter of each", and "The server setup makes the decisions."
+- **`test-support.js`** exports `createMongoOverseasSitesRepository` for the tests outside the module that build a real repository. The rule: "`test-support.js` holds the module's in-memory adapters, their plugins and its test builders."
+- **The queue consumer** in `src/server/` builds the ORS import handlers' dependencies itself, so it knows which ports the module's handlers use. The rule: a command handler that needs another module's data "declares the port as a dependency".
+- **The non-prod data reset** deletes from the overseas sites collection directly. The rule: a module's capability is used "only through its port, never through its adapter or its store".
+- **Tests replace services built from the module's ports.** `application/process-import.test.js` replaces `process-import-file.js`, `imports/worker/ors-import-commands.test.js` replaces `process-import.js` and the metrics, and `src/server/queue-consumer/queue-consumer.plugin.test.js` replaces the module's command handlers. The rule: "Tests replace a port, never anything built from it."
+
+Imports from code that is not yet in a module, such as `#domain/organisations/` or summary logs' spreadsheet parser, are out of scope here until that code is fenced.

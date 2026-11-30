@@ -37,7 +37,7 @@ describe('overseasSitesRoutesPlugin', () => {
     return server
   }
 
-  it('declares the plugins whose ports its handlers read', () => {
+  it('declares exactly these dependencies', () => {
     expect(overseasSitesRoutesPlugin.dependencies).toEqual(providers)
   })
 

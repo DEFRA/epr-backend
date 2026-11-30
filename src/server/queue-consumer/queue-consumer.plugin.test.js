@@ -129,7 +129,7 @@ describe('commandQueueConsumerPlugin', () => {
       await expect(hapiServer.initialize()).resolves.toBeUndefined()
     })
 
-    it('declares the plugins whose ports the command handlers read', () => {
+    it('declares exactly these dependencies', () => {
       expect(commandQueueConsumerPlugin.dependencies).toEqual(providers)
     })
 
