@@ -1,5 +1,5 @@
 import { classifyWasteRecord } from '#waste-balances/application/target-amount.js'
-import { coerceStoredTonnages } from './stored-tonnage-coercion.js'
+import { coerceTonnagesForStorage } from './coerce-tonnages-for-storage.js'
 
 /**
  * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
@@ -50,6 +50,6 @@ export const projectSummaryLogRowState = (record, classificationContext) => {
         classified.classification.transactionAmount
       )
     },
-    data: coerceStoredTonnages(data)
+    data: coerceTonnagesForStorage(data)
   }
 }
