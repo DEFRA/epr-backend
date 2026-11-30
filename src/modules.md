@@ -1,6 +1,6 @@
 # Modules
 
-A module is a directory directly under `src/`, such as `src/organisation-read-model/`, that owns one responsibility. Other code reaches it only through its entry points. This guide is the shape every module is built to. [ADR 0061](https://github.com/DEFRA/epr-re-ex-service/blob/main/docs/architecture/decisions/0061-structure-of-epr-backend-modules.md) records the decision behind it, and each module's README says what the module serves and how it is laid out inside.
+A module is a directory directly under `src/`, such as `src/organisation-read-model/`, that owns one responsibility. A directory is a module when its README names its entry points. Other code reaches it only through those entry points. This guide is the shape every module is built to. [ADR 0061](https://github.com/DEFRA/epr-re-ex-service/blob/main/docs/architecture/decisions/0061-structure-of-epr-backend-modules.md) records the decision behind it, and each module's README says what the module serves and how it is laid out inside.
 
 ## What a module owns
 
