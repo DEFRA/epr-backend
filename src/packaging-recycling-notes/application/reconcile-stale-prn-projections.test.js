@@ -29,7 +29,7 @@ import {
   buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
   buildPrnRejectedEvent
-} from '#waste-balances/repository/ledger-test-data.js'
+} from '#waste-balances/test-support.js'
 
 import { createDriftQuery } from '#packaging-recycling-notes/repository/drift-query.mongodb.js'
 
