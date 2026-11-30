@@ -143,7 +143,24 @@ export default [
               'the registration and accreditation admin module',
               ['./index.js', './plugin.js', './test-support.js']
             ),
-            testSupportFence('waste-balances', 'waste balances')
+            testSupportFence('waste-balances', 'waste balances'),
+            {
+              target: [
+                './src/!(waste-balances)/**/*',
+                './src/*.js',
+                './.vite/**/*',
+                './scripts/**/*',
+                './benchmarks/**/*'
+              ],
+              from: [
+                './src/waste-balances/repository/inmemory.plugin.js',
+                './src/waste-balances/repository/ledger-inmemory.js',
+                './src/waste-balances/repository/ledger-inmemory.plugin.js',
+                './src/waste-balances/repository/ledger-test-data.js'
+              ],
+              message:
+                'Import waste balances test support through test-support.js.'
+            }
           ]
         }
       ]
