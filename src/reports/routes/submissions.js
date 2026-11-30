@@ -3,7 +3,10 @@ import Joi from 'joi'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { REGULATOR_DISPLAY } from '#domain/organisations/model.js'
-import { generateReportSubmissions } from '#reports/application/report-submissions.js'
+import {
+  generateReportSubmissions,
+  REQUIRES_RESUBMISSION
+} from '#reports/application/report-submissions.js'
 import { reportResponseFailAction } from './response-fail-action.js'
 
 /**
@@ -49,6 +52,13 @@ export const getReportSubmissions = {
               submittedDate: Joi.string().allow('').required(),
               submittedBy: Joi.string().allow('').required(),
               submissionNumber: Joi.number().integer().allow('').required(),
+              resubmissionStatus: Joi.string()
+                .valid(REQUIRES_RESUBMISSION, '')
+                .required(),
+              summaryLogChangedDate: Joi.string().allow('').required(),
+              operatorRequestedResubmissionDate: Joi.string()
+                .allow('')
+                .required(),
               tonnageReceivedForRecycling: tonnageValue,
               tonnageRecycled: tonnageValue,
               tonnageExportedForRecycling: tonnageValue,
