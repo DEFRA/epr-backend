@@ -7,7 +7,7 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
 import { createWasteBalanceService } from './waste-balance-service.js'
 import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
 import { logger } from '#common/helpers/logging/logger.js'
-import { DEFAULT_LEDGER_ID } from '#waste-records/repository/test-data.js'
+import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 
 vi.mock('@defra/cdp-auditing', () => ({
