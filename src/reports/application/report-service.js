@@ -1,16 +1,15 @@
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
 /** @import {KeyedSubmittedSummaryLog, SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
 import { getIssuedTonnage } from '#packaging-recycling-notes/index.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import {
   wasteRecordStatesForHead,
   wasteRecordStatesInPeriodForHead
 } from '#waste-records/application/read-summary-log-row-states.js'
-import { aggregateReportDetail } from '#reports/domain/aggregation/aggregate-report-detail.js'
 import {
-  SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY,
-  reportingDateFieldsFor
-} from '#reports/domain/aggregation/fields-by-operator-category.js'
+  aggregateReportDetail,
+  undatedReceivedRows
+} from '#reports/domain/aggregation/aggregate-report-detail.js'
+import { reportingDateFieldsFor } from '#reports/domain/aggregation/fields-by-operator-category.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { periodBounds } from '#reports/domain/reporting-period.js'
@@ -370,11 +369,7 @@ function rowStatesPeriodFilter({
     dateFields: reportingDateFieldsFor(operatorCategory),
     startDate,
     endDate,
-    undated: {
-      wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
-      dateField:
-        SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY[operatorCategory].wasteReceived
-    }
+    undated: undatedReceivedRows(operatorCategory)
   }
 }
 
