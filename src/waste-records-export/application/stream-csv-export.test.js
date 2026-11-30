@@ -14,8 +14,10 @@ import { everyTemplateTable } from '#domain/summary-logs/table-schemas/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  DEFAULT_YEAR
+} from '#waste-records/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { accreditationsByYear } from '#organisation-read-model/test-support.js'

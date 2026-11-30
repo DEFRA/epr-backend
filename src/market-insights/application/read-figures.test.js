@@ -4,7 +4,7 @@ import { REGULATOR_FOR_NATION_SEGMENT } from '#market-insights/domain/nation-seg
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { emptyOrganisationReadRepository } from '#vite/helpers/organisation-read-model.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { readMarketInsightsFigures } from './read-figures.js'
 

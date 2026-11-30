@@ -1,6 +1,6 @@
 import { describe, beforeEach, expect } from 'vitest'
 
-import { anotherOrganisationNumber } from '#waste-records/repository/test-data.js'
+import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
 import { LEDGER_EVENT_KIND } from '../ledger-schema.js'
 import {

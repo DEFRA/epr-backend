@@ -7,7 +7,7 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { buildRowStateLink } from '#waste-records/repository/test-data.js'
+import { buildRowStateLink } from '#waste-records/test-support.js'
 
 const overseasSites = /** @type {any} */ (new Map())
 
