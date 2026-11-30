@@ -1,4 +1,4 @@
-import { coerceStoredTonnages } from '#waste-records/application/stored-tonnage-coercion.js'
+import { coerceTonnagesForStorage } from '#waste-records/application/coerce-tonnages-for-storage.js'
 
 /**
  * @import { ReportableWasteRecordState } from './aggregate-report-detail.js'
@@ -21,6 +21,6 @@ export const asStoredRowStates = (records) =>
   /** @type {ReportableWasteRecordState[]} */ (
     /** @type {{ data: Record<string, any> }[]} */ (records).map((record) => ({
       ...record,
-      data: coerceStoredTonnages(record.data)
+      data: coerceTonnagesForStorage(record.data)
     }))
   )
