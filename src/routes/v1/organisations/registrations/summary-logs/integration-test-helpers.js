@@ -705,8 +705,12 @@ export const openNextYear = () => {
   onTestFinished(() => config.reset('openNextYear'))
 }
 
-export const rejectFutureDates = () => {
-  config.set('featureFlags.rejectFutureDates', true)
+/**
+ * Lets a summary log carry dates after the day it was uploaded, as the
+ * journey-test stack does, for a test that uploads ahead of its rows' dates.
+ */
+export const allowFutureDates = () => {
+  config.set('featureFlags.rejectFutureDates', false)
   onTestFinished(() => config.reset('featureFlags.rejectFutureDates'))
 }
 
