@@ -7,7 +7,7 @@ import {
   toDecimal,
   toNumber
 } from '#common/helpers/decimal-utils.js'
-import { coerceStoredTonnages } from '#waste-records/application/stored-tonnage-coercion.js'
+import { coerceTonnagesForStorage } from '#waste-records/application/coerce-tonnages-for-storage.js'
 import { toRoundedTonnage } from '#common/helpers/rounded-tonnage.js'
 import { groupAndSum } from './helpers.js'
 
@@ -36,7 +36,7 @@ describe('report aggregation reconciles with the waste balance', () => {
 
   const storedTonnages = fullPrecisionTonnages.map(
     (t) =>
-      coerceStoredTonnages({ TONNAGE_RECEIVED_FOR_RECYCLING: t })
+      coerceTonnagesForStorage({ TONNAGE_RECEIVED_FOR_RECYCLING: t })
         .TONNAGE_RECEIVED_FOR_RECYCLING
   )
 
