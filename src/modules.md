@@ -25,16 +25,17 @@ A module's boundary follows which service owns its data in the end, so that code
 | Registrations        | Reg Accred                                       |
 | 2026 accreditations  | Reg Accred                                       |
 | 2027+ accreditations | Reg Accred                                       |
+| Overseas sites       | Reg Accred                                       |
 
 Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
 
 - **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it leaves for Reg Accred when that module is deleted.
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
-- **A port serves data on one side of that line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
+- **A port that writes serves data on one side of that line only.** The organisations port reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
 - **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
-- **Overseas sites go to Reg Accred,** which becomes the source of truth for every site. Code that edits a site leaves with them, and re-ex reads the sites from Reg Accred.
+- **Code that edits an overseas site leaves with the sites,** and re-ex reads the sites from Reg Accred.
 
-The `PUT` of `/v1/organisations/{id}` writes the whole organisation document, nested registrations and accreditations included. It is the one route that crosses these lines, and it sits with organisations.
+Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations.
 
 ## Entry points
 
@@ -44,9 +45,9 @@ A module has up to three entry points, and each lists its exports by name.
 - **`plugin.js`** holds the module's production plugins: its route plugin, one adapter plugin for each port it provides, and any command handlers the queue consumer runs for it. Only code in `src/server/`, `src/plugins/` and `src/test/` imports it.
 - **`test-support.js`** holds the module's in-memory adapters, their plugins and its test builders, for other code's tests. It exports no real adapter. Only tests import it.
 
-Nothing outside a module reaches past these three files. That covers every import, including a JSDoc type import, such as `@import` or `import()` in a type annotation, and the path given to `vi.mock`.
+Code outside a module reaches it through these three files only. That covers every import, including a JSDoc type import, such as `@import` or `import()` in a type annotation, and the path given to `vi.mock`.
 
-Lint enforces this only for an `import` statement into a module that `eslint.config.js` fences. Each fenced module has a `moduleFence` there, which names its entry points. Lint does not see a JSDoc type import or a `vi.mock` path, so review catches those.
+Lint enforces this only for a module that `eslint.config.js` fences, and only for an import in code, such as an `import` statement, a re-export or an `import()` call. Each fenced module has a `moduleFence` there, which names its entry points and tells a test by its path and file name. Lint does not see a JSDoc type import or a `vi.mock` path, so review catches those.
 
 ## The index and the port
 
@@ -62,7 +63,7 @@ A module uses another module's capability only through its port, never through i
 A module offers routes, ports, or both.
 
 - **Routes go in a route plugin.**
-- **A route plugin takes its config as options.** The server setup reads the config and passes the plugin plain values, and `register` hands them to the route factories, so no route reads config itself. A route plugin behind a feature flag is always registered, and takes the flag's value as an option.
+- **A route plugin takes its config as options.** The server setup reads the config and passes the plugin plain values, and `register` uses them to build or choose its routes, so no route reads config itself. A route plugin behind a feature flag is always registered, and takes the flag's value as an option.
 - **Each adapter of a port is its own plugin, made with `portAdapter`** from `src/plugins/port-adapter.js`. It is named after the port, which is the port's key in `ServerApp` in `src/common/hapi-types.js`, and it provides that key and nothing else. A port's adapters share the name, so Hapi refuses a server that registers two of them.
 - **The server setup makes the decisions.** It picks the adapter, reads the config and feature flags, and passes the adapter plain values as its options. An adapter never sees config or a feature flag.
 - **An adapter declares the ports it needs,** and `mongodb` when it needs the database. When the server starts, the adapter is built from its options and those dependencies alone. It provides its port on `server.app` and on each request, so an adapter built per request logs with that request's logger.
@@ -78,8 +79,8 @@ A plugin names the ports it needs. Hapi checks them when the server initialises 
 
 Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, which is its adapter plugins and the plugins that depend on them, and `serverPlugins` adds the shared plugins around them.
 
-- **The production server registers each port's real adapter,** and the test server registers its in-memory adapter.
-- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. The test of the server's plugin list checks the route plugins through that list, so it cannot catch a route plugin registered anywhere else.
+- **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own adapter for that port.
+- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. The test of `serverPlugins` checks the module routes by what that list registers, so it cannot catch a route plugin registered anywhere else.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
 
 ## Tests
