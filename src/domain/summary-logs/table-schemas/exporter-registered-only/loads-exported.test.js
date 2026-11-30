@@ -145,6 +145,11 @@ describe('LOADS_EXPORTED (EXPORTER_REGISTERED_ONLY)', () => {
       const valid = validationSchema.validate({ BASEL_EXPORT_CODE: 'B3020' })
       expect(valid.error).toBeUndefined()
 
+      const unlisted = validationSchema.validate({
+        BASEL_EXPORT_CODE: 'Aluminium - unlisted'
+      })
+      expect(unlisted.error).toBeUndefined()
+
       const invalid = validationSchema.validate({
         BASEL_EXPORT_CODE: 'INVALID_CODE'
       })

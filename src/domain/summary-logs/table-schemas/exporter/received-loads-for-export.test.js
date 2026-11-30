@@ -260,7 +260,7 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
     })
 
     describe('BASEL_EXPORT_CODE validation', () => {
-      it.each(['B1010', 'GB040', 'A1010', 'Y46'])(
+      it.each(['B1010', 'GB040', 'A1010', 'Y46', 'Aluminium - unlisted'])(
         'accepts valid Basel code %s',
         (code) => {
           const { error } = validationSchema.validate({
