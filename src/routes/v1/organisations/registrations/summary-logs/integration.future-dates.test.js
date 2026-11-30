@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw'
 
-import { config } from '#root/config.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -189,7 +188,6 @@ describe('summary logs with a future date', () => {
         data: exporterLoads([{ rowId: 1001, exportDate: '2026-12-15' }])
       })
 
-      expect(config.get('featureFlags.rejectFutureDates')).toBe(false)
       expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     })
   })
