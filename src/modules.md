@@ -1,6 +1,6 @@
 # Modules
 
-A module is a directory directly under `src/`, such as `src/organisation-read-model/`, that owns one responsibility. Its README names its entry points, which is how to tell a module from any other directory. Other code reaches it only through those entry points. This guide is the shape every module is built to. [ADR 0061](https://github.com/DEFRA/epr-re-ex-service/blob/main/docs/architecture/decisions/0061-structure-of-epr-backend-modules.md) records the decision behind it, and each module's README says what the module serves and how it is laid out inside.
+A module is a directory directly under `src/`, such as `src/organisation-read-model/`, that owns one responsibility. Its README names its entry points, which is how to tell a module from any other directory. [ADR 0061](https://github.com/DEFRA/epr-re-ex-service/blob/main/docs/architecture/decisions/0061-structure-of-epr-backend-modules.md) records the decision behind this guide, and each module's README says what the module serves and how it is laid out inside.
 
 ## What a module owns
 
@@ -26,14 +26,16 @@ A module's boundary follows which service owns its data in the end, so the code 
 | 2026 accreditations  | Reg Accred                                       |
 | 2027+ accreditations | Reg Accred                                       |
 
-Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
+Overseas sites go to Reg Accred too. Everything else, such as waste records, waste balances, PRNs and operator reports, stays with re-ex.
 
-- **Code that serves or changes only registrations and accreditations sits in a module of its own,** so it can be dealt with as one piece when that data goes to Reg Accred.
+- **Code that serves or changes only registrations and accreditations sits in a module of its own.**
 - **Code that edits an organisation as a whole,** such as a trading name change, sits with organisations.
-- **A port that writes serves either organisations or registrations and accreditations, never both.** A port of the organisations module reads and writes organisations. Writes to registrations and 2026 accreditations go through a port in a module of their own.
-- **Reads that need sight of accreditations go through the organisation read model's port,** which also serves the 2027+ accreditations re-ex reads from Reg Accred.
+- **A port never mixes registrations or accreditations with other data.** A port of the organisations module reads and writes organisations.
 
-Replacing a whole organisation document, nested registrations and accreditations included, is the one write that crosses these lines. The `PUT` of `/v1/organisations/{id}` and its dev endpoint do that, and they sit with organisations. They should hardly be used.
+That rule has two exceptions:
+
+- **The organisation read model's port may mix them for reads.** It also serves the 2027+ accreditations that re-ex reads from Reg Accred.
+- **The `PUT` of `/v1/organisations/{id}` and its dev endpoint replace a whole organisation document,** nested registrations and accreditations included. They sit with organisations.
 
 ## Entry points
 
@@ -49,18 +51,15 @@ Lint enforces this only for a module that `eslint.config.js` fences, and only fo
 
 ## The index and the port
 
-A module's index and its port are one interface, split by role.
+- **The port is how a caller asks the module to do something.** Callers use it from the request or from `server.app`, typed by the port's type from `index.js`.
+- **`index.js` describes what those requests take and return.**
 
-- **The port is how a caller asks the module to do something,** whether that is fetching, saving, sending or any other application service. Callers use it from the request or from `server.app`, typed by the port's type from `index.js`.
-- **`index.js` describes what those requests take and return.** It holds the module's types, its constants, and the rules that answer questions about a value of those types. Callers import it.
-
-A module uses another module's capability only through its port, never through its adapter or its store. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller serves that caller's responsibility, so it is built in the caller's module and is not a port of its own.
+A module uses another module's capability only through its port, never through its adapter or its store. A capability that several modules need is a port of its owning module, with an application service in front where callers need more than storage. A service that combines several modules' ports for one caller is built in the caller's module and is not a port of its own.
 
 ## Plugins
 
-A module offers routes, ports, or both.
+Whether a module exposes a single plugin, rather than a route plugin and one plugin for each adapter, is left open, and one module trials a single plugin.
 
-- **Routes go in a route plugin.**
 - **A route plugin takes its config as options.** The server setup reads the config and passes the plugin plain values, and `register` uses them to build or choose its routes, so no route reads config itself. A route plugin behind a feature flag is always registered, and takes the flag's value as an option.
 - **Each adapter of a port is its own plugin, made with `portAdapter`** from `src/plugins/port-adapter.js`. It is named after the port, which is the port's key in `ServerApp` in `src/common/hapi-types.js`, and it provides that key and nothing else. A port's adapters share the name, so Hapi refuses a server that registers two of them.
 - **The server setup makes the decisions.** It picks the adapter, reads the config and feature flags, and passes the adapter plain values as its options. An adapter never sees config or a feature flag.
@@ -77,7 +76,7 @@ A plugin names the ports it needs. Hapi checks them when the server initialises 
 
 Both the production server in `src/server/server.js` and the test server in `src/test/create-test-server.js` register their plugins through `serverPlugins` in `src/plugins/server-plugins.js`. Each server passes it the infrastructure it chose, and `serverPlugins` adds the shared plugins around them.
 
-- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config. A route plugin registered anywhere else escapes the test of `serverPlugins`.
+- **Every module's route plugin is registered through `moduleRoutePlugins`** in `src/plugins/server-plugins.js`, with the options the server setup reads from config.
 - **Every other plugin that provides a port or needs one is infrastructure,** such as an adapter plugin or a plugin that runs a module's queue command handlers.
 - **The production server registers each port's real adapter.** The test server registers its in-memory adapter, unless a test passes its own implementation of the port through `createTestServer`'s `repositories` option.
 - **Code that runs beside the server, such as a migration runner, takes its ports from the started server's `server.app`.** It builds no adapter of its own.
