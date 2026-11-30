@@ -44,7 +44,7 @@ const reconcileNetWeight = (coerced) => {
  * @param {Record<string, any>} data
  * @returns {Record<string, any>}
  */
-export const coerceStoredTonnages = (data) => {
+export const coerceTonnagesForStorage = (data) => {
   const coerced = { ...data }
   for (const field of STORED_TONNAGE_FIELDS) {
     if (typeof coerced[field] === 'number') {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 
-import { coerceStoredTonnages } from './stored-tonnage-coercion.js'
+import { coerceTonnagesForStorage } from './coerce-tonnages-for-storage.js'
 
-describe('coerceStoredTonnages', () => {
+describe('coerceTonnagesForStorage', () => {
   it('rounds every stored tonnage/weight field to two decimal places, half-up', () => {
     const data = {
       GROSS_WEIGHT: 10.005,
@@ -19,7 +19,7 @@ describe('coerceStoredTonnages', () => {
       PRODUCT_UK_PACKAGING_WEIGHT_PROPORTION: 6.001
     }
 
-    expect(coerceStoredTonnages(data)).toEqual({
+    expect(coerceTonnagesForStorage(data)).toEqual({
       GROSS_WEIGHT: 10.01,
       TARE_WEIGHT: 2.34,
       PALLET_WEIGHT: 0.13,
@@ -42,7 +42,7 @@ describe('coerceStoredTonnages', () => {
       TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON: 7.891
     }
 
-    expect(coerceStoredTonnages(data)).toEqual({
+    expect(coerceTonnagesForStorage(data)).toEqual({
       supplierName: 'Acme',
       INTERIM_SITE_ID: 'site-1',
       TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON: 7.89
@@ -55,7 +55,7 @@ describe('coerceStoredTonnages', () => {
       supplierName: 'Beta'
     }
 
-    expect(coerceStoredTonnages(data)).toEqual({
+    expect(coerceTonnagesForStorage(data)).toEqual({
       TONNAGE_RECEIVED_FOR_EXPORT: 'not-a-number',
       supplierName: 'Beta'
     })
@@ -63,7 +63,7 @@ describe('coerceStoredTonnages', () => {
 
   it('returns a new object without mutating the input', () => {
     const data = { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 1.239 }
-    const result = coerceStoredTonnages(data)
+    const result = coerceTonnagesForStorage(data)
 
     expect(result).not.toBe(data)
     expect(data.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED).toBe(1.239)
@@ -72,7 +72,7 @@ describe('coerceStoredTonnages', () => {
   it('stores interim-site tonnages so round-each-then-sum no longer drifts from sum-then-round', () => {
     const stored = [3.995, 3.995, 3.995]
       .map((tonnage) =>
-        coerceStoredTonnages({
+        coerceTonnagesForStorage({
           TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR: tonnage
         })
       )
@@ -92,7 +92,7 @@ describe('coerceStoredTonnages', () => {
     // gives GROSS=10.00, TARE=0.01, NET=10.00 — a stored row where
     // GROSS - TARE - PALLET = 9.99 ≠ NET = 10.00. Deriving NET from the coerced
     // components restores the identity at 2dp.
-    const coerced = coerceStoredTonnages({
+    const coerced = coerceTonnagesForStorage({
       GROSS_WEIGHT: 10.004,
       TARE_WEIGHT: 0.005,
       PALLET_WEIGHT: 0,
@@ -108,7 +108,7 @@ describe('coerceStoredTonnages', () => {
   })
 
   it('leaves NET_WEIGHT independently rounded when a weight component is absent', () => {
-    const coerced = coerceStoredTonnages({
+    const coerced = coerceTonnagesForStorage({
       GROSS_WEIGHT: 10.005,
       NET_WEIGHT: 7.002
     })
