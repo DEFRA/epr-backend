@@ -8,7 +8,7 @@ Code outside the module imports from three entry points:
 
 - **`index.js`** is the public interface: the type of the repository port. It loads no route, adapter or Hapi code.
 - **`plugin.js`** holds the MongoDB adapter's plugin, which provides the repository, and the plugin that adds the routes. Only code in `src/server`, `src/plugins` and `src/test` may import it.
-- **`test-support.js`** holds the in-memory repository, its plugin and the test builder, and only a test may import it. The test server registers the in-memory plugin.
+- **`test-support.js`** holds the in-memory repository plugin, which the test server registers. Only a test may import it.
 
 [`src/modules.md`](../modules.md) describes the shape every module takes.
 
