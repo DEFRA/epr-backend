@@ -1,0 +1,67 @@
+/** @import { Db, WithId } from 'mongodb' */
+/** @import { DecisionKey, OverseasSiteDecision, OverseasSiteDecisionsRepositoryFactory } from './port.js' */
+
+export const OVERSEAS_SITE_DECISIONS_COLLECTION_NAME = 'overseas-site-decisions'
+
+/** A read straight after a decision is recorded must see it. */
+const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
+
+/** @param {DecisionKey} key */
+const keyFilter = ({ registrationNumber, orsId }) => ({
+  registrationNumber,
+  orsId
+})
+
+/**
+ * @param {WithId<OverseasSiteDecision>} document
+ * @returns {OverseasSiteDecision}
+ */
+const toDecision = ({ _id, ...decision }) => decision
+
+/**
+ * Creates the collection's unique key index, then returns the repository
+ * factory.
+ *
+ * @param {Db} db
+ * @returns {Promise<OverseasSiteDecisionsRepositoryFactory>}
+ */
+export const createMongoOverseasSiteDecisionsRepository = async (db) => {
+  /** @type {import('mongodb').Collection<OverseasSiteDecision>} */
+  const collection = db.collection(OVERSEAS_SITE_DECISIONS_COLLECTION_NAME)
+  await collection.createIndex(
+    { registrationNumber: 1, orsId: 1 },
+    { unique: true }
+  )
+
+  return () => ({
+    record: async (decision) => {
+      const result = await collection.replaceOne(
+        keyFilter(decision),
+        decision,
+        {
+          upsert: true,
+          ignoreUndefined: true
+        }
+      )
+      return { replaced: result.matchedCount > 0 }
+    },
+
+    find: async (key) => {
+      const document = await collection.findOne(keyFilter(key), FROM_PRIMARY)
+      return document ? toDecision(document) : null
+    },
+
+    remove: async (key) => {
+      const result = await collection.deleteOne(keyFilter(key))
+      return { removed: result.deletedCount > 0 }
+    },
+
+    list: async () => {
+      const documents = await collection
+        .find({}, FROM_PRIMARY)
+        .sort({ registrationNumber: 1, orsId: 1 })
+        .toArray()
+      return documents.map(toDecision)
+    }
+  })
+}

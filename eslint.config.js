@@ -132,6 +132,11 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
+              'overseas-site-decisions',
+              'the overseas site decisions module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
+            ...moduleFence(
               'registration-accreditation-admin',
               'the registration and accreditation admin module',
               ['./index.js', './plugin.js', './test-support.js']

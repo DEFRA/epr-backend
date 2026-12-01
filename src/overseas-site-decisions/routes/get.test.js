@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { StatusCodes } from 'http-status-codes'
+
+import { asServiceMaintainerRead } from '#test/inject-auth.js'
+import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { buildOverseasSiteDecision } from '../repository/contract/test-data.js'
+import {
+  createServerWithDecisions,
+  jsonApiBodyOf,
+  testOnlyServiceMaintainersReach
+} from './route-test-helpers.js'
+
+const url = '/overseas-site-decisions/R26EX0000000001PL/001'
+
+describe('GET /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
+  setupAuthContext()
+
+  testOnlyServiceMaintainersReach(
+    async () => {
+      const { server, repository } = await createServerWithDecisions()
+      await repository.record(buildOverseasSiteDecision())
+      return server
+    },
+    { method: 'GET', url },
+    StatusCodes.OK
+  )
+
+  it("returns the site's decision as a JSON:API document", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const decision = buildOverseasSiteDecision({ reason: 'Same name' })
+    await repository.record(decision)
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response)).toEqual({
+      data: {
+        type: 'overseasSiteDecisions',
+        id: 'R26EX0000000001PL/001',
+        links: { self: url },
+        attributes: {
+          registrationNumber: 'R26EX0000000001PL',
+          orsId: '001',
+          site: decision.site,
+          counterpart: decision.counterpart,
+          reason: 'Same name',
+          decidedBy: decision.decidedBy,
+          decidedAt: '2026-12-01T10:00:00.000Z'
+        }
+      },
+      links: { self: url }
+    })
+  })
+
+  it('returns 404 for a site with no decision', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '404',
+          code: 'no-decision',
+          title: 'No decision has been recorded for this overseas site'
+        }
+      ]
+    })
+  })
+
+  it.each([
+    ['an ORS ID that is not three digits', '/R26EX0000000001PL/1'],
+    ['a registration number in lower case', '/r26ex0000000001pl/001']
+  ])('returns 400 for %s', async (_case, key) => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      method: 'GET',
+      url: `/overseas-site-decisions${key}`,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({
+        status: '400',
+        code: 'invalid-path',
+        title: 'The path does not name a 2026 overseas site'
+      })
+    ])
+  })
+})
