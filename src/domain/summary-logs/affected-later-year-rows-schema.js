@@ -54,4 +54,6 @@ export const affectedLaterYearRowsSchema = Joi.object({
     )
     .max(MAX_AFFECTED_LATER_YEAR_ROWS)
     .required()
-})
+}).description(
+  'Present once validation has looked for later-year rows this upload affects, with count 0 when it found none. Absent when it did not look.'
+)
