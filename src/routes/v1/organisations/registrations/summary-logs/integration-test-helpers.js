@@ -805,6 +805,9 @@ export const uploadAndValidate = async (
   return JSON.parse(response.payload)
 }
 
+/** @param {string} summaryLogId */
+export const fileIdOf = (summaryLogId) => `file-${summaryLogId}`
+
 /**
  * Uploads a summary log and submits it, failing the test unless it validates
  * and then submits.
@@ -817,7 +820,7 @@ export const uploadAndValidate = async (
 export const submitted = async (env, year, summaryLogId, parsed) => {
   const validated = await uploadAndValidate(
     env,
-    { summaryLogId, fileId: `file-${summaryLogId}`, year },
+    { summaryLogId, fileId: fileIdOf(summaryLogId), year },
     parsed
   )
   expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)

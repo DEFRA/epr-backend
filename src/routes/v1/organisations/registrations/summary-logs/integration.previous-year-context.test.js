@@ -12,6 +12,7 @@ import {
   createWasteBalanceMeta,
   EXPORTER_HEADERS,
   exporter2027Loads,
+  fileIdOf,
   openNextYear,
   PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   REPROCESSOR_RECEIVED_HEADERS,
@@ -135,7 +136,7 @@ const upload = async (env, year, summaryLogId, parsed) =>
   (
     await uploadAndValidate(
       env,
-      { summaryLogId, fileId: `file-${summaryLogId}`, year },
+      { summaryLogId, fileId: fileIdOf(summaryLogId), year },
       parsed
     )
   ).status

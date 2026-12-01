@@ -24,6 +24,7 @@ import {
   allowFutureDates,
   createWasteBalanceMeta,
   EXPORTED_IN_JANUARY_2027,
+  fileIdOf,
   getWasteBalance,
   ledgerIdOf,
   linkedRow,
@@ -57,7 +58,7 @@ const RECEIVED_OVERSEAS_IN_2027 = {
 const upload = async (env, year, summaryLogId, parsed) =>
   uploadAndValidate(
     env,
-    { summaryLogId, fileId: `file-${summaryLogId}`, year },
+    { summaryLogId, fileId: fileIdOf(summaryLogId), year },
     parsed
   )
 
@@ -107,7 +108,7 @@ const storedRow = async (env, ledgerId, summaryLogId, rowId) => {
   const rows =
     await env.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
       ledgerId,
-      toSummaryLogFileId(`file-${summaryLogId}`)
+      toSummaryLogFileId(fileIdOf(summaryLogId))
     )
   return rows.find((row) => row.rowId === rowId)
 }
@@ -128,7 +129,7 @@ const previousYearRowStateId = async (env, summaryLogId) => {
     await env.summaryLogRowStatesRepository.findRowStatesForSummaryLogFile(
       env.organisationNumber,
       env.registrationNumber,
-      toSummaryLogFileId(`file-${summaryLogId}`)
+      toSummaryLogFileId(fileIdOf(summaryLogId))
     )
   return state.id
 }
