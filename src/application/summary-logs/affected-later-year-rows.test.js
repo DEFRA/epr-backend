@@ -2,8 +2,13 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-later-year-rows-schema.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
-import { affectedRowsAmong } from './affected-later-year-rows.js'
-import { recordKey } from './record-change.js'
+import { partialMock } from '#test/type-helpers.js'
+
+import {
+  affectedLaterYearRowsOf,
+  affectedRowsAmong
+} from './affected-later-year-rows.js'
+import { RECORD_CHANGE, recordKey } from './record-change.js'
 
 const YEAR = toYear(2026)
 
@@ -70,5 +75,22 @@ describe('affectedRowsAmong', () => {
     expect(affected.count).toBe(total)
     expect(affected.rows).toHaveLength(MAX_AFFECTED_LATER_YEAR_ROWS)
     expect(affected.rows[0].rowId).toBe('1001')
+  })
+})
+
+describe('affectedLaterYearRowsOf', () => {
+  it('does not look when the upload names no processing type', async () => {
+    const affected = await affectedLaterYearRowsOf({
+      processingType: undefined,
+      recordChanges: new Map([
+        [recordKey(WASTE_RECORD_TYPE.EXPORTED, '1500'), RECORD_CHANGE.ADJUSTED]
+      ]),
+      summaryLog: partialMock({ year: YEAR, accreditationNumber: null }),
+      organisationReadRepository: partialMock({}),
+      ledgerRepository: partialMock({}),
+      summaryLogRowStatesRepository: partialMock({})
+    })
+
+    expect(affected).toBeNull()
   })
 })

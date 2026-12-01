@@ -100,7 +100,7 @@ const linksFrom = (year, processingType) =>
  * Null when not looked for (ADR-0062).
  *
  * @param {LaterYearReadParams & {
- *   processingType: ProcessingType,
+ *   processingType: ProcessingType | undefined,
  *   recordChanges: Map<string, RecordChange> | null
  * }} params
  * @returns {Promise<AffectedLaterYearRows | null>}
@@ -111,7 +111,11 @@ export const affectedLaterYearRowsOf = async ({
   ...readParams
 }) => {
   const { year } = readParams.summaryLog
-  if (!recordChanges || !linksFrom(nextYear(year), processingType)) {
+  if (
+    !recordChanges ||
+    processingType === undefined ||
+    !linksFrom(nextYear(year), processingType)
+  ) {
     return null
   }
 
