@@ -68,7 +68,7 @@ export const buildAffectedLaterYearRow = (overrides = {}) => ({
 export const buildAffectedLaterYearRows = (
   rows = [buildAffectedLaterYearRow()]
 ) => ({
-  year: toYear(2027),
+  year: toYear(DEFAULT_TEMPLATE_YEAR + 1),
   count: rows.length,
   rows
 })
