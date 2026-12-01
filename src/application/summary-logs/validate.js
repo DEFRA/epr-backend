@@ -13,7 +13,6 @@ import {
 } from '#domain/summary-logs/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 import {
   REGISTERED_ONLY_PROCESSING_TYPES,
   SUMMARY_LOG_META_FIELDS
@@ -35,11 +34,11 @@ import { validateMetaBusiness } from './validations/meta-business.js'
 import { validateMetaSyntax } from './validations/meta-syntax.js'
 import { capIssuesForStorage } from './cap-issues-for-storage.js'
 import { transformAndValidateData } from './transform-and-validate-data.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
 import { recordValidationMetrics } from './validation-metrics.js'
 import { config } from '#root/config.js'
 import { stageSubmission } from './stage-submission.js'
+import { loadSubmittedRowStatesByKey } from './submitted-row-states-by-key.js'
 import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
 
 export { MAX_VALIDATION_ISSUES } from './validate-issue-logging.js'
@@ -454,37 +453,6 @@ const persistValidationResult = async ({
     ...(commit && { commit }),
     ...(meta && { meta })
   })
-}
-
-/**
- * Loads the registration's row state at its latest submitted summary log, keyed
- * by `${wasteRecordType}:${rowId}` — the baseline the check-page projections
- * classify this upload's rows against.
- *
- * @param {{
- *   ledgerRepository: WasteBalanceLedgerRepository,
- *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
- *   summaryLog: SubmittedSummaryLog
- * }} params
- * @returns {Promise<Map<string, import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState>>}
- */
-const loadSubmittedRowStatesByKey = async ({
-  ledgerRepository,
-  summaryLogRowStatesRepository,
-  summaryLog
-}) => {
-  const submittedRowStates = await summaryLogRowStatesForLedger({
-    ...pickLedgerId(summaryLog),
-    ledgerRepository,
-    summaryLogRowStatesRepository
-  })
-
-  return new Map(
-    submittedRowStates.map((state) => [
-      `${state.wasteRecordType}:${state.rowId}`,
-      state
-    ])
-  )
 }
 
 /**
