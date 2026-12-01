@@ -40,6 +40,7 @@ import { registrationForSummaryLog } from './registration-for-summary-log.js'
 import { recordValidationMetrics } from './validation-metrics.js'
 import { config } from '#root/config.js'
 import { stageSubmission } from './stage-submission.js'
+import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
 
 export { MAX_VALIDATION_ISSUES } from './validate-issue-logging.js'
 export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
@@ -64,6 +65,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogContext} from './classification-context.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
+/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 
 /**
  * @param {{
@@ -416,6 +418,7 @@ const logServerEvent = (logger, message, action) =>
  * @param {SummaryLogCommit | null} params.commit
  * @param {Loads | null} params.loads
  * @param {LoadsByReportingPeriod | null} params.loadsByReportingPeriod
+ * @param {AffectedLaterYearRows | null} params.affectedLaterYearRows
  * @param {ExtractedMeta | undefined} params.meta
  * @param {SummaryLogStatus} params.status
  * @param {SummaryLog} params.summaryLog
@@ -428,6 +431,7 @@ const persistValidationResult = async ({
   commit,
   loads,
   loadsByReportingPeriod,
+  affectedLaterYearRows,
   meta,
   status,
   summaryLog,
@@ -446,6 +450,7 @@ const persistValidationResult = async ({
     },
     ...(loads && { loads }),
     ...(loadsByReportingPeriod && { loadsByReportingPeriod }),
+    ...(affectedLaterYearRows && { affectedLaterYearRows }),
     ...(commit && { commit }),
     ...(meta && { meta })
   })
@@ -489,11 +494,13 @@ const loadSubmittedRowStatesByKey = async ({
 const compareWithSubmitted = async ({
   status,
   summaryLogId,
+  processingType,
   wasteBalanceRecords,
   wasteRecords,
   registration,
   classificationContext,
   summaryLog,
+  organisationReadRepository,
   summaryLogRowStatesRepository,
   ledgerRepository,
   reportsService,
@@ -535,9 +542,21 @@ const compareWithSubmitted = async ({
     logger
   })
 
+  const affectedLaterYearRows = await affectedLaterYearRowsOf({
+    summaryLogId,
+    processingType,
+    recordChanges,
+    summaryLog,
+    organisationReadRepository,
+    ledgerRepository,
+    summaryLogRowStatesRepository,
+    logger
+  })
+
   return {
     loads,
     loadsByReportingPeriod: withResubmissions,
+    affectedLaterYearRows,
     recordChanges
   }
 }
@@ -557,26 +576,33 @@ const compareAndPersistResult = async ({
   meta,
   summaryLog,
   summaryLogsRepository,
+  organisationReadRepository,
   summaryLogRowStatesRepository,
   ledgerRepository,
   version,
   reportsService,
   logger
 }) => {
-  const { loads, loadsByReportingPeriod, recordChanges } =
-    await compareWithSubmitted({
-      status,
-      summaryLogId,
-      wasteBalanceRecords,
-      wasteRecords,
-      registration,
-      classificationContext,
-      summaryLog,
-      summaryLogRowStatesRepository,
-      ledgerRepository,
-      reportsService,
-      logger
-    })
+  const {
+    loads,
+    loadsByReportingPeriod,
+    affectedLaterYearRows,
+    recordChanges
+  } = await compareWithSubmitted({
+    status,
+    summaryLogId,
+    processingType: meta?.[SUMMARY_LOG_META_FIELDS.PROCESSING_TYPE],
+    wasteBalanceRecords,
+    wasteRecords,
+    registration,
+    classificationContext,
+    summaryLog,
+    organisationReadRepository,
+    summaryLogRowStatesRepository,
+    ledgerRepository,
+    reportsService,
+    logger
+  })
 
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
@@ -595,6 +621,7 @@ const compareAndPersistResult = async ({
     commit,
     loads,
     loadsByReportingPeriod,
+    affectedLaterYearRows,
     meta,
     status,
     summaryLog,
@@ -683,6 +710,7 @@ export const createSummaryLogsValidator = ({
       meta,
       summaryLog,
       summaryLogsRepository,
+      organisationReadRepository,
       summaryLogRowStatesRepository,
       ledgerRepository,
       version,
