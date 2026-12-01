@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
 import { jsonApiFailure } from './json-api.js'
 
@@ -83,7 +84,7 @@ const pointerTo = (path) =>
 export const refuseInvalidDocument = (_request, _h, error) => {
   const details = /** @type {ValidationError} */ (error).details
   throw jsonApiFailure(
-    400,
+    StatusCodes.BAD_REQUEST,
     details.map(({ message, path }) => ({
       code: 'invalid-value',
       title: 'A value in the document is not valid',

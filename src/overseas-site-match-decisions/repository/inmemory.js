@@ -5,17 +5,13 @@ const storageKeyOf = ({ organisationNumber, registrationNumber, orsId }) =>
   JSON.stringify([organisationNumber, registrationNumber, orsId])
 
 /**
- * Compares by code unit, the way MongoDB orders strings, rather than by locale.
+ * Compares the UTF-8 bytes, the way MongoDB orders strings, rather than by
+ * locale.
  *
  * @param {string} a
  * @param {string} b
  */
-const compareText = (a, b) => {
-  if (a === b) {
-    return 0
-  }
-  return a < b ? -1 : 1
-}
+const compareText = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))
 
 /**
  * @param {DecisionKey} a

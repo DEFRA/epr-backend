@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
 import { orsIdKey } from '#common/validation/overseas-site-schema.js'
 import {
@@ -82,7 +83,7 @@ export const failedPartOf = (error) =>
 
 /** @param {ValidationFailure | undefined} error */
 const invalidKey = (error) =>
-  jsonApiFailure(400, [
+  jsonApiFailure(StatusCodes.BAD_REQUEST, [
     {
       code: 'invalid-path',
       title: 'The path does not name a 2026 overseas site',
@@ -93,7 +94,7 @@ const invalidKey = (error) =>
 /** @param {ValidationFailure | undefined} error */
 const unsupportedQuery = (error) =>
   jsonApiFailure(
-    400,
+    StatusCodes.BAD_REQUEST,
     /** @type {ValidationError} */ (error).details.map(({ path }) => ({
       code: 'unsupported-parameter',
       title: 'The route takes no query parameters',

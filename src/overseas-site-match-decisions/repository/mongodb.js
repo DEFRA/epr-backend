@@ -34,7 +34,8 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
   )
   await collection.createIndex(
     { organisationNumber: 1, registrationNumber: 1, orsId: 1 },
-    { unique: true }
+    { unique: true },
+    undefined
   )
 
   return () => ({

@@ -1,9 +1,14 @@
-import { describe } from 'vitest'
+import { describe, expect } from 'vitest'
 import { MongoClient } from 'mongodb'
 
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
+import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { invalidArg } from '#test/type-helpers.js'
-import { createMongoOverseasSiteMatchDecisionsRepository } from './mongodb.js'
+import { buildOverseasSiteMatchDecision } from './contract/test-data.js'
+import {
+  createMongoOverseasSiteMatchDecisionsRepository,
+  OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME
+} from './mongodb.js'
 import { testOverseasSiteMatchDecisionsRepositoryContract } from './port.contract.js'
 
 /** @import { OverseasSiteMatchDecisionsRepository } from './port.js' */
@@ -34,4 +39,22 @@ const it = /** @type {import('vitest').TestAPI<Fixtures>} */ (
 
 describe('MongoDB overseas site match decisions repository', () => {
   testOverseasSiteMatchDecisionsRepositoryContract(it)
+
+  it('refuses a second document for the same site', async ({
+    mongoClient,
+    overseasSiteMatchDecisionsRepository
+  }) => {
+    overseasSiteMatchDecisionsRepository()
+    const collection = mongoClient
+      .db('epr-backend')
+      .collection(OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME)
+    const decision = buildOverseasSiteMatchDecision({
+      registrationNumber: toRegistrationNumber('R26EXUNIQUEINDEX')
+    })
+    await collection.insertOne({ ...decision })
+
+    await expect(collection.insertOne({ ...decision })).rejects.toThrow(
+      /duplicate key/
+    )
+  })
 })

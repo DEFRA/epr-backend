@@ -82,17 +82,13 @@ export const jsonApiResponse = (h, document, statusCode) =>
   h.response(document).code(statusCode).type(JSON_API_MEDIA_TYPE)
 
 /**
- * Turns each failure of a route into a JSON:API error document, keeping its
- * status and headers, such as the challenge on a 401.
+ * The failure as a JSON:API error document, keeping its status and headers,
+ * such as the challenge on a 401.
  *
- * @param {import('#common/hapi-types.js').HapiRequest} request
  * @param {HapiResponseToolkit} h
+ * @param {Boom.Boom} failure
  */
-export const respondWithJsonApiErrors = (request, h) => {
-  const { response: failure } = request
-  if (!Boom.isBoom(failure)) {
-    return h.continue
-  }
+const asJsonApiErrors = (h, failure) => {
   const errorResponse = jsonApiResponse(
     h,
     { errors: errorsOf(failure) },
@@ -102,4 +98,15 @@ export const respondWithJsonApiErrors = (request, h) => {
     errorResponse.header(name, String(value))
   }
   return errorResponse.takeover()
+}
+
+/**
+ * Turns each failure of a route into a JSON:API error document.
+ *
+ * @param {import('#common/hapi-types.js').HapiRequest} request
+ * @param {HapiResponseToolkit} h
+ */
+export const respondWithJsonApiErrors = (request, h) => {
+  const { response } = request
+  return Boom.isBoom(response) ? asJsonApiErrors(h, response) : h.continue
 }
