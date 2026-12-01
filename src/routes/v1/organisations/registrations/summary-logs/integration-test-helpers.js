@@ -832,6 +832,8 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
 export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
   toAccreditationNumber('ACC-122')
 
+export const PREVIOUS_YEAR_ROW_ID = 1500
+
 export const EXPORT_COLUMNS_BLANK = {
   interimSite: null,
   interimSiteId: null,
@@ -912,7 +914,7 @@ export const accredited2026Log = (row = {}) => ({
         {
           rowNumber: 8,
           values: createExporterRowValues({
-            rowId: 1500,
+            rowId: PREVIOUS_YEAR_ROW_ID,
             dateReceived: '2026-12-10T00:00:00.000Z',
             ...EXPORT_COLUMNS_BLANK,
             ...row
@@ -937,7 +939,7 @@ export const accredited2027Log = (rows) => ({
  */
 export const linkedRow = (row = {}) => ({
   rowId: 1001,
-  previousYearRowId: 1500,
+  previousYearRowId: PREVIOUS_YEAR_ROW_ID,
   ...RECEIPT_COLUMNS_AS_THE_2027_TEMPLATE_LEAVES_THEM,
   ...EXPORT_COLUMNS_BLANK,
   ...EXPORTED_IN_JANUARY_2027,
