@@ -483,10 +483,10 @@ const loadSubmittedRowStatesByKey = async ({
 }
 
 /**
- * Classifies this upload's loads against the registration's submitted rows
+ * What this upload changes compared with the registration's submitted rows
  * and periodic reports, ready to persist.
  */
-const classifyUploadedLoads = async ({
+const compareWithSubmitted = async ({
   status,
   summaryLogId,
   wasteBalanceRecords,
@@ -563,7 +563,7 @@ const classifyAndPersistResult = async ({
   logger
 }) => {
   const { loads, loadsByReportingPeriod, recordChanges } =
-    await classifyUploadedLoads({
+    await compareWithSubmitted({
       status,
       summaryLogId,
       wasteBalanceRecords,
