@@ -483,22 +483,19 @@ const loadSubmittedRowStatesByKey = async ({
 }
 
 /**
- * Fetches periodic reports, classifies loads, and persists the validation result.
+ * What this upload changes compared with the registration's submitted rows
+ * and periodic reports, ready to persist.
  */
-const classifyAndPersistResult = async ({
-  issues,
+const compareWithSubmitted = async ({
   status,
   summaryLogId,
   wasteBalanceRecords,
   wasteRecords,
   registration,
   classificationContext,
-  meta,
   summaryLog,
-  summaryLogsRepository,
   summaryLogRowStatesRepository,
   ledgerRepository,
-  version,
   reportsService,
   logger
 }) => {
@@ -538,6 +535,49 @@ const classifyAndPersistResult = async ({
     logger
   })
 
+  return {
+    loads,
+    loadsByReportingPeriod: withResubmissions,
+    recordChanges
+  }
+}
+
+/**
+ * Compares the upload with what is submitted, stages its changes and persists
+ * the validation result.
+ */
+const compareAndPersistResult = async ({
+  issues,
+  status,
+  summaryLogId,
+  wasteBalanceRecords,
+  wasteRecords,
+  registration,
+  classificationContext,
+  meta,
+  summaryLog,
+  summaryLogsRepository,
+  summaryLogRowStatesRepository,
+  ledgerRepository,
+  version,
+  reportsService,
+  logger
+}) => {
+  const { loads, loadsByReportingPeriod, recordChanges } =
+    await compareWithSubmitted({
+      status,
+      summaryLogId,
+      wasteBalanceRecords,
+      wasteRecords,
+      registration,
+      classificationContext,
+      summaryLog,
+      summaryLogRowStatesRepository,
+      ledgerRepository,
+      reportsService,
+      logger
+    })
+
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
   const commit = recordChanges
@@ -554,7 +594,7 @@ const classifyAndPersistResult = async ({
     issues,
     commit,
     loads,
-    loadsByReportingPeriod: withResubmissions,
+    loadsByReportingPeriod,
     meta,
     status,
     summaryLog,
@@ -632,7 +672,7 @@ export const createSummaryLogsValidator = ({
       wasteBalanceRecords
     })
 
-    await classifyAndPersistResult({
+    await compareAndPersistResult({
       issues,
       status,
       summaryLogId,
