@@ -271,7 +271,7 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
       )
 
       // This table is the 2026 one, which the 2027 table extends, so it pins
-      // PAE-2330's decision that every year accepts the option.
+      // #2272's decision that every year accepts the option.
       it("accepts 'Aluminium - unlisted', the non-Basel aluminium option, in every year", () => {
         const { error } = validationSchema.validate({
           BASEL_EXPORT_CODE: 'Aluminium - unlisted'

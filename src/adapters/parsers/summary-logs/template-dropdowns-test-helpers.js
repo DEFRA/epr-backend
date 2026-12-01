@@ -207,8 +207,8 @@ const covers = (sqref, cell) => {
  */
 const resolveList = (template, formula, sheetName) => {
   if (formula.startsWith('"')) {
-    // Excel stores a chosen item without the space after its comma: no live
-    // upload has been refused for " Yes" from "Choose option, Yes,No".
+    // Excel stores a picked item without the space after its comma: picking
+    // Yes from "Choose option, Yes,No" in Excel gives a cell of length 3.
     return formula
       .slice(1, -1)
       .split(',')
