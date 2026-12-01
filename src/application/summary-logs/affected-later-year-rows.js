@@ -7,7 +7,7 @@ import {
 } from '#domain/summary-logs/table-schemas/index.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 import { streamIn } from './classification-context.js'
-import { RECORD_CHANGE } from './record-change.js'
+import { RECORD_CHANGE, recordKey } from './record-change.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
@@ -42,7 +42,7 @@ export const affectedRowsAmong = ({
 }) => {
   const rows = laterYearRowStates
     .flatMap(({ wasteRecordType, rowId, link }) =>
-      link && adjustedKeys.has(`${wasteRecordType}:${link.rowId}`)
+      link && adjustedKeys.has(recordKey(wasteRecordType, link.rowId))
         ? [{ wasteRecordType, rowId, link: { rowId: link.rowId } }]
         : []
     )

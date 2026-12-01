@@ -3,6 +3,7 @@ import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-late
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
 import { affectedRowsAmong } from './affected-later-year-rows.js'
+import { recordKey } from './record-change.js'
 
 const YEAR = toYear(2026)
 
@@ -34,9 +35,9 @@ describe('affectedRowsAmong', () => {
     const affected = affectedRowsAmong({
       year: YEAR,
       adjustedKeys: new Set([
-        'exported:1500',
-        'exported:1501',
-        `${WASTE_RECORD_TYPE.RECEIVED}:1502`
+        recordKey(WASTE_RECORD_TYPE.EXPORTED, '1500'),
+        recordKey(WASTE_RECORD_TYPE.EXPORTED, '1501'),
+        recordKey(WASTE_RECORD_TYPE.RECEIVED, '1502')
       ]),
       laterYearRowStates: [
         laterYearRow('10000', '1500'),
@@ -60,7 +61,9 @@ describe('affectedRowsAmong', () => {
 
     const affected = affectedRowsAmong({
       year: YEAR,
-      adjustedKeys: new Set(rowIds.map((rowId) => `exported:${rowId}`)),
+      adjustedKeys: new Set(
+        rowIds.map((rowId) => recordKey(WASTE_RECORD_TYPE.EXPORTED, rowId))
+      ),
       laterYearRowStates: rowIds.map((rowId) => laterYearRow(rowId, rowId))
     })
 
