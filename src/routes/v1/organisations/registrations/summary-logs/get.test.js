@@ -13,14 +13,16 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
+import {
+  buildAffectedLaterYearRows,
+  summaryLogFactory
+} from '#repositories/summary-logs/contract/test-data.js'
 import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 describe('GET /organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}', () => {
@@ -177,17 +179,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   describe('affected later-year rows in response', () => {
     it('includes the later-year rows validation found affected', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      const affectedLaterYearRows = {
-        year: toYear(2027),
-        count: 1,
-        rows: [
-          {
-            wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
-            rowId: '2001',
-            link: { rowId: '1001' }
-          }
-        ]
-      }
+      const affectedLaterYearRows = buildAffectedLaterYearRows()
       await summaryLogsRepository.insert(
         summaryLogId,
         summaryLogFactory.validated({

@@ -7,6 +7,7 @@ import {
 } from '#domain/summary-logs/status.js'
 import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import {
+  buildAffectedLaterYearRows,
   buildFile,
   buildPendingFile,
   buildSummaryLogCommit,
@@ -133,17 +134,7 @@ export const testUpdateBehaviour = (it) => {
 
       it('keeps the affected later-year rows validation saves', async () => {
         const id = `contract-update-affected-later-year-rows-${randomUUID()}`
-        const affectedLaterYearRows = {
-          year: 2027,
-          count: 1,
-          rows: [
-            {
-              wasteRecordType: 'exported',
-              rowId: '2001',
-              link: { rowId: '1001' }
-            }
-          ]
-        }
+        const affectedLaterYearRows = buildAffectedLaterYearRows()
 
         await repository.insert(id, summaryLogFactory.validating())
         const current = await repository.findById(id)
