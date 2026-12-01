@@ -10,14 +10,13 @@ import { summaryLogRowStatesForLedger } from '#waste-records/application/read-su
 
 import {
   accredited2026Log,
+  accredited2026LogOf,
   accredited2027Log,
   allowFutureDates,
   asOperator,
   buildGetUrl,
-  createExporterRowValues,
   createReprocessorSentOnRowValues,
   createWasteBalanceMeta,
-  EXPORT_COLUMNS_BLANK,
   fileIdOf,
   getWasteBalance,
   ledgerIdOf,
@@ -49,38 +48,6 @@ const upload = async (env, year, summaryLogId, parsed) =>
     { summaryLogId, fileId: fileIdOf(summaryLogId), year },
     parsed
   )
-
-/** @param {Record<string, unknown>} row */
-const received2026Row = (row) =>
-  createExporterRowValues({
-    dateReceived: '2026-12-10T00:00:00.000Z',
-    ...EXPORT_COLUMNS_BLANK,
-    ...row
-  })
-
-/**
- * An accredited exporter's 2026 log holding a received load for each row given.
- *
- * @param {Record<string, unknown>[]} rows
- * @param {Record<string, unknown>} [tables]
- */
-const accredited2026LogOf = (rows, tables = {}) => {
-  const log = accredited2026Log()
-  const table = log.data.RECEIVED_LOADS_FOR_EXPORT
-  return {
-    ...log,
-    data: {
-      RECEIVED_LOADS_FOR_EXPORT: {
-        ...table,
-        rows: rows.map((row, index) => ({
-          rowNumber: 8 + index,
-          values: received2026Row(row)
-        }))
-      },
-      ...tables
-    }
-  }
-}
 
 /** @param {Record<string, unknown>} row */
 const sentOnLoads = (row) => ({
