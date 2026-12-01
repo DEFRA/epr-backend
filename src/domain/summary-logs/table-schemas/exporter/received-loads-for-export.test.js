@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { RECEIVED_LOADS_FOR_EXPORT } from './received-loads-for-export.js'
+import {
+  RECEIVED_LOADS_FOR_EXPORT,
+  RECEIVED_LOADS_FOR_EXPORT_2027
+} from './received-loads-for-export.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { ROW_OUTCOME } from '../validation-pipeline.js'
 import { CLASSIFICATION_REASON } from '../shared/classify-helpers.js'
@@ -877,6 +880,56 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
         expect(result.outcome).toBe(ROW_OUTCOME.EXCLUDED)
         expect(result.reasons).toContainEqual({
           code: CLASSIFICATION_REASON.PRN_ISSUED
+        })
+      })
+    })
+
+    describe('EXCLUDED outcome - PERNs issued on a linked row in the 2027 template', () => {
+      /** @param {Record<string, unknown>} row */
+      const classified2027 = (row) =>
+        RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(row, {
+          accreditation,
+          overseasSites: ORS_VALIDATION_DISABLED
+        })
+
+      it('gives the reason PRN_ISSUED_ON_PREVIOUS_YEAR_ROW to a linked row with PERNs issued', () => {
+        expect(
+          classified2027({
+            ...completeRow,
+            PREVIOUS_YEAR_ROW_ID: 1500,
+            WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'Yes'
+          })
+        ).toStrictEqual({
+          outcome: ROW_OUTCOME.EXCLUDED,
+          reasons: [
+            { code: CLASSIFICATION_REASON.PRN_ISSUED_ON_PREVIOUS_YEAR_ROW }
+          ]
+        })
+      })
+
+      it('gives the reason PRN_ISSUED to a row with no previous year row ID', () => {
+        expect(
+          classified2027({
+            ...completeRow,
+            WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'Yes'
+          })
+        ).toStrictEqual({
+          outcome: ROW_OUTCOME.EXCLUDED,
+          reasons: [{ code: CLASSIFICATION_REASON.PRN_ISSUED }]
+        })
+      })
+
+      it('keeps any other reason on a linked row', () => {
+        expect(
+          classified2027({
+            ...completeRow,
+            PREVIOUS_YEAR_ROW_ID: 1500,
+            WAS_THE_WASTE_STOPPED: 'Yes',
+            WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'Yes'
+          })
+        ).toStrictEqual({
+          outcome: ROW_OUTCOME.EXCLUDED,
+          reasons: [{ code: CLASSIFICATION_REASON.WASTE_STOPPED }]
         })
       })
     })
