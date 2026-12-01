@@ -1120,7 +1120,7 @@ describe('2027 rows linked to a 2026 row', () => {
       )
     })
 
-    it('keeps a 2026 PRN on a linked row whose PRN column is left on its No default', async () => {
+    it('keeps a 2026 PERN on a linked row whose PERN column is left on its No default, saying PERNs were issued on its 2026 row', async () => {
       const env = await setup()
       await submitted(
         env,
@@ -1137,7 +1137,7 @@ describe('2027 rows linked to a 2026 row', () => {
       ).toEqual(
         expect.objectContaining({
           outcome: 'EXCLUDED',
-          reasons: [{ code: 'PRN_ISSUED' }]
+          reasons: [{ code: 'PRN_ISSUED_ON_PREVIOUS_YEAR_ROW' }]
         })
       )
       expect((await getWasteBalance(env)).amount).toBe(0)

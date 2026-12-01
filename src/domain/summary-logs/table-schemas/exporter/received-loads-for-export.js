@@ -40,7 +40,7 @@ import {
   TONNAGE_EXPORT_MESSAGES,
   validateTonnageExport
 } from './validators/tonnage-export-validator.js'
-import { ROW_OUTCOME } from '../validation-pipeline.js'
+import { isFilled, ROW_OUTCOME } from '../validation-pipeline.js'
 import {
   CLASSIFICATION_REASON,
   checkRequiredFields
@@ -392,6 +392,28 @@ const receivedLoadCompletionsOf = (row, year) => [
     : [])
 ]
 
+/**
+ * @param {Record<string, any>} data
+ * @param {ClassificationContext} context
+ */
+const classifyLinkedRowForWasteBalance = (data, context) => {
+  const classification = RECEIVED_LOADS_FOR_EXPORT.classifyForWasteBalance(
+    data,
+    context
+  )
+  if (!isFilled(data[RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID])) {
+    return classification
+  }
+  return {
+    ...classification,
+    reasons: classification.reasons.map((reason) =>
+      reason.code === CLASSIFICATION_REASON.PRN_ISSUED
+        ? { code: CLASSIFICATION_REASON.PRN_ISSUED_ON_PREVIOUS_YEAR_ROW }
+        : reason
+    )
+  }
+}
+
 const CALCULATED_COLUMNS = Object.freeze([
   FIELDS.NET_WEIGHT,
   FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
@@ -437,6 +459,7 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     ...RECEIVED_LOADS_FOR_EXPORT.requiredHeaders,
     ...Object.values(RECEIVED_LOADS_FIELDS_2027)
   ],
+  classifyForWasteBalance: classifyLinkedRowForWasteBalance,
   validationSchema: RECEIVED_LOADS_FOR_EXPORT.validationSchema.keys({
     [RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID]: createRowIdSchema(
       ROW_ID_MINIMUMS.RECEIVED_LOADS_FOR_EXPORT
