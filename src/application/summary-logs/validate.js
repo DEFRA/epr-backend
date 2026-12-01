@@ -543,9 +543,10 @@ const compareWithSubmitted = async ({
 }
 
 /**
- * Classifies loads and persists the validation result.
+ * Compares the upload with what is submitted, stages its changes and persists
+ * the validation result.
  */
-const classifyAndPersistResult = async ({
+const compareAndPersistResult = async ({
   issues,
   status,
   summaryLogId,
@@ -671,7 +672,7 @@ export const createSummaryLogsValidator = ({
       wasteBalanceRecords
     })
 
-    await classifyAndPersistResult({
+    await compareAndPersistResult({
       issues,
       status,
       summaryLogId,
