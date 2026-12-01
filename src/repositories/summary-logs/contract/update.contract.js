@@ -130,6 +130,34 @@ export const testUpdateBehaviour = (it) => {
         const found = await waitForVersion(repository, id, current.version + 1)
         expect(found.summaryLog.commit).toEqual(commit)
       })
+
+      it('keeps the affected later-year rows validation saves', async () => {
+        const id = `contract-update-affected-later-year-rows-${randomUUID()}`
+        const affectedLaterYearRows = {
+          year: 2027,
+          count: 1,
+          rows: [
+            {
+              wasteRecordType: 'exported',
+              rowId: '2001',
+              link: { rowId: '1001' }
+            }
+          ]
+        }
+
+        await repository.insert(id, summaryLogFactory.validating())
+        const current = await repository.findById(id)
+
+        await repository.update(id, current.version, {
+          ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
+          affectedLaterYearRows
+        })
+
+        const found = await waitForVersion(repository, id, current.version + 1)
+        expect(found.summaryLog.affectedLaterYearRows).toEqual(
+          affectedLaterYearRows
+        )
+      })
     })
 
     describe('validation', () => {
