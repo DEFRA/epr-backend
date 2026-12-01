@@ -52,7 +52,7 @@ import { signedCallback } from '#test/upload-callback.js'
 import { asOperator } from '#test/inject-auth.js'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert/strict'
-import { onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { config } from '#root/config.js'
 import {
   toAccreditationNumber,
@@ -795,6 +795,145 @@ export const uploadAndValidate = async (
   })
   return JSON.parse(response.payload)
 }
+
+/**
+ * Uploads a summary log and submits it, failing the test unless it validates
+ * and then submits.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {Year} year
+ * @param {string} summaryLogId
+ * @param {object} parsed
+ */
+export const submitted = async (env, year, summaryLogId, parsed) => {
+  const validated = await uploadAndValidate(
+    env,
+    { summaryLogId, fileId: `file-${summaryLogId}`, year },
+    parsed
+  )
+  expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+  expect((await submitAndWait(env, summaryLogId)).status).toBe(
+    SUMMARY_LOG_STATUS.SUBMITTED
+  )
+}
+
+export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
+  toAccreditationNumber('ACC-122')
+
+export const EXPORT_COLUMNS_BLANK = {
+  interimSite: null,
+  interimSiteId: null,
+  interimTonnage: null,
+  dateReceivedByOsr: null,
+  osrId: null,
+  exportTonnage: null,
+  exportDate: null,
+  exportControls: null,
+  baselCode: null,
+  customsCode: null,
+  containerNumber: null,
+  wasteRefused: null,
+  wasteStopped: null,
+  osrName: null,
+  osrCountry: null,
+  tonnageReceivedByOsr: null,
+  billOfLadingReference: null,
+  customsDeclarationNumber: null
+}
+
+export const RECEIPT_COLUMNS_AS_THE_2027_TEMPLATE_LEAVES_THEM = {
+  dateReceived: null,
+  ewcCode: null,
+  wasteDescription: null,
+  prnIssued: 'No',
+  grossWeight: null,
+  tareWeight: null,
+  palletWeight: null,
+  netWeight: 0,
+  bailingWire: null,
+  recyclablePropMethod: null,
+  nonTargetWeight: null,
+  recyclablePropPct: null,
+  tonnageReceived: null,
+  supplierName: null,
+  supplierAddress: null,
+  supplierPostcode: null,
+  supplierEmail: null,
+  supplierPhone: null,
+  activitiesCarriedOutBySupplier: null
+}
+
+export const EXPORTED_IN_JANUARY_2027 = {
+  interimSite: 'No',
+  dateReceivedByOsr: '2027-01-25',
+  osrId: 100,
+  exportTonnage: 100,
+  exportDate: '2027-01-20',
+  exportControls: 'Article 18 (Green list)',
+  baselCode: 'B3020',
+  customsCode: '123456',
+  containerNumber: 'CONT123456',
+  wasteRefused: 'No',
+  wasteStopped: 'No'
+}
+
+/**
+ * An accredited exporter's 2026 log holding one load received for export in
+ * December 2026 and not yet exported.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const accredited2026Log = (row = {}) => ({
+  meta: {
+    ...createWasteBalanceMeta('EXPORTER'),
+    ACCREDITATION_NUMBER: {
+      ...createWasteBalanceMeta('EXPORTER').ACCREDITATION_NUMBER,
+      value: PREVIOUS_YEAR_ACCREDITATION_NUMBER
+    }
+  },
+  data: {
+    RECEIVED_LOADS_FOR_EXPORT: {
+      location: {
+        sheet: 'Exported (sections 1, 2 and 3)',
+        row: 7,
+        column: 'A'
+      },
+      headers: EXPORTER_HEADERS,
+      rows: [
+        {
+          rowNumber: 8,
+          values: createExporterRowValues({
+            rowId: 1500,
+            dateReceived: '2026-12-10T00:00:00.000Z',
+            ...EXPORT_COLUMNS_BLANK,
+            ...row
+          })
+        }
+      ]
+    }
+  }
+})
+
+/** @param {Record<string, unknown>[]} rows */
+export const accredited2027Log = (rows) => ({
+  meta: withTemplateYear(createWasteBalanceMeta('EXPORTER'), toYear(2027)),
+  data: exporter2027Loads(rows)
+})
+
+/**
+ * The 2027 row completing the 2026 load: the receipt columns as the template
+ * leaves them, the export columns supplied.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const linkedRow = (row = {}) => ({
+  rowId: 1001,
+  previousYearRowId: 1500,
+  ...RECEIPT_COLUMNS_AS_THE_2027_TEMPLATE_LEAVES_THEM,
+  ...EXPORT_COLUMNS_BLANK,
+  ...EXPORTED_IN_JANUARY_2027,
+  ...row
+})
 
 /**
  * @param {string} sheet

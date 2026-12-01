@@ -483,22 +483,19 @@ const loadSubmittedRowStatesByKey = async ({
 }
 
 /**
- * Fetches periodic reports, classifies loads, and persists the validation result.
+ * Classifies this upload's loads against the registration's submitted rows
+ * and periodic reports, ready to persist.
  */
-const classifyAndPersistResult = async ({
-  issues,
+const classifyUploadedLoads = async ({
   status,
   summaryLogId,
   wasteBalanceRecords,
   wasteRecords,
   registration,
   classificationContext,
-  meta,
   summaryLog,
-  summaryLogsRepository,
   summaryLogRowStatesRepository,
   ledgerRepository,
-  version,
   reportsService,
   logger
 }) => {
@@ -538,6 +535,48 @@ const classifyAndPersistResult = async ({
     logger
   })
 
+  return {
+    loads,
+    loadsByReportingPeriod: withResubmissions,
+    recordChanges
+  }
+}
+
+/**
+ * Classifies loads and persists the validation result.
+ */
+const classifyAndPersistResult = async ({
+  issues,
+  status,
+  summaryLogId,
+  wasteBalanceRecords,
+  wasteRecords,
+  registration,
+  classificationContext,
+  meta,
+  summaryLog,
+  summaryLogsRepository,
+  summaryLogRowStatesRepository,
+  ledgerRepository,
+  version,
+  reportsService,
+  logger
+}) => {
+  const { loads, loadsByReportingPeriod, recordChanges } =
+    await classifyUploadedLoads({
+      status,
+      summaryLogId,
+      wasteBalanceRecords,
+      wasteRecords,
+      registration,
+      classificationContext,
+      summaryLog,
+      summaryLogRowStatesRepository,
+      ledgerRepository,
+      reportsService,
+      logger
+    })
+
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
   const commit = recordChanges
@@ -554,7 +593,7 @@ const classifyAndPersistResult = async ({
     issues,
     commit,
     loads,
-    loadsByReportingPeriod: withResubmissions,
+    loadsByReportingPeriod,
     meta,
     status,
     summaryLog,

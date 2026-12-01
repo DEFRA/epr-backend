@@ -1,7 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
 import { toYear } from '#common/helpers/dates/year.js'
-import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
@@ -14,10 +13,12 @@ import {
   EXPORTER_HEADERS,
   exporter2027Loads,
   openNextYear,
+  PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   REPROCESSOR_RECEIVED_HEADERS,
   reprocessorReceivedLoads2027,
   setupWasteBalanceIntegrationEnvironment,
   submitAndWait,
+  submitted,
   tableOf,
   uploadAndValidate,
   withTemplateYear
@@ -25,7 +26,6 @@ import {
 
 const PREVIOUS_YEAR = toYear(2026)
 const YEAR = toYear(2027)
-const PREVIOUS_YEAR_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-122')
 
 const withAccreditationNumber = (meta, value) => ({
   ...meta,
@@ -143,15 +143,6 @@ const upload = async (env, year, summaryLogId, parsed) =>
       parsed
     )
   ).status
-
-const submitted = async (env, year, summaryLogId, parsed) => {
-  expect(await upload(env, year, summaryLogId, parsed)).toBe(
-    SUMMARY_LOG_STATUS.VALIDATED
-  )
-  expect((await submitAndWait(env, summaryLogId)).status).toBe(
-    SUMMARY_LOG_STATUS.SUBMITTED
-  )
-}
 
 const expectSupersededAsContextChanged = ({ response, status }) => {
   expect(response.statusCode).toBe(409)
