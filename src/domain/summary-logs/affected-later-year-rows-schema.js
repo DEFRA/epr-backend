@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { yearSchema } from '#common/validation/year-schema.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-schema.js'
 
 /**
  * Shared Joi schema for the later-year rows a previous-year upload affects
@@ -35,9 +35,7 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 export const MAX_AFFECTED_LATER_YEAR_ROWS = 100
 
 const affectedLaterYearRowSchema = Joi.object({
-  wasteRecordType: Joi.string()
-    .valid(...Object.values(WASTE_RECORD_TYPE))
-    .required(),
+  wasteRecordType: wasteRecordTypeSchema.required(),
   rowId: Joi.string().required(),
   link: Joi.object({
     rowId: Joi.string().required()
