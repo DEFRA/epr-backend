@@ -20,6 +20,8 @@ import { checkCrossYearRules } from './index.js'
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {CrossYearTableSchema} from './index.js' */
 
 const HEADERS = [
   'ROW_ID',
@@ -29,48 +31,58 @@ const HEADERS = [
   'DATE_RECEIVED_BY_OSR',
   'DATE_REPATRIATED',
   'NET_WEIGHT',
-  'WAS_THE_WASTE_REFUSED'
+  'WAS_THE_WASTE_REFUSED',
+  'WAS_THE_WASTE_STOPPED'
 ]
+
+/** @type {YearLinking} */
+const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
+  previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
+  suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
+  mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
+  answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
+  prefilledOnLinkedRow: {},
+  /**
+   * @param {Record<string, unknown>} row
+   * @param {Year} year
+   */
+  completionsOf: (row, year) => [
+    ...(isDateNoLaterThan(row.DATE_RECEIVED_BY_OSR, year)
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
+            field: 'DATE_RECEIVED_BY_OSR'
+          }
+        ]
+      : []),
+    ...(row.DATE_REPATRIATED
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
+            field: 'DATE_REPATRIATED'
+          }
+        ]
+      : []),
+    ...(row.WAS_THE_WASTE_STOPPED === 'No'
+      ? [
+          {
+            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
+            field: 'PREVIOUS_YEAR_ROW_ID'
+          }
+        ]
+      : [])
+  ]
+}
 
 const tableSchemas = {
   LOADS: {
     rowIdField: 'ROW_ID',
     linking: {
-      previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
-      suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
-      mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
-      answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
-      prefilledOnLinkedRow: {},
-      /**
-       * @param {Record<string, unknown>} row
-       * @param {Year} year
-       */
-      completionsOf: (row, year) => [
-        ...(isDateNoLaterThan(row.DATE_RECEIVED_BY_OSR, year)
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-                field: 'DATE_RECEIVED_BY_OSR'
-              }
-            ]
-          : []),
-        ...(row.DATE_REPATRIATED
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-                field: 'DATE_REPATRIATED'
-              }
-            ]
-          : []),
-        ...(row.WAS_THE_WASTE_STOPPED === 'No'
-          ? [
-              {
-                completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-                field: 'PREVIOUS_YEAR_ROW_ID'
-              }
-            ]
-          : [])
-      ]
+      ...LINKING_WITHOUT_RECEIVED_OVERSEAS,
+      receivedOverseas: {
+        dateField: 'DATE_RECEIVED_BY_OSR',
+        refusedField: 'WAS_THE_WASTE_REFUSED'
+      }
     },
     validationSchema: Joi.object({
       ROW_ID: Joi.number(),
@@ -86,6 +98,12 @@ const BEFORE_2026_CORRECTION_DEADLINE = {
   createdAt: new Date('2027-01-10T09:00:00.000Z'),
   registeredOnly: false,
   rejectsFutureDates: true
+}
+
+/** @type {SummaryLogValidationOptions} */
+const AFTER_2026_CORRECTION_DEADLINE = {
+  ...BEFORE_2026_CORRECTION_DEADLINE,
+  createdAt: new Date('2027-02-28T00:00:00.000Z')
 }
 
 const KEPT_AS_ENTERED = new Set(['ROW_ID', 'PREVIOUS_YEAR_ROW_ID'])
@@ -106,7 +124,8 @@ const rowOf = (cells) => HEADERS.map((header) => cells[header] ?? null)
  *   dateReceivedByOsr?: string,
  *   osrName?: string | null,
  *   netWeight?: number | null,
- *   wasteRefused?: string | null
+ *   wasteRefused?: string | null,
+ *   wasteStopped?: string | null
  * }} row
  * @returns {FilledInRow}
  */
@@ -119,7 +138,8 @@ const filledInRow = ({
   dateReceivedByOsr,
   osrName = null,
   netWeight = null,
-  wasteRefused = null
+  wasteRefused = null,
+  wasteStopped = null
 }) => {
   /** @type {Record<string, unknown>} */
   const previousYear = {
@@ -137,7 +157,8 @@ const filledInRow = ({
     OSR_NAME: osrName,
     DATE_RECEIVED_BY_OSR: dateReceivedByOsr,
     NET_WEIGHT: netWeight,
-    WAS_THE_WASTE_REFUSED: wasteRefused
+    WAS_THE_WASTE_REFUSED: wasteRefused,
+    WAS_THE_WASTE_STOPPED: wasteStopped
   }
   const entered = rowOf(enteredCells)
   const values = rowOf(
@@ -210,7 +231,7 @@ const previousYearLinkIssue = (
 /**
  * @param {FilledInRow[]} rows
  * @param {SummaryLogValidationOptions} [options]
- * @param {typeof tableSchemas} [schemas]
+ * @param {Record<string, CrossYearTableSchema>} [schemas]
  */
 const check = (
   rows,
@@ -325,10 +346,10 @@ describe('checkCrossYearRules', () => {
 
   it('accepts a supplied date once the earlier year can no longer be corrected', () => {
     expect(
-      check([filledInRow({ dateOfExport: '2026-12-28' })], {
-        ...BEFORE_2026_CORRECTION_DEADLINE,
-        createdAt: new Date('2027-02-28T00:00:00.000Z')
-      })
+      check(
+        [filledInRow({ dateOfExport: '2026-12-28' })],
+        AFTER_2026_CORRECTION_DEADLINE
+      )
     ).toStrictEqual([])
   })
 
@@ -811,6 +832,190 @@ describe('checkCrossYearRules', () => {
             ...BEFORE_2026_CORRECTION_DEADLINE,
             registeredOnly,
             createdAt: new Date(createdAt)
+          }
+        )
+      ).toStrictEqual([])
+    })
+  })
+
+  describe('a linked row with a received date whose previous year row is refused', () => {
+    const RECEIVED_DATE_CELL = {
+      row: 8,
+      rowId: '1001',
+      column: 'F',
+      header: 'DATE_RECEIVED_BY_OSR'
+    }
+
+    /**
+     * @param {{
+     *   previousYear: Record<string, unknown>,
+     *   suppliedFields?: string[],
+     *   wasteRefused?: string | null
+     * }} row
+     */
+    const receivedRow = ({ previousYear, suppliedFields = [], wasteRefused }) =>
+      filledInRow({
+        dateOfExport: '2026-11-01',
+        suppliedFields: [
+          'DATE_OF_EXPORT',
+          'DATE_RECEIVED_BY_OSR',
+          ...suppliedFields
+        ],
+        dateReceivedByOsr: '2027-01-06',
+        wasteRefused,
+        previousYearCompletion: previousYear
+      })
+
+    /**
+     * @param {string} errorCode
+     * @param {unknown} [actual]
+     */
+    const receivedDateIssue = (errorCode, actual = '2027-01-06') =>
+      previousYearLinkIssue(RECEIVED_DATE_CELL, {
+        errorCode,
+        actual,
+        previousYearRowId: '1500'
+      })
+
+    it('rejects it on the received date while the previous year can still be corrected', () => {
+      expect(
+        check([receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })])
+      ).toStrictEqual([
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
+      ])
+    })
+
+    it.for([
+      {
+        description: 'the open-year code on the last correction day',
+        createdAt: '2027-02-27T23:59:59.000Z',
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED
+      },
+      {
+        description: 'the closed-year code the day after',
+        createdAt: '2027-02-28T00:00:00.000Z',
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED_CLOSED
+      }
+    ])('uses $description', ({ createdAt, errorCode }) => {
+      expect(
+        check(
+          [receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })],
+          { ...BEFORE_2026_CORRECTION_DEADLINE, createdAt: new Date(createdAt) }
+        )
+      ).toStrictEqual([receivedDateIssue(errorCode)])
+    })
+
+    it('accepts a received date on a linked row whose previous year row is stopped', () => {
+      expect(
+        check([receivedRow({ previousYear: { WAS_THE_WASTE_STOPPED: 'Yes' } })])
+      ).toStrictEqual([])
+    })
+
+    it('rejects a previous year row both refused and stopped', () => {
+      expect(
+        check([
+          receivedRow({
+            previousYear: {
+              WAS_THE_WASTE_REFUSED: 'Yes',
+              WAS_THE_WASTE_STOPPED: 'Yes'
+            }
+          })
+        ])
+      ).toStrictEqual([
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
+      ])
+    })
+
+    it('rejects a previous year answer the linked row repeats, in any case', () => {
+      expect(
+        check([
+          receivedRow({
+            previousYear: { WAS_THE_WASTE_REFUSED: 'YES' },
+            suppliedFields: ['WAS_THE_WASTE_REFUSED'],
+            wasteRefused: ' yes '
+          })
+        ])
+      ).toStrictEqual([
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED)
+      ])
+    })
+
+    it('rejects a received date taken from the previous year row', () => {
+      expect(
+        check([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            previousYearCompletion: {
+              WAS_THE_WASTE_REFUSED: 'Yes',
+              DATE_RECEIVED_BY_OSR: '2027-01-06'
+            }
+          })
+        ])
+      ).toStrictEqual([
+        receivedDateIssue(VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED, null)
+      ])
+    })
+
+    it('accepts the linked row once it answers No, after the correction deadline', () => {
+      expect(
+        check(
+          [
+            receivedRow({
+              previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' },
+              suppliedFields: ['WAS_THE_WASTE_REFUSED'],
+              wasteRefused: 'No'
+            })
+          ],
+          AFTER_2026_CORRECTION_DEADLINE
+        )
+      ).toStrictEqual([])
+    })
+
+    it('leaves a linked row that answers No to the different-value rule, before the correction deadline', () => {
+      expect(
+        check([
+          receivedRow({
+            previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' },
+            suppliedFields: ['WAS_THE_WASTE_REFUSED'],
+            wasteRefused: 'No'
+          })
+        ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS])
+    })
+
+    it('accepts a refusal only the linked row records', () => {
+      expect(
+        check([
+          receivedRow({
+            previousYear: { WAS_THE_WASTE_REFUSED: 'No' },
+            suppliedFields: ['WAS_THE_WASTE_REFUSED'],
+            wasteRefused: 'Yes'
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('accepts a linked row with no received date', () => {
+      expect(
+        check([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            previousYearCompletion: { WAS_THE_WASTE_REFUSED: 'Yes' }
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('ignores a table that does not record loads received overseas', () => {
+      expect(
+        check(
+          [receivedRow({ previousYear: { WAS_THE_WASTE_REFUSED: 'Yes' } })],
+          BEFORE_2026_CORRECTION_DEADLINE,
+          {
+            LOADS: {
+              ...tableSchemas.LOADS,
+              linking: LINKING_WITHOUT_RECEIVED_OVERSEAS
+            }
           }
         )
       ).toStrictEqual([])

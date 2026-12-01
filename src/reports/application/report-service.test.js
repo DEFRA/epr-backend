@@ -1,6 +1,10 @@
 import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { accreditationsByYear } from '#organisation-read-model/test-support.js'
+import {
+  accreditationsByYear,
+  buildReadExporterAccreditation,
+  buildReadExporterRegistration
+} from '#organisation-read-model/test-support.js'
 import { ObjectId } from 'mongodb'
 import { partialMock } from '#test/type-helpers.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
@@ -503,6 +507,126 @@ describe('report-service', () => {
       )
     })
 
+    describe('rows from other periods', () => {
+      const generateJanuary = async (entries) => {
+        const params = defaultParams()
+        const stores = await seedState(params, entries)
+        return /** @type {import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail} */ (
+          await fetchOrGenerateReportForPeriod({
+            reportsRepository: createInMemoryReportsRepository()(),
+            packagingRecyclingNotesRepository: createPrnRepo(),
+            ...stores,
+            ...params
+          })
+        )
+      }
+
+      /** @param {string} rowId @param {string} dateLeftSite */
+      const sentOnEntry = (rowId, dateLeftSite) =>
+        buildSummaryLogRowStateEntry({
+          rowId,
+          wasteRecordType: WASTE_RECORD_TYPE.SENT_ON,
+          data: {
+            FINAL_DESTINATION_NAME: 'Dest A',
+            FINAL_DESTINATION_FACILITY_TYPE: 'Reprocessor',
+            TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON: 50,
+            DATE_LOAD_LEFT_SITE: dateLeftSite
+          }
+        })
+
+      it('leaves out rows dated outside the period', async () => {
+        const report = await generateJanuary([
+          buildReceivedEntry({ SUPPLIER_NAME: 'January' }),
+          {
+            ...buildReceivedEntry({
+              SUPPLIER_NAME: 'February',
+              DATE_RECEIVED_FOR_REPROCESSING: '2024-02-03'
+            }),
+            rowId: 'row-2'
+          },
+          sentOnEntry('sent-jan', '2024-01-31T09:00:00.000Z'),
+          sentOnEntry('sent-feb', '2024-02-01')
+        ])
+
+        expect(
+          report.recyclingActivity.suppliers.map(
+            ({ supplierName }) => supplierName
+          )
+        ).toEqual(['January'])
+        expect(report.wasteSent.tonnageSentToReprocessor).toBe(50)
+      })
+
+      it('counts a sent-on load by the date it left site', async () => {
+        const report = await generateJanuary([
+          buildReceivedEntry({ DATE_RECEIVED_FOR_REPROCESSING: '2023-12-20' }),
+          sentOnEntry('sent-jan', '2024-01-05')
+        ])
+
+        expect(report.recyclingActivity.suppliers).toEqual([])
+        expect(report.wasteSent.tonnageSentToReprocessor).toBe(50)
+      })
+
+      it('still counts received rows with no received date as excluded', async () => {
+        const report = await generateJanuary([
+          buildReceivedEntry({ DATE_RECEIVED_FOR_REPROCESSING: null })
+        ])
+
+        expect(report.diagnostics.wasteReceivedRecordsExcluded).toBe(1)
+      })
+
+      it('counts a refused load by the date it was repatriated', async () => {
+        const registration = buildReadExporterRegistration({
+          accreditations: accreditationsByYear(
+            buildReadExporterAccreditation(readModelAccreditation())
+          )
+        })
+        /** @param {number} period */
+        const exporterParams = (period) => ({
+          ...defaultParams(),
+          reportRegistration: {
+            registration,
+            accreditation: registration.accreditations[toYear(2024)]
+          },
+          period
+        })
+        const stores = await seedState(exporterParams(1), [
+          buildSummaryLogRowStateEntry({
+            rowId: 'refused-load',
+            wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+            data: {
+              DATE_RECEIVED_FOR_EXPORT: '2024-01-05',
+              DATE_OF_EXPORT: '2024-01-10',
+              DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED: '2024-02-14',
+              TONNAGE_RECEIVED_FOR_EXPORT: 12.5,
+              TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 11.75,
+              WAS_THE_WASTE_REFUSED: 'Yes'
+            }
+          })
+        ])
+        /** @param {number} period */
+        const exportActivityFor = async (period) => {
+          const report =
+            /** @type {import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail} */ (
+              await fetchOrGenerateReportForPeriod({
+                reportsRepository: createInMemoryReportsRepository()(),
+                packagingRecyclingNotesRepository: createPrnRepo(),
+                ...stores,
+                ...exporterParams(period)
+              })
+            )
+          return report.exportActivity
+        }
+
+        const january = await exportActivityFor(1)
+        expect(january?.totalTonnageExported).toBe(11.75)
+        expect(january?.tonnageRepatriated).toBe(0)
+
+        const february = await exportActivityFor(2)
+        expect(february?.totalTonnageExported).toBe(0)
+        expect(february?.tonnageRepatriated).toBe(11.75)
+      })
+    })
+
     describe('incompleteSummaryLogRows (PAE-1420)', () => {
       // A received row whose positive tonnage triggers the supplier rule but
       // carries none of the six mandatory supplier fields: six missing fields.
@@ -593,6 +717,23 @@ describe('report-service', () => {
         const report = await generate([completeReceivedEntry()], true)
 
         expect(report).not.toHaveProperty('incompleteSummaryLogRows')
+      })
+
+      it('reports incomplete rows from other periods when the flag is on', async () => {
+        const marchRow = buildSummaryLogRowStateEntry({
+          rowId: 'row-march',
+          wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+          data: {
+            TONNAGE_RECEIVED_FOR_RECYCLING: 5,
+            DATE_RECEIVED_FOR_REPROCESSING: '2026-03-05'
+          }
+        })
+
+        const report = await generate([marchRow], true)
+
+        expect(report.incompleteSummaryLogRows?.issues).toContainEqual(
+          expect.objectContaining({ rowId: 'row-march' })
+        )
       })
 
       it('never attaches incompleteSummaryLogRows on the stored-report branch', async () => {
@@ -726,6 +867,86 @@ describe('report-service', () => {
       expect(report.material).toBe('plastic')
       expect(report.recyclingActivity).toBeDefined()
       expect(report.wasteSent).toBeDefined()
+    })
+
+    it('stores waste from every month of the quarter', async () => {
+      const params = {
+        ...defaultParams(),
+        reportRegistration: {
+          registration: readModelRegistration({ accreditations: {} }),
+          accreditation: null
+        },
+        cadenceAccreditation: {
+          cadence: CADENCE.quarterly,
+          accreditationNumber: null
+        },
+        requiredPeriods: generateAllPeriodsForYear('quarterly', toYear(2024))
+      }
+      // Neither row carries a January date, so a read of January alone finds nothing.
+      const stores = await seedState(params, [
+        buildSummaryLogRowStateEntry({
+          rowId: 'received-in-february',
+          wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+          data: {
+            MONTH_RECEIVED_FOR_REPROCESSING: '2024-02',
+            TONNAGE_RECEIVED_FOR_RECYCLING: 38.04,
+            SUPPLIER_NAME: 'SUEZ recycling',
+            ACTIVITIES_CARRIED_OUT_BY_SUPPLIER: 'Sorter'
+          }
+        }),
+        buildSummaryLogRowStateEntry({
+          rowId: 'sent-on-in-march',
+          wasteRecordType: WASTE_RECORD_TYPE.SENT_ON,
+          data: {
+            DATE_LOAD_LEFT_SITE: '2024-03-20',
+            TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON: 12,
+            FINAL_DESTINATION_NAME: 'Dest A',
+            FINAL_DESTINATION_FACILITY_TYPE: 'Reprocessor'
+          }
+        })
+      ])
+
+      const report = await createReportForPeriod({
+        reportsRepository: createInMemoryReportsRepository()(),
+        packagingRecyclingNotesRepository: createPrnRepo(),
+        ...stores,
+        ...params,
+        changedBy: { id: 'user-1', name: 'Alice', position: 'Officer' }
+      })
+
+      expect(report).toMatchObject({
+        recyclingActivity: { totalTonnageReceived: 38.04 },
+        wasteSent: { tonnageSentToReprocessor: 12 }
+      })
+    })
+
+    it('refuses creation over an incomplete row from another period when the flag is on', async () => {
+      const params = {
+        ...defaultParams(),
+        year: toYear(2026),
+        requiredPeriods: generateAllPeriodsForYear('monthly', toYear(2026))
+      }
+      const stores = await seedState(params, [
+        buildSummaryLogRowStateEntry({
+          rowId: 'row-march',
+          wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+          data: {
+            TONNAGE_RECEIVED_FOR_RECYCLING: 5,
+            DATE_RECEIVED_FOR_REPROCESSING: '2026-03-05'
+          }
+        })
+      ])
+
+      await expect(
+        createReportForPeriod({
+          reportsRepository: createInMemoryReportsRepository()(),
+          packagingRecyclingNotesRepository: createPrnRepo(),
+          ...stores,
+          ...params,
+          changedBy: { id: 'user-1', name: 'Alice', position: 'Officer' },
+          reportDataValidationEnabled: true
+        })
+      ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 400 } })
     })
 
     it('throws conflict when report already exists for period', async () => {
