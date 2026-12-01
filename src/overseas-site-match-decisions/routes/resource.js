@@ -1,0 +1,98 @@
+import Joi from 'joi'
+
+import { orsIdKey } from '#common/validation/overseas-site-schema.js'
+import { REGISTRATION_NUMBER_PATTERN } from '#domain/organisations/numbers.js'
+import { jsonApiFailure } from './json-api.js'
+
+/** @import { ValidationError } from 'joi' */
+/** @import { DecisionKey, OverseasSiteMatchDecision } from '../repository/port.js' */
+
+export const RESOURCE_TYPE = 'overseasSiteMatchDecisions'
+
+export const decisionsPath = '/overseas-site-match-decisions'
+
+export const decisionPath = `${decisionsPath}/{registrationNumber}/{orsId}`
+
+/** @param {DecisionKey} key */
+const idOf = ({ registrationNumber, orsId }) => `${registrationNumber}/${orsId}`
+
+/** @param {DecisionKey} key */
+export const addressOf = (key) => `${decisionsPath}/${idOf(key)}`
+
+/**
+ * The decision as a JSON:API resource object.
+ *
+ * @param {OverseasSiteMatchDecision} decision
+ */
+export const toResource = (decision) => ({
+  type: RESOURCE_TYPE,
+  id: idOf(decision),
+  links: { self: addressOf(decision) },
+  attributes: {
+    registrationNumber: decision.registrationNumber,
+    orsId: decision.orsId,
+    site: decision.site,
+    counterpart: decision.counterpart,
+    reason: decision.reason,
+    decidedBy: decision.decidedBy,
+    decidedAt: decision.decidedAt.toISOString()
+  }
+})
+
+/** The path that names a 2026 overseas site. */
+export const decisionKeySchema = Joi.object({
+  registrationNumber: Joi.string()
+    .pattern(REGISTRATION_NUMBER_PATTERN)
+    .required(),
+  orsId: orsIdKey.required()
+})
+
+/** No route takes a query parameter. */
+export const noQuerySchema = Joi.object({})
+
+/**
+ * A failed validation, which says what part of the request failed it.
+ *
+ * @typedef {Error & {
+ *   output?: { payload?: { validation?: { source?: string } } }
+ * }} ValidationFailure
+ */
+
+/** @param {ValidationFailure | undefined} error */
+export const failedPartOf = (error) =>
+  error?.output?.payload?.validation?.source
+
+/** @param {ValidationFailure | undefined} error */
+const invalidKey = (error) =>
+  jsonApiFailure(400, [
+    {
+      code: 'invalid-path',
+      title: 'The path does not name a 2026 overseas site',
+      detail: error?.message
+    }
+  ])
+
+/** @param {ValidationFailure | undefined} error */
+const unsupportedQuery = (error) =>
+  jsonApiFailure(
+    400,
+    /** @type {ValidationError} */ (error).details.map(({ path }) => ({
+      code: 'unsupported-parameter',
+      title: 'The route takes no query parameters',
+      source: { parameter: String(path[0]) }
+    }))
+  )
+
+/**
+ * Refuses a request that carries a query parameter, or whose path names no
+ * 2026 overseas site.
+ *
+ * @param {unknown} _request
+ * @param {unknown} _h
+ * @param {ValidationFailure | undefined} error
+ */
+export const refuseInvalidRequest = (_request, _h, error) => {
+  throw failedPartOf(error) === 'query'
+    ? unsupportedQuery(error)
+    : invalidKey(error)
+}

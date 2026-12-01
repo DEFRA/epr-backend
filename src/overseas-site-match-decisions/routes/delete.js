@@ -7,30 +7,35 @@ import { jsonApiFailure } from './json-api.js'
 import {
   decisionKeySchema,
   decisionPath,
-  refuseInvalidKey
+  noQuerySchema,
+  refuseInvalidRequest
 } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
-/** @import { OverseasSiteDecisionsRepository } from '../repository/port.js' */
+/** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
-export const overseasSiteDecisionDelete = {
+export const overseasSiteMatchDecisionDelete = {
   method: 'DELETE',
   path: decisionPath,
   options: {
-    auth: getAuthConfig([SCOPES.adminOverseasSiteDecisions]),
+    auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
-    validate: { params: decisionKeySchema, failAction: refuseInvalidKey }
+    validate: {
+      params: decisionKeySchema,
+      query: noQuerySchema,
+      failAction: refuseInvalidRequest
+    }
   },
   /**
    * @param {HapiRequest & {
-   *   overseasSiteDecisionsRepository: OverseasSiteDecisionsRepository
+   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
    *   params: { registrationNumber: string, orsId: string }
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { overseasSiteDecisionsRepository, params } = request
-    const { removed } = await overseasSiteDecisionsRepository.remove({
+    const { overseasSiteMatchDecisionsRepository, params } = request
+    const { removed } = await overseasSiteMatchDecisionsRepository.remove({
       registrationNumber: toRegistrationNumber(params.registrationNumber),
       orsId: params.orsId
     })

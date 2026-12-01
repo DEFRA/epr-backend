@@ -3,22 +3,22 @@ import { StatusCodes } from 'http-status-codes'
 
 import { asServiceMaintainerRead } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOverseasSiteDecision } from '../repository/contract/test-data.js'
+import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
   createServerWithDecisions,
   jsonApiBodyOf,
-  testOnlyServiceMaintainersReach
+  testWhatReachesTheRoute
 } from './route-test-helpers.js'
 
-const url = '/overseas-site-decisions/R26EX0000000001PL/001'
+const url = '/overseas-site-match-decisions/R26EX0000000001PL/001'
 
-describe('DELETE /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
+describe('DELETE /overseas-site-match-decisions/{registrationNumber}/{orsId}', () => {
   setupAuthContext()
 
-  testOnlyServiceMaintainersReach(
+  testWhatReachesTheRoute(
     async () => {
       const { server, repository } = await createServerWithDecisions()
-      await repository.record(buildOverseasSiteDecision())
+      await repository.record(buildOverseasSiteMatchDecision())
       return server
     },
     { method: 'DELETE', url },
@@ -27,7 +27,7 @@ describe('DELETE /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
 
   it("removes the site's decision", async () => {
     const { server, repository } = await createServerWithDecisions()
-    const decision = buildOverseasSiteDecision()
+    const decision = buildOverseasSiteMatchDecision()
     await repository.record(decision)
 
     const response = await server.inject({
@@ -61,7 +61,7 @@ describe('DELETE /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
 
     const response = await server.inject({
       method: 'DELETE',
-      url: '/overseas-site-decisions/R26EX0000000001PL/ABC',
+      url: '/overseas-site-match-decisions/R26EX0000000001PL/ABC',
       ...asServiceMaintainerRead()
     })
 

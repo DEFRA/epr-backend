@@ -85,13 +85,13 @@ export const asServiceMaintainer = (overrides = {}) =>
 
 /**
  * Carries admin.read, admin.write, admin.dlq.purge,
- * admin.overseas-site-decisions and organisation.search.
+ * admin.overseas-site-match-decisions and organisation.search.
  */
 export const asServiceMaintainerWrite = (overrides = {}) =>
   adminCredential('service_maintainer_write', { overrides })
 
 /**
- * Carries admin.read, admin.dlq.purge, admin.overseas-site-decisions and
+ * Carries admin.read, admin.dlq.purge, admin.overseas-site-match-decisions and
  * organisation.search (no admin.write).
  */
 export const asServiceMaintainerRead = (overrides = {}) =>

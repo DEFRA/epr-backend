@@ -7,31 +7,36 @@ import { jsonApiFailure, jsonApiResponse } from './json-api.js'
 import {
   decisionKeySchema,
   decisionPath,
-  refuseInvalidKey,
+  noQuerySchema,
+  refuseInvalidRequest,
   toResource
 } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
-/** @import { OverseasSiteDecisionsRepository } from '../repository/port.js' */
+/** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
-export const overseasSiteDecisionGet = {
+export const overseasSiteMatchDecisionGet = {
   method: 'GET',
   path: decisionPath,
   options: {
-    auth: getAuthConfig([SCOPES.adminOverseasSiteDecisions]),
+    auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
-    validate: { params: decisionKeySchema, failAction: refuseInvalidKey }
+    validate: {
+      params: decisionKeySchema,
+      query: noQuerySchema,
+      failAction: refuseInvalidRequest
+    }
   },
   /**
    * @param {HapiRequest & {
-   *   overseasSiteDecisionsRepository: OverseasSiteDecisionsRepository
+   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
    *   params: { registrationNumber: string, orsId: string }
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { overseasSiteDecisionsRepository, params } = request
-    const decision = await overseasSiteDecisionsRepository.find({
+    const { overseasSiteMatchDecisionsRepository, params } = request
+    const decision = await overseasSiteMatchDecisionsRepository.find({
       registrationNumber: toRegistrationNumber(params.registrationNumber),
       orsId: params.orsId
     })

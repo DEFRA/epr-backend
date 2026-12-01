@@ -10,23 +10,23 @@ import {
 } from '#test/inject-auth.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { invalidArg } from '#test/type-helpers.js'
-import { createInMemoryOverseasSiteDecisionsRepository } from '../repository/inmemory.js'
+import { createInMemoryOverseasSiteMatchDecisionsRepository } from '../repository/inmemory.js'
 import { JSON_API_MEDIA_TYPE } from './json-api.js'
 
-/** @import { OverseasSiteDecisionsRepository, OverseasSiteDecisionsRepositoryFactory } from '../repository/port.js' */
+/** @import { OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory } from '../repository/port.js' */
 
 /**
  * A test server whose decisions the test can read and write directly.
  *
- * @param {OverseasSiteDecisionsRepositoryFactory} [factory]
+ * @param {OverseasSiteMatchDecisionsRepositoryFactory} [factory]
  */
 export const createServerWithDecisions = async (
-  factory = createInMemoryOverseasSiteDecisionsRepository()
+  factory = createInMemoryOverseasSiteMatchDecisionsRepository()
 ) => {
   const server = await createTestServer({
-    repositories: { overseasSiteDecisionsRepository: factory }
+    repositories: { overseasSiteMatchDecisionsRepository: factory }
   })
-  /** @type {OverseasSiteDecisionsRepository} */
+  /** @type {OverseasSiteMatchDecisionsRepository} */
   const repository = factory(invalidArg(null))
   return { server, repository }
 }
@@ -38,18 +38,14 @@ export const jsonApiBodyOf = (response) => {
 }
 
 /**
- * Tests that only the two service maintainer tiers reach a route, and that a
- * refusal is a JSON:API error document.
+ * Tests that only the two service maintainer tiers reach a route, that no
+ * query parameter does, and that each refusal is a JSON:API error document.
  *
  * @param {() => Promise<{ inject: Function }>} serverFor
- * @param {object} request - what `server.inject` takes, without auth
+ * @param {{ method: string, url: string }} request - what `server.inject` takes, without auth
  * @param {number} allowedStatus - what a service maintainer gets
  */
-export const testOnlyServiceMaintainersReach = (
-  serverFor,
-  request,
-  allowedStatus
-) => {
+export const testWhatReachesTheRoute = (serverFor, request, allowedStatus) => {
   describe('who can call it', () => {
     it.each([
       ['the write tier', asServiceMaintainerWrite],
@@ -89,6 +85,28 @@ export const testOnlyServiceMaintainersReach = (
       expect(jsonApiBodyOf(response).errors).toEqual([
         expect.objectContaining({ status: '401', code: 'unauthorized' })
       ])
+    })
+  })
+
+  it('refuses a query parameter, which the route does not support', async () => {
+    const server = await serverFor()
+
+    const response = await server.inject({
+      ...request,
+      url: `${request.url}?include=counterpart`,
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '400',
+          code: 'unsupported-parameter',
+          title: 'The route takes no query parameters',
+          source: { parameter: 'include' }
+        }
+      ]
     })
   })
 }

@@ -1,15 +1,15 @@
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
-/** @import { OverseasSiteDecision } from '../port.js' */
+/** @import { OverseasSiteMatchDecision } from '../port.js' */
 
 /**
  * A made-up decision that the site is the registration service's site on one
  * application.
  *
- * @param {Partial<OverseasSiteDecision>} [overrides]
- * @returns {OverseasSiteDecision}
+ * @param {Partial<OverseasSiteMatchDecision>} [overrides]
+ * @returns {OverseasSiteMatchDecision}
  */
-export const buildOverseasSiteDecision = (overrides = {}) => ({
+export const buildOverseasSiteMatchDecision = (overrides = {}) => ({
   registrationNumber: toRegistrationNumber('R26EX0000000001PL'),
   orsId: '001',
   site: {

@@ -58,7 +58,7 @@
  *   reason?: string
  *   decidedBy: DecisionMaker
  *   decidedAt: Date
- * }} OverseasSiteDecision
+ * }} OverseasSiteMatchDecision
  */
 
 /**
@@ -66,13 +66,13 @@
  * every decision, by registration number and then by ORS ID.
  *
  * @typedef {{
- *   record: (decision: OverseasSiteDecision) => Promise<{ replaced: boolean }>
- *   find: (key: DecisionKey) => Promise<OverseasSiteDecision | null>
+ *   record: (decision: OverseasSiteMatchDecision) => Promise<{ replaced: boolean }>
+ *   find: (key: DecisionKey) => Promise<OverseasSiteMatchDecision | null>
  *   remove: (key: DecisionKey) => Promise<{ removed: boolean }>
- *   list: () => Promise<OverseasSiteDecision[]>
- * }} OverseasSiteDecisionsRepository
+ *   list: () => Promise<OverseasSiteMatchDecision[]>
+ * }} OverseasSiteMatchDecisionsRepository
  */
 
-/** @typedef {(logger: TypedLogger) => OverseasSiteDecisionsRepository} OverseasSiteDecisionsRepositoryFactory */
+/** @typedef {(logger: TypedLogger) => OverseasSiteMatchDecisionsRepository} OverseasSiteMatchDecisionsRepositoryFactory */
 
 export {} // NOSONAR: javascript:S7787 - Required to make this file a module for JSDoc @import

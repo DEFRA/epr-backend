@@ -329,7 +329,7 @@ const baseConfig = {
       default: '["me@example.com", "you@example.com"]'
     },
     serviceMaintainersWrite: {
-      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge + admin.overseas-site-decisions). Empty in production by default; populated for dev/test.',
+      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge + admin.overseas-site-match-decisions). Empty in production by default; populated for dev/test.',
       format: String,
       env: 'SERVICE_MAINTAINER_WRITE_EMAILS',
       default: '[]'

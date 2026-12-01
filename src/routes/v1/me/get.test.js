@@ -70,7 +70,7 @@ describe('GET /v1/me', () => {
           SCOPES.adminRead,
           SCOPES.adminWrite,
           SCOPES.adminDlqPurge,
-          SCOPES.adminOverseasSiteDecisions,
+          SCOPES.adminOverseasSiteMatchDecisions,
           SCOPES.organisationSearch,
           SCOPES.organisationRead,
           SCOPES.wasteBalanceLedgerRead,

@@ -1,7 +1,8 @@
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { DecisionKey, OverseasSiteDecision, OverseasSiteDecisionsRepositoryFactory } from './port.js' */
+/** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
-export const OVERSEAS_SITE_DECISIONS_COLLECTION_NAME = 'overseas-site-decisions'
+export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
+  'overseas-site-match-decisions'
 
 /** A read straight after a decision is recorded must see it. */
 const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
@@ -13,8 +14,8 @@ const keyFilter = ({ registrationNumber, orsId }) => ({
 })
 
 /**
- * @param {WithId<OverseasSiteDecision>} document
- * @returns {OverseasSiteDecision}
+ * @param {WithId<OverseasSiteMatchDecision>} document
+ * @returns {OverseasSiteMatchDecision}
  */
 const toDecision = ({ _id, ...decision }) => decision
 
@@ -23,11 +24,13 @@ const toDecision = ({ _id, ...decision }) => decision
  * factory.
  *
  * @param {Db} db
- * @returns {Promise<OverseasSiteDecisionsRepositoryFactory>}
+ * @returns {Promise<OverseasSiteMatchDecisionsRepositoryFactory>}
  */
-export const createMongoOverseasSiteDecisionsRepository = async (db) => {
-  /** @type {import('mongodb').Collection<OverseasSiteDecision>} */
-  const collection = db.collection(OVERSEAS_SITE_DECISIONS_COLLECTION_NAME)
+export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
+  /** @type {import('mongodb').Collection<OverseasSiteMatchDecision>} */
+  const collection = db.collection(
+    OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME
+  )
   await collection.createIndex(
     { registrationNumber: 1, orsId: 1 },
     { unique: true }

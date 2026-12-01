@@ -1,4 +1,4 @@
-/** @import { DecisionKey, OverseasSiteDecision, OverseasSiteDecisionsRepositoryFactory } from './port.js' */
+/** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
 /** @param {DecisionKey} key */
 const storageKeyOf = ({ registrationNumber, orsId }) =>
@@ -26,13 +26,13 @@ const byKey = (a, b) =>
   compareText(a.orsId, b.orsId)
 
 /**
- * An in-memory overseas site decisions repository. Every repository the
+ * An in-memory overseas site match decisions repository. Every repository the
  * factory makes shares one store.
  *
- * @returns {OverseasSiteDecisionsRepositoryFactory}
+ * @returns {OverseasSiteMatchDecisionsRepositoryFactory}
  */
-export const createInMemoryOverseasSiteDecisionsRepository = () => {
-  /** @type {Map<string, OverseasSiteDecision>} */
+export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
+  /** @type {Map<string, OverseasSiteMatchDecision>} */
   const decisions = new Map()
 
   return () => ({

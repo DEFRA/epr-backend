@@ -27,13 +27,19 @@ const counterpartCopy = Joi.object({
   orsId: text
 })
 
+/** @typedef {{ year: number, applicationReference?: string, siteId: number }} CopyName */
+
 /**
- * Whether two copies are on the same application and so are one copy.
+ * Whether two copies are on the same application and so are one copy. Joi
+ * compares the items even when one is not a copy, which the item schema has
+ * already refused.
  *
- * @param {{ year: number, applicationReference?: string, siteId: number }} a
- * @param {{ year: number, applicationReference?: string, siteId: number }} b
+ * @param {CopyName | null} a
+ * @param {CopyName | null} b
  */
 const isSameCopy = (a, b) =>
+  a !== null &&
+  b !== null &&
   a.year === b.year &&
   a.applicationReference === b.applicationReference &&
   a.siteId === b.siteId
@@ -55,6 +61,18 @@ export const decisionDocumentSchema = Joi.object({
 })
 
 /**
+ * The JSON Pointer to a value in the request document.
+ *
+ * @param {(string | number)[]} path
+ */
+const pointerTo = (path) =>
+  path
+    .map(
+      (token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`
+    )
+    .join('')
+
+/**
  * Refuses a document that is not a decision, with an error for each value at
  * fault.
  *
@@ -70,7 +88,7 @@ export const refuseInvalidDocument = (_request, _h, error) => {
       code: 'invalid-value',
       title: 'A value in the document is not valid',
       detail: message,
-      source: { pointer: `/${path.join('/')}` }
+      source: { pointer: pointerTo(path) }
     }))
   )
 }

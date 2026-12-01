@@ -7,20 +7,20 @@ import {
   asServiceMaintainerWrite
 } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOverseasSiteDecision } from '../repository/contract/test-data.js'
+import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
   createServerWithDecisions,
   jsonApiBodyOf,
-  testOnlyServiceMaintainersReach
+  testWhatReachesTheRoute
 } from './route-test-helpers.js'
 
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
-const url = '/overseas-site-decisions/R26EX0000000001PL/001'
+const url = '/overseas-site-match-decisions/R26EX0000000001PL/001'
 
 const now = new Date('2026-12-01T16:45:00.000Z')
 
-const { site, counterpart } = buildOverseasSiteDecision()
+const { site, counterpart } = buildOverseasSiteMatchDecision()
 const [copy] = /** @type {[CounterpartCopy]} */ (counterpart)
 
 /**
@@ -29,7 +29,7 @@ const [copy] = /** @type {[CounterpartCopy]} */ (counterpart)
  */
 const documentOf = (attributes = { site, counterpart }, resource = {}) => ({
   data: {
-    type: 'overseasSiteDecisions',
+    type: 'overseasSiteMatchDecisions',
     id: 'R26EX0000000001PL/001',
     attributes,
     ...resource
@@ -44,7 +44,7 @@ const putRequest = (payload) => ({
   payload
 })
 
-describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
+describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () => {
   setupAuthContext()
 
   beforeEach(() => {
@@ -55,7 +55,7 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
     vi.useRealTimers()
   })
 
-  testOnlyServiceMaintainersReach(
+  testWhatReachesTheRoute(
     async () => (await createServerWithDecisions()).server,
     putRequest(documentOf()),
     StatusCodes.CREATED
@@ -82,7 +82,7 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
     }
     expect(jsonApiBodyOf(response)).toEqual({
       data: {
-        type: 'overseasSiteDecisions',
+        type: 'overseasSiteMatchDecisions',
         id: 'R26EX0000000001PL/001',
         links: { self: url },
         attributes: {
@@ -94,7 +94,8 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
           decidedBy,
           decidedAt: now.toISOString()
         }
-      }
+      },
+      links: { self: url }
     })
     expect(
       await repository.find({
@@ -114,7 +115,9 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
 
   it('replaces an earlier decision for the site', async () => {
     const { server, repository } = await createServerWithDecisions()
-    await repository.record(buildOverseasSiteDecision({ reason: 'Earlier' }))
+    await repository.record(
+      buildOverseasSiteMatchDecision({ reason: 'Earlier' })
+    )
 
     const response = await server.inject({
       ...putRequest(documentOf({ site, counterpart: [] })),
@@ -171,7 +174,7 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
 
   it.each([
     [
-      'a type other than overseasSiteDecisions',
+      'a type other than overseasSiteMatchDecisions',
       { type: 'overseasSites' },
       'type-mismatch',
       '/data/type'
@@ -246,6 +249,40 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
     ])
   })
 
+  it('refuses a counterpart that lists nothing in place of copies', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...putRequest(documentOf({ site, counterpart: [null, null] })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'invalid-value',
+          source: { pointer: '/data/attributes/counterpart/0' }
+        })
+      ])
+    )
+  })
+
+  it('points at a member whose name holds a slash or a tilde', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...putRequest(documentOf({ site, counterpart, 'a/b~c': 'x' })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({
+        source: { pointer: '/data/attributes/a~1b~0c' }
+      })
+    ])
+  })
+
   it('takes copies of one site on two applications in a year', async () => {
     const { server } = await createServerWithDecisions()
     const resubmitted = {
@@ -272,7 +309,7 @@ describe('PUT /overseas-site-decisions/{registrationNumber}/{orsId}', () => {
 
     const response = await server.inject({
       ...putRequest(documentOf()),
-      url: '/overseas-site-decisions/R26EX0000000001PL/01',
+      url: '/overseas-site-match-decisions/R26EX0000000001PL/01',
       ...asServiceMaintainerWrite()
     })
 

@@ -153,7 +153,7 @@ describe('PUT /v1/organisations/{id}', () => {
           'admin.read',
           'admin.write',
           'admin.dlq.purge',
-          'admin.overseas-site-decisions',
+          'admin.overseas-site-match-decisions',
           'organisation.search',
           'organisation.read',
           'waste-balance.ledger.read',

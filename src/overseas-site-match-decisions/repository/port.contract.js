@@ -2,9 +2,9 @@ import { describe, expect } from 'vitest'
 import { randomUUID } from 'crypto'
 
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
-import { buildOverseasSiteDecision } from './contract/test-data.js'
+import { buildOverseasSiteMatchDecision } from './contract/test-data.js'
 
-/** @import { OverseasSiteDecision, OverseasSiteDecisionsRepository } from './port.js' */
+/** @import { OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository } from './port.js' */
 
 /**
  * A registration number no other test uses, so tests can share a store.
@@ -17,15 +17,15 @@ const uniqueRegistrationNumber = (suffix = '') =>
   )
 
 /**
- * @param {import('vitest').TestAPI<{ overseasSiteDecisionsRepository: () => OverseasSiteDecisionsRepository }>} it
+ * @param {import('vitest').TestAPI<{ overseasSiteMatchDecisionsRepository: () => OverseasSiteMatchDecisionsRepository }>} it
  */
-export const testOverseasSiteDecisionsRepositoryContract = (it) => {
+export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
   describe('record and find', () => {
     it('finds a recorded decision', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
-      const decision = buildOverseasSiteDecision({
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
 
@@ -36,9 +36,9 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('finds nothing for a site with no decision', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
 
       expect(
         await repository.find({
@@ -49,17 +49,19 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('replaces the decision for the same site', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
       const registrationNumber = uniqueRegistrationNumber()
-      const replacement = buildOverseasSiteDecision({
+      const replacement = buildOverseasSiteMatchDecision({
         registrationNumber,
         counterpart: [],
         reason: 'The registration service holds no such site',
         decidedAt: new Date('2026-12-02T10:00:00.000Z')
       })
-      await repository.record(buildOverseasSiteDecision({ registrationNumber }))
+      await repository.record(
+        buildOverseasSiteMatchDecision({ registrationNumber })
+      )
 
       const result = await repository.record(replacement)
 
@@ -68,13 +70,16 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('drops a reason the replacement does not give', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
       const registrationNumber = uniqueRegistrationNumber()
-      const replacement = buildOverseasSiteDecision({ registrationNumber })
+      const replacement = buildOverseasSiteMatchDecision({ registrationNumber })
       await repository.record(
-        buildOverseasSiteDecision({ registrationNumber, reason: 'Checked' })
+        buildOverseasSiteMatchDecision({
+          registrationNumber,
+          reason: 'Checked'
+        })
       )
 
       await repository.record(replacement)
@@ -83,17 +88,17 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('keeps decisions for other sites in the registration apart', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
       const registrationNumber = uniqueRegistrationNumber()
-      const one = buildOverseasSiteDecision({
+      const one = buildOverseasSiteMatchDecision({
         registrationNumber,
         orsId: '001'
       })
       await repository.record(one)
       await repository.record(
-        buildOverseasSiteDecision({
+        buildOverseasSiteMatchDecision({
           registrationNumber,
           orsId: '002',
           counterpart: []
@@ -104,10 +109,10 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('hands back a copy that changing does not change the store', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
-      const decision = buildOverseasSiteDecision({
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
       await repository.record(decision)
@@ -120,9 +125,11 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
   })
 
   describe('remove', () => {
-    it('removes a decision', async ({ overseasSiteDecisionsRepository }) => {
-      const repository = overseasSiteDecisionsRepository()
-      const decision = buildOverseasSiteDecision({
+    it('removes a decision', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
       await repository.record(decision)
@@ -134,9 +141,9 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
     })
 
     it('says nothing was removed for a site with no decision', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
 
       expect(
         await repository.remove({
@@ -149,22 +156,22 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
 
   describe('list', () => {
     it('lists each decision once, by registration number and then by ORS ID', async ({
-      overseasSiteDecisionsRepository
+      overseasSiteMatchDecisionsRepository
     }) => {
-      const repository = overseasSiteDecisionsRepository()
+      const repository = overseasSiteMatchDecisionsRepository()
       const registrationNumber = uniqueRegistrationNumber()
       const laterRegistrationNumber = toRegistrationNumber(
         `${registrationNumber}B`
       )
-      const first = buildOverseasSiteDecision({
+      const first = buildOverseasSiteMatchDecision({
         registrationNumber,
         orsId: '001'
       })
-      const second = buildOverseasSiteDecision({
+      const second = buildOverseasSiteMatchDecision({
         registrationNumber,
         orsId: '010'
       })
-      const third = buildOverseasSiteDecision({
+      const third = buildOverseasSiteMatchDecision({
         registrationNumber: laterRegistrationNumber,
         orsId: '002'
       })
@@ -176,7 +183,7 @@ export const testOverseasSiteDecisionsRepositoryContract = (it) => {
 
       const listed = await repository.list()
 
-      /** @param {OverseasSiteDecision} decision */
+      /** @param {OverseasSiteMatchDecision} decision */
       const isOneOfThese = (decision) =>
         decision.registrationNumber.startsWith(registrationNumber)
       expect(listed.filter(isOneOfThese)).toEqual([first, replacement, third])

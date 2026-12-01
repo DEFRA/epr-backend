@@ -67,11 +67,10 @@ export const jsonApiResponse = (h, document, statusCode) =>
  * @param {HapiResponseToolkit} h
  */
 export const respondWithJsonApiErrors = (request, h) => {
-  const { response } = request
-  if (!('isBoom' in response) || !response.isBoom) {
+  const { response: failure } = request
+  if (!Boom.isBoom(failure)) {
     return h.continue
   }
-  const failure = /** @type {Boom.Boom} */ (response)
   const errorResponse = jsonApiResponse(
     h,
     { errors: errorsOf(failure) },

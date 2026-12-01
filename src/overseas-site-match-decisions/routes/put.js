@@ -14,12 +14,15 @@ import {
   addressOf,
   decisionKeySchema,
   decisionPath,
-  refuseInvalidKey,
+  failedPartOf,
+  noQuerySchema,
+  refuseInvalidRequest,
   toResource
 } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
-/** @import { CounterpartCopy, DecisionMaker, OverseasSiteDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
+/** @import { CounterpartCopy, DecisionMaker, OverseasSiteMatchDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
+/** @import { ValidationFailure } from './resource.js' */
 
 /**
  * @typedef {{
@@ -75,15 +78,16 @@ const assertNamesResourceAt = ({ type, id }, expectedId) => {
   }
 }
 
-export const overseasSiteDecisionPut = {
+export const overseasSiteMatchDecisionPut = {
   method: 'PUT',
   path: decisionPath,
   options: {
-    auth: getAuthConfig([SCOPES.adminOverseasSiteDecisions]),
+    auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
     validate: {
       params: decisionKeySchema,
+      query: noQuerySchema,
       payload: decisionDocumentSchema,
       options: { abortEarly: false },
       failAction: refuseInvalidValidation
@@ -91,13 +95,14 @@ export const overseasSiteDecisionPut = {
   },
   /**
    * @param {HapiRequest<DecisionDocument> & {
-   *   overseasSiteDecisionsRepository: OverseasSiteDecisionsRepository
+   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
    *   params: { registrationNumber: string, orsId: string }
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { overseasSiteDecisionsRepository, params, payload, auth } = request
+    const { overseasSiteMatchDecisionsRepository, params, payload, auth } =
+      request
     const key = {
       registrationNumber: toRegistrationNumber(params.registrationNumber),
       orsId: params.orsId
@@ -113,11 +118,12 @@ export const overseasSiteDecisionPut = {
       decidedBy: decisionMakerOf(auth.credentials),
       decidedAt: new Date()
     }
-    const { replaced } = await overseasSiteDecisionsRepository.record(decision)
+    const { replaced } =
+      await overseasSiteMatchDecisionsRepository.record(decision)
 
     const response = jsonApiResponse(
       h,
-      { data: toResource(decision) },
+      { data: toResource(decision), links: { self: addressOf(key) } },
       replaced ? StatusCodes.OK : StatusCodes.CREATED
     )
     return replaced ? response : response.location(addressOf(key))
@@ -125,15 +131,15 @@ export const overseasSiteDecisionPut = {
 }
 
 /**
- * Refuses a path that names no 2026 overseas site, then a document that is
- * not a decision.
+ * Refuses a document that is not a decision, or else a request
+ * `refuseInvalidRequest` refuses.
  *
  * @param {HapiRequest} request
  * @param {HapiResponseToolkit} h
- * @param {Error & { output?: { payload?: { validation?: { source?: string } } } }} [error]
+ * @param {ValidationFailure} [error]
  */
 function refuseInvalidValidation(request, h, error) {
-  return error?.output?.payload?.validation?.source === 'params'
-    ? refuseInvalidKey(request, h, error)
-    : refuseInvalidDocument(request, h, error)
+  return failedPartOf(error) === 'payload'
+    ? refuseInvalidDocument(request, h, error)
+    : refuseInvalidRequest(request, h, error)
 }
