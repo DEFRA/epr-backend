@@ -54,5 +54,4 @@ export const affectedLaterYearRowsSchema = Joi.object({
     )
     .max(MAX_AFFECTED_LATER_YEAR_ROWS)
     .required()
-    .description('Ordered by waste record type, then row ID')
 })
