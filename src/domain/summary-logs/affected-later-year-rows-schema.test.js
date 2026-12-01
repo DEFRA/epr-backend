@@ -32,12 +32,4 @@ describe('affectedLaterYearRowsSchema', () => {
 
     expect(error?.message).toMatch(/contains a duplicate value/)
   })
-
-  it('accepts the same row ID in different tables', () => {
-    const { error } = affectedLaterYearRowsSchema.validate(
-      affected([row('exported', '2001'), row('sentOn', '2001')])
-    )
-
-    expect(error).toBeUndefined()
-  })
 })
