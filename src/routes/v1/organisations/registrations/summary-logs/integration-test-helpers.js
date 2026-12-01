@@ -948,6 +948,83 @@ export const tableOf = (sheet, rows) => ({
   }))
 })
 
+export const REGISTERED_ONLY_EXPORTED_ROW = {
+  ROW_ID: 2001,
+  TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
+  DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z',
+  OSR_ID: 100,
+  BASEL_EXPORT_CODE: 'B3020',
+  WAS_THE_WASTE_REFUSED: null,
+  WAS_THE_WASTE_STOPPED: null,
+  DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED: null,
+  OSR_NAME: 'Overseas Reprocessor A',
+  OSR_COUNTRY: 'Vietnam-VN',
+  CUSTOMS_CODES: '123456',
+  CONTAINER_NUMBER: 'CONT123456'
+}
+
+/**
+ * A registered-only exporter's 2026 log holding one load exported in
+ * December 2026.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const registeredOnly2026Log = (row = {}) => ({
+  meta: createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
+  data: {
+    LOADS_EXPORTED: tableOf('Exported', [
+      { ...REGISTERED_ONLY_EXPORTED_ROW, ...row }
+    ])
+  }
+})
+
+/**
+ * A registered-only exporter's 2027 log holding one row linked to the 2026
+ * load.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const registeredOnly2027Log = (row = {}) => ({
+  meta: withTemplateYear(
+    createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
+    toYear(2027)
+  ),
+  data: {
+    LOADS_EXPORTED: tableOf('Exported', [
+      {
+        ...REGISTERED_ONLY_EXPORTED_ROW,
+        ROW_ID: 2002,
+        PREVIOUS_YEAR_ROW_ID: 2001,
+        EXIT_PORT: null,
+        DWT_EXPORT_ID: null,
+        ...row
+      }
+    ])
+  }
+})
+
+/**
+ * A registered-only exporter set up for 2027 with its 2026 log submitted.
+ *
+ * @param {Record<string, unknown>} [previousYearRow]
+ */
+export const setupRegisteredOnlyWith2026Row = async (previousYearRow = {}) => {
+  openNextYear()
+  allowFutureDates()
+  const env = await setupWasteBalanceIntegrationEnvironment({
+    processingType: 'exporter',
+    accredited: false,
+    year: toYear(2027)
+  })
+  await submitted(
+    env,
+    toYear(2026),
+    'log-2026',
+    registeredOnly2026Log(previousYearRow)
+  )
+  return env
+}
+
 /**
  * @param {{ rowId: number, month: string }} load
  * @param {{ monthHeader?: string, tonnageHeader?: string }} [headers]

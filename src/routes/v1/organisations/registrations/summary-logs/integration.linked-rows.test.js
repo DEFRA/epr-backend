@@ -22,7 +22,6 @@ import {
   accredited2026Log,
   accredited2027Log,
   allowFutureDates,
-  createRegisteredOnlyMeta,
   createWasteBalanceMeta,
   EXPORTED_IN_JANUARY_2027,
   getWasteBalance,
@@ -30,13 +29,13 @@ import {
   linkedRow,
   openNextYear,
   PREVIOUS_YEAR_ACCREDITATION_NUMBER,
+  registeredOnly2027Log,
+  setupRegisteredOnlyWith2026Row,
   setupWasteBalanceIntegrationEnvironment,
   submitAndWait,
   submitted,
-  tableOf,
   uploadAndValidate,
-  uploadOn,
-  withTemplateYear
+  uploadOn
 } from './integration-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
@@ -1174,54 +1173,21 @@ describe('2027 rows linked to a 2026 row', () => {
   })
 
   describe('a registered-only exporter', () => {
-    const exportedRow = {
-      ROW_ID: 2001,
-      TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
-      DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z',
-      OSR_ID: 100,
-      BASEL_EXPORT_CODE: 'B3020',
-      WAS_THE_WASTE_REFUSED: null,
-      WAS_THE_WASTE_STOPPED: null,
-      DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED: null,
-      OSR_NAME: 'Overseas Reprocessor A',
-      OSR_COUNTRY: 'Vietnam-VN',
-      CUSTOMS_CODES: '123456',
-      CONTAINER_NUMBER: 'CONT123456'
-    }
-
     it('fills in the export from the 2026 row and keeps the supplied refusal', async () => {
-      openNextYear()
-      allowFutureDates()
-      const env = await setupWasteBalanceIntegrationEnvironment({
-        processingType: 'exporter',
-        accredited: false,
-        year: YEAR
-      })
-      await submitted(env, PREVIOUS_YEAR, 'log-2026', {
-        meta: createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
-        data: { LOADS_EXPORTED: tableOf('Exported', [exportedRow]) }
-      })
+      const env = await setupRegisteredOnlyWith2026Row()
 
-      await submitted(env, YEAR, 'log-2027', {
-        meta: withTemplateYear(
-          createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
-          YEAR
-        ),
-        data: {
-          LOADS_EXPORTED: tableOf('Exported', [
-            {
-              ...exportedRow,
-              TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: null,
-              DATE_OF_EXPORT: null,
-              OSR_ID: null,
-              WAS_THE_WASTE_REFUSED: 'Yes',
-              PREVIOUS_YEAR_ROW_ID: 2001,
-              EXIT_PORT: null,
-              DWT_EXPORT_ID: null
-            }
-          ])
-        }
-      })
+      await submitted(
+        env,
+        YEAR,
+        'log-2027',
+        registeredOnly2027Log({
+          ROW_ID: 2001,
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: null,
+          DATE_OF_EXPORT: null,
+          OSR_ID: null,
+          WAS_THE_WASTE_REFUSED: 'Yes'
+        })
+      )
 
       const row = await storedRow(
         env,
@@ -1247,49 +1213,9 @@ describe('2027 rows linked to a 2026 row', () => {
       )
     })
 
-    /** @param {Record<string, unknown>} [row] */
-    const registeredOnly2027Log = (row = {}) => ({
-      meta: withTemplateYear(
-        createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
-        YEAR
-      ),
-      data: {
-        LOADS_EXPORTED: tableOf('Exported', [
-          {
-            ...exportedRow,
-            ROW_ID: 2002,
-            PREVIOUS_YEAR_ROW_ID: 2001,
-            EXIT_PORT: null,
-            DWT_EXPORT_ID: null,
-            ...row
-          }
-        ])
-      }
-    })
-
-    /** @param {Record<string, unknown>} [previousYearRow] */
-    const setupWith2026Row = async (previousYearRow = {}) => {
-      openNextYear()
-      allowFutureDates()
-      const env = await setupWasteBalanceIntegrationEnvironment({
-        processingType: 'exporter',
-        accredited: false,
-        year: YEAR
-      })
-      await submitted(env, PREVIOUS_YEAR, 'log-2026', {
-        meta: createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
-        data: {
-          LOADS_EXPORTED: tableOf('Exported', [
-            { ...exportedRow, ...previousYearRow }
-          ])
-        }
-      })
-      return env
-    }
-
     it('rejects an export value the 2027 row gives differently from the 2026 row, while 2026 can still be corrected', async () => {
       beforeThe2026CorrectionDeadline()
-      const env = await setupWith2026Row()
+      const env = await setupRegisteredOnlyWith2026Row()
 
       const validated = await upload(
         env,
@@ -1315,7 +1241,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a row whose previous-year row ID names no 2026 row', async () => {
-      const env = await setupWith2026Row()
+      const env = await setupRegisteredOnlyWith2026Row()
 
       const validated = await upload(
         env,
@@ -1363,7 +1289,7 @@ describe('2027 rows linked to a 2026 row', () => {
     ])(
       'rejects a link to a 2026 load %s',
       async (_, previousYearRow, errorCode, header, actual) => {
-        const env = await setupWith2026Row(previousYearRow)
+        const env = await setupRegisteredOnlyWith2026Row(previousYearRow)
 
         const validated = await upload(
           env,
