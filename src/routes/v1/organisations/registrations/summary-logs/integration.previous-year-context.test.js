@@ -21,16 +21,12 @@ import {
   submitted,
   tableOf,
   uploadAndValidate,
+  withAccreditationNumber,
   withTemplateYear
 } from './integration-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 const YEAR = toYear(2027)
-
-const withAccreditationNumber = (meta, value) => ({
-  ...meta,
-  ACCREDITATION_NUMBER: { ...meta.ACCREDITATION_NUMBER, value }
-})
 
 const accreditedExporterLog = (year, exportTonnage = 100) =>
   year === PREVIOUS_YEAR

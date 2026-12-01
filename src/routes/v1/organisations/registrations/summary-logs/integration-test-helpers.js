@@ -700,6 +700,15 @@ export const withTemplateYear = (meta, year) => ({
   }
 })
 
+/**
+ * @param {Record<string, any>} meta
+ * @param {string} value
+ */
+export const withAccreditationNumber = (meta, value) => ({
+  ...meta,
+  ACCREDITATION_NUMBER: { ...meta.ACCREDITATION_NUMBER, value }
+})
+
 export const openNextYear = () => {
   config.set('openNextYear', true)
   onTestFinished(() => config.reset('openNextYear'))
@@ -884,13 +893,10 @@ export const EXPORTED_IN_JANUARY_2027 = {
  * @param {Record<string, unknown>} [row]
  */
 export const accredited2026Log = (row = {}) => ({
-  meta: {
-    ...createWasteBalanceMeta('EXPORTER'),
-    ACCREDITATION_NUMBER: {
-      ...createWasteBalanceMeta('EXPORTER').ACCREDITATION_NUMBER,
-      value: PREVIOUS_YEAR_ACCREDITATION_NUMBER
-    }
-  },
+  meta: withAccreditationNumber(
+    createWasteBalanceMeta('EXPORTER'),
+    PREVIOUS_YEAR_ACCREDITATION_NUMBER
+  ),
   data: {
     RECEIVED_LOADS_FOR_EXPORT: {
       location: {
