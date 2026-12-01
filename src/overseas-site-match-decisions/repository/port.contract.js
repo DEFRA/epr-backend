@@ -1,7 +1,10 @@
 import { describe, expect } from 'vitest'
 import { randomUUID } from 'crypto'
 
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { buildOverseasSiteMatchDecision } from './contract/test-data.js'
 
 /** @import { OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository } from './port.js' */
@@ -42,6 +45,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
 
       expect(
         await repository.find({
+          organisationNumber: toOrganisationNumber('500001'),
           registrationNumber: uniqueRegistrationNumber(),
           orsId: '001'
         })
@@ -108,6 +112,23 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       expect(await repository.find(one)).toEqual(one)
     })
 
+    it('finds nothing for the site under another organisation', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
+        registrationNumber: uniqueRegistrationNumber()
+      })
+      await repository.record(decision)
+
+      expect(
+        await repository.find({
+          ...decision,
+          organisationNumber: toOrganisationNumber('500002')
+        })
+      ).toBeNull()
+    })
+
     it('hands back a copy that changing does not change the store', async ({
       overseasSiteMatchDecisionsRepository
     }) => {
@@ -147,6 +168,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
 
       expect(
         await repository.remove({
+          organisationNumber: toOrganisationNumber('500001'),
           registrationNumber: uniqueRegistrationNumber(),
           orsId: '001'
         })

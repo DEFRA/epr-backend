@@ -8,7 +8,8 @@ export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
 const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
 
 /** @param {DecisionKey} key */
-const keyFilter = ({ registrationNumber, orsId }) => ({
+const keyFilter = ({ organisationNumber, registrationNumber, orsId }) => ({
+  organisationNumber,
   registrationNumber,
   orsId
 })
@@ -32,7 +33,7 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
     OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME
   )
   await collection.createIndex(
-    { registrationNumber: 1, orsId: 1 },
+    { organisationNumber: 1, registrationNumber: 1, orsId: 1 },
     { unique: true }
   )
 

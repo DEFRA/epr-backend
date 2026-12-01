@@ -2,7 +2,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { jsonApiFailure } from './json-api.js'
 import {
   decisionKeySchema,
@@ -12,7 +15,7 @@ import {
 } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
-/** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
+/** @import { DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
 export const overseasSiteMatchDecisionDelete = {
   method: 'DELETE',
@@ -29,13 +32,14 @@ export const overseasSiteMatchDecisionDelete = {
   /**
    * @param {HapiRequest & {
    *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
-   *   params: { registrationNumber: string, orsId: string }
+   *   params: Record<keyof DecisionKey, string>
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
     const { overseasSiteMatchDecisionsRepository, params } = request
     const { removed } = await overseasSiteMatchDecisionsRepository.remove({
+      organisationNumber: toOrganisationNumber(params.organisationNumber),
       registrationNumber: toRegistrationNumber(params.registrationNumber),
       orsId: params.orsId
     })

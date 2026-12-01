@@ -10,9 +10,10 @@ import {
   testWhatReachesTheRoute
 } from './route-test-helpers.js'
 
-const url = '/overseas-site-match-decisions/R26EX0000000001PL/001'
+const url =
+  '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'
 
-describe('DELETE /overseas-site-match-decisions/{registrationNumber}/{orsId}', () => {
+describe('DELETE /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/match-decision', () => {
   setupAuthContext()
 
   testWhatReachesTheRoute(
@@ -61,7 +62,7 @@ describe('DELETE /overseas-site-match-decisions/{registrationNumber}/{orsId}', (
 
     const response = await server.inject({
       method: 'DELETE',
-      url: '/overseas-site-match-decisions/R26EX0000000001PL/ABC',
+      url: '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/ABC/match-decision',
       ...asServiceMaintainerRead()
     })
 

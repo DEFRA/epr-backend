@@ -1,7 +1,10 @@
 import Joi from 'joi'
 
 import { orsIdKey } from '#common/validation/overseas-site-schema.js'
-import { REGISTRATION_NUMBER_PATTERN } from '#domain/organisations/numbers.js'
+import {
+  ORGANISATION_NUMBER_PATTERN,
+  REGISTRATION_NUMBER_PATTERN
+} from '#domain/organisations/numbers.js'
 import { jsonApiFailure } from './json-api.js'
 
 /** @import { ValidationError } from 'joi' */
@@ -11,13 +14,24 @@ export const RESOURCE_TYPE = 'overseasSiteMatchDecisions'
 
 export const decisionsPath = '/overseas-site-match-decisions'
 
-export const decisionPath = `${decisionsPath}/{registrationNumber}/{orsId}`
+/**
+ * The address of a site's decision. It takes placeholders too, to give the
+ * route's path.
+ *
+ * @param {Record<keyof DecisionKey, string>} key
+ */
+export const addressOf = ({ organisationNumber, registrationNumber, orsId }) =>
+  `/organisations/${organisationNumber}/registrations/${registrationNumber}/overseas-sites/${orsId}/match-decision`
+
+export const decisionPath = addressOf({
+  organisationNumber: '{organisationNumber}',
+  registrationNumber: '{registrationNumber}',
+  orsId: '{orsId}'
+})
 
 /** @param {DecisionKey} key */
-const idOf = ({ registrationNumber, orsId }) => `${registrationNumber}/${orsId}`
-
-/** @param {DecisionKey} key */
-export const addressOf = (key) => `${decisionsPath}/${idOf(key)}`
+export const idOf = ({ organisationNumber, registrationNumber, orsId }) =>
+  `${organisationNumber}/${registrationNumber}/${orsId}`
 
 /**
  * The decision as a JSON:API resource object.
@@ -29,6 +43,7 @@ export const toResource = (decision) => ({
   id: idOf(decision),
   links: { self: addressOf(decision) },
   attributes: {
+    organisationNumber: decision.organisationNumber,
     registrationNumber: decision.registrationNumber,
     orsId: decision.orsId,
     site: decision.site,
@@ -41,6 +56,9 @@ export const toResource = (decision) => ({
 
 /** The path that names a 2026 overseas site. */
 export const decisionKeySchema = Joi.object({
+  organisationNumber: Joi.string()
+    .pattern(ORGANISATION_NUMBER_PATTERN)
+    .required(),
   registrationNumber: Joi.string()
     .pattern(REGISTRATION_NUMBER_PATTERN)
     .required(),

@@ -1,4 +1,4 @@
-/** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
+/** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 
 /**
@@ -43,9 +43,14 @@
  */
 
 /**
- * A 2026 overseas site, named by its registration and its 2026 ORS ID.
+ * A 2026 overseas site, named by its organisation, its registration and its
+ * 2026 ORS ID.
  *
- * @typedef {{ registrationNumber: RegistrationNumber, orsId: string }} DecisionKey
+ * @typedef {{
+ *   organisationNumber: OrganisationNumber
+ *   registrationNumber: RegistrationNumber
+ *   orsId: string
+ * }} DecisionKey
  */
 
 /**

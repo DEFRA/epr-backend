@@ -45,11 +45,12 @@ describe('GET /overseas-site-match-decisions', () => {
       data: [
         {
           type: 'overseasSiteMatchDecisions',
-          id: 'R26EX0000000001PL/002',
+          id: '500001/R26EX0000000001PL/002',
           links: {
-            self: '/overseas-site-match-decisions/R26EX0000000001PL/002'
+            self: '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/002/match-decision'
           },
           attributes: {
+            organisationNumber: '500001',
             registrationNumber: 'R26EX0000000001PL',
             orsId: '002',
             site: earlier.site,
@@ -60,11 +61,12 @@ describe('GET /overseas-site-match-decisions', () => {
         },
         {
           type: 'overseasSiteMatchDecisions',
-          id: 'R26EX0000000002PL/001',
+          id: '500001/R26EX0000000002PL/001',
           links: {
-            self: '/overseas-site-match-decisions/R26EX0000000002PL/001'
+            self: '/organisations/500001/registrations/R26EX0000000002PL/overseas-sites/001/match-decision'
           },
           attributes: {
+            organisationNumber: '500001',
             registrationNumber: 'R26EX0000000002PL',
             orsId: '001',
             site: later.site,

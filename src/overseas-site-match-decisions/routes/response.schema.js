@@ -14,6 +14,7 @@ const decisionResource = Joi.object({
   id: Joi.string().required(),
   links: selfLink.required(),
   attributes: Joi.object({
+    organisationNumber: Joi.string().required(),
     registrationNumber: Joi.string().required(),
     orsId: Joi.string().required(),
     site: Joi.object(siteAsSeen).required(),

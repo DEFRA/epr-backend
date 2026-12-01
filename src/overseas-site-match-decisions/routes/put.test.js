@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import {
   asServiceMaintainerRead,
   asServiceMaintainerWrite
@@ -16,7 +19,8 @@ import {
 
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
-const url = '/overseas-site-match-decisions/R26EX0000000001PL/001'
+const url =
+  '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'
 
 const now = new Date('2026-12-01T16:45:00.000Z')
 
@@ -30,7 +34,7 @@ const [copy] = /** @type {[CounterpartCopy]} */ (counterpart)
 const documentOf = (attributes = { site, counterpart }, resource = {}) => ({
   data: {
     type: 'overseasSiteMatchDecisions',
-    id: 'R26EX0000000001PL/001',
+    id: '500001/R26EX0000000001PL/001',
     attributes,
     ...resource
   }
@@ -44,7 +48,7 @@ const putRequest = (payload) => ({
   payload
 })
 
-describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () => {
+describe('PUT /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/match-decision', () => {
   setupAuthContext()
 
   beforeEach(() => {
@@ -83,9 +87,10 @@ describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
     expect(jsonApiBodyOf(response)).toEqual({
       data: {
         type: 'overseasSiteMatchDecisions',
-        id: 'R26EX0000000001PL/001',
+        id: '500001/R26EX0000000001PL/001',
         links: { self: url },
         attributes: {
+          organisationNumber: '500001',
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
           site,
@@ -99,10 +104,12 @@ describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
     })
     expect(
       await repository.find({
+        organisationNumber: toOrganisationNumber('500001'),
         registrationNumber: toRegistrationNumber('R26EX0000000001PL'),
         orsId: '001'
       })
     ).toEqual({
+      organisationNumber: '500001',
       registrationNumber: 'R26EX0000000001PL',
       orsId: '001',
       site,
@@ -181,7 +188,7 @@ describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
     ],
     [
       'an id its address does not give',
-      { id: 'R26EX0000000001PL/002' },
+      { id: '500001/R26EX0000000001PL/002' },
       'id-mismatch',
       '/data/id'
     ]
@@ -309,7 +316,7 @@ describe('PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
 
     const response = await server.inject({
       ...putRequest(documentOf()),
-      url: '/overseas-site-match-decisions/R26EX0000000001PL/01',
+      url: '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/01/match-decision',
       ...asServiceMaintainerWrite()
     })
 

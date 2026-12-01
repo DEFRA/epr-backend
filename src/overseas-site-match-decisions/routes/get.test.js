@@ -11,9 +11,10 @@ import {
   testWhatReachesTheRoute
 } from './route-test-helpers.js'
 
-const url = '/overseas-site-match-decisions/R26EX0000000001PL/001'
+const url =
+  '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'
 
-describe('GET /overseas-site-match-decisions/{registrationNumber}/{orsId}', () => {
+describe('GET /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/match-decision', () => {
   setupAuthContext()
 
   testWhatReachesTheRoute(
@@ -41,9 +42,10 @@ describe('GET /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
     expect(jsonApiBodyOf(response)).toEqual({
       data: {
         type: 'overseasSiteMatchDecisions',
-        id: 'R26EX0000000001PL/001',
+        id: '500001/R26EX0000000001PL/001',
         links: { self: url },
         attributes: {
+          organisationNumber: '500001',
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
           site: decision.site,
@@ -79,14 +81,25 @@ describe('GET /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
   })
 
   it.each([
-    ['an ORS ID that is not three digits', '/R26EX0000000001PL/1'],
-    ['a registration number in lower case', '/r26ex0000000001pl/001']
-  ])('returns 400 for %s', async (_case, key) => {
+    [
+      'an organisation number that starts with 0',
+      '0500001',
+      'R26EX0000000001PL',
+      '001'
+    ],
+    [
+      'a registration number in lower case',
+      '500001',
+      'r26ex0000000001pl',
+      '001'
+    ],
+    ['an ORS ID that is not three digits', '500001', 'R26EX0000000001PL', '1']
+  ])('returns 400 for %s', async (_case, organisation, registration, ors) => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
       method: 'GET',
-      url: `/overseas-site-match-decisions${key}`,
+      url: `/organisations/${organisation}/registrations/${registration}/overseas-sites/${ors}/match-decision`,
       ...asServiceMaintainerRead()
     })
 

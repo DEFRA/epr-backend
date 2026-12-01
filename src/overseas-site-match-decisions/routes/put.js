@@ -2,7 +2,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
@@ -15,6 +18,7 @@ import {
   addressOf,
   decisionKeySchema,
   decisionPath,
+  idOf,
   failedPartOf,
   noQuerySchema,
   refuseInvalidRequest,
@@ -22,7 +26,7 @@ import {
 } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
-/** @import { CounterpartCopy, DecisionMaker, OverseasSiteMatchDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
+/** @import { CounterpartCopy, DecisionKey, DecisionMaker, OverseasSiteMatchDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
 /** @import { ValidationFailure } from './resource.js' */
 
 /**
@@ -100,7 +104,7 @@ export const overseasSiteMatchDecisionPut = {
   /**
    * @param {HapiRequest<DecisionDocument> & {
    *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
-   *   params: { registrationNumber: string, orsId: string }
+   *   params: Record<keyof DecisionKey, string>
    * }} request
    * @param {HapiResponseToolkit} h
    */
@@ -108,13 +112,11 @@ export const overseasSiteMatchDecisionPut = {
     const { overseasSiteMatchDecisionsRepository, params, payload, auth } =
       request
     const key = {
+      organisationNumber: toOrganisationNumber(params.organisationNumber),
       registrationNumber: toRegistrationNumber(params.registrationNumber),
       orsId: params.orsId
     }
-    assertNamesResourceAt(
-      payload.data,
-      `${key.registrationNumber}/${key.orsId}`
-    )
+    assertNamesResourceAt(payload.data, idOf(key))
 
     const decision = {
       ...key,

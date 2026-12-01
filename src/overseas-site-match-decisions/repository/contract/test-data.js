@@ -1,4 +1,7 @@
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 
 /** @import { OverseasSiteMatchDecision } from '../port.js' */
 
@@ -10,6 +13,7 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
  * @returns {OverseasSiteMatchDecision}
  */
 export const buildOverseasSiteMatchDecision = (overrides = {}) => ({
+  organisationNumber: toOrganisationNumber('500001'),
   registrationNumber: toRegistrationNumber('R26EX0000000001PL'),
   orsId: '001',
   site: {

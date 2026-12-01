@@ -1,8 +1,8 @@
 /** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
 /** @param {DecisionKey} key */
-const storageKeyOf = ({ registrationNumber, orsId }) =>
-  JSON.stringify([registrationNumber, orsId])
+const storageKeyOf = ({ organisationNumber, registrationNumber, orsId }) =>
+  JSON.stringify([organisationNumber, registrationNumber, orsId])
 
 /**
  * Compares by code unit, the way MongoDB orders strings, rather than by locale.
