@@ -1,7 +1,3 @@
-import {
-  LOGGING_EVENT_ACTIONS,
-  LOGGING_EVENT_CATEGORIES
-} from '#common/enums/index.js'
 import { nextYear } from '#common/helpers/dates/year.js'
 import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-later-year-rows-schema.js'
 import {
@@ -16,9 +12,7 @@ import { RECORD_CHANGE } from './record-change.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
-/** @import { TypedLogger } from '#common/helpers/logging/logger.js' */
 /** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */
-/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { WasteRecordState } from '#waste-records/application/read-summary-log-row-states.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
@@ -120,22 +114,17 @@ const linksFrom = (year, processingType) =>
   linksYears(tableSchemasOf(year, processingType))
 
 /**
- * Null when not looked for (ADR-0062). A failed read must not fail this year's
- * validation, so it is logged and left out.
+ * Null when not looked for (ADR-0062).
  *
  * @param {LaterYearReadParams & {
- *   summaryLogId: SummaryLogId,
  *   processingType: ProcessingType,
- *   recordChanges: Map<string, RecordChange> | null,
- *   logger: TypedLogger
+ *   recordChanges: Map<string, RecordChange> | null
  * }} params
  * @returns {Promise<AffectedLaterYearRows | null>}
  */
 export const affectedLaterYearRowsOf = async ({
-  summaryLogId,
   processingType,
   recordChanges,
-  logger,
   ...readParams
 }) => {
   const { year } = readParams.summaryLog
@@ -148,22 +137,7 @@ export const affectedLaterYearRowsOf = async ({
       .filter(([, change]) => change === RECORD_CHANGE.ADJUSTED)
       .map(([key]) => key)
   )
-  if (adjustedKeys.size === 0) {
-    return affectedRowsAmong({ year, adjustedKeys, laterYearRowStates: [] })
-  }
-
-  try {
-    const laterYearRowStates = await laterYearRowStatesOf(readParams)
-    return affectedRowsAmong({ year, adjustedKeys, laterYearRowStates })
-  } catch (error) {
-    logger.warn({
-      err: error,
-      message: `Could not read affected later-year rows: summaryLogId=${summaryLogId}`,
-      event: {
-        category: LOGGING_EVENT_CATEGORIES.SERVER,
-        action: LOGGING_EVENT_ACTIONS.PROCESS_FAILURE
-      }
-    })
-    return null
-  }
+  const laterYearRowStates =
+    adjustedKeys.size === 0 ? [] : await laterYearRowStatesOf(readParams)
+  return affectedRowsAmong({ year, adjustedKeys, laterYearRowStates })
 }

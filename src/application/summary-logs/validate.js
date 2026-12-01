@@ -511,14 +511,12 @@ const compareWithSubmitted = async ({
   })
 
   const affectedLaterYearRows = await affectedLaterYearRowsOf({
-    summaryLogId,
     processingType,
     recordChanges,
     summaryLog,
     organisationReadRepository,
     ledgerRepository,
-    summaryLogRowStatesRepository,
-    logger
+    summaryLogRowStatesRepository
   })
 
   return {

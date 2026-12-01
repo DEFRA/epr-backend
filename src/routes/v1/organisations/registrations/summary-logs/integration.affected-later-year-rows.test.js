@@ -2,10 +2,10 @@ import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
 import { toYear } from '#common/helpers/dates/year.js'
+import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 
 import {
@@ -23,6 +23,7 @@ import {
   ledgerIdOf,
   linkedRow,
   openNextYear,
+  pollForValidation,
   PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   PREVIOUS_YEAR_ROW_ID,
   REPROCESSOR_SENT_ON_HEADERS,
@@ -124,20 +125,22 @@ const the2027State = async (env) => ({
 })
 
 /**
- * Row states that fail every later-year read once `failLaterYearReads` is set.
+ * Fails every 2027 row-state read until restored.
+ *
+ * @param {{ summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository }} env
  */
-const rowStatesFailingLaterYearReads = () => {
-  const repository = createInMemorySummaryLogRowStatesRepository()()
-  const control = { failLaterYearReads: false }
-  const findWasteRecordStatesForSummaryLog =
-    repository.findWasteRecordStatesForSummaryLog
-  repository.findWasteRecordStatesForSummaryLog = async (ledgerId, head) => {
-    if (control.failLaterYearReads && ledgerId.year === YEAR) {
-      throw new Error('row states unavailable')
-    }
-    return findWasteRecordStatesForSummaryLog(ledgerId, head)
-  }
-  return { repository, control }
+const failing2027RowStateReads = (env) => {
+  const repository = env.summaryLogRowStatesRepository
+  const read = repository.findWasteRecordStatesForSummaryLog.bind(repository)
+  return vi
+    .spyOn(repository, 'findWasteRecordStatesForSummaryLog')
+    .mockImplementation(async (...args) => {
+      const [ledgerId] = args
+      if (ledgerId.year === YEAR) {
+        throw new Error('row states unavailable')
+      }
+      return read(...args)
+    })
 }
 
 describe('2027 rows a corrected 2026 summary log affects', () => {
@@ -165,8 +168,8 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       })
     }
 
-    const with2027RowLinkedTo1500 = async (options = {}) => {
-      const env = await setup(options)
+    const with2027RowLinkedTo1500 = async () => {
+      const env = await setup()
       await submitted(
         env,
         PREVIOUS_YEAR,
@@ -309,14 +312,11 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       )
     })
 
-    it('validates the corrected 2026 log without the list when the 2027 rows cannot be read', async () => {
-      const { repository, control } = rowStatesFailingLaterYearReads()
-      const env = await with2027RowLinkedTo1500({
-        summaryLogRowStatesRepository: repository
-      })
-      control.failLaterYearReads = true
+    it('leaves the corrected 2026 log validating for a retry when the 2027 rows cannot be read', async () => {
+      const env = await with2027RowLinkedTo1500()
+      const failing = failing2027RowStateReads(env)
 
-      const validated = await upload(
+      await upload(
         env,
         PREVIOUS_YEAR,
         'log-2026-corrected',
@@ -326,12 +326,25 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
         ])
       )
 
-      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(validated).not.toHaveProperty('affectedLaterYearRows')
-      expect(env.logger.warn).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining('later-year rows')
-        })
+      const afterFailure = await env.summaryLogsRepository.findById(
+        toSummaryLogId('log-2026-corrected')
+      )
+      expect(afterFailure?.summaryLog.status).toBe(
+        SUMMARY_LOG_STATUS.VALIDATING
+      )
+
+      failing.mockRestore()
+      // As the queue would on redelivery.
+      await env.validateSummaryLog(toSummaryLogId('log-2026-corrected'))
+      await pollForValidation(env.server, 'log-2026-corrected')
+
+      const response = await env.server.inject({
+        method: 'GET',
+        url: buildGetUrl('log-2026-corrected'),
+        ...asOperator()
+      })
+      expect(JSON.parse(response.payload).affectedLaterYearRows).toEqual(
+        affected(YEAR, [{ rowId: '1001', link: '1500' }])
       )
     })
 
