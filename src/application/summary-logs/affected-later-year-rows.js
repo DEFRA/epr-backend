@@ -6,8 +6,7 @@ import {
   tableSchemasOf
 } from '#domain/summary-logs/table-schemas/index.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
-import { accreditationHeldIn } from './classification-context.js'
+import { streamIn } from './classification-context.js'
 import { RECORD_CHANGE } from './record-change.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -66,9 +65,6 @@ export const affectedRowsAmong = ({
  */
 
 /**
- * An accredited log's later-year stream is that year's accreditation, whose
- * number can differ.
- *
  * @param {LaterYearReadParams} params
  * @returns {Promise<WasteRecordState[]>}
  */
@@ -78,29 +74,16 @@ const laterYearRowStatesOf = async ({
   ledgerRepository,
   summaryLogRowStatesRepository
 }) => {
-  const year = nextYear(summaryLog.year)
-  const ledgerId = { ...pickLedgerId(summaryLog), year }
-  const readFrom = (/** @type {typeof ledgerId} */ id) =>
-    summaryLogRowStatesForLedger({
-      ...id,
-      ledgerRepository,
-      summaryLogRowStatesRepository
-    })
-
-  if (summaryLog.accreditationNumber === null) {
-    return readFrom(ledgerId)
-  }
-
-  const accreditation = await accreditationHeldIn({
+  const { ledgerId } = await streamIn({
     organisationReadRepository,
-    organisationNumber: summaryLog.organisationNumber,
-    registrationNumber: summaryLog.registrationNumber,
-    year
+    summaryLog,
+    year: nextYear(summaryLog.year)
   })
-  return accreditation
-    ? readFrom({
+  return ledgerId
+    ? summaryLogRowStatesForLedger({
         ...ledgerId,
-        accreditationNumber: accreditation.accreditationNumber
+        ledgerRepository,
+        summaryLogRowStatesRepository
       })
     : []
 }

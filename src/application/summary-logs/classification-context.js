@@ -18,6 +18,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 /** @import { SummaryLogFileId } from '#domain/summary-logs/ids.js' */
 /** @import { RowClassificationContext } from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { SummaryLogRegistration } from './registration-for-summary-log.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 
@@ -59,7 +60,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
  *   year: Year
  * }} params
  */
-export const accreditationHeldIn = async ({
+const accreditationHeldIn = async ({
   organisationReadRepository,
   organisationNumber,
   registrationNumber,
@@ -75,8 +76,48 @@ export const accreditationHeldIn = async ({
 }
 
 /**
+ * A summary log's own stream in another year: an accredited log's is that
+ * year's accreditation, whose number can differ, and it has none when the
+ * registration held no accreditation that year.
+ *
+ * @param {{
+ *   organisationReadRepository: OrganisationReadRepository,
+ *   summaryLog: SummaryLogContextParams['summaryLog'],
+ *   year: Year
+ * }} params
+ * @returns {Promise<{
+ *   ledgerId: WasteBalanceLedgerId | null,
+ *   accreditation: Awaited<ReturnType<typeof accreditationHeldIn>>
+ * }>}
+ */
+export const streamIn = async ({
+  organisationReadRepository,
+  summaryLog,
+  year
+}) => {
+  const ledgerId = { ...pickLedgerId(summaryLog), year }
+  if (summaryLog.accreditationNumber === null) {
+    return { ledgerId, accreditation: null }
+  }
+
+  const accreditation = await accreditationHeldIn({
+    organisationReadRepository,
+    organisationNumber: summaryLog.organisationNumber,
+    registrationNumber: summaryLog.registrationNumber,
+    year
+  })
+  return {
+    ledgerId: accreditation && {
+      ...ledgerId,
+      accreditationNumber: accreditation.accreditationNumber
+    },
+    accreditation
+  }
+}
+
+/**
  * @param {WasteBalanceLedgerRepository} ledgerRepository
- * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
+ * @param {WasteBalanceLedgerId} ledgerId
  * @returns {Promise<PreviousYearSubmission | null>}
  */
 const latestSubmissionIn = async (ledgerRepository, ledgerId) => {
@@ -92,8 +133,7 @@ const latestSubmissionIn = async (ledgerRepository, ledgerId) => {
 
 /**
  * The previous year's keys of the context, read from the summary log's own
- * stream. An accredited log's previous-year stream is that year's
- * accreditation, whose number can differ.
+ * stream.
  *
  * @param {Omit<SummaryLogContextParams, 'processingType'>} params
  * @returns {Promise<{ previousYearKeys: Pick<SummaryLogContext, 'previousYearPosition' | 'previousYearAccreditation'>, previousYearSubmission: PreviousYearSubmission | null }>}
@@ -101,41 +141,21 @@ const latestSubmissionIn = async (ledgerRepository, ledgerId) => {
 const previousYearOf = async ({
   ledgerRepository,
   organisationReadRepository,
-  summaryLog,
-  registration
+  summaryLog
 }) => {
-  const year = previousYear(summaryLog.year)
-  const ledgerId = { ...pickLedgerId(summaryLog), year }
-
-  if (registration.accreditation === null) {
-    const registeredOnlySubmission = await latestSubmissionIn(
-      ledgerRepository,
-      { ...ledgerId, accreditationNumber: null }
-    )
-    return {
-      previousYearKeys: {
-        previousYearPosition: registeredOnlySubmission?.number ?? null
-      },
-      previousYearSubmission: registeredOnlySubmission
-    }
-  }
-
-  const accreditation = await accreditationHeldIn({
+  const { ledgerId, accreditation } = await streamIn({
     organisationReadRepository,
-    organisationNumber: summaryLog.organisationNumber,
-    registrationNumber: registration.registrationNumber,
-    year
+    summaryLog,
+    year: previousYear(summaryLog.year)
   })
   const previousYearSubmission =
-    accreditation &&
-    (await latestSubmissionIn(ledgerRepository, {
-      ...ledgerId,
-      accreditationNumber: accreditation.accreditationNumber
-    }))
+    ledgerId && (await latestSubmissionIn(ledgerRepository, ledgerId))
   return {
     previousYearKeys: {
       previousYearPosition: previousYearSubmission?.number ?? null,
-      previousYearAccreditation: accreditation && validityOf(accreditation)
+      ...(summaryLog.accreditationNumber !== null && {
+        previousYearAccreditation: accreditation && validityOf(accreditation)
+      })
     },
     previousYearSubmission
   }
