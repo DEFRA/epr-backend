@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 
 import { asServiceMaintainerRead } from '#test/inject-auth.js'
+import { invalidArg } from '#test/type-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
@@ -96,6 +97,28 @@ describe('GET /overseas-site-match-decisions/{registrationNumber}/{orsId}', () =
         code: 'invalid-path',
         title: 'The path does not name a 2026 overseas site'
       })
+    ])
+  })
+
+  it('refuses to serve a stored decision that is not in the shape the route declares', async () => {
+    const { counterpart: _counterpart, ...broken } =
+      buildOverseasSiteMatchDecision()
+    const { server } = await createServerWithDecisions(() => ({
+      record: async () => ({ replaced: false }),
+      find: async () => invalidArg(broken),
+      list: async () => [],
+      remove: async () => ({ removed: false })
+    }))
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({ status: '500', code: 'internal-server-error' })
     ])
   })
 })

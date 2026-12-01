@@ -9,6 +9,7 @@ import {
   jsonApiResponse
 } from './json-api.js'
 import { decisionDocumentSchema, refuseInvalidDocument } from './put.schema.js'
+import { decisionResponseSchema } from './response.schema.js'
 import {
   RESOURCE_TYPE,
   addressOf,
@@ -91,6 +92,9 @@ export const overseasSiteMatchDecisionPut = {
       payload: decisionDocumentSchema,
       options: { abortEarly: false },
       failAction: refuseInvalidValidation
+    },
+    response: {
+      status: { 200: decisionResponseSchema, 201: decisionResponseSchema }
     }
   },
   /**

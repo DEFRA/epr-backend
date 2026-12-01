@@ -1,3 +1,4 @@
+import Joi from 'joi'
 import { describe, expect, it } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 
@@ -11,7 +12,7 @@ import {
 import { createTestServer } from '#test/create-test-server.js'
 import { invalidArg } from '#test/type-helpers.js'
 import { createInMemoryOverseasSiteMatchDecisionsRepository } from '../repository/inmemory.js'
-import { JSON_API_MEDIA_TYPE } from './json-api.js'
+import { JSON_API_MEDIA_TYPE, jsonApiErrorsSchema } from './json-api.js'
 
 /** @import { OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory } from '../repository/port.js' */
 
@@ -31,10 +32,19 @@ export const createServerWithDecisions = async (
   return { server, repository }
 }
 
-/** @param {{ headers: Record<string, unknown>, payload: string }} response */
+/**
+ * The response's JSON:API document. An error document must have the declared
+ * shape.
+ *
+ * @param {{ headers: Record<string, unknown>, payload: string }} response
+ */
 export const jsonApiBodyOf = (response) => {
   expect(response.headers['content-type']).toBe(JSON_API_MEDIA_TYPE)
-  return JSON.parse(response.payload)
+  const document = JSON.parse(response.payload)
+  if ('errors' in document) {
+    Joi.assert(document, jsonApiErrorsSchema)
+  }
+  return document
 }
 
 /**

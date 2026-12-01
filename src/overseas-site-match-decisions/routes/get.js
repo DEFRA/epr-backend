@@ -4,6 +4,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { jsonApiFailure, jsonApiResponse } from './json-api.js'
+import { decisionResponseSchema } from './response.schema.js'
 import {
   decisionKeySchema,
   decisionPath,
@@ -25,7 +26,8 @@ export const overseasSiteMatchDecisionGet = {
       params: decisionKeySchema,
       query: noQuerySchema,
       failAction: refuseInvalidRequest
-    }
+    },
+    response: { status: { 200: decisionResponseSchema } }
   },
   /**
    * @param {HapiRequest & {

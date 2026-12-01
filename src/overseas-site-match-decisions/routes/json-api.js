@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 
@@ -15,6 +16,27 @@ export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
  *   source?: { pointer: string } | { parameter: string }
  * }} JsonApiError
  */
+
+/** The document every failure of these routes answers with. */
+export const jsonApiErrorsSchema = Joi.object({
+  errors: Joi.array()
+    .min(1)
+    .items(
+      Joi.object({
+        status: Joi.string()
+          .pattern(/^\d{3}$/)
+          .required(),
+        code: Joi.string().required(),
+        title: Joi.string().required(),
+        detail: Joi.string(),
+        source: Joi.alternatives(
+          Joi.object({ pointer: Joi.string().required() }),
+          Joi.object({ parameter: Joi.string().required() })
+        )
+      })
+    )
+    .required()
+})
 
 /**
  * A failed request, carrying the JSON:API errors that describe it.

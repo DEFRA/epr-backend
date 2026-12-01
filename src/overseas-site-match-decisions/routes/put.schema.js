@@ -6,7 +6,7 @@ import { jsonApiFailure } from './json-api.js'
 
 const text = Joi.string().min(1)
 
-const siteAsSeen = {
+export const siteAsSeen = {
   name: text.required(),
   packagingWasteCategory: text.required(),
   address: Joi.object({
@@ -19,7 +19,7 @@ const siteAsSeen = {
   }).required()
 }
 
-const counterpartCopy = Joi.object({
+export const counterpartCopy = Joi.object({
   ...siteAsSeen,
   year: Joi.number().integer().required(),
   applicationReference: text,

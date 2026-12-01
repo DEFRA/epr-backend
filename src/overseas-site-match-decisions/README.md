@@ -16,6 +16,8 @@ Code outside the module imports from three entry points:
 
 Every route answers in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the HTTP API design guide](../../.claude/skills/designing-http-apis/SKILL.md) says every new API does, and needs the `admin.overseas-site-match-decisions` scope, which only the two service maintainer tiers hold.
 
+JSON:API defines no PUT. A decision is written with PUT because the client knows its key and replaces it whole.
+
 | Route                                                                | Does                                                     |
 | -------------------------------------------------------------------- | -------------------------------------------------------- |
 | `GET /overseas-site-match-decisions`                                 | Lists every decision, by registration number then ORS ID |
@@ -23,9 +25,11 @@ Every route answers in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the 
 | `PUT /overseas-site-match-decisions/{registrationNumber}/{orsId}`    | Records a decision for the site, replacing any it had    |
 | `DELETE /overseas-site-match-decisions/{registrationNumber}/{orsId}` | Removes the site's decision                              |
 
-The list is served whole, because there are a few hundred decisions at most. A failure is a JSON:API error document.
+The list is served whole, because there are a few hundred decisions at most. A decision's `counterpart` keeps the order it was recorded in. `routes/response.schema.js` declares each document a route answers with, and a failure is a JSON:API error document of the shape `jsonApiErrorsSchema` declares.
+
+The store does not police decisions against each other. Two decisions may name the same copy, and the matching page sends both of their sites back to a person. The last write to a site wins, with no check that the writer saw the decision it replaces.
 
 ## Shape
 
 - **`repository/`** holds the port, its MongoDB and in-memory adapters, and the contract tests both adapters pass.
-- **`routes/`** holds the routes, the resource they serve and the JSON:API error handling for this module's routes.
+- **`routes/`** holds the routes, the resource they serve, the documents they declare and the JSON:API error handling for this module's routes.
