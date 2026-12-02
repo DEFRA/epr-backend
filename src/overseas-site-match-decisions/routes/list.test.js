@@ -31,9 +31,12 @@ describe('GET /overseas-site-match-decisions', () => {
       counterpart: [],
       reason: 'Not on any application'
     })
-    const earlier = buildOverseasSiteMatchDecision({ orsId: '002' })
-    await repository.record(later)
-    await repository.record(earlier)
+    const earlier = buildOverseasSiteMatchDecision({
+      orsId: '002',
+      reason: ''
+    })
+    await repository.create(later)
+    await repository.create(earlier)
 
     const response = await server.inject({
       ...request,
@@ -53,8 +56,8 @@ describe('GET /overseas-site-match-decisions', () => {
             organisationNumber: '500001',
             registrationNumber: 'R26EX0000000001PL',
             orsId: '002',
-            site: earlier.site,
             counterpart: earlier.counterpart,
+            reason: '',
             decidedBy: earlier.decidedBy,
             decidedAt: '2026-12-01T10:00:00.000Z'
           }
@@ -69,7 +72,6 @@ describe('GET /overseas-site-match-decisions', () => {
             organisationNumber: '500001',
             registrationNumber: 'R26EX0000000002PL',
             orsId: '001',
-            site: later.site,
             counterpart: [],
             reason: 'Not on any application',
             decidedBy: later.decidedBy,
@@ -97,7 +99,8 @@ describe('GET /overseas-site-match-decisions', () => {
 
   it('says nothing of the cause when the store fails', async () => {
     const { server } = await createServerWithDecisions(() => ({
-      record: async () => ({ replaced: false }),
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       remove: async () => ({ removed: false }),
       list: async () => {
@@ -126,7 +129,8 @@ describe('GET /overseas-site-match-decisions', () => {
     const { counterpart: _counterpart, ...broken } =
       buildOverseasSiteMatchDecision()
     const { server } = await createServerWithDecisions(() => ({
-      record: async () => ({ replaced: false }),
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       list: async () => [invalidArg(broken)],
       remove: async () => ({ removed: false })

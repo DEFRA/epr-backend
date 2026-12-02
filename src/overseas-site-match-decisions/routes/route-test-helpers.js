@@ -49,10 +49,11 @@ export const jsonApiBodyOf = (response) => {
 
 /**
  * Tests that only the two service maintainer tiers reach a route, that no
- * query parameter does, and that each refusal is a JSON:API error document.
+ * query parameter does, that a client must accept JSON:API, and that each
+ * refusal is a JSON:API error document.
  *
  * @param {() => Promise<{ inject: Function }>} serverFor
- * @param {{ method: string, url: string }} request - what `server.inject` takes, without auth
+ * @param {{ method: string, url: string, headers?: Record<string, string>, payload?: object }} request - what `server.inject` takes, without auth
  * @param {number} allowedStatus - what a service maintainer gets
  */
 export const testWhatReachesTheRoute = (serverFor, request, allowedStatus) => {
@@ -118,5 +119,23 @@ export const testWhatReachesTheRoute = (serverFor, request, allowedStatus) => {
         }
       ]
     })
+  })
+
+  it('refuses a client that accepts JSON:API only with a parameter', async () => {
+    const server = await serverFor()
+
+    const response = await server.inject({
+      ...request,
+      headers: {
+        ...request.headers,
+        accept: 'application/vnd.api+json; charset=utf-8'
+      },
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.NOT_ACCEPTABLE)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({ status: '406', code: 'not-acceptable' })
+    ])
   })
 }

@@ -1,9 +1,115 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 
 export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
+
+/**
+ * The media type parameter JSON:API lets a client send. It also allows `ext`,
+ * but this server supports no extension.
+ */
+const SUPPORTED_PARAMETER = 'profile'
+
+/**
+ * Splits a header at each delimiter outside a quoted string.
+ *
+ * @param {string} header
+ * @param {string} delimiter
+ */
+const splitOutsideQuotes = (header, delimiter) => {
+  const parts = ['']
+  let quoted = false
+  for (const character of header) {
+    if (character === '"') {
+      quoted = !quoted
+    }
+    if (character === delimiter && !quoted) {
+      parts.push('')
+    } else {
+      parts[parts.length - 1] += character
+    }
+  }
+  return parts
+}
+
+/**
+ * A media type with the names of its parameters and their values.
+ *
+ * @param {string} mediaType
+ */
+const parseMediaType = (mediaType) => {
+  const [type, ...parameters] = splitOutsideQuotes(mediaType, ';')
+  return {
+    type: type.trim().toLowerCase(),
+    parameters: parameters.map((parameter) => {
+      const [name, value = ''] = parameter.split('=')
+      return { name: name.trim().toLowerCase(), value: value.trim() }
+    })
+  }
+}
+
+/**
+ * A media range in `Accept`. Its `q` and what follows it weigh the range
+ * rather than qualify the type, so they are not among its parameters.
+ *
+ * @param {string} range
+ */
+const parseMediaRange = (range) => {
+  const { type, parameters } = parseMediaType(range)
+  const weightAt = parameters.findIndex(({ name }) => name === 'q')
+  return {
+    type,
+    parameters: weightAt === -1 ? parameters : parameters.slice(0, weightAt),
+    acceptable: weightAt === -1 || Number(parameters[weightAt].value) > 0
+  }
+}
+
+/** @param {{ parameters: { name: string }[] }} mediaType */
+const isPlainJsonApi = ({ parameters }) =>
+  parameters.every(({ name }) => name === SUPPORTED_PARAMETER)
+
+const RANGES_THAT_COVER_JSON_API = new Set(['application/*', '*/*'])
+
+/**
+ * Whether a response in JSON:API's media type is acceptable. Where `Accept`
+ * names JSON:API's media type, those ranges decide, and JSON:API makes one
+ * acceptable only where it carries no parameter but `profile`. Otherwise a
+ * wildcard that covers it must.
+ *
+ * @param {string | undefined} accept
+ */
+export const acceptsJsonApi = (accept) => {
+  if (accept === undefined) {
+    return true
+  }
+  const ranges = splitOutsideQuotes(accept, ',').map(parseMediaRange)
+  const jsonApiRanges = ranges.filter(
+    ({ type }) => type === JSON_API_MEDIA_TYPE
+  )
+  return jsonApiRanges.length > 0
+    ? jsonApiRanges.some((range) => range.acceptable && isPlainJsonApi(range))
+    : ranges.some(
+        ({ type, acceptable }) =>
+          acceptable && RANGES_THAT_COVER_JSON_API.has(type)
+      )
+}
+
+/**
+ * Whether a request's content type is JSON:API's media type with a parameter
+ * JSON:API does not let a client send. Route options refuse a request body of
+ * any other media type.
+ *
+ * @param {string | undefined} contentType
+ */
+export const hasUnsupportedParameter = (contentType) => {
+  if (contentType === undefined) {
+    return false
+  }
+  const mediaType = parseMediaType(contentType)
+  return mediaType.type === JSON_API_MEDIA_TYPE && !isPlainJsonApi(mediaType)
+}
 
 /**
  * A JSON:API error object. `code` is the same for every error of its kind.
@@ -109,4 +215,31 @@ const asJsonApiErrors = (h, failure) => {
 export const respondWithJsonApiErrors = (request, h) => {
   const { response } = request
   return Boom.isBoom(response) ? asJsonApiErrors(h, response) : h.continue
+}
+
+/**
+ * Refuses a request whose content type, or the response it accepts, JSON:API
+ * does not allow.
+ *
+ * @param {{ headers: Record<string, string | undefined> }} request
+ * @param {HapiResponseToolkit} h
+ */
+export const negotiateJsonApi = ({ headers }, h) => {
+  if (hasUnsupportedParameter(headers['content-type'])) {
+    throw jsonApiFailure(StatusCodes.UNSUPPORTED_MEDIA_TYPE, [
+      {
+        code: 'unsupported-media-type-parameter',
+        title: `A request body must be ${JSON_API_MEDIA_TYPE} with no parameter but profile`
+      }
+    ])
+  }
+  if (!acceptsJsonApi(headers.accept)) {
+    throw jsonApiFailure(StatusCodes.NOT_ACCEPTABLE, [
+      {
+        code: 'not-acceptable',
+        title: `The response can only be ${JSON_API_MEDIA_TYPE} with no parameter but profile`
+      }
+    ])
+  }
+  return h.continue
 }

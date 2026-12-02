@@ -1,4 +1,6 @@
-/** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
+import { isSameCopy } from '../domain/counterpart.js'
+
+/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
 /** @param {DecisionKey} key */
 const storageKeyOf = ({ organisationNumber, registrationNumber, orsId }) =>
@@ -31,12 +33,50 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
   /** @type {Map<string, OverseasSiteMatchDecision>} */
   const decisions = new Map()
 
+  /**
+   * Whether a decision for a site other than the one the storage key names
+   * holds any of the copies.
+   *
+   * @param {string} storageKey
+   * @param {CounterpartCopy[]} counterpart
+   */
+  const isChosenElsewhere = (storageKey, counterpart) =>
+    [...decisions].some(
+      ([otherKey, other]) =>
+        otherKey !== storageKey &&
+        other.counterpart.some((held) =>
+          counterpart.some((copy) => isSameCopy(held, copy))
+        )
+    )
+
   return () => ({
-    record: async (decision) => {
+    create: async (decision) => {
       const storageKey = storageKeyOf(decision)
-      const replaced = decisions.has(storageKey)
+      if (decisions.has(storageKey)) {
+        return { outcome: 'decision-exists' }
+      }
+      if (isChosenElsewhere(storageKey, decision.counterpart)) {
+        return { outcome: 'counterpart-already-chosen' }
+      }
       decisions.set(storageKey, structuredClone(decision))
-      return { replaced }
+      return { outcome: 'created' }
+    },
+
+    change: async (key, change) => {
+      const storageKey = storageKeyOf(key)
+      const decision = decisions.get(storageKey)
+      if (!decision) {
+        return { outcome: 'no-decision' }
+      }
+      if (
+        change.counterpart &&
+        isChosenElsewhere(storageKey, change.counterpart)
+      ) {
+        return { outcome: 'counterpart-already-chosen' }
+      }
+      const changed = { ...decision, ...structuredClone(change) }
+      decisions.set(storageKey, changed)
+      return { outcome: 'changed', decision: structuredClone(changed) }
     },
 
     find: async (key) => {

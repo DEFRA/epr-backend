@@ -20,7 +20,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   testWhatReachesTheRoute(
     async () => {
       const { server, repository } = await createServerWithDecisions()
-      await repository.record(buildOverseasSiteMatchDecision())
+      await repository.create(buildOverseasSiteMatchDecision())
       return server
     },
     { method: 'GET', url },
@@ -30,7 +30,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   it("returns the site's decision as a JSON:API document", async () => {
     const { server, repository } = await createServerWithDecisions()
     const decision = buildOverseasSiteMatchDecision({ reason: 'Same name' })
-    await repository.record(decision)
+    await repository.create(decision)
 
     const response = await server.inject({
       method: 'GET',
@@ -48,7 +48,6 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           organisationNumber: '500001',
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
-          site: decision.site,
           counterpart: decision.counterpart,
           reason: 'Same name',
           decidedBy: decision.decidedBy,
@@ -117,7 +116,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { counterpart: _counterpart, ...broken } =
       buildOverseasSiteMatchDecision()
     const { server } = await createServerWithDecisions(() => ({
-      record: async () => ({ replaced: false }),
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => invalidArg(broken),
       list: async () => [],
       remove: async () => ({ removed: false })
@@ -133,5 +133,33 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     expect(jsonApiBodyOf(response).errors).toEqual([
       expect.objectContaining({ status: '500', code: 'internal-server-error' })
     ])
+  })
+
+  it("ignores a content type that is not JSON:API's", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create(buildOverseasSiteMatchDecision())
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+  })
+
+  it("returns 415 for JSON:API's content type with a parameter, even with no body", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create(buildOverseasSiteMatchDecision())
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      headers: { 'content-type': 'application/vnd.api+json; charset=utf-8' },
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.UNSUPPORTED_MEDIA_TYPE)
   })
 })
