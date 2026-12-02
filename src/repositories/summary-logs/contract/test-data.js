@@ -13,8 +13,11 @@ import {
 import { hashClassificationContext } from '#application/summary-logs/classification-context-hash.js'
 import { registrationForSummaryLog } from '#application/summary-logs/registration-for-summary-log.js'
 import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
+import { toYear } from '#common/helpers/dates/year.js'
+import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
+/** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 /** @import { SummaryLogCommit } from '#domain/summary-logs/commit.js' */
 
 export const generateFileId = () => toSummaryLogFileId(`file-${randomUUID()}`)
@@ -46,6 +49,29 @@ export const buildRejectedFile = (overrides = {}) => {
     ...rest
   }
 }
+
+/**
+ * @param {Partial<AffectedLaterYearRow>} [overrides]
+ * @returns {AffectedLaterYearRow}
+ */
+export const buildAffectedLaterYearRow = (overrides = {}) => ({
+  wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+  rowId: '2001',
+  link: { rowId: '1001' },
+  ...overrides
+})
+
+/**
+ * @param {AffectedLaterYearRow[]} [rows]
+ * @returns {AffectedLaterYearRows}
+ */
+export const buildAffectedLaterYearRows = (
+  rows = [buildAffectedLaterYearRow()]
+) => ({
+  year: toYear(DEFAULT_TEMPLATE_YEAR + 1),
+  count: rows.length,
+  rows
+})
 
 /**
  * What validation saves for submission to commit, with nothing to credit, for

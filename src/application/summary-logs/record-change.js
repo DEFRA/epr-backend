@@ -14,6 +14,15 @@ export const RECORD_CHANGE = Object.freeze({
 /** @typedef {typeof RECORD_CHANGE[keyof typeof RECORD_CHANGE]} RecordChange */
 
 /**
+ * The key a record's change and submitted row state are held under.
+ *
+ * @param {string} wasteRecordType
+ * @param {string | number} rowId
+ */
+export const recordKey = (wasteRecordType, rowId) =>
+  `${wasteRecordType}:${rowId}`
+
+/**
  * The change classified for a record. Every waste record classified in this
  * upload has an entry keyed `${type}:${rowId}`, so the lookup is total; a miss
  * is an invariant violation, not a reachable state.
@@ -23,7 +32,7 @@ export const RECORD_CHANGE = Object.freeze({
  * @returns {RecordChange}
  */
 export const recordChangeFor = (recordChanges, record) => {
-  const change = recordChanges.get(`${record.type}:${record.rowId}`)
+  const change = recordChanges.get(recordKey(record.type, record.rowId))
   /* v8 ignore next 3 -- every classified record has a change */
   if (!change) {
     throw new Error(`No record change for ${record.type}:${record.rowId}`)
