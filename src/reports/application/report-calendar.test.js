@@ -570,9 +570,7 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(
-          result.accredited.periods.map(({ period }) => period)
-        ).not.toContain(3)
+        expect(periodNumbers(result.accredited.periods)).not.toContain(3)
         expect(result.accredited.periods[0].period).toBe(4)
       })
 
@@ -582,9 +580,7 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(
-          result.accredited.periods.map(({ period }) => period)
-        ).not.toContain(3)
+        expect(periodNumbers(result.accredited.periods)).not.toContain(3)
         expect(result.accredited.periods[0].period).toBe(7)
       })
 
@@ -597,9 +593,7 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(result.accredited.periods.map(({ period }) => period)).toContain(
-          3
-        )
+        expect(periodNumbers(result.accredited.periods)).toContain(3)
       })
 
       it('lists a stored registered-only report from before the accreditation', () => {
@@ -608,9 +602,7 @@ describe('reportingPeriodsByKind', () => {
           storedFirstQuarter
         )
 
-        expect(
-          result.registeredOnly.periods.map(({ period }) => period)
-        ).toEqual([1])
+        expect(periodNumbers(result.registeredOnly.periods)).toEqual([1])
       })
     }
   )
