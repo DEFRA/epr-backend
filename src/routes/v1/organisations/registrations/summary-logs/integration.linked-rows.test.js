@@ -531,6 +531,36 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     })
 
+    it('fills in from the submitted 2026 log, not a later 2026 upload that was never submitted', async () => {
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log(EXPORTED_IN_DECEMBER_2026)
+      )
+      const unsubmitted = await upload(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026-unsubmitted',
+        accredited2026Log({ ...EXPORTED_IN_DECEMBER_2026, exportTonnage: 30 })
+      )
+      expect(unsubmitted.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+
+      await submitted(
+        env,
+        YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
+      )
+
+      expect(
+        (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
+          .TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED
+      ).toBe(25)
+      expect((await getWasteBalance(env)).amount).toBe(25)
+    })
+
     it('fills in an export column left blank on the 2027 row from the 2026 row', async () => {
       const env = await setup()
       await submitted(
