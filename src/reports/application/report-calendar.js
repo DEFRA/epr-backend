@@ -8,7 +8,11 @@ import {
 } from '#organisation-read-model/index.js'
 import { buildAllSubmissionPeriods } from '#reports/domain/build-all-submission-periods.js'
 import { buildCalendarPeriods } from '#reports/domain/build-calendar-periods.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import {
+  CADENCE,
+  CADENCE_BY_KIND,
+  KIND_BY_CADENCE
+} from '#reports/domain/cadence.js'
 import {
   generatePeriodsInRange,
   hasEnded
@@ -23,7 +27,7 @@ import { config } from '#root/config.js'
  * @import { CalendarDate } from '#common/helpers/date-formatter.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { Registration } from '#organisation-read-model/index.js'
- * @import { Cadence } from '#reports/domain/cadence.js'
+ * @import { Cadence, ReportKind } from '#reports/domain/cadence.js'
  * @import { CalendarDateRange } from '#organisation-read-model/index.js'
  * @import { GeneratedPeriod } from '#reports/domain/generate-reporting-periods.js'
  * @import { MergedPeriod } from '#reports/domain/merge-reporting-periods.js'
@@ -210,10 +214,28 @@ const mergedPeriods = (
 }
 
 /**
+ * @typedef {{ cadence: Cadence, periods: MergedPeriod[] }} KindPeriods
+ */
+
+/**
+ * @param {ReportKind} kind
+ * @param {Record<ReportKind, CalendarDateRange[]>} windows
+ * @param {PeriodicReport | null} storedReport
+ * @param {{ now: Date, wholePeriods: boolean, served: (period: MergedPeriod) => boolean }} options
+ * @returns {KindPeriods}
+ */
+const kindPeriods = (kind, windows, storedReport, options) => {
+  const cadence = CADENCE_BY_KIND[kind]
+  return {
+    cadence,
+    periods: mergedPeriods(cadence, windows[kind], storedReport, options)
+  }
+}
+
+/**
  * A registration's ended reporting periods in a year, merged with its stored
- * report for that year, registered-only (quarterly) and accredited (monthly)
- * separately. A stored report outside its kind's periods is listed unless the
- * report routes refuse it.
+ * report for that year, by kind, each with its cadence. A stored report outside
+ * its kind's periods is listed unless the report routes refuse it.
  *
  * @param {{
  *   registration: Registration,
@@ -222,8 +244,8 @@ const mergedPeriods = (
  *   now?: Date
  * }} params
  * @returns {{
- *   registeredOnly: MergedPeriod[],
- *   accredited: MergedPeriod[],
+ *   registeredOnly: KindPeriods,
+ *   accredited: KindPeriods,
  *   accreditationNumber?: AccreditationNumber
  * }}
  */
@@ -238,18 +260,14 @@ export const reportingPeriodsByKind = ({
   const options = { now, wholePeriods }
 
   return {
-    registeredOnly: mergedPeriods(
-      CADENCE.quarterly,
-      windows.registeredOnly,
-      storedReport,
-      { ...options, served: () => true }
-    ),
-    accredited: mergedPeriods(
-      CADENCE.monthly,
-      windows.accredited,
-      storedReport,
-      { ...options, served: servesAccreditedReport(registration, year) }
-    ),
+    registeredOnly: kindPeriods('registeredOnly', windows, storedReport, {
+      ...options,
+      served: () => true
+    }),
+    accredited: kindPeriods('accredited', windows, storedReport, {
+      ...options,
+      served: servesAccreditedReport(registration, year)
+    }),
     accreditationNumber: accreditation?.accreditationNumber
   }
 }
@@ -277,9 +295,7 @@ export const requiredReportingPeriods = ({
   now = new Date()
 }) => {
   const windows = reportStatusWindows(registration, year)
-  const reportingWindows =
-    cadence === CADENCE.monthly ? windows.accredited : windows.registeredOnly
-  return endedPeriodsIn(cadence, reportingWindows, {
+  return endedPeriodsIn(cadence, windows[KIND_BY_CADENCE[cadence]], {
     now,
     wholePeriods: !config.get('featureFlags.midYearStatusTransition')
   })
@@ -316,22 +332,18 @@ export const yearCalendar = ({
     : buildCalendarPeriods
 
   /**
-   * @param {Cadence} cadence
-   * @param {MergedPeriod[]} merged
+   * @param {KindPeriods} kind
    */
-  const calendarPeriods = (cadence, merged) =>
-    buildPeriods(merged, now).map(({ report, ...period }) => ({
+  const calendarPeriods = ({ cadence, periods }) =>
+    buildPeriods(periods, now).map(({ report, ...period }) => ({
       ...period,
       cadence,
       ...(report && { report: toCalendarReport(report) })
     }))
 
-  const registeredOnly = calendarPeriods(
-    CADENCE.quarterly,
-    byKind.registeredOnly
-  )
+  const registeredOnly = calendarPeriods(byKind.registeredOnly)
   const accredited = byKind.accreditationNumber
-    ? calendarPeriods(CADENCE.monthly, byKind.accredited)
+    ? calendarPeriods(byKind.accredited)
     : []
 
   return {

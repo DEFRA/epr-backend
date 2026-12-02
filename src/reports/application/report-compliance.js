@@ -1,5 +1,4 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import { CADENCE } from '#reports/domain/cadence.js'
 import { periodKey } from '#reports/domain/period-key.js'
 import { periodicReportForYear } from '#reports/domain/periodic-report-for-year.js'
 import { registrationKey } from '#reports/domain/registration-key.js'
@@ -135,13 +134,8 @@ function submittedDatesFor({ registration, storedReports, years, now }) {
       year,
       now
     })
-    const byCadence = /** @type {const} */ ([
-      [CADENCE.quarterly, registeredOnly],
-      [CADENCE.monthly, accredited]
-    ])
-
-    for (const [cadence, merged] of byCadence) {
-      for (const mergedPeriod of merged) {
+    for (const { cadence, periods } of [registeredOnly, accredited]) {
+      for (const mergedPeriod of periods) {
         submittedDates.set(
           periodKey({ year, cadence, period: mergedPeriod.period }),
           originalSubmittedDate(mergedPeriod)

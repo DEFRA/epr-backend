@@ -251,14 +251,14 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
       storedReport: periodicReportForYear(periodicReports, year),
       year
     })
-  const byCadence = /** @type {const} */ ([
-    [CADENCE.quarterly, registeredOnly, ''],
-    [CADENCE.monthly, accredited, accreditationNumber ?? '']
+  const byKind = /** @type {const} */ ([
+    [registeredOnly, ''],
+    [accredited, accreditationNumber ?? '']
   ])
 
-  return byCadence.flatMap(([cadence, merged, number]) => {
+  return byKind.flatMap(([{ cadence, periods }, number]) => {
     const cancelled = isCancelled(reportable.registration, cadence, year)
-    return merged
+    return periods
       .filter((mergedPeriod) => !storedOnly || mergedPeriod.report)
       .flatMap((mergedPeriod) => {
         // One row per submitted report, so a resubmitted period fans out. A
