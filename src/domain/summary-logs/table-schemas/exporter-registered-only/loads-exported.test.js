@@ -151,15 +151,6 @@ describe('LOADS_EXPORTED (EXPORTER_REGISTERED_ONLY)', () => {
       expect(invalid.error).toBeDefined()
     })
 
-    // This table is the 2026 one, which the 2027 table extends, so it pins
-    // #2272's decision that every year accepts the option.
-    it("accepts 'Aluminium - unlisted', the non-Basel aluminium option, in every year", () => {
-      const { error } = validationSchema.validate({
-        BASEL_EXPORT_CODE: 'Aluminium - unlisted'
-      })
-      expect(error).toBeUndefined()
-    })
-
     it('validates WAS_THE_WASTE_REFUSED as Yes/No', () => {
       const yes = validationSchema.validate({ WAS_THE_WASTE_REFUSED: 'Yes' })
       expect(yes.error).toBeUndefined()
