@@ -99,8 +99,8 @@ describe('GET /overseas-site-match-decisions', () => {
 
   it('says nothing of the cause when the store fails', async () => {
     const { server } = await createServerWithDecisions(() => ({
-      create: async () => ({ created: false }),
-      change: async () => null,
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       remove: async () => ({ removed: false }),
       list: async () => {
@@ -129,8 +129,8 @@ describe('GET /overseas-site-match-decisions', () => {
     const { counterpart: _counterpart, ...broken } =
       buildOverseasSiteMatchDecision()
     const { server } = await createServerWithDecisions(() => ({
-      create: async () => ({ created: false }),
-      change: async () => null,
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       list: async () => [invalidArg(broken)],
       remove: async () => ({ removed: false })

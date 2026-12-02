@@ -121,6 +121,36 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     )
   })
 
+  it("refuses a counterpart holding a copy another site's decision has chosen", async () => {
+    const { server, repository } = await createServerWithEarlierDecision()
+    const other = buildOverseasSiteMatchDecision({
+      orsId: '002',
+      counterpart: [{ ...copy, siteId: 2 }]
+    })
+    await repository.create(other)
+
+    const response = await server.inject({
+      ...patchRequest(
+        documentOf({ counterpart: other.counterpart, reason: '' })
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '409',
+          code: 'counterpart-already-chosen',
+          title:
+            'Another decision has already chosen a copy in the counterpart',
+          source: { pointer: '/data/attributes/counterpart' }
+        }
+      ]
+    })
+    expect(await repository.find(earlier)).toEqual(earlier)
+  })
+
   it('refuses a new counterpart without the reason its decider gave', async () => {
     const { server, repository } = await createServerWithEarlierDecision()
 

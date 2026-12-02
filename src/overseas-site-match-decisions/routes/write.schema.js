@@ -3,8 +3,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import { jsonApiFailure } from './json-api.js'
 import { decisionKey } from './resource.js'
+import { isSameCopy } from '../domain/counterpart.js'
 
 /** @import { ValidationError } from 'joi' */
+/** @import { CounterpartCopy } from '../repository/port.js' */
 
 const text = Joi.string().min(1)
 
@@ -14,24 +16,16 @@ export const counterpartCopy = Joi.object({
   siteId: Joi.number().integer().required()
 })
 
-/** @import { CounterpartCopy } from '../repository/port.js' */
-
 /**
- * Whether two copies are on the same application and so are one copy. Joi
- * compares the items even when one is not a copy, which the item schema has
- * already refused.
+ * Joi compares the items even when one is not a copy, which the item schema
+ * has already refused.
  *
  * @param {CounterpartCopy | null} a
  * @param {CounterpartCopy | null} b
  */
-const isSameCopy = (a, b) =>
-  a !== null &&
-  b !== null &&
-  a.year === b.year &&
-  a.applicationReference === b.applicationReference &&
-  a.siteId === b.siteId
+const areSameCopy = (a, b) => a !== null && b !== null && isSameCopy(a, b)
 
-const counterpart = Joi.array().items(counterpartCopy).unique(isSameCopy)
+const counterpart = Joi.array().items(counterpartCopy).unique(areSameCopy)
 
 /** An empty reason means the person gave none. */
 const reason = Joi.string().allow('')

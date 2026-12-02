@@ -116,8 +116,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { counterpart: _counterpart, ...broken } =
       buildOverseasSiteMatchDecision()
     const { server } = await createServerWithDecisions(() => ({
-      create: async () => ({ created: false }),
-      change: async () => null,
+      create: async () => ({ outcome: 'decision-exists' }),
+      change: async () => ({ outcome: 'no-decision' }),
       find: async () => invalidArg(broken),
       list: async () => [],
       remove: async () => ({ removed: false })

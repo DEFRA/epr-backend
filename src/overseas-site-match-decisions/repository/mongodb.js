@@ -18,10 +18,40 @@ const keyFilter = ({ organisationNumber, registrationNumber, orsId }) => ({
 
 const DUPLICATE_KEY = 11000
 
+/** No two decisions choose one copy. A decision that chooses none is left out. */
+const CHOSEN_COPY_INDEX = {
+  keys: {
+    'counterpart.year': 1,
+    'counterpart.applicationReference': 1,
+    'counterpart.siteId': 1
+  },
+  options: {
+    name: 'chosenCopy',
+    unique: true,
+    partialFilterExpression: { 'counterpart.0': { $exists: true } }
+  }
+}
+
 /**
- * A decision as stored. One stored before every decision had a reason has
- * none, and one stored before decisions stopped keeping the sites' details
- * still holds them.
+ * @param {unknown} error
+ * @returns {error is MongoServerError}
+ */
+const isDuplicate = (error) =>
+  error instanceof MongoServerError && error.code === DUPLICATE_KEY
+
+/**
+ * Whether the error is a duplicate on the chosen copy index rather than on the
+ * site's key.
+ *
+ * @param {unknown} error
+ */
+const isChosenCopyDuplicate = (error) =>
+  isDuplicate(error) &&
+  error.message.includes(`index: ${CHOSEN_COPY_INDEX.options.name} `)
+
+/**
+ * A decision as stored. A stored decision may have no reason, and may hold
+ * fields a decision does not, which the conversion leaves out.
  *
  * @typedef {Omit<OverseasSiteMatchDecision, 'reason'> & { reason?: string }} StoredDecision
  */
@@ -72,27 +102,44 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
     { unique: true },
     undefined
   )
+  await collection.createIndex(
+    CHOSEN_COPY_INDEX.keys,
+    CHOSEN_COPY_INDEX.options,
+    undefined
+  )
 
   return () => ({
     create: async (decision) => {
       try {
         await collection.insertOne({ ...decision })
-        return { created: true }
+        return { outcome: 'created' }
       } catch (error) {
-        if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
-          return { created: false }
+        if (isChosenCopyDuplicate(error)) {
+          return { outcome: 'counterpart-already-chosen' }
+        }
+        if (isDuplicate(error)) {
+          return { outcome: 'decision-exists' }
         }
         throw error
       }
     },
 
     change: async (key, change) => {
-      const document = await collection.findOneAndUpdate(
-        keyFilter(key),
-        { $set: change },
-        { returnDocument: 'after' }
-      )
-      return document ? toDecision(document) : null
+      try {
+        const document = await collection.findOneAndUpdate(
+          keyFilter(key),
+          { $set: change },
+          { returnDocument: 'after' }
+        )
+        return document
+          ? { outcome: 'changed', decision: toDecision(document) }
+          : { outcome: 'no-decision' }
+      } catch (error) {
+        if (isChosenCopyDuplicate(error)) {
+          return { outcome: 'counterpart-already-chosen' }
+        }
+        throw error
+      }
     },
 
     find: async (key) => {

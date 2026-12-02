@@ -18,6 +18,7 @@ import {
 import {
   assertIsDecision,
   assertSetsNone,
+  counterpartAlreadyChosen,
   decisionMakerOf,
   refuseInvalidWrite
 } from './write.js'
@@ -96,9 +97,12 @@ export const overseasSiteMatchDecisionPost = {
       decidedBy: decisionMakerOf(auth.credentials),
       decidedAt: new Date()
     }
-    const { created } =
+    const { outcome } =
       await overseasSiteMatchDecisionsRepository.create(decision)
-    if (!created) {
+    if (outcome === 'counterpart-already-chosen') {
+      throw counterpartAlreadyChosen()
+    }
+    if (outcome === 'decision-exists') {
       throw jsonApiFailure(StatusCodes.CONFLICT, [
         {
           code: 'decision-exists',

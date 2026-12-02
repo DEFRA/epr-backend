@@ -21,6 +21,7 @@ import {
 import {
   assertIsDecision,
   assertSetsNone,
+  counterpartAlreadyChosen,
   decisionMakerOf,
   refuseInvalidWrite
 } from './write.js'
@@ -92,18 +93,21 @@ export const overseasSiteMatchDecisionPatch = {
     assertIdIs(data, idOf(key))
     assertSetsNone(data.attributes, UNCHANGEABLE_ATTRIBUTES)
 
-    const decision = await overseasSiteMatchDecisionsRepository.change(key, {
+    const result = await overseasSiteMatchDecisionsRepository.change(key, {
       ...data.attributes,
       decidedBy: decisionMakerOf(auth.credentials),
       decidedAt: new Date()
     })
-    if (!decision) {
+    if (result.outcome === 'no-decision') {
       throw noDecision()
+    }
+    if (result.outcome === 'counterpart-already-chosen') {
+      throw counterpartAlreadyChosen()
     }
 
     return jsonApiResponse(
       h,
-      { data: toResource(decision), links: { self: addressOf(key) } },
+      { data: toResource(result.decision), links: { self: addressOf(key) } },
       StatusCodes.OK
     )
   }

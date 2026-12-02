@@ -14,6 +14,18 @@ import { refuseInvalidDocument } from './write.schema.js'
 /** @import { ValidationFailure } from './resource.js' */
 
 /**
+ * The 409 for a counterpart that holds a copy another decision has chosen.
+ */
+export const counterpartAlreadyChosen = () =>
+  jsonApiFailure(StatusCodes.CONFLICT, [
+    {
+      code: 'counterpart-already-chosen',
+      title: 'Another decision has already chosen a copy in the counterpart',
+      source: { pointer: '/data/attributes/counterpart' }
+    }
+  ])
+
+/**
  * The person making the decision. Only a person decides, so a machine is
  * refused.
  *

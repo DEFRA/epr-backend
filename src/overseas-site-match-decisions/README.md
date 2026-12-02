@@ -28,9 +28,10 @@ A client creates a decision by sending the site's organisation number, registrat
 
 A request body must be `application/vnd.api+json` with no media type parameter but `profile`, and a client must accept that media type in the same form. The list is served whole, because there are a few hundred decisions at most. A decision's `counterpart` keeps the order it was recorded in. `routes/response.schema.js` declares each document a route answers with, and a failure is a JSON:API error document of the shape `jsonApiErrorsSchema` declares.
 
-The store does not police decisions against each other. Two decisions may name the same copy, and the matching page sends both of their sites back to a person. The last change to a decision wins, with no check that the person saw the decision they changed.
+No two decisions choose the same copy. A create or a PATCH whose `counterpart` holds a copy another decision has chosen gets a 409 with code `counterpart-already-chosen`, and a site that already has a decision gets one with code `decision-exists`. Any number of decisions may choose no counterpart. The last change to a decision wins, with no check that the person saw the decision they changed.
 
 ## Shape
 
+- **`domain/`** holds the rule for when two copies are one.
 - **`repository/`** holds the port, its MongoDB and in-memory adapters, and the contract tests both adapters pass.
 - **`routes/`** holds the routes, the resource they serve, the documents they declare and the JSON:API error handling for this module's routes.

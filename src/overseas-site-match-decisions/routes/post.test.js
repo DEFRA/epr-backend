@@ -155,6 +155,32 @@ describe('POST /overseas-site-match-decisions', () => {
     expect(await repository.find(first)).toEqual(first)
   })
 
+  it("refuses a counterpart holding a copy another site's decision has chosen", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create(
+      buildOverseasSiteMatchDecision({ orsId: '002', counterpart })
+    )
+
+    const response = await server.inject({
+      ...postRequest(documentOf()),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '409',
+          code: 'counterpart-already-chosen',
+          title:
+            'Another decision has already chosen a copy in the counterpart',
+          source: { pointer: '/data/attributes/counterpart' }
+        }
+      ]
+    })
+    expect(await repository.list()).toHaveLength(1)
+  })
+
   it('records a person whose token gives no name by id and email alone', async () => {
     const { server } = await createServerWithDecisions()
 

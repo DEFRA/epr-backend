@@ -50,13 +50,26 @@
  */
 
 /**
- * A site holds one decision, so `create` refuses a second. `change` gives the
- * changed decision, or `null` when the site has none. `list` gives every
- * decision, by registration number and then by ORS ID.
+ * What became of a create. A site holds one decision, and no two decisions
+ * choose one copy.
+ *
+ * @typedef {{ outcome: 'created' | 'decision-exists' | 'counterpart-already-chosen' }} CreateResult
+ */
+
+/**
+ * What became of a change, with the changed decision when there is one.
+ *
+ * @typedef {{ outcome: 'changed', decision: OverseasSiteMatchDecision }
+ *   | { outcome: 'no-decision' }
+ *   | { outcome: 'counterpart-already-chosen' }} ChangeResult
+ */
+
+/**
+ * `list` gives every decision, by registration number and then by ORS ID.
  *
  * @typedef {{
- *   create: (decision: OverseasSiteMatchDecision) => Promise<{ created: boolean }>
- *   change: (key: DecisionKey, change: DecisionChange) => Promise<OverseasSiteMatchDecision | null>
+ *   create: (decision: OverseasSiteMatchDecision) => Promise<CreateResult>
+ *   change: (key: DecisionKey, change: DecisionChange) => Promise<ChangeResult>
  *   find: (key: DecisionKey) => Promise<OverseasSiteMatchDecision | null>
  *   remove: (key: DecisionKey) => Promise<{ removed: boolean }>
  *   list: () => Promise<OverseasSiteMatchDecision[]>
