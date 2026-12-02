@@ -8,11 +8,7 @@ import {
 } from '#organisation-read-model/index.js'
 import { buildAllSubmissionPeriods } from '#reports/domain/build-all-submission-periods.js'
 import { buildCalendarPeriods } from '#reports/domain/build-calendar-periods.js'
-import {
-  CADENCE,
-  CADENCE_BY_KIND,
-  KIND_BY_CADENCE
-} from '#reports/domain/cadence.js'
+import { CADENCE_BY_KIND, KIND_BY_CADENCE } from '#reports/domain/cadence.js'
 import {
   generatePeriodsInRange,
   hasEnded
@@ -128,7 +124,11 @@ const servesAccreditedReport = (registration, year) => {
   const from = accreditedFrom(registration, year)
   return ({ period }) =>
     from !== undefined &&
-    periodBounds(CADENCE.monthly, year, period).endDate.localeCompare(from) >= 0
+    periodBounds(
+      CADENCE_BY_KIND.accredited,
+      year,
+      period
+    ).endDate.localeCompare(from) >= 0
 }
 
 /**
@@ -304,9 +304,9 @@ export const requiredReportingPeriods = ({
 }
 
 /**
- * A registration's reporting obligations in a year, registered-only (quarterly)
- * and accredited (monthly) separately. A kind appears when it has a period to
- * list, and accredited only for an accreditation the read model holds.
+ * A registration's reporting obligations in a year, registered-only and
+ * accredited separately. A kind appears when it has a period to list, and
+ * accredited only for an accreditation the read model holds.
  *
  * @param {{
  *   registration: Registration,

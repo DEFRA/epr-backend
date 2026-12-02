@@ -13,7 +13,7 @@ export const CADENCE = Object.freeze({
  * @typedef {'registeredOnly' | 'accredited'} ReportKind
  */
 
-/** @type {Readonly<Record<ReportKind, Cadence>>} */
+/** @satisfies {Readonly<Record<ReportKind, Cadence>>} */
 export const CADENCE_BY_KIND = Object.freeze({
   registeredOnly: CADENCE.quarterly,
   accredited: CADENCE.monthly
@@ -31,22 +31,24 @@ export const MONTHS_PER_PERIOD = Object.freeze({
 })
 
 /**
- * @typedef {{ cadence: typeof CADENCE.monthly, accreditationNumber: AccreditationNumber }
- *   | { cadence: typeof CADENCE.quarterly, accreditationNumber: null }} CadenceAccreditation
+ * @typedef {{ cadence: typeof CADENCE_BY_KIND.accredited, accreditationNumber: AccreditationNumber }
+ *   | { cadence: typeof CADENCE_BY_KIND.registeredOnly, accreditationNumber: null }} CadenceAccreditation
  */
 
 /**
  * @type {{ [C in Cadence]: (accreditationNumber: AccreditationNumber | null | undefined) => CadenceAccreditation }}
  */
 const CADENCE_ACCREDITATION = {
-  [CADENCE.monthly]: (accreditationNumber) => {
+  [CADENCE_BY_KIND.accredited]: (accreditationNumber) => {
     if (!accreditationNumber) {
-      throw new Error('A monthly report needs an accreditation number')
+      throw new Error(
+        `A ${CADENCE_BY_KIND.accredited} report needs an accreditation number`
+      )
     }
-    return { cadence: CADENCE.monthly, accreditationNumber }
+    return { cadence: CADENCE_BY_KIND.accredited, accreditationNumber }
   },
-  [CADENCE.quarterly]: () => ({
-    cadence: CADENCE.quarterly,
+  [CADENCE_BY_KIND.registeredOnly]: () => ({
+    cadence: CADENCE_BY_KIND.registeredOnly,
     accreditationNumber: null
   })
 }

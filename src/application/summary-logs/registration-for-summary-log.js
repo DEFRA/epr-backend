@@ -1,7 +1,7 @@
 import Boom from '@hapi/boom'
 
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
 import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 
@@ -87,10 +87,10 @@ const isAccredited = ({ accreditation }) =>
   HELD_ACCREDITATION_STATUSES.has(accreditation.status.current)
 
 /**
- * An accredited operator reports monthly, a registered-only one quarterly.
- *
  * @param {Pick<SummaryLogRegistration, 'accreditation'>} summaryLogRegistration
  * @returns {Cadence}
  */
 export const reportingCadenceOf = (summaryLogRegistration) =>
-  isAccredited(summaryLogRegistration) ? CADENCE.monthly : CADENCE.quarterly
+  CADENCE_BY_KIND[
+    isAccredited(summaryLogRegistration) ? 'accredited' : 'registeredOnly'
+  ]

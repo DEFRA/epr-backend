@@ -8,7 +8,6 @@
 
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
-import { CADENCE } from '#reports/domain/cadence.js'
 import { selectSubmittedReports } from '#reports/domain/merge-reporting-periods.js'
 import {
   capitalize,
@@ -258,7 +257,7 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
 
   return Object.values(kinds).flatMap(({ kind, cadence, periods }) => {
     const number = numberByKind[kind]
-    const cancelled = isCancelled(reportable.registration, cadence, year)
+    const cancelled = isCancelled(reportable.registration, kind, year)
     return periods
       .filter((mergedPeriod) => !storedOnly || mergedPeriod.report)
       .flatMap((mergedPeriod) => {
@@ -293,20 +292,20 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
 }
 
 /**
- * Whether the registration, or for monthly reports that year's accreditation,
- * is currently cancelled.
+ * Whether the registration, or for accredited reports that year's
+ * accreditation, is currently cancelled.
  *
  * @param {ReportableRegistration['registration']} registration
- * @param {Cadence} cadence
+ * @param {ReportKind} kind
  * @param {Year} year
  * @returns {boolean}
  */
-function isCancelled(registration, cadence, year) {
+function isCancelled(registration, kind, year) {
   if (registration.status.current === REGISTRATION_STATUS.CANCELLED) {
     return true
   }
   return (
-    cadence === CADENCE.monthly &&
+    kind === 'accredited' &&
     accreditationForYear(registration, year)?.status.current ===
       ACCREDITATION_STATUS.CANCELLED
   )
