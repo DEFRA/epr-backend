@@ -1,7 +1,7 @@
 import { MongoServerError } from 'mongodb'
 
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
+/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
 export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
   'overseas-site-match-decisions'
@@ -20,18 +20,39 @@ const DUPLICATE_KEY = 11000
 
 /**
  * A decision as stored. One stored before every decision had a reason has
- * none.
+ * none, and one stored before decisions stopped keeping the sites' details
+ * still holds them.
  *
  * @typedef {Omit<OverseasSiteMatchDecision, 'reason'> & { reason?: string }} StoredDecision
  */
+
+/** @param {CounterpartCopy} copy */
+const toCopy = ({ year, applicationReference, siteId }) => ({
+  year,
+  applicationReference,
+  siteId
+})
 
 /**
  * @param {WithId<StoredDecision>} document
  * @returns {OverseasSiteMatchDecision}
  */
-const toDecision = ({ _id, reason = '', ...decision }) => ({
-  ...decision,
-  reason
+const toDecision = ({
+  organisationNumber,
+  registrationNumber,
+  orsId,
+  counterpart,
+  reason = '',
+  decidedBy,
+  decidedAt
+}) => ({
+  organisationNumber,
+  registrationNumber,
+  orsId,
+  counterpart: counterpart.map(toCopy),
+  reason,
+  decidedBy,
+  decidedAt
 })
 
 /**

@@ -48,7 +48,6 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           organisationNumber: '500001',
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
-          site: decision.site,
           counterpart: decision.counterpart,
           reason: 'Same name',
           decidedBy: decision.decidedBy,

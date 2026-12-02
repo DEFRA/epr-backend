@@ -49,7 +49,6 @@ export const toResource = (decision) => ({
     organisationNumber: decision.organisationNumber,
     registrationNumber: decision.registrationNumber,
     orsId: decision.orsId,
-    site: decision.site,
     counterpart: decision.counterpart,
     reason: decision.reason,
     decidedBy: decision.decidedBy,

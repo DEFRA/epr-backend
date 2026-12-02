@@ -8,39 +8,21 @@ import { decisionKey } from './resource.js'
 
 const text = Joi.string().min(1)
 
-/** Text the registration may leave blank, which the admin UI records as `''`. */
-const blankableText = Joi.string().allow('')
-
-export const siteAsSeen = {
-  name: blankableText.required(),
-  packagingWasteCategory: blankableText.required(),
-  address: Joi.object({
-    line1: text,
-    line2: text,
-    townOrCity: text,
-    stateOrRegion: text,
-    postcode: text,
-    country: text
-  }).required()
-}
-
 export const counterpartCopy = Joi.object({
-  ...siteAsSeen,
   year: Joi.number().integer().required(),
   applicationReference: text,
-  siteId: Joi.number().integer().required(),
-  orsId: text
+  siteId: Joi.number().integer().required()
 })
 
-/** @typedef {{ year: number, applicationReference?: string, siteId: number }} CopyName */
+/** @import { CounterpartCopy } from '../repository/port.js' */
 
 /**
  * Whether two copies are on the same application and so are one copy. Joi
  * compares the items even when one is not a copy, which the item schema has
  * already refused.
  *
- * @param {CopyName | null} a
- * @param {CopyName | null} b
+ * @param {CounterpartCopy | null} a
+ * @param {CounterpartCopy | null} b
  */
 const isSameCopy = (a, b) =>
   a !== null &&
@@ -85,7 +67,6 @@ export const createDocumentSchema = Joi.object({
     meta: Joi.object(),
     attributes: Joi.object({
       ...decisionKey,
-      site: Joi.object(siteAsSeen).required(),
       counterpart: counterpart.required(),
       reason: reason.default(''),
       ...readOnly(DECISION_MAKER_ATTRIBUTES)
@@ -101,13 +82,12 @@ export const changeDocumentSchema = Joi.object({
     id: Joi.string().required(),
     meta: Joi.object(),
     attributes: Joi.object({
-      site: Joi.object(siteAsSeen),
       counterpart,
       reason,
       ...readOnly(UNCHANGEABLE_ATTRIBUTES)
     })
       .min(1)
-      .with('counterpart', ['site', 'reason'])
+      .with('counterpart', 'reason')
       .required()
   }).required()
 })

@@ -79,6 +79,35 @@ describe('MongoDB overseas site match decisions repository', () => {
     })
   })
 
+  it("reads a decision stored with the sites' details as without them", async ({
+    mongoClient,
+    overseasSiteMatchDecisionsRepository
+  }) => {
+    const repository = overseasSiteMatchDecisionsRepository()
+    const decision = buildOverseasSiteMatchDecision({
+      registrationNumber: toRegistrationNumber('R26EXDETAILS')
+    })
+    const details = {
+      name: 'Example Reprocessing Ltd',
+      packagingWasteCategory: 'plastic',
+      address: { line1: '1 Example Street', country: 'Examplestan' }
+    }
+    await mongoClient
+      .db('epr-backend')
+      .collection(OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME)
+      .insertOne({
+        ...decision,
+        site: details,
+        counterpart: decision.counterpart.map((copy) => ({
+          ...copy,
+          ...details,
+          orsId: '004'
+        }))
+      })
+
+    expect(await repository.find(decision)).toStrictEqual(decision)
+  })
+
   it('passes on a failure to create that is not a duplicate', async () => {
     const createRepository =
       await createMongoOverseasSiteMatchDecisionsRepository(

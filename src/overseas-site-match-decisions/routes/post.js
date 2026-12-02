@@ -27,7 +27,7 @@ import {
 } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
-/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
+/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
 /**
  * @typedef {{
@@ -35,7 +35,6 @@ import {
  *     type: string
  *     id?: unknown
  *     attributes: Record<keyof DecisionKey, string> & {
- *       site: SiteAsSeen
  *       counterpart: CounterpartCopy[]
  *       reason: string
  *     }
@@ -88,11 +87,10 @@ export const overseasSiteMatchDecisionPost = {
     assertHasNoId(data)
     assertSetsNone(data.attributes, DECISION_MAKER_ATTRIBUTES)
 
-    const { site, counterpart, reason } = data.attributes
+    const { counterpart, reason } = data.attributes
     const key = keyOf(data.attributes)
     const decision = {
       ...key,
-      site,
       counterpart,
       reason,
       decidedBy: decisionMakerOf(auth.credentials),

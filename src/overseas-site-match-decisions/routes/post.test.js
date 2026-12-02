@@ -24,7 +24,7 @@ const decisionUrl =
 
 const now = new Date('2026-12-02T10:45:00.000Z')
 
-const { site, counterpart } = buildOverseasSiteMatchDecision()
+const { counterpart } = buildOverseasSiteMatchDecision()
 const [copy] = /** @type {[CounterpartCopy]} */ (counterpart)
 
 const siteKey = {
@@ -38,7 +38,7 @@ const siteKey = {
  * @param {object} [resource] - the resource object's other members
  */
 const documentOf = (
-  attributes = { ...siteKey, site, counterpart },
+  attributes = { ...siteKey, counterpart },
   resource = {}
 ) => ({
   data: { type: 'overseasSiteMatchDecisions', attributes, ...resource }
@@ -74,7 +74,7 @@ describe('POST /overseas-site-match-decisions', () => {
 
     const response = await server.inject({
       ...postRequest(
-        documentOf({ ...siteKey, site, counterpart, reason: 'Same name' })
+        documentOf({ ...siteKey, counterpart, reason: 'Same name' })
       ),
       ...asServiceMaintainerWrite({
         id: 'person-1',
@@ -97,7 +97,6 @@ describe('POST /overseas-site-match-decisions', () => {
         links: { self: decisionUrl },
         attributes: {
           ...siteKey,
-          site,
           counterpart,
           reason: 'Same name',
           decidedBy,
@@ -114,38 +113,11 @@ describe('POST /overseas-site-match-decisions', () => {
       })
     ).toEqual({
       ...siteKey,
-      site,
       counterpart,
       reason: 'Same name',
       decidedBy,
       decidedAt: now
     })
-  })
-
-  it('decides a site whose name and category are blank, on either side', async () => {
-    const { server } = await createServerWithDecisions()
-    const blank = { name: '', packagingWasteCategory: '' }
-    const blankSite = { ...site, ...blank }
-    const blankCounterpart = [{ ...copy, ...blank }]
-
-    const response = await server.inject({
-      ...postRequest(
-        documentOf({
-          ...siteKey,
-          site: blankSite,
-          counterpart: blankCounterpart
-        })
-      ),
-      ...asServiceMaintainerWrite()
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.CREATED)
-    expect(jsonApiBodyOf(response).data.attributes).toEqual(
-      expect.objectContaining({
-        site: blankSite,
-        counterpart: blankCounterpart
-      })
-    )
   })
 
   it('records an empty reason for a decision that gives none', async () => {
@@ -165,7 +137,7 @@ describe('POST /overseas-site-match-decisions', () => {
     await repository.create(first)
 
     const response = await server.inject({
-      ...postRequest(documentOf({ ...siteKey, site, counterpart: [] })),
+      ...postRequest(documentOf({ ...siteKey, counterpart: [] })),
       ...asServiceMaintainerWrite()
     })
 
@@ -229,7 +201,7 @@ describe('POST /overseas-site-match-decisions', () => {
 
     const response = await server.inject({
       ...postRequest(
-        documentOf({ ...siteKey, site, counterpart }, { type: 'overseasSites' })
+        documentOf({ ...siteKey, counterpart }, { type: 'overseasSites' })
       ),
       ...asServiceMaintainerWrite()
     })
@@ -250,7 +222,7 @@ describe('POST /overseas-site-match-decisions', () => {
     const response = await server.inject({
       ...postRequest(
         documentOf(
-          { ...siteKey, site, counterpart },
+          { ...siteKey, counterpart },
           { id: '500001/R26EX0000000001PL/001' }
         )
       ),
@@ -278,7 +250,6 @@ describe('POST /overseas-site-match-decisions', () => {
       ...postRequest(
         documentOf({
           ...siteKey,
-          site,
           counterpart,
           decidedBy: { id: 'someone-else', email: 'else@example.com' },
           decidedAt: '2026-01-01T00:00:00.000Z'
@@ -306,7 +277,6 @@ describe('POST /overseas-site-match-decisions', () => {
         documentOf({
           ...siteKey,
           orsId: '1',
-          site: { ...site, name: 1 },
           counterpart: [{ ...copy, siteId: 'one' }]
         })
       ),
@@ -320,7 +290,6 @@ describe('POST /overseas-site-match-decisions', () => {
       )
     ).toEqual([
       { pointer: '/data/attributes/orsId' },
-      { pointer: '/data/attributes/site/name' },
       { pointer: '/data/attributes/counterpart/0/siteId' }
     ])
     expect(jsonApiBodyOf(response).errors[0]).toEqual({
@@ -337,12 +306,11 @@ describe('POST /overseas-site-match-decisions', () => {
     ['organisationNumber'],
     ['registrationNumber'],
     ['orsId'],
-    ['site'],
     ['counterpart']
   ])('refuses a decision with no %s', async (name) => {
     const { server } = await createServerWithDecisions()
     const attributes = Object.fromEntries(
-      Object.entries({ ...siteKey, site, counterpart }).filter(
+      Object.entries({ ...siteKey, counterpart }).filter(
         ([attribute]) => attribute !== name
       )
     )
@@ -364,9 +332,7 @@ describe('POST /overseas-site-match-decisions', () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...postRequest(
-        documentOf({ ...siteKey, site, counterpart: [copy, copy] })
-      ),
+      ...postRequest(documentOf({ ...siteKey, counterpart: [copy, copy] })),
       ...asServiceMaintainerWrite()
     })
 
@@ -383,9 +349,7 @@ describe('POST /overseas-site-match-decisions', () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...postRequest(
-        documentOf({ ...siteKey, site, counterpart: [null, null] })
-      ),
+      ...postRequest(documentOf({ ...siteKey, counterpart: [null, null] })),
       ...asServiceMaintainerWrite()
     })
 
@@ -404,9 +368,7 @@ describe('POST /overseas-site-match-decisions', () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...postRequest(
-        documentOf({ ...siteKey, site, counterpart, 'a/b~c': 'x' })
-      ),
+      ...postRequest(documentOf({ ...siteKey, counterpart, 'a/b~c': 'x' })),
       ...asServiceMaintainerWrite()
     })
 
@@ -426,7 +388,6 @@ describe('POST /overseas-site-match-decisions', () => {
       ...postRequest(
         documentOf({
           ...siteKey,
-          site,
           counterpart: [copy, resubmitted, unsubmitted]
         })
       ),

@@ -30,14 +30,14 @@ import {
 } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
-/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository, SiteAsSeen } from '../repository/port.js' */
+/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
 /**
  * @typedef {{
  *   data: {
  *     type: string
  *     id: string
- *     attributes: { site?: SiteAsSeen, counterpart?: CounterpartCopy[], reason?: string }
+ *     attributes: { counterpart?: CounterpartCopy[], reason?: string }
  *   }
  * }} ChangeDocument
  */

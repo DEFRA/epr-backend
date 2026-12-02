@@ -2,40 +2,14 @@
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 
 /**
- * An address as a person saw it. A service may hold any of its fields blank,
- * so only the fields it holds are present.
- *
- * @typedef {{
- *   line1?: string
- *   line2?: string
- *   townOrCity?: string
- *   stateOrRegion?: string
- *   postcode?: string
- *   country?: string
- * }} SiteAddress
- */
-
-/**
- * The details of a site as the person deciding saw them. A name or category
- * the registration left blank is empty.
- *
- * @typedef {{
- *   name: string
- *   packagingWasteCategory: string
- *   address: SiteAddress
- * }} SiteAsSeen
- */
-
-/**
  * One copy of the registration service site, on one application. The
  * registration service names an application by its year and, once it is
  * submitted, its reference. A `siteId` is unique only within one application.
  *
- * @typedef {SiteAsSeen & {
+ * @typedef {{
  *   year: number
  *   applicationReference?: string
  *   siteId: number
- *   orsId?: string
  * }} CounterpartCopy
  */
 
@@ -60,7 +34,6 @@
  * the person gave none.
  *
  * @typedef {DecisionKey & {
- *   site: SiteAsSeen
  *   counterpart: CounterpartCopy[]
  *   reason: string
  *   decidedBy: DecisionMaker
@@ -72,7 +45,7 @@
  * A person's change to a decision. It names who changed it and when, and only
  * the parts of the answer it changes.
  *
- * @typedef {Partial<Pick<OverseasSiteMatchDecision, 'site' | 'counterpart' | 'reason'>>
+ * @typedef {Partial<Pick<OverseasSiteMatchDecision, 'counterpart' | 'reason'>>
  *   & Pick<OverseasSiteMatchDecision, 'decidedBy' | 'decidedAt'>} DecisionChange
  */
 

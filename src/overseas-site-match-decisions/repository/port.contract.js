@@ -151,7 +151,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       expect(await repository.find(decision)).toEqual(changed)
     })
 
-    it('changes the site and clears the reason', async ({
+    it('changes the counterpart and clears the reason', async ({
       overseasSiteMatchDecisionsRepository
     }) => {
       const repository = overseasSiteMatchDecisionsRepository()
@@ -160,10 +160,10 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
         reason: 'Same name'
       })
       await repository.create(decision)
-      const site = { ...decision.site, name: 'Renamed Reprocessing Ltd' }
+      const counterpart = [{ year: 2028, siteId: 2 }]
 
       await repository.change(decision, {
-        site,
+        counterpart,
         reason: '',
         decidedBy,
         decidedAt
@@ -171,7 +171,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
 
       expect(await repository.find(decision)).toEqual({
         ...decision,
-        site,
+        counterpart,
         reason: '',
         decidedBy,
         decidedAt

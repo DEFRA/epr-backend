@@ -90,7 +90,6 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
           organisationNumber: '500001',
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
-          site: earlier.site,
           counterpart: earlier.counterpart,
           reason: 'Same name and address',
           decidedBy,
@@ -107,23 +106,22 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
   })
 
-  it('re-decides the counterpart with the site as the person saw it, and why', async () => {
+  it('re-decides the counterpart with the reason its decider gave', async () => {
     const { server } = await createServerWithEarlierDecision()
-    const site = { ...earlier.site, name: 'Renamed Reprocessing Ltd' }
-    const counterpart = [{ ...copy, name: 'Renamed Reprocessing Ltd' }]
+    const counterpart = [{ ...copy, siteId: 2 }]
 
     const response = await server.inject({
-      ...patchRequest(documentOf({ site, counterpart, reason: '' })),
+      ...patchRequest(documentOf({ counterpart, reason: '' })),
       ...asServiceMaintainerWrite()
     })
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(jsonApiBodyOf(response).data.attributes).toEqual(
-      expect.objectContaining({ site, counterpart, reason: '' })
+      expect.objectContaining({ counterpart, reason: '' })
     )
   })
 
-  it('refuses a new counterpart without the site and reason its decider gave', async () => {
+  it('refuses a new counterpart without the reason its decider gave', async () => {
     const { server, repository } = await createServerWithEarlierDecision()
 
     const response = await server.inject({
@@ -275,7 +273,6 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     const response = await server.inject({
       ...patchRequest(
         documentOf({
-          site: earlier.site,
           counterpart: [copy, copy],
           reason: ''
         })
