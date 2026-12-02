@@ -8,9 +8,12 @@ import { decisionKey } from './resource.js'
 
 const text = Joi.string().min(1)
 
+/** Text the registration may leave blank, which the admin UI records as `''`. */
+const blankableText = Joi.string().allow('')
+
 export const siteAsSeen = {
-  name: text.required(),
-  packagingWasteCategory: text.required(),
+  name: blankableText.required(),
+  packagingWasteCategory: blankableText.required(),
   address: Joi.object({
     line1: text,
     line2: text,

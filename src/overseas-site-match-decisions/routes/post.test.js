@@ -122,6 +122,32 @@ describe('POST /overseas-site-match-decisions', () => {
     })
   })
 
+  it('decides a site whose name and category are blank, on either side', async () => {
+    const { server } = await createServerWithDecisions()
+    const blank = { name: '', packagingWasteCategory: '' }
+    const blankSite = { ...site, ...blank }
+    const blankCounterpart = [{ ...copy, ...blank }]
+
+    const response = await server.inject({
+      ...postRequest(
+        documentOf({
+          ...siteKey,
+          site: blankSite,
+          counterpart: blankCounterpart
+        })
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CREATED)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual(
+      expect.objectContaining({
+        site: blankSite,
+        counterpart: blankCounterpart
+      })
+    )
+  })
+
   it('records an empty reason for a decision that gives none', async () => {
     const { server } = await createServerWithDecisions()
 
@@ -280,7 +306,7 @@ describe('POST /overseas-site-match-decisions', () => {
         documentOf({
           ...siteKey,
           orsId: '1',
-          site: { ...site, name: '' },
+          site: { ...site, name: 1 },
           counterpart: [{ ...copy, siteId: 'one' }]
         })
       ),

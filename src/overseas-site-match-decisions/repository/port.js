@@ -16,7 +16,8 @@
  */
 
 /**
- * The details of a site as the person deciding saw them.
+ * The details of a site as the person deciding saw them. A name or category
+ * the registration left blank is empty.
  *
  * @typedef {{
  *   name: string
