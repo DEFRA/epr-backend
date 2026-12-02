@@ -365,7 +365,10 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
       'findByOrganisationNumber'
     ).mockImplementation(async (...args) => {
       const organisation = await findByOrganisationNumber(...args)
-      change(organisation.registrations[env.registrationNumber])
+      const options = /** @type {{ year?: number } | undefined} */ (args[1])
+      if ((options?.year ?? env.year) === env.year) {
+        change(organisation.registrations[env.registrationNumber])
+      }
       return organisation
     })
   }

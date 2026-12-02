@@ -4,6 +4,7 @@ import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { loadsSchema } from '#domain/summary-logs/loads-schema.js'
 import { LEDGER_ACCREDITATION_KIND } from '#domain/organisations/model.js'
 import { loadsByReportingPeriodSchema } from '#domain/summary-logs/loads-by-period-status-schema.js'
+import { affectedLaterYearRowsSchema } from '#domain/summary-logs/affected-later-year-rows-schema.js'
 
 const countSchema = Joi.number().integer().min(0).required()
 
@@ -75,6 +76,7 @@ export const summaryLogResponseSchema = Joi.object({
     then: loadsByReportingPeriodSchema.required(),
     otherwise: loadsByReportingPeriodSchema.optional()
   }),
+  affectedLaterYearRows: affectedLaterYearRowsSchema.optional(),
   processingType: Joi.when('status', {
     is: SUMMARY_LOG_STATUS.VALIDATED,
     then: Joi.string().required(),

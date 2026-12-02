@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-schema.js'
 import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
 
 /**
@@ -56,9 +56,7 @@ export const MAX_ROWS_PER_BUCKET = 100
 // balance (0 for a non-balance-affecting load).
 const rowDetailSchema = Joi.object({
   rowId: Joi.string().required(),
-  wasteRecordType: Joi.string()
-    .valid(...Object.values(WASTE_RECORD_TYPE))
-    .required(),
+  wasteRecordType: wasteRecordTypeSchema.required(),
   exclusionReasons: Joi.array().items(Joi.string()).required(),
   tonnageDelta: Joi.number().required()
 })
