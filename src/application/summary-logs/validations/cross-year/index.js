@@ -13,6 +13,7 @@ import {
 
 import { buildHeaderToIndexMap, toApplicationIssue } from '../data-syntax.js'
 import { linkedRowIssuesOf } from './rules/index.js'
+import { createAlreadyLinkedRowOf } from './already-linked-row.js'
 import { previousYearRowNotFound } from './previous-year-row-not-found.js'
 
 /** @import {Schema} from 'joi' */
@@ -22,8 +23,9 @@ import { previousYearRowNotFound } from './previous-year-row-not-found.js'
 /** @import {TableSchema, YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow, FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
+/** @import {LinkingRow, PreviousSubmissionRows} from './already-linked-row.js' */
 
-/** @typedef {Pick<TableSchema, 'rowIdField' | 'validationSchema' | 'linking'>} CrossYearTableSchema */
+/** @typedef {Pick<TableSchema, 'rowIdField' | 'validationSchema' | 'linking' | 'wasteRecordType'>} CrossYearTableSchema */
 
 /**
  * @typedef {{
@@ -53,7 +55,8 @@ import { previousYearRowNotFound } from './previous-year-row-not-found.js'
  *
  * @typedef {LinkedRow<FoundPreviousYearLink> & {
  *   columnComparisons: ReadonlyMap<string, ColumnComparison>,
- *   completions: PreviousYearRowCompletionAt[]
+ *   completions: PreviousYearRowCompletionAt[],
+ *   alreadyLinkedRow: LinkingRow
  * }} FoundLinkedRow
  */
 
@@ -72,7 +75,8 @@ const columnSchemasOf = (validationSchema) =>
 /**
  * @param {LinkedRow<FoundPreviousYearLink> & {
  *   table: ComparedTable,
- *   headers: Array<string | null>
+ *   headers: Array<string | null>,
+ *   alreadyLinkedRow: LinkingRow
  * }} params
  * @returns {FoundLinkedRow}
  */
@@ -102,7 +106,8 @@ const foundLinkedRowOf = ({ table, headers, ...linkedRow }) => {
  *   location: CellLocation,
  *   schema: CrossYearTableSchema,
  *   linking: YearLinking,
- *   options: SummaryLogValidationOptions
+ *   options: SummaryLogValidationOptions,
+ *   previousSubmission: PreviousSubmissionRows | null
  * }} params
  * @returns {ValidationIssue[]}
  */
@@ -113,11 +118,18 @@ const checkTable = ({
   location,
   schema,
   linking,
-  options
+  options,
+  previousSubmission
 }) => {
   const headerToIndexMap = buildHeaderToIndexMap(headers)
   const columnSchemas = columnSchemasOf(schema.validationSchema)
   const table = { rowIdField: schema.rowIdField, linking }
+  const alreadyLinkedRowOf = createAlreadyLinkedRowOf({
+    rows,
+    headers,
+    schema,
+    previousSubmission
+  })
 
   return rows.flatMap(({ rowNumber, values, previousYearLink }) => {
     if (previousYearLink === undefined) {
@@ -168,7 +180,8 @@ const checkTable = ({
             ...row,
             previousYearLink,
             table,
-            headers
+            headers,
+            alreadyLinkedRow: alreadyLinkedRowOf(previousYearLink.link.rowId)
           })
         )
       : previousYearRowNotFound({ ...row, previousYearLink })
@@ -177,17 +190,24 @@ const checkTable = ({
 
 /**
  * The rules on a row that names a previous year's row (ADR-0060): that the
- * row exists, that it is still open, and how the linked row compares with
- * it. The field schemas know only that a row was filled in.
+ * row exists, that it is still open, that no other row links it, and how
+ * the linked row compares with it. The field schemas know only that a row
+ * was filled in.
  *
  * @param {{
  *   parsed: ParsedSummaryLog,
  *   tableSchemas: Record<string, CrossYearTableSchema>,
- *   options: SummaryLogValidationOptions
+ *   options: SummaryLogValidationOptions,
+ *   previousSubmission: PreviousSubmissionRows | null
  * }} params
  * @returns {ValidationIssuesCollector}
  */
-export const checkCrossYearRules = ({ parsed, tableSchemas, options }) =>
+export const checkCrossYearRules = ({
+  parsed,
+  tableSchemas,
+  options,
+  previousSubmission
+}) =>
   createValidationIssues(
     Object.entries(parsed.data).flatMap(
       ([tableName, { headers, rows, location }]) => {
@@ -201,7 +221,8 @@ export const checkCrossYearRules = ({ parsed, tableSchemas, options }) =>
               location,
               schema,
               linking,
-              options
+              options,
+              previousSubmission
             })
           : []
       }
