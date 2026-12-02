@@ -214,23 +214,8 @@ const mergedPeriods = (
 }
 
 /**
- * @typedef {{ cadence: Cadence, periods: MergedPeriod[] }} KindPeriods
+ * @typedef {{ kind: ReportKind, cadence: Cadence, periods: MergedPeriod[] }} KindPeriods
  */
-
-/**
- * @param {ReportKind} kind
- * @param {Record<ReportKind, CalendarDateRange[]>} windows
- * @param {PeriodicReport | null} storedReport
- * @param {{ now: Date, wholePeriods: boolean, served: (period: MergedPeriod) => boolean }} options
- * @returns {KindPeriods}
- */
-const kindPeriods = (kind, windows, storedReport, options) => {
-  const cadence = CADENCE_BY_KIND[kind]
-  return {
-    cadence,
-    periods: mergedPeriods(cadence, windows[kind], storedReport, options)
-  }
-}
 
 /**
  * A registration's ended reporting periods in a year, merged with its stored
@@ -244,8 +229,7 @@ const kindPeriods = (kind, windows, storedReport, options) => {
  *   now?: Date
  * }} params
  * @returns {{
- *   registeredOnly: KindPeriods,
- *   accredited: KindPeriods,
+ *   kinds: Record<ReportKind, KindPeriods>,
  *   accreditationNumber?: AccreditationNumber
  * }}
  */
@@ -257,17 +241,35 @@ export const reportingPeriodsByKind = ({
 }) => {
   const { wholePeriods, ...windows } = reportingWindowsFor(registration, year)
   const accreditation = accreditationForYear(registration, year)
-  const options = { now, wholePeriods }
+
+  /** @type {Record<ReportKind, (period: MergedPeriod) => boolean>} */
+  const served = {
+    registeredOnly: () => true,
+    accredited: servesAccreditedReport(registration, year)
+  }
+
+  /**
+   * @param {ReportKind} kind
+   * @returns {KindPeriods}
+   */
+  const periodsOf = (kind) => {
+    const cadence = CADENCE_BY_KIND[kind]
+    return {
+      kind,
+      cadence,
+      periods: mergedPeriods(cadence, windows[kind], storedReport, {
+        now,
+        wholePeriods,
+        served: served[kind]
+      })
+    }
+  }
 
   return {
-    registeredOnly: kindPeriods('registeredOnly', windows, storedReport, {
-      ...options,
-      served: () => true
-    }),
-    accredited: kindPeriods('accredited', windows, storedReport, {
-      ...options,
-      served: servesAccreditedReport(registration, year)
-    }),
+    kinds: {
+      registeredOnly: periodsOf('registeredOnly'),
+      accredited: periodsOf('accredited')
+    },
     accreditationNumber: accreditation?.accreditationNumber
   }
 }
@@ -321,7 +323,7 @@ export const yearCalendar = ({
   allSubmissions = false,
   now = new Date()
 }) => {
-  const byKind = reportingPeriodsByKind({
+  const { kinds, accreditationNumber } = reportingPeriodsByKind({
     registration,
     storedReport,
     year,
@@ -341,9 +343,9 @@ export const yearCalendar = ({
       ...(report && { report: toCalendarReport(report) })
     }))
 
-  const registeredOnly = calendarPeriods(byKind.registeredOnly)
-  const accredited = byKind.accreditationNumber
-    ? calendarPeriods(byKind.accredited)
+  const registeredOnly = calendarPeriods(kinds.registeredOnly)
+  const accredited = accreditationNumber
+    ? calendarPeriods(kinds.accredited)
     : []
 
   return {
@@ -353,7 +355,7 @@ export const yearCalendar = ({
     }),
     ...(accredited.length > 0 && {
       accredited: {
-        accreditationNumber: byKind.accreditationNumber,
+        accreditationNumber,
         reportingPeriods: accredited
       }
     })

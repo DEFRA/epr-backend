@@ -1,6 +1,6 @@
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { MergedPeriod } from '#reports/domain/merge-reporting-periods.js' */
-/** @import { Cadence } from '#reports/domain/cadence.js' */
+/** @import { Cadence, ReportKind } from '#reports/domain/cadence.js' */
 /** @import { PeriodicReport, WasteSentSummary } from '#reports/repository/port.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { ReportableRegistration } from '#reports/application/reportable-registrations.js' */
@@ -245,18 +245,19 @@ function buildSubmissionRows(registrations, currentYear, reportsByKey) {
  * @returns {ReportSubmissionsRow[]}
  */
 function periodRows(reportable, periodicReports, year, { storedOnly }) {
-  const { registeredOnly, accredited, accreditationNumber } =
-    reportingPeriodsByKind({
-      registration: reportable.registration,
-      storedReport: periodicReportForYear(periodicReports, year),
-      year
-    })
-  const byKind = /** @type {const} */ ([
-    [registeredOnly, ''],
-    [accredited, accreditationNumber ?? '']
-  ])
+  const { kinds, accreditationNumber } = reportingPeriodsByKind({
+    registration: reportable.registration,
+    storedReport: periodicReportForYear(periodicReports, year),
+    year
+  })
+  /** @type {Record<ReportKind, AccreditationNumber | ''>} */
+  const numberByKind = {
+    registeredOnly: '',
+    accredited: accreditationNumber ?? ''
+  }
 
-  return byKind.flatMap(([{ cadence, periods }, number]) => {
+  return Object.values(kinds).flatMap(({ kind, cadence, periods }) => {
+    const number = numberByKind[kind]
     const cancelled = isCancelled(reportable.registration, cadence, year)
     return periods
       .filter((mergedPeriod) => !storedOnly || mergedPeriod.report)

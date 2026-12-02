@@ -128,13 +128,13 @@ function submittedDatesFor({ registration, storedReports, years, now }) {
   const submittedDates = new Map()
 
   for (const year of years) {
-    const { registeredOnly, accredited } = reportingPeriodsByKind({
+    const { kinds } = reportingPeriodsByKind({
       registration,
       storedReport: periodicReportForYear(storedReports, year),
       year,
       now
     })
-    for (const { cadence, periods } of [registeredOnly, accredited]) {
+    for (const { cadence, periods } of Object.values(kinds)) {
       for (const mergedPeriod of periods) {
         submittedDates.set(
           periodKey({ year, cadence, period: mergedPeriod.period }),
