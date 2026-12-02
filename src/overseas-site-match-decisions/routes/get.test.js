@@ -136,7 +136,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     ])
   })
 
-  it('ignores the content type of a request with no body', async () => {
+  it("ignores a content type that is not JSON:API's", async () => {
     const { server, repository } = await createServerWithDecisions()
     await repository.create(buildOverseasSiteMatchDecision())
 
@@ -148,5 +148,19 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     })
 
     expect(response.statusCode).toBe(StatusCodes.OK)
+  })
+
+  it("returns 415 for JSON:API's content type with a parameter, even with no body", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create(buildOverseasSiteMatchDecision())
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      headers: { 'content-type': 'application/vnd.api+json; charset=utf-8' },
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.UNSUPPORTED_MEDIA_TYPE)
   })
 })
