@@ -132,11 +132,6 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
-              'overseas-site-investigation-flags',
-              'the overseas site investigation flags module',
-              ['./index.js', './plugin.js', './test-support.js']
-            ),
-            ...moduleFence(
               'overseas-site-match-decisions',
               'the overseas site match decisions module',
               ['./index.js', './plugin.js', './test-support.js']
