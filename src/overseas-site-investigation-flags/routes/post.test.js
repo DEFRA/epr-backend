@@ -299,21 +299,36 @@ describe('POST /overseas-site-investigation-flags', () => {
     ])
   })
 
-  it('refuses an empty note', async () => {
-    const { server } = await createServerWithFlags()
+  it.each([
+    ['an empty note', ''],
+    ['a note of only whitespace', ' \t\n ']
+  ])('refuses %s', async (_case, blank) => {
+    const { server, repository } = await createServerWithFlags()
 
     const response = await server.inject({
-      ...postRequest(documentOf({ ...siteKey, note: '' })),
+      ...postRequest(documentOf({ ...siteKey, note: blank })),
       ...asServiceMaintainerWrite()
     })
 
     expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(await repository.list()).toEqual([])
     expect(jsonApiBodyOf(response).errors).toEqual([
       expect.objectContaining({
         code: 'invalid-value',
         source: { pointer: '/data/attributes/note' }
       })
     ])
+  })
+
+  it('records the note without its surrounding whitespace', async () => {
+    const { server, repository } = await createServerWithFlags()
+
+    await server.inject({
+      ...postRequest(documentOf({ ...siteKey, note: `  ${note}\n` })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(await repository.list()).toEqual([expect.objectContaining({ note })])
   })
 
   it('points at a member whose name holds a slash or a tilde', async () => {

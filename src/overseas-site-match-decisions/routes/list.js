@@ -2,14 +2,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { jsonApiResponse } from './json-api.js'
+import { jsonApiResponse } from '#common/json-api/json-api.js'
+import { noQuerySchema } from '#common/json-api/refusals.js'
 import { decisionsResponseSchema } from './response.schema.js'
-import {
-  decisionsPath,
-  noQuerySchema,
-  refuseInvalidRequest,
-  toResource
-} from './resource.js'
+import { decisionsPath, refuseInvalidRequest, toResource } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */

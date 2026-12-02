@@ -2,14 +2,12 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { noQuerySchema } from '#common/json-api/refusals.js'
 import {
-  flagKeySchema,
-  flagPath,
-  keyOf,
-  noFlag,
-  noQuerySchema,
-  refuseInvalidRequest
-} from './resource.js'
+  overseasSiteKeySchema,
+  toOverseasSiteKey
+} from '#common/validation/overseas-site-key.js'
+import { flagPath, noFlag, refuseInvalidRequest } from './resource.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { FlagKey, OverseasSiteInvestigationFlagsRepository } from '../repository/port.js' */
@@ -21,7 +19,7 @@ export const overseasSiteInvestigationFlagDelete = {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     validate: {
-      params: flagKeySchema,
+      params: overseasSiteKeySchema,
       query: noQuerySchema,
       failAction: refuseInvalidRequest
     }
@@ -36,7 +34,7 @@ export const overseasSiteInvestigationFlagDelete = {
   handler: async (request, h) => {
     const { overseasSiteInvestigationFlagsRepository, params } = request
     const { removed } = await overseasSiteInvestigationFlagsRepository.remove(
-      keyOf(params)
+      toOverseasSiteKey(params)
     )
     if (!removed) {
       throw noFlag()

@@ -6,18 +6,13 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse
-} from './json-api.js'
+} from '#common/json-api/json-api.js'
+import { assertSetsNone, noQuerySchema } from '#common/json-api/refusals.js'
+import { toOverseasSiteKey } from '#common/validation/overseas-site-key.js'
 import { decisionResponseSchema } from './response.schema.js'
-import {
-  addressOf,
-  decisionsPath,
-  keyOf,
-  noQuerySchema,
-  toResource
-} from './resource.js'
+import { addressOf, decisionsPath, toResource } from './resource.js'
 import {
   assertIsDecision,
-  assertSetsNone,
   counterpartAlreadyChosen,
   decisionMakerOf,
   refuseInvalidWrite
@@ -89,7 +84,7 @@ export const overseasSiteMatchDecisionPost = {
     assertSetsNone(data.attributes, DECISION_MAKER_ATTRIBUTES)
 
     const { counterpart, reason } = data.attributes
-    const key = keyOf(data.attributes)
+    const key = toOverseasSiteKey(data.attributes)
     const decision = {
       ...key,
       counterpart,
