@@ -2,15 +2,13 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import {
-  toOrganisationNumber,
-  toRegistrationNumber
-} from '#domain/organisations/numbers.js'
-import { jsonApiFailure, jsonApiResponse } from './json-api.js'
+import { jsonApiResponse } from './json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
   decisionKeySchema,
+  keyOf,
   decisionPath,
+  noDecision,
   noQuerySchema,
   refuseInvalidRequest,
   toResource
@@ -41,18 +39,11 @@ export const overseasSiteMatchDecisionGet = {
    */
   handler: async (request, h) => {
     const { overseasSiteMatchDecisionsRepository, params } = request
-    const decision = await overseasSiteMatchDecisionsRepository.find({
-      organisationNumber: toOrganisationNumber(params.organisationNumber),
-      registrationNumber: toRegistrationNumber(params.registrationNumber),
-      orsId: params.orsId
-    })
+    const decision = await overseasSiteMatchDecisionsRepository.find(
+      keyOf(params)
+    )
     if (!decision) {
-      throw jsonApiFailure(StatusCodes.NOT_FOUND, [
-        {
-          code: 'no-decision',
-          title: 'No decision has been recorded for this overseas site'
-        }
-      ])
+      throw noDecision()
     }
     const resource = toResource(decision)
     return jsonApiResponse(

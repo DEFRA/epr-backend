@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { counterpartCopy, siteAsSeen } from './put.schema.js'
+import { counterpartCopy, siteAsSeen } from './write.schema.js'
 import { RESOURCE_TYPE } from './resource.js'
 
 const selfLink = Joi.object({ self: Joi.string().required() })
@@ -19,7 +19,7 @@ const decisionResource = Joi.object({
     orsId: Joi.string().required(),
     site: Joi.object(siteAsSeen).required(),
     counterpart: Joi.array().items(counterpartCopy).required(),
-    reason: Joi.string(),
+    reason: Joi.string().allow('').required(),
     decidedBy: Joi.object({
       id: Joi.string().required(),
       email: Joi.string().required(),

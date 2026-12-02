@@ -3,6 +3,7 @@ import { MongoClient } from 'mongodb'
 
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import { createMockDb } from '#test/mock-db.js'
 import { invalidArg } from '#test/type-helpers.js'
 import { buildOverseasSiteMatchDecision } from './contract/test-data.js'
 import {
@@ -56,5 +57,42 @@ describe('MongoDB overseas site match decisions repository', () => {
     await expect(collection.insertOne({ ...decision })).rejects.toThrow(
       /duplicate key/
     )
+  })
+
+  it('reads a decision stored without a reason as having an empty one', async ({
+    mongoClient,
+    overseasSiteMatchDecisionsRepository
+  }) => {
+    const repository = overseasSiteMatchDecisionsRepository()
+    const { reason: _reason, ...withoutReason } =
+      buildOverseasSiteMatchDecision({
+        registrationNumber: toRegistrationNumber('R26EXNOREASON')
+      })
+    await mongoClient
+      .db('epr-backend')
+      .collection(OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME)
+      .insertOne({ ...withoutReason })
+
+    expect(await repository.find(withoutReason)).toEqual({
+      ...withoutReason,
+      reason: ''
+    })
+  })
+
+  it('passes on a failure to create that is not a duplicate', async () => {
+    const createRepository =
+      await createMongoOverseasSiteMatchDecisionsRepository(
+        createMockDb({
+          insertOne: async () => {
+            throw new Error('The connection was lost')
+          }
+        })
+      )
+
+    await expect(
+      createRepository(invalidArg(null)).create(
+        buildOverseasSiteMatchDecision()
+      )
+    ).rejects.toThrow('The connection was lost')
   })
 })

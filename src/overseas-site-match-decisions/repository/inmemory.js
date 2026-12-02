@@ -32,11 +32,24 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
   const decisions = new Map()
 
   return () => ({
-    record: async (decision) => {
+    create: async (decision) => {
       const storageKey = storageKeyOf(decision)
-      const replaced = decisions.has(storageKey)
+      if (decisions.has(storageKey)) {
+        return { created: false }
+      }
       decisions.set(storageKey, structuredClone(decision))
-      return { replaced }
+      return { created: true }
+    },
+
+    change: async (key, change) => {
+      const storageKey = storageKeyOf(key)
+      const decision = decisions.get(storageKey)
+      if (!decision) {
+        return null
+      }
+      const changed = { ...decision, ...structuredClone(change) }
+      decisions.set(storageKey, changed)
+      return structuredClone(changed)
     },
 
     find: async (key) => {

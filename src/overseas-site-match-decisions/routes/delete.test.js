@@ -19,7 +19,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
   testWhatReachesTheRoute(
     async () => {
       const { server, repository } = await createServerWithDecisions()
-      await repository.record(buildOverseasSiteMatchDecision())
+      await repository.create(buildOverseasSiteMatchDecision())
       return server
     },
     { method: 'DELETE', url },
@@ -29,7 +29,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
   it("removes the site's decision", async () => {
     const { server, repository } = await createServerWithDecisions()
     const decision = buildOverseasSiteMatchDecision()
-    await repository.record(decision)
+    await repository.create(decision)
 
     const response = await server.inject({
       method: 'DELETE',

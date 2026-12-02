@@ -55,23 +55,34 @@
 
 /**
  * A person's answer to which registration service site a 2026 overseas site
- * is. An empty counterpart means the site has none.
+ * is. An empty counterpart means the site has none, and an empty reason means
+ * the person gave none.
  *
  * @typedef {DecisionKey & {
  *   site: SiteAsSeen
  *   counterpart: CounterpartCopy[]
- *   reason?: string
+ *   reason: string
  *   decidedBy: DecisionMaker
  *   decidedAt: Date
  * }} OverseasSiteMatchDecision
  */
 
 /**
- * A site holds one decision, so `record` replaces any it held. `list` gives
- * every decision, by registration number and then by ORS ID.
+ * A person's change to a decision. It names who changed it and when, and only
+ * the parts of the answer it changes.
+ *
+ * @typedef {Partial<Pick<OverseasSiteMatchDecision, 'site' | 'counterpart' | 'reason'>>
+ *   & Pick<OverseasSiteMatchDecision, 'decidedBy' | 'decidedAt'>} DecisionChange
+ */
+
+/**
+ * A site holds one decision, so `create` refuses a second. `change` gives the
+ * changed decision, or `null` when the site has none. `list` gives every
+ * decision, by registration number and then by ORS ID.
  *
  * @typedef {{
- *   record: (decision: OverseasSiteMatchDecision) => Promise<{ replaced: boolean }>
+ *   create: (decision: OverseasSiteMatchDecision) => Promise<{ created: boolean }>
+ *   change: (key: DecisionKey, change: DecisionChange) => Promise<OverseasSiteMatchDecision | null>
  *   find: (key: DecisionKey) => Promise<OverseasSiteMatchDecision | null>
  *   remove: (key: DecisionKey) => Promise<{ removed: boolean }>
  *   list: () => Promise<OverseasSiteMatchDecision[]>

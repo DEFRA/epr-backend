@@ -16,18 +16,19 @@ Code outside the module imports from three entry points:
 
 Every route answers in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the HTTP API design guide](../../.claude/skills/designing-http-apis/SKILL.md) says every new API does, and needs the `admin.overseas-site-match-decisions` scope, which only the two service maintainer tiers hold.
 
-JSON:API defines no PUT. A decision is written with PUT because the client knows its key and replaces it whole.
-
 | Route                                                                                                              | Does                                                     |
 | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
 | `GET /overseas-site-match-decisions`                                                                               | Lists every decision, by registration number then ORS ID |
+| `POST /overseas-site-match-decisions`                                                                              | Creates the decision for a site that has none            |
 | `GET /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/match-decision` | Reads the decision for one 2026 site                     |
-| `PUT` on the same path                                                                                             | Records a decision for the site, replacing any it had    |
+| `PATCH` on the same path                                                                                           | Changes the attributes it names                          |
 | `DELETE` on the same path                                                                                          | Removes the site's decision                              |
 
-The list is served whole, because there are a few hundred decisions at most. A decision's `counterpart` keeps the order it was recorded in. `routes/response.schema.js` declares each document a route answers with, and a failure is a JSON:API error document of the shape `jsonApiErrorsSchema` declares.
+A client creates a decision by sending the site's organisation number, registration number and ORS ID among its attributes. The server gives the decision its id, so a client that sends one gets a 403. A site with a decision already gets a 409, and the client changes that decision with a PATCH instead. A PATCH names any of `site`, `counterpart` and `reason`, and cannot change what names the site. Every create and change records who made it and when, so neither is a client's to send. An empty `reason` means the person gave none, and a PATCH clears a reason by sending an empty one.
 
-The store does not police decisions against each other. Two decisions may name the same copy, and the matching page sends both of their sites back to a person. The last write to a site wins, with no check that the writer saw the decision it replaces.
+A request body must be `application/vnd.api+json` with no media type parameter but `profile`, and a client must accept that media type in the same form. The list is served whole, because there are a few hundred decisions at most. A decision's `counterpart` keeps the order it was recorded in. `routes/response.schema.js` declares each document a route answers with, and a failure is a JSON:API error document of the shape `jsonApiErrorsSchema` declares.
+
+The store does not police decisions against each other. Two decisions may name the same copy, and the matching page sends both of their sites back to a person. The last change to a decision wins, with no check that the person saw the decision they changed.
 
 ## Shape
 

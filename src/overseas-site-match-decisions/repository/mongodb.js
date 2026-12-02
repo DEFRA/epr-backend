@@ -1,3 +1,5 @@
+import { MongoServerError } from 'mongodb'
+
 /** @import { Db, WithId } from 'mongodb' */
 /** @import { DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
@@ -14,11 +16,23 @@ const keyFilter = ({ organisationNumber, registrationNumber, orsId }) => ({
   orsId
 })
 
+const DUPLICATE_KEY = 11000
+
 /**
- * @param {WithId<OverseasSiteMatchDecision>} document
+ * A decision as stored. One stored before every decision had a reason has
+ * none.
+ *
+ * @typedef {Omit<OverseasSiteMatchDecision, 'reason'> & { reason?: string }} StoredDecision
+ */
+
+/**
+ * @param {WithId<StoredDecision>} document
  * @returns {OverseasSiteMatchDecision}
  */
-const toDecision = ({ _id, ...decision }) => decision
+const toDecision = ({ _id, reason = '', ...decision }) => ({
+  ...decision,
+  reason
+})
 
 /**
  * Creates the collection's unique key index, then returns the repository
@@ -28,7 +42,7 @@ const toDecision = ({ _id, ...decision }) => decision
  * @returns {Promise<OverseasSiteMatchDecisionsRepositoryFactory>}
  */
 export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
-  /** @type {import('mongodb').Collection<OverseasSiteMatchDecision>} */
+  /** @type {import('mongodb').Collection<StoredDecision>} */
   const collection = db.collection(
     OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME
   )
@@ -39,16 +53,25 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
   )
 
   return () => ({
-    record: async (decision) => {
-      const result = await collection.replaceOne(
-        keyFilter(decision),
-        decision,
-        {
-          upsert: true,
-          ignoreUndefined: true
+    create: async (decision) => {
+      try {
+        await collection.insertOne({ ...decision })
+        return { created: true }
+      } catch (error) {
+        if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
+          return { created: false }
         }
+        throw error
+      }
+    },
+
+    change: async (key, change) => {
+      const document = await collection.findOneAndUpdate(
+        keyFilter(key),
+        { $set: change },
+        { returnDocument: 'after' }
       )
-      return { replaced: result.matchedCount > 0 }
+      return document ? toDecision(document) : null
     },
 
     find: async (key) => {

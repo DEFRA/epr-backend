@@ -4,7 +4,9 @@ import { StatusCodes } from 'http-status-codes'
 import { orsIdKey } from '#common/validation/overseas-site-schema.js'
 import {
   ORGANISATION_NUMBER_PATTERN,
-  REGISTRATION_NUMBER_PATTERN
+  REGISTRATION_NUMBER_PATTERN,
+  toOrganisationNumber,
+  toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { jsonApiFailure } from './json-api.js'
 
@@ -55,8 +57,8 @@ export const toResource = (decision) => ({
   }
 })
 
-/** The path that names a 2026 overseas site. */
-export const decisionKeySchema = Joi.object({
+/** The values that name a 2026 overseas site. */
+export const decisionKey = {
   organisationNumber: Joi.string()
     .pattern(ORGANISATION_NUMBER_PATTERN)
     .required(),
@@ -64,7 +66,31 @@ export const decisionKeySchema = Joi.object({
     .pattern(REGISTRATION_NUMBER_PATTERN)
     .required(),
   orsId: orsIdKey.required()
+}
+
+/** The path that names a 2026 overseas site. */
+export const decisionKeySchema = Joi.object(decisionKey)
+
+/**
+ * The key of the site that values from outside name, once they are valid.
+ *
+ * @param {Record<keyof DecisionKey, string>} values
+ * @returns {DecisionKey}
+ */
+export const keyOf = ({ organisationNumber, registrationNumber, orsId }) => ({
+  organisationNumber: toOrganisationNumber(organisationNumber),
+  registrationNumber: toRegistrationNumber(registrationNumber),
+  orsId
 })
+
+/** The failure for a site with no decision. */
+export const noDecision = () =>
+  jsonApiFailure(StatusCodes.NOT_FOUND, [
+    {
+      code: 'no-decision',
+      title: 'No decision has been recorded for this overseas site'
+    }
+  ])
 
 /** No route takes a query parameter. */
 export const noQuerySchema = Joi.object({})

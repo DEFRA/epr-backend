@@ -20,7 +20,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   testWhatReachesTheRoute(
     async () => {
       const { server, repository } = await createServerWithDecisions()
-      await repository.record(buildOverseasSiteMatchDecision())
+      await repository.create(buildOverseasSiteMatchDecision())
       return server
     },
     { method: 'GET', url },
@@ -30,7 +30,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   it("returns the site's decision as a JSON:API document", async () => {
     const { server, repository } = await createServerWithDecisions()
     const decision = buildOverseasSiteMatchDecision({ reason: 'Same name' })
-    await repository.record(decision)
+    await repository.create(decision)
 
     const response = await server.inject({
       method: 'GET',
@@ -117,7 +117,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { counterpart: _counterpart, ...broken } =
       buildOverseasSiteMatchDecision()
     const { server } = await createServerWithDecisions(() => ({
-      record: async () => ({ replaced: false }),
+      create: async () => ({ created: false }),
+      change: async () => null,
       find: async () => invalidArg(broken),
       list: async () => [],
       remove: async () => ({ removed: false })

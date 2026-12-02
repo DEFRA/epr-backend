@@ -2,6 +2,7 @@ import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
 import { jsonApiFailure } from './json-api.js'
+import { decisionKey } from './resource.js'
 
 /** @import { ValidationError } from 'joi' */
 
@@ -45,19 +46,59 @@ const isSameCopy = (a, b) =>
   a.applicationReference === b.applicationReference &&
   a.siteId === b.siteId
 
-/** The JSON:API document a person's decision arrives in. */
-export const decisionDocumentSchema = Joi.object({
+const counterpart = Joi.array().items(counterpartCopy).unique(isSameCopy)
+
+/** An empty reason means the person gave none. */
+const reason = Joi.string().allow('')
+
+/**
+ * The attributes a client may send but never set. The handler refuses them,
+ * so they are let through here.
+ */
+const readOnly = (/** @type {readonly string[]} */ names) =>
+  Object.fromEntries(names.map((name) => [name, Joi.any()]))
+
+/** The attributes the server sets when it records who decided and when. */
+export const DECISION_MAKER_ATTRIBUTES = /** @type {const} */ ([
+  'decidedBy',
+  'decidedAt'
+])
+
+/** The attributes that name the site, which a change cannot move. */
+export const KEY_ATTRIBUTES = /** @type {const} */ ([
+  'organisationNumber',
+  'registrationNumber',
+  'orsId'
+])
+
+/** The JSON:API document that creates a decision. */
+export const createDocumentSchema = Joi.object({
+  data: Joi.object({
+    type: Joi.string().required(),
+    id: Joi.any(),
+    attributes: Joi.object({
+      ...decisionKey,
+      site: Joi.object(siteAsSeen).required(),
+      counterpart: counterpart.required(),
+      reason: reason.default(''),
+      ...readOnly(DECISION_MAKER_ATTRIBUTES)
+    }).required()
+  }).required()
+})
+
+/** The JSON:API document that changes a decision, naming only what changes. */
+export const changeDocumentSchema = Joi.object({
   data: Joi.object({
     type: Joi.string().required(),
     id: Joi.string().required(),
     attributes: Joi.object({
-      site: Joi.object(siteAsSeen).required(),
-      counterpart: Joi.array()
-        .items(counterpartCopy)
-        .unique(isSameCopy)
-        .required(),
-      reason: text
-    }).required()
+      site: Joi.object(siteAsSeen),
+      counterpart,
+      reason,
+      ...readOnly([...KEY_ATTRIBUTES, ...DECISION_MAKER_ATTRIBUTES])
+    })
+      .min(1)
+      .required()
   }).required()
 })
 

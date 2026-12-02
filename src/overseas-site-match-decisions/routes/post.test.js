@@ -19,36 +19,40 @@ import {
 
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
-const url =
+const decisionUrl =
   '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'
 
-const now = new Date('2026-12-01T16:45:00.000Z')
+const now = new Date('2026-12-02T10:45:00.000Z')
 
 const { site, counterpart } = buildOverseasSiteMatchDecision()
 const [copy] = /** @type {[CounterpartCopy]} */ (counterpart)
+
+const siteKey = {
+  organisationNumber: '500001',
+  registrationNumber: 'R26EX0000000001PL',
+  orsId: '001'
+}
 
 /**
  * @param {object} [attributes]
  * @param {object} [resource] - the resource object's other members
  */
-const documentOf = (attributes = { site, counterpart }, resource = {}) => ({
-  data: {
-    type: 'overseasSiteMatchDecisions',
-    id: '500001/R26EX0000000001PL/001',
-    attributes,
-    ...resource
-  }
+const documentOf = (
+  attributes = { ...siteKey, site, counterpart },
+  resource = {}
+) => ({
+  data: { type: 'overseasSiteMatchDecisions', attributes, ...resource }
 })
 
 /** @param {object} payload */
-const putRequest = (payload) => ({
-  method: 'PUT',
-  url,
+const postRequest = (payload) => ({
+  method: 'POST',
+  url: '/overseas-site-match-decisions',
   headers: { 'content-type': 'application/vnd.api+json' },
   payload
 })
 
-describe('PUT /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/match-decision', () => {
+describe('POST /overseas-site-match-decisions', () => {
   setupAuthContext()
 
   beforeEach(() => {
@@ -61,15 +65,17 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
 
   testWhatReachesTheRoute(
     async () => (await createServerWithDecisions()).server,
-    putRequest(documentOf()),
+    postRequest(documentOf()),
     StatusCodes.CREATED
   )
 
-  it('records a first decision and returns it, with where it lives', async () => {
+  it('creates a decision and returns it, with where it lives', async () => {
     const { server, repository } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart, reason: 'Same name' })),
+      ...postRequest(
+        documentOf({ ...siteKey, site, counterpart, reason: 'Same name' })
+      ),
       ...asServiceMaintainerWrite({
         id: 'person-1',
         email: 'person@example.com',
@@ -78,7 +84,7 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     })
 
     expect(response.statusCode).toBe(StatusCodes.CREATED)
-    expect(response.headers.location).toBe(url)
+    expect(response.headers.location).toBe(decisionUrl)
     const decidedBy = {
       id: 'person-1',
       email: 'person@example.com',
@@ -88,11 +94,9 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
       data: {
         type: 'overseasSiteMatchDecisions',
         id: '500001/R26EX0000000001PL/001',
-        links: { self: url },
+        links: { self: decisionUrl },
         attributes: {
-          organisationNumber: '500001',
-          registrationNumber: 'R26EX0000000001PL',
-          orsId: '001',
+          ...siteKey,
           site,
           counterpart,
           reason: 'Same name',
@@ -100,7 +104,7 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
           decidedAt: now.toISOString()
         }
       },
-      links: { self: url }
+      links: { self: decisionUrl }
     })
     expect(
       await repository.find({
@@ -109,9 +113,7 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
         orsId: '001'
       })
     ).toEqual({
-      organisationNumber: '500001',
-      registrationNumber: 'R26EX0000000001PL',
-      orsId: '001',
+      ...siteKey,
       site,
       counterpart,
       reason: 'Same name',
@@ -120,29 +122,46 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     })
   })
 
-  it('replaces an earlier decision for the site', async () => {
-    const { server, repository } = await createServerWithDecisions()
-    await repository.record(
-      buildOverseasSiteMatchDecision({ reason: 'Earlier' })
-    )
+  it('records an empty reason for a decision that gives none', async () => {
+    const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart: [] })),
+      ...postRequest(documentOf()),
       ...asServiceMaintainerRead()
     })
 
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    expect(response.headers.location).toBeUndefined()
-    const { attributes } = jsonApiBodyOf(response).data
-    expect(attributes.counterpart).toEqual([])
-    expect(attributes).not.toHaveProperty('reason')
+    expect(jsonApiBodyOf(response).data.attributes.reason).toBe('')
+  })
+
+  it('refuses a second decision for the site, keeping the first', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const first = buildOverseasSiteMatchDecision({ reason: 'Earlier' })
+    await repository.create(first)
+
+    const response = await server.inject({
+      ...postRequest(documentOf({ ...siteKey, site, counterpart: [] })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '409',
+          code: 'decision-exists',
+          title: 'The overseas site already has a decision',
+          detail: `Change it with a PATCH to ${decisionUrl}`
+        }
+      ]
+    })
+    expect(await repository.find(first)).toEqual(first)
   })
 
   it('records a person whose token gives no name by id and email alone', async () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf()),
+      ...postRequest(documentOf()),
       ...asServiceMaintainerWrite({
         id: 'person-2',
         email: 'nameless@example.com'
@@ -159,7 +178,7 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf()),
+      ...postRequest(documentOf()),
       ...asServiceMaintainerWrite({
         id: 'machine-1',
         name: 'A machine',
@@ -179,39 +198,88 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     })
   })
 
-  it.each([
-    [
-      'a type other than overseasSiteMatchDecisions',
-      { type: 'overseasSites' },
-      'type-mismatch',
-      '/data/type'
-    ],
-    [
-      'an id its address does not give',
-      { id: '500001/R26EX0000000001PL/002' },
-      'id-mismatch',
-      '/data/id'
-    ]
-  ])('refuses a resource with %s', async (_case, resource, code, pointer) => {
+  it('refuses a type other than overseasSiteMatchDecisions', async () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart }, resource)),
+      ...postRequest(
+        documentOf({ ...siteKey, site, counterpart }, { type: 'overseasSites' })
+      ),
       ...asServiceMaintainerWrite()
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
     expect(jsonApiBodyOf(response).errors).toEqual([
-      expect.objectContaining({ status: '409', code, source: { pointer } })
+      expect.objectContaining({
+        status: '409',
+        code: 'type-mismatch',
+        source: { pointer: '/data/type' }
+      })
     ])
+  })
+
+  it('refuses an id the client chose', async () => {
+    const { server, repository } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...postRequest(
+        documentOf(
+          { ...siteKey, site, counterpart },
+          { id: '500001/R26EX0000000001PL/001' }
+        )
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
+    expect(jsonApiBodyOf(response)).toEqual({
+      errors: [
+        {
+          status: '403',
+          code: 'client-generated-id',
+          title: 'The server gives a decision its id',
+          source: { pointer: '/data/id' }
+        }
+      ]
+    })
+    expect(await repository.list()).toEqual([])
+  })
+
+  it('refuses who decided and when, which the server records', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...postRequest(
+        documentOf({
+          ...siteKey,
+          site,
+          counterpart,
+          decidedBy: { id: 'someone-else', email: 'else@example.com' },
+          decidedAt: '2026-01-01T00:00:00.000Z'
+        })
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
+    expect(jsonApiBodyOf(response).errors).toEqual(
+      ['decidedBy', 'decidedAt'].map((name) => ({
+        status: '403',
+        code: 'read-only-attribute',
+        title: 'A client cannot set this attribute',
+        source: { pointer: `/data/attributes/${name}` }
+      }))
+    )
   })
 
   it('refuses a document that is not a decision, pointing at each value at fault', async () => {
     const { server, repository } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(
+      ...postRequest(
         documentOf({
+          ...siteKey,
+          orsId: '1',
           site: { ...site, name: '' },
           counterpart: [{ ...copy, siteId: 'one' }]
         })
@@ -220,30 +288,59 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     })
 
     expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
-    expect(jsonApiBodyOf(response).errors).toEqual([
-      {
-        status: '400',
-        code: 'invalid-value',
-        title: 'A value in the document is not valid',
-        detail: expect.any(String),
-        source: { pointer: '/data/attributes/site/name' }
-      },
-      {
-        status: '400',
-        code: 'invalid-value',
-        title: 'A value in the document is not valid',
-        detail: expect.any(String),
-        source: { pointer: '/data/attributes/counterpart/0/siteId' }
-      }
+    expect(
+      jsonApiBodyOf(response).errors.map(
+        (/** @type {{ source: object }} */ { source }) => source
+      )
+    ).toEqual([
+      { pointer: '/data/attributes/orsId' },
+      { pointer: '/data/attributes/site/name' },
+      { pointer: '/data/attributes/counterpart/0/siteId' }
     ])
+    expect(jsonApiBodyOf(response).errors[0]).toEqual({
+      status: '400',
+      code: 'invalid-value',
+      title: 'A value in the document is not valid',
+      detail: expect.stringContaining('orsId'),
+      source: { pointer: '/data/attributes/orsId' }
+    })
     expect(await repository.list()).toEqual([])
+  })
+
+  it.each([
+    ['organisationNumber'],
+    ['registrationNumber'],
+    ['orsId'],
+    ['site'],
+    ['counterpart']
+  ])('refuses a decision with no %s', async (name) => {
+    const { server } = await createServerWithDecisions()
+    const attributes = Object.fromEntries(
+      Object.entries({ ...siteKey, site, counterpart }).filter(
+        ([attribute]) => attribute !== name
+      )
+    )
+
+    const response = await server.inject({
+      ...postRequest(documentOf(attributes)),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({
+        source: { pointer: `/data/attributes/${name}` }
+      })
+    ])
   })
 
   it('refuses a counterpart that lists one copy twice', async () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart: [copy, copy] })),
+      ...postRequest(
+        documentOf({ ...siteKey, site, counterpart: [copy, copy] })
+      ),
       ...asServiceMaintainerWrite()
     })
 
@@ -260,7 +357,9 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart: [null, null] })),
+      ...postRequest(
+        documentOf({ ...siteKey, site, counterpart: [null, null] })
+      ),
       ...asServiceMaintainerWrite()
     })
 
@@ -279,7 +378,9 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf({ site, counterpart, 'a/b~c': 'x' })),
+      ...postRequest(
+        documentOf({ ...siteKey, site, counterpart, 'a/b~c': 'x' })
+      ),
       ...asServiceMaintainerWrite()
     })
 
@@ -292,15 +393,13 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
 
   it('takes copies of one site on two applications in a year', async () => {
     const { server } = await createServerWithDecisions()
-    const resubmitted = {
-      ...copy,
-      applicationReference: 'APP-EXAMPLE-2'
-    }
+    const resubmitted = { ...copy, applicationReference: 'APP-EXAMPLE-2' }
     const { applicationReference: _reference, ...unsubmitted } = copy
 
     const response = await server.inject({
-      ...putRequest(
+      ...postRequest(
         documentOf({
+          ...siteKey,
           site,
           counterpart: [copy, resubmitted, unsubmitted]
         })
@@ -311,36 +410,25 @@ describe('PUT /organisations/{organisationNumber}/registrations/{registrationNum
     expect(response.statusCode).toBe(StatusCodes.CREATED)
   })
 
-  it('returns 400 for a path that names no 2026 overseas site', async () => {
+  it.each([
+    ['not sent as JSON:API', 'application/json', 'unsupported-media-type'],
+    [
+      'sent as JSON:API with a parameter',
+      'application/vnd.api+json; charset=utf-8',
+      'unsupported-media-type-parameter'
+    ]
+  ])('returns 415 for a document %s', async (_case, contentType, code) => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
-      ...putRequest(documentOf()),
-      url: '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/01/match-decision',
-      ...asServiceMaintainerWrite()
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
-    expect(jsonApiBodyOf(response).errors).toEqual([
-      expect.objectContaining({ status: '400', code: 'invalid-path' })
-    ])
-  })
-
-  it('returns 415 for a document that is not sent as JSON:API', async () => {
-    const { server } = await createServerWithDecisions()
-
-    const response = await server.inject({
-      ...putRequest(documentOf()),
-      headers: { 'content-type': 'application/json' },
+      ...postRequest(documentOf()),
+      headers: { 'content-type': contentType },
       ...asServiceMaintainerWrite()
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNSUPPORTED_MEDIA_TYPE)
     expect(jsonApiBodyOf(response).errors).toEqual([
-      expect.objectContaining({
-        status: '415',
-        code: 'unsupported-media-type'
-      })
+      expect.objectContaining({ status: '415', code })
     ])
   })
 })

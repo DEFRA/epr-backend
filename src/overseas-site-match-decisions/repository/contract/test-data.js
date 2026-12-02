@@ -36,6 +36,7 @@ export const buildOverseasSiteMatchDecision = (overrides = {}) => ({
       address: { line1: '1 Example Street', country: 'Examplestan' }
     }
   ],
+  reason: '',
   decidedBy: { id: 'user-1', email: 'decider@example.com', name: 'A Decider' },
   decidedAt: new Date('2026-12-01T10:00:00.000Z'),
   ...overrides

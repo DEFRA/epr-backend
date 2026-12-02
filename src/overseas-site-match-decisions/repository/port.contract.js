@@ -23,8 +23,8 @@ const uniqueRegistrationNumber = (suffix = '') =>
  * @param {import('vitest').TestAPI<{ overseasSiteMatchDecisionsRepository: () => OverseasSiteMatchDecisionsRepository }>} it
  */
 export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
-  describe('record and find', () => {
-    it('finds a recorded decision', async ({
+  describe('create and find', () => {
+    it('finds a created decision', async ({
       overseasSiteMatchDecisionsRepository
     }) => {
       const repository = overseasSiteMatchDecisionsRepository()
@@ -32,9 +32,9 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
         registrationNumber: uniqueRegistrationNumber()
       })
 
-      const result = await repository.record(decision)
+      const result = await repository.create(decision)
 
-      expect(result).toEqual({ replaced: false })
+      expect(result).toEqual({ created: true })
       expect(await repository.find(decision)).toEqual(decision)
     })
 
@@ -52,43 +52,24 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       ).toBeNull()
     })
 
-    it('replaces the decision for the same site', async ({
+    it('refuses a second decision for the same site, keeping the first', async ({
       overseasSiteMatchDecisionsRepository
     }) => {
       const repository = overseasSiteMatchDecisionsRepository()
       const registrationNumber = uniqueRegistrationNumber()
-      const replacement = buildOverseasSiteMatchDecision({
-        registrationNumber,
-        counterpart: [],
-        reason: 'The registration service holds no such site',
-        decidedAt: new Date('2026-12-02T10:00:00.000Z')
-      })
-      await repository.record(
-        buildOverseasSiteMatchDecision({ registrationNumber })
-      )
+      const first = buildOverseasSiteMatchDecision({ registrationNumber })
+      await repository.create(first)
 
-      const result = await repository.record(replacement)
-
-      expect(result).toEqual({ replaced: true })
-      expect(await repository.find(replacement)).toEqual(replacement)
-    })
-
-    it('drops a reason the replacement does not give', async ({
-      overseasSiteMatchDecisionsRepository
-    }) => {
-      const repository = overseasSiteMatchDecisionsRepository()
-      const registrationNumber = uniqueRegistrationNumber()
-      const replacement = buildOverseasSiteMatchDecision({ registrationNumber })
-      await repository.record(
+      const result = await repository.create(
         buildOverseasSiteMatchDecision({
           registrationNumber,
-          reason: 'Checked'
+          counterpart: [],
+          reason: 'Second'
         })
       )
 
-      await repository.record(replacement)
-
-      expect(await repository.find(replacement)).toEqual(replacement)
+      expect(result).toEqual({ created: false })
+      expect(await repository.find(first)).toEqual(first)
     })
 
     it('keeps decisions for other sites in the registration apart', async ({
@@ -100,8 +81,8 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
         registrationNumber,
         orsId: '001'
       })
-      await repository.record(one)
-      await repository.record(
+      await repository.create(one)
+      await repository.create(
         buildOverseasSiteMatchDecision({
           registrationNumber,
           orsId: '002',
@@ -119,7 +100,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
-      await repository.record(decision)
+      await repository.create(decision)
 
       expect(
         await repository.find({
@@ -136,12 +117,102 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
-      await repository.record(decision)
+      await repository.create(decision)
 
       const found = await repository.find(decision)
       found?.counterpart.pop()
 
       expect(await repository.find(decision)).toEqual(decision)
+    })
+  })
+
+  describe('change', () => {
+    const decidedBy = { id: 'user-2', email: 'second@example.com' }
+    const decidedAt = new Date('2026-12-02T10:00:00.000Z')
+
+    it('changes only what the change names, and who decided and when', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
+        registrationNumber: uniqueRegistrationNumber(),
+        reason: 'Same name'
+      })
+      await repository.create(decision)
+      const changed = { ...decision, counterpart: [], decidedBy, decidedAt }
+
+      const result = await repository.change(decision, {
+        counterpart: [],
+        decidedBy,
+        decidedAt
+      })
+
+      expect(result).toEqual(changed)
+      expect(await repository.find(decision)).toEqual(changed)
+    })
+
+    it('changes the site and clears the reason', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
+        registrationNumber: uniqueRegistrationNumber(),
+        reason: 'Same name'
+      })
+      await repository.create(decision)
+      const site = { ...decision.site, name: 'Renamed Reprocessing Ltd' }
+
+      await repository.change(decision, {
+        site,
+        reason: '',
+        decidedBy,
+        decidedAt
+      })
+
+      expect(await repository.find(decision)).toEqual({
+        ...decision,
+        site,
+        reason: '',
+        decidedBy,
+        decidedAt
+      })
+    })
+
+    it('hands back a copy that changing does not change the store', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = buildOverseasSiteMatchDecision({
+        registrationNumber: uniqueRegistrationNumber()
+      })
+      await repository.create(decision)
+
+      const changed = await repository.change(decision, {
+        reason: 'Checked',
+        decidedBy,
+        decidedAt
+      })
+      changed?.counterpart.pop()
+
+      expect((await repository.find(decision))?.counterpart).toEqual(
+        decision.counterpart
+      )
+    })
+
+    it('changes nothing for a site with no decision', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = {
+        organisationNumber: toOrganisationNumber('500001'),
+        registrationNumber: uniqueRegistrationNumber(),
+        orsId: '001'
+      }
+
+      expect(
+        await repository.change(key, { reason: 'x', decidedBy, decidedAt })
+      ).toBeNull()
+      expect(await repository.find(key)).toBeNull()
     })
   })
 
@@ -153,7 +224,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const decision = buildOverseasSiteMatchDecision({
         registrationNumber: uniqueRegistrationNumber()
       })
-      await repository.record(decision)
+      await repository.create(decision)
 
       const result = await repository.remove(decision)
 
@@ -198,17 +269,20 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
         orsId: '002'
       })
       for (const decision of [second, third, first]) {
-        await repository.record(decision)
+        await repository.create(decision)
       }
-      const replacement = { ...second, counterpart: [] }
-      await repository.record(replacement)
+      const changed = await repository.change(second, {
+        counterpart: [],
+        decidedBy: second.decidedBy,
+        decidedAt: second.decidedAt
+      })
 
       const listed = await repository.list()
 
       /** @param {OverseasSiteMatchDecision} decision */
       const isOneOfThese = (decision) =>
         decision.registrationNumber.startsWith(registrationNumber)
-      expect(listed.filter(isOneOfThese)).toEqual([first, replacement, third])
+      expect(listed.filter(isOneOfThese)).toEqual([first, changed, third])
     })
   })
 }

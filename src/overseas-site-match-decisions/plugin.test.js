@@ -32,7 +32,7 @@ describe('the overseas site match decisions MongoDB adapter plugin', () => {
       .overseasSiteMatchDecisionsRepository
     const decision = buildOverseasSiteMatchDecision({ orsId: '999' })
 
-    await repository.record(decision)
+    await repository.create(decision)
 
     expect(await repository.find(decision)).toEqual(decision)
     await server.stop()
