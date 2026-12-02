@@ -26,6 +26,9 @@ const XML_ENTITIES = {
   '&apos;': "'"
 }
 
+// The Cover's unchosen material: the only option that names no range
+const MATERIAL_PLACEHOLDER = 'Choose material'
+
 /** @param {string} text */
 const decodeXml = (text) =>
   text.replaceAll(/&(amp|lt|gt|quot|apos);/g, (entity) => XML_ENTITIES[entity])
@@ -228,10 +231,22 @@ const resolveList = (template, formula, sheetName) => {
     }
     return resolveList(template, options.formula, optionsSheet)
       .map(String)
-      .filter((option) => template.names.has(option))
-      .flatMap((option) =>
-        readRange(template, template.names.get(option) ?? '', optionsSheet)
-      )
+      .filter((option) => option !== MATERIAL_PLACEHOLDER)
+      .flatMap((option) => {
+        const ref = template.names.get(option)
+        if (!ref) {
+          throw new Error(
+            `${option} names no range, so ${formula} offers nothing for it`
+          )
+        }
+        const values = readRange(template, ref, optionsSheet)
+        if (values.length === 0) {
+          throw new Error(
+            `${option} names ${ref}, which is empty, so ${formula} offers nothing for it`
+          )
+        }
+        return values
+      })
   }
 
   return readRange(template, template.names.get(formula) ?? formula, sheetName)
