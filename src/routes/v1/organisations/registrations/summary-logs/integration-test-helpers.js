@@ -892,12 +892,13 @@ export const EXPORTED_IN_JANUARY_2027 = {
 }
 
 /**
- * An accredited exporter's 2026 log holding one load received for export in
- * December 2026 and not yet exported.
+ * An accredited exporter's 2026 log holding, for each row, a load received for
+ * export in December 2026 and not yet exported, alongside any further tables.
  *
- * @param {Record<string, unknown>} [row]
+ * @param {Record<string, unknown>[]} rows
+ * @param {Record<string, unknown>} [tables]
  */
-export const accredited2026Log = (row = {}) => ({
+export const accredited2026LogOf = (rows, tables = {}) => ({
   meta: withAccreditationNumber(
     createWasteBalanceMeta('EXPORTER'),
     PREVIOUS_YEAR_ACCREDITATION_NUMBER
@@ -910,20 +911,27 @@ export const accredited2026Log = (row = {}) => ({
         column: 'A'
       },
       headers: EXPORTER_HEADERS,
-      rows: [
-        {
-          rowNumber: 8,
-          values: createExporterRowValues({
-            rowId: PREVIOUS_YEAR_ROW_ID,
-            dateReceived: '2026-12-10T00:00:00.000Z',
-            ...EXPORT_COLUMNS_BLANK,
-            ...row
-          })
-        }
-      ]
-    }
+      rows: rows.map((row, index) => ({
+        rowNumber: 8 + index,
+        values: createExporterRowValues({
+          rowId: PREVIOUS_YEAR_ROW_ID,
+          dateReceived: '2026-12-10T00:00:00.000Z',
+          ...EXPORT_COLUMNS_BLANK,
+          ...row
+        })
+      }))
+    },
+    ...tables
   }
 })
+
+/**
+ * An accredited exporter's 2026 log holding one load received for export in
+ * December 2026 and not yet exported.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const accredited2026Log = (row = {}) => accredited2026LogOf([row])
 
 /** @param {Record<string, unknown>[]} rows */
 export const accredited2027Log = (rows) => ({
