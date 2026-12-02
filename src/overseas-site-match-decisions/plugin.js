@@ -1,0 +1,36 @@
+import { portAdapter } from '#plugins/port-adapter.js'
+import { createMongoOverseasSiteMatchDecisionsRepository } from './repository/mongodb.js'
+import { overseasSiteMatchDecisionDelete } from './routes/delete.js'
+import { overseasSiteMatchDecisionGet } from './routes/get.js'
+import { respondWithJsonApiErrors } from './routes/json-api.js'
+import { overseasSiteMatchDecisionsList } from './routes/list.js'
+import { overseasSiteMatchDecisionPut } from './routes/put.js'
+
+/** The MongoDB adapter for the overseas site match decisions repository. */
+export const overseasSiteMatchDecisionsRepositoryPlugin = portAdapter({
+  provides: 'overseasSiteMatchDecisionsRepository',
+  needs: ['mongodb'],
+  build: async (_options, { mongodb }) => {
+    const createRepository =
+      await createMongoOverseasSiteMatchDecisionsRepository(mongodb)
+    return ({ logger }) => createRepository(logger)
+  }
+})
+
+/** The overseas site match decisions module's routes, which answer in JSON:API. */
+export const overseasSiteMatchDecisionsRoutesPlugin = {
+  name: 'overseas-site-match-decisions-routes',
+  dependencies: ['overseasSiteMatchDecisionsRepository'],
+  /** @param {import('#common/hapi-types.js').HapiServer} server */
+  register: (server) => {
+    server.ext('onPreResponse', respondWithJsonApiErrors, {
+      sandbox: 'plugin'
+    })
+    server.route([
+      overseasSiteMatchDecisionsList,
+      overseasSiteMatchDecisionGet,
+      overseasSiteMatchDecisionPut,
+      overseasSiteMatchDecisionDelete
+    ])
+  }
+}
