@@ -31,15 +31,8 @@ const counterpart = Joi.array()
   .unique(areSameCopy)
   .allow(null)
 
-/**
- * An empty reason means the person gave none. A site that needs investigating
- * needs a reason that says what.
- */
-const reason = Joi.when('counterpart', {
-  is: null,
-  then: Joi.string().pattern(/\S/).required(),
-  otherwise: Joi.string().allow('')
-})
+/** An empty reason means the person gave none. */
+const reason = Joi.string().allow('')
 
 /**
  * The attributes a client may send but never set. The handler refuses them,

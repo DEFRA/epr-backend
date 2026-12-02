@@ -211,29 +211,19 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     )
   })
 
-  it.each([
-    ['an empty reason', ''],
-    ['a reason of only whitespace', ' \t\n ']
-  ])(
-    'refuses flagging a site as needing investigation with %s',
-    async (_case, reason) => {
-      const { server, repository } = await createServerWithEarlierDecision()
+  it('flags a decided site as needing investigation with no reason', async () => {
+    const { server } = await createServerWithEarlierDecision()
 
-      const response = await server.inject({
-        ...patchRequest(documentOf({ counterpart: null, reason })),
-        ...asServiceMaintainerWrite()
-      })
+    const response = await server.inject({
+      ...patchRequest(documentOf({ counterpart: null, reason: '' })),
+      ...asServiceMaintainerWrite()
+    })
 
-      expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
-      expect(jsonApiBodyOf(response).errors).toEqual([
-        expect.objectContaining({
-          code: 'invalid-value',
-          source: { pointer: '/data/attributes/reason' }
-        })
-      ])
-      expect(await repository.find(earlier)).toEqual(earlier)
-    }
-  )
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual(
+      expect.objectContaining({ counterpart: null, reason: '' })
+    )
+  })
 
   it('clears the reason with an empty one', async () => {
     const { server } = await createServerWithEarlierDecision()

@@ -147,32 +147,19 @@ describe('POST /overseas-site-match-decisions', () => {
     )
   })
 
-  it.each([
-    ['no reason', {}],
-    ['an empty reason', { reason: '' }],
-    ['a reason of only whitespace', { reason: ' \t\n ' }]
-  ])(
-    'refuses a site that needs investigating with %s',
-    async (_case, reason) => {
-      const { server, repository } = await createServerWithDecisions()
+  it('records that a site needs investigating with no reason', async () => {
+    const { server } = await createServerWithDecisions()
 
-      const response = await server.inject({
-        ...postRequest(
-          documentOf({ ...siteKey, counterpart: null, ...reason })
-        ),
-        ...asServiceMaintainerWrite()
-      })
+    const response = await server.inject({
+      ...postRequest(documentOf({ ...siteKey, counterpart: null })),
+      ...asServiceMaintainerWrite()
+    })
 
-      expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
-      expect(jsonApiBodyOf(response).errors).toEqual([
-        expect.objectContaining({
-          code: 'invalid-value',
-          source: { pointer: '/data/attributes/reason' }
-        })
-      ])
-      expect(await repository.list()).toEqual([])
-    }
-  )
+    expect(response.statusCode).toBe(StatusCodes.CREATED)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual(
+      expect.objectContaining({ counterpart: null, reason: '' })
+    )
+  })
 
   it('refuses a second decision for the site, keeping the first', async () => {
     const { server, repository } = await createServerWithDecisions()
