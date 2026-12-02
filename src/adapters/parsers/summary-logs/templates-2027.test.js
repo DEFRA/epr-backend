@@ -6,12 +6,14 @@ import {
   unfilledValuesForYear,
   tableSchemasOf
 } from '#domain/summary-logs/table-schemas/index.js'
+import { validationOptionsIn } from '#domain/summary-logs/table-schemas/validation-options-test-helpers.js'
 
 import { parse, PARSE_DEFAULTS } from './exceljs-parser.js'
 import { templateDropdowns } from './template-dropdowns-test-helpers.js'
 
 /** @import { TemplateDropdown } from './template-dropdowns-test-helpers.js' */
 /** @import { TableSchemas } from '#domain/summary-logs/table-schemas/index.js' */
+/** @import { SummaryLogValidationOptions } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 
 /**
  * Each dropdown value the service would refuse, as "TABLE.FIELD (cells): value".
@@ -19,9 +21,10 @@ import { templateDropdowns } from './template-dropdowns-test-helpers.js'
  *
  * @param {TemplateDropdown[]} dropdowns
  * @param {TableSchemas} tableSchemas
+ * @param {SummaryLogValidationOptions} options - the summary log the values are validated in
  * @returns {string[]}
  */
-const refusedDropdownValues = (dropdowns, tableSchemas) =>
+const refusedDropdownValues = (dropdowns, tableSchemas, options) =>
   dropdowns.flatMap(({ table, field, cells, values }) => {
     const schema = tableSchemas[table]
     if (!(field in (schema.validationSchema.describe().keys ?? {}))) {
@@ -33,7 +36,7 @@ const refusedDropdownValues = (dropdowns, tableSchemas) =>
       .filter(
         (value) =>
           !placeholders.includes(String(value)) &&
-          fieldSchema.validate(value).error
+          fieldSchema.validate(value, { context: options }).error
       )
       .map((value) => `${table}.${field} (${cells}): ${String(value)}`)
   })
@@ -100,7 +103,9 @@ describe('2027 summary log templates', () => {
       expect(
         refusedDropdownValues(
           dropdowns,
-          tableSchemasOf(toYear(2027), processingType)
+          tableSchemasOf(toYear(2027), processingType),
+          // On 2027's last day no 2027 date is future and 2026's correction deadlines have passed
+          validationOptionsIn(toYear(2027))
         )
       ).toEqual([])
     })
