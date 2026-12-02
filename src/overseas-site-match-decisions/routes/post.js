@@ -36,7 +36,7 @@ import {
  *     type: string
  *     id?: unknown
  *     attributes: Record<keyof DecisionKey, string> & {
- *       counterpart: CounterpartCopy[]
+ *       counterpart: CounterpartCopy[] | null
  *       reason: string
  *     }
  *   }

@@ -169,6 +169,72 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     expect(await repository.find(earlier)).toEqual(earlier)
   })
 
+  it('flags a decided site as needing investigation', async () => {
+    const { server, repository } = await createServerWithEarlierDecision()
+    const reason = 'The address on the application has changed'
+
+    const response = await server.inject({
+      ...patchRequest(documentOf({ counterpart: null, reason })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual(
+      expect.objectContaining({ counterpart: null, reason })
+    )
+    expect(await repository.find(earlier)).toEqual(
+      expect.objectContaining({ counterpart: null, reason })
+    )
+  })
+
+  it('decides later the counterpart of a site that needed investigating', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create({
+      ...earlier,
+      counterpart: null,
+      reason: 'Needs a call to the operator'
+    })
+
+    const response = await server.inject({
+      ...patchRequest(
+        documentOf({ counterpart: earlier.counterpart, reason: 'Called' })
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual(
+      expect.objectContaining({
+        counterpart: earlier.counterpart,
+        reason: 'Called'
+      })
+    )
+  })
+
+  it.each([
+    ['an empty reason', ''],
+    ['a reason of only whitespace', ' \t\n ']
+  ])(
+    'refuses flagging a site as needing investigation with %s',
+    async (_case, reason) => {
+      const { server, repository } = await createServerWithEarlierDecision()
+
+      const response = await server.inject({
+        ...patchRequest(documentOf({ counterpart: null, reason })),
+        ...asServiceMaintainerWrite()
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+      expect(jsonApiBodyOf(response).errors).toEqual([
+        expect.objectContaining({
+          code: 'invalid-value',
+          source: { pointer: '/data/attributes/reason' }
+        })
+      ])
+      expect(await repository.find(earlier)).toEqual(earlier)
+    }
+  )
+
   it('clears the reason with an empty one', async () => {
     const { server } = await createServerWithEarlierDecision()
 

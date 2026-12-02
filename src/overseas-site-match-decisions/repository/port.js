@@ -31,10 +31,11 @@
 /**
  * A person's answer to which registration service site a 2026 overseas site
  * is. An empty counterpart means the site has none, and an empty reason means
- * the person gave none.
+ * the person gave none. A null counterpart means not decided yet: the site
+ * needs investigating, and the reason says what.
  *
  * @typedef {DecisionKey & {
- *   counterpart: CounterpartCopy[]
+ *   counterpart: CounterpartCopy[] | null
  *   reason: string
  *   decidedBy: DecisionMaker
  *   decidedAt: Date
