@@ -8,6 +8,7 @@
  * @import {ExternalAccreditationsRepository} from '#external-accreditations/repository/port.js'
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
+ * @import {OverseasSiteInvestigationFlagsRepository} from '#overseas-site-investigation-flags/index.js'
  * @import {OverseasSiteMatchDecisionsRepository} from '#overseas-site-match-decisions/index.js'
  * @import {OrsImportsRepository} from '#overseas-sites/imports/repository/port.js'
  * @import {OverseasSitesRepository} from '#overseas-sites/repository/port.js'
@@ -146,6 +147,7 @@
  *   organisationLinkingRepository: OrganisationLinkingRepository,
  *   organisationReadRepository: OrganisationReadRepository,
  *   orsImportsRepository: OrsImportsRepository,
+ *   overseasSiteInvestigationFlagsRepository: OverseasSiteInvestigationFlagsRepository,
  *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository,
  *   overseasSitesRepository: OverseasSitesRepository,
  *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,

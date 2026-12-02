@@ -20,6 +20,7 @@
     "#non-prod-data-reset/*": "./src/non-prod-data-reset/*",
     "#organisation-read-model/*": "./src/organisation-read-model/*",
     "#organisations/*": "./src/organisations/*",
+    "#overseas-site-investigation-flags/*": "./src/overseas-site-investigation-flags/*",
     "#overseas-site-match-decisions/*": "./src/overseas-site-match-decisions/*",
     "#overseas-sites/*": "./src/overseas-sites/*",
     "#packaging-recycling-notes/*": "./src/packaging-recycling-notes/*",
