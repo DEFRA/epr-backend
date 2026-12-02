@@ -13,8 +13,11 @@ import { findOrganisationAndRegistrationReadModels } from '#routes/organisations
  * @import { KeyedOptions, NaturalKeyRoute } from '#routes/organisations/at-natural-keys.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  *
+ * @typedef {{ registration: Registration }} SummaryLogRecords
+ *
  * @typedef {HapiRequest & {
- *   params: RegistrationParams & { accreditationNumber: AccreditationNumber | null }
+ *   params: RegistrationParams & { accreditationNumber: AccreditationNumber | null },
+ *   app: SummaryLogRecords
  * }} SummaryLogKeyedRequest
  *
  * @typedef {KeyedOptions<SummaryLogKeyedRequest> & { accredited?: boolean }} SummaryLogKeyOptions
@@ -35,9 +38,10 @@ const accreditationNumberForYear = (registration, year) => {
 
 /**
  * Wraps a summary-log route at a registration's natural-key path. A path
- * naming no registration in the organisation read model is not found. An
- * `accredited` route adds the number of the read model's accreditation for
- * {year} to the params; any other adds `null`.
+ * naming no registration in the organisation read model is not found. The
+ * registration is read, in {year} when the path has one, into `request.app`
+ * as `SummaryLogRecords`. An `accredited` route adds the number of the read
+ * model's accreditation for {year} to the params; any other adds `null`.
  *
  * @param {NaturalKeyRoute} route
  * @param {string} path
@@ -57,12 +61,16 @@ export const atSummaryLogKeys = (
     async (request) => {
       const { registration } = await findOrganisationAndRegistrationReadModels(
         request,
-        {
-          year: request.params.year
-        }
+        { year: request.params.year }
       )
 
-      const keyed = /** @type {SummaryLogKeyedRequest} */ (request)
+      /** @type {SummaryLogRecords} */
+      const records = { registration }
+      Object.assign(request.app, records)
+
+      const keyed = /** @type {SummaryLogKeyedRequest} */ (
+        /** @type {unknown} */ (request)
+      )
       keyed.params = {
         ...request.params,
         accreditationNumber: accredited

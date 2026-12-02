@@ -5,7 +5,6 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { checkSummaryLogUploadEligibility } from '#domain/summary-logs/upload-eligibility.js'
-import { findOrganisationAndRegistrationReadModels } from '#routes/organisations/natural-keys.js'
 import { createSummaryLogUpload } from './create-summary-log-upload.js'
 import { summaryLogsYearCreatePayloadSchema } from './year-post.schema.js'
 
@@ -13,6 +12,7 @@ import { summaryLogsYearCreatePayloadSchema } from './year-post.schema.js'
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { UploadsRepository } from '#domain/uploads/repository/port.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
+/** @import { SummaryLogRecords } from './at-summary-log-keys.js' */
 
 /**
  * @typedef {{redirectUrl: string}} SummaryLogsYearCreatePayload
@@ -20,7 +20,8 @@ import { summaryLogsYearCreatePayloadSchema } from './year-post.schema.js'
 
 /**
  * Which accreditation the upload belongs to isn't asked for here: it is
- * stamped at upload-completed, from the natural-key path.
+ * stamped at upload-completed, from the natural-key path. Served only through
+ * `atSummaryLogKeys`, which reads the registration into `request.app`.
  */
 export const summaryLogsYearCreate = {
   method: 'POST',
@@ -34,7 +35,7 @@ export const summaryLogsYearCreate = {
   /**
    * @param {HapiRequest<SummaryLogsYearCreatePayload> & {
    *   params: RegistrationParams & { year: Year },
-   *   app: { summaryLogCallbackUrl: (summaryLogId: string) => string },
+   *   app: SummaryLogRecords & { summaryLogCallbackUrl: (summaryLogId: string) => string },
    *   uploadsRepository: UploadsRepository
    * }} request
    * @param {Object} h - Hapi response toolkit
@@ -43,11 +44,7 @@ export const summaryLogsYearCreate = {
     const { uploadsRepository, params, payload, logger } = request
     const { organisationNumber, registrationNumber, year } = params
     const { redirectUrl } = payload
-
-    const { registration } = await findOrganisationAndRegistrationReadModels(
-      request,
-      { year }
-    )
+    const { registration } = request.app
 
     const eligibility = checkSummaryLogUploadEligibility({
       registration,
