@@ -51,8 +51,9 @@
  *   new state document whose membership starts with `summaryLogId` and which
  *   stores the numbers `ledgerId` carries. Idempotent:
  *   re-running the same submission adds no document and no membership entry.
- *   A summary log holds one state per row: a write that would give a row a
- *   second state under `summaryLogId` rejects with
+ *   A summary log holds one state per row, and a write must reproduce every
+ *   row it already holds: a write that would give a row a second state under
+ *   `summaryLogId`, or that omits a row it holds, rejects with
  *   `SummaryLogRowStateConflictError` before anything is stored.
  *   Returns the resulting state document for each entry, in input order.
  * @property {(ledgerId: WasteBalanceLedgerId, summaryLogId: SummaryLogFileId) => Promise<WasteRecordState[]>} findWasteRecordStatesForSummaryLog
@@ -86,8 +87,9 @@
  */
 
 /**
- * Raised by `upsertSummaryLogRowStates` when a row would hold two states under
- * one summary log, so the log's rows would no longer reproduce its credit.
+ * Raised by `upsertSummaryLogRowStates` when a write does not reproduce the
+ * rows a summary log already holds, so its rows would no longer reproduce its
+ * credit.
  */
 export class SummaryLogRowStateConflictError extends Error {
   /** @type {SummaryLogFileId} */
@@ -99,7 +101,7 @@ export class SummaryLogRowStateConflictError extends Error {
    */
   constructor(summaryLogId, { wasteRecordType, rowId }) {
     super(
-      `Summary log ${summaryLogId} already holds a different state for ${wasteRecordType} row ${rowId}`
+      `Summary log ${summaryLogId} already holds a state for ${wasteRecordType} row ${rowId} that this write does not reproduce`
     )
     this.name = 'SummaryLogRowStateConflictError'
     this.summaryLogId = summaryLogId

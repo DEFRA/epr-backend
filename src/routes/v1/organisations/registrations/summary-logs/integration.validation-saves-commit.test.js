@@ -151,31 +151,84 @@ describe('Validation saves what submission will commit', () => {
     ).toEqual([])
   })
 
-  it('fails permanently when a retry finds the rows an earlier attempt saved', async () => {
-    const env = await setupWasteBalanceIntegrationEnvironment({
-      processingType: 'exporter'
-    })
+  /**
+   * @param {Env} env
+   * @param {string} summaryLogId
+   * @param {Record<string, unknown>[]} rows
+   */
+  const uploadFailingAfterRowWrite = async (env, summaryLogId, rows) => {
     vi.spyOn(env.summaryLogsRepository, 'update').mockRejectedValueOnce(
       new Error('lost connection before the log was marked validated')
     )
-    env.fileDataMap[fileIdOf('sl-retried')] = {
+    env.fileDataMap[fileIdOf(summaryLogId)] = {
       meta: createWasteBalanceMeta('EXPORTER'),
-      data: exportedLoads([{ rowId: 7001, exportTonnage: 100 }])
+      data: exportedLoads(rows)
     }
     await env.server.inject({
       method: 'POST',
-      url: buildPostUrl('sl-retried'),
+      url: buildPostUrl(summaryLogId),
       payload: createUploadPayload(
         env.organisationId,
         env.registrationId,
         UPLOAD_STATUS.COMPLETE,
-        fileIdOf('sl-retried'),
+        fileIdOf(summaryLogId),
         'waste-data.xlsx'
       )
     })
-    expect((await storedLog(env, 'sl-retried'))?.status).toBe(
+    expect((await storedLog(env, summaryLogId))?.status).toBe(
       SUMMARY_LOG_STATUS.VALIDATING
     )
+  }
+
+  it('validates on retry when an earlier attempt saved the same rows', async () => {
+    const env = await setupWasteBalanceIntegrationEnvironment({
+      processingType: 'exporter'
+    })
+    await uploadFailingAfterRowWrite(env, 'sl-retried', [
+      { rowId: 7001, exportTonnage: 100 }
+    ])
+
+    await env.validateSummaryLog(toSummaryLogId('sl-retried'))
+
+    expect(await pollForValidation(env.server, 'sl-retried')).toBe(
+      SUMMARY_LOG_STATUS.VALIDATED
+    )
+    expect(
+      await env.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+        ledgerIdOf(env),
+        toSummaryLogFileId(fileIdOf('sl-retried'))
+      )
+    ).toHaveLength(1)
+  })
+
+  it('leaves a row write that fails for another reason to be retried', async () => {
+    const env = await setupWasteBalanceIntegrationEnvironment({
+      processingType: 'exporter'
+    })
+    await uploadFailingAfterRowWrite(env, 'sl-retried', [
+      { rowId: 7001, exportTonnage: 100 }
+    ])
+    const lostConnection = new Error('lost connection during the row write')
+    vi.spyOn(
+      env.summaryLogRowStatesRepository,
+      'upsertSummaryLogRowStates'
+    ).mockRejectedValueOnce(lostConnection)
+
+    await expect(
+      env.validateSummaryLog(toSummaryLogId('sl-retried'))
+    ).rejects.toBe(lostConnection)
+  })
+
+  it('fails permanently when a retry reads a row differently from the earlier attempt', async () => {
+    const env = await setupWasteBalanceIntegrationEnvironment({
+      processingType: 'exporter'
+    })
+    await uploadFailingAfterRowWrite(env, 'sl-retried', [
+      { rowId: 7001, exportTonnage: 100 }
+    ])
+    env.fileDataMap[fileIdOf('sl-retried')].data = exportedLoads([
+      { rowId: 7001, exportTonnage: 90 }
+    ])
 
     await expect(
       env.validateSummaryLog(toSummaryLogId('sl-retried'))

@@ -96,6 +96,10 @@ export async function ensureSummaryLogRowStatesCollection(db) {
   return collection
 }
 
+// The write path's reads must see the writes just made, which a secondary may
+// not have replicated yet.
+const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
+
 const toSummaryLogRowState = (doc) => {
   const { _id, contentHash: _contentHash, ...rest } = doc
   return validateSummaryLogRowStateRead({ id: _id.toString(), ...rest })
@@ -242,6 +246,7 @@ const assertOneStatePerRow = async (
 ) => {
   const held = await collection
     .find(buildSummaryLogFilter(ledgerId, summaryLogId), {
+      ...FROM_PRIMARY,
       projection: { _id: 0, wasteRecordType: 1, rowId: 1, contentHash: 1 }
     })
     .toArray()
@@ -259,6 +264,19 @@ const assertOneStatePerRow = async (
       throw new SummaryLogRowStateConflictError(summaryLogId, candidate)
     }
     hashByRow.set(key, contentHash)
+  }
+
+  const written = new Set(prepared.map(({ candidate }) => rowKey(candidate)))
+  const omitted = held.find(
+    ({ wasteRecordType, rowId }) =>
+      !written.has(rowKey({ wasteRecordType, rowId }))
+  )
+  if (omitted) {
+    const { wasteRecordType, rowId } = omitted
+    throw new SummaryLogRowStateConflictError(summaryLogId, {
+      wasteRecordType,
+      rowId
+    })
   }
 }
 
@@ -292,7 +310,7 @@ const performUpsertSummaryLogRowStates =
     )
 
     const committed = await collection
-      .find(buildSummaryLogFilter(ledgerId, summaryLogId))
+      .find(buildSummaryLogFilter(ledgerId, summaryLogId), FROM_PRIMARY)
       .toArray()
     const committedByIdentity = new Map(
       committed.map((doc) => [identityKey(doc), doc])

@@ -1,6 +1,7 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
+import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
@@ -407,6 +408,45 @@ describe('write round-trip count', () => {
 
     expect(forFiftyRows).toBe(forOneRow)
   })
+})
+
+describe('write-path reads', () => {
+  // A standalone server ignores read preference, so only a replica set shows
+  // where a read was sent. The driver leaves primary, the default, unstated.
+  it('reads row states from the primary, where the write has already landed', async () => {
+    const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
+    const client = new MongoClient(replSet.getUri(), {
+      monitorCommands: true,
+      readPreference: 'secondaryPreferred'
+    })
+    await client.connect()
+    const database = client.db(DATABASE_NAME)
+    await ensureSummaryLogRowStatesCollection(database)
+    const repository = (
+      await createMongoSummaryLogRowStatesRepository(database)
+    )()
+    const readPreferences = []
+    client.on('commandStarted', ({ commandName, command }) => {
+      if (commandName === 'find') {
+        readPreferences.push(command.$readPreference)
+      }
+    })
+
+    try {
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [buildSummaryLogRowStateEntry()],
+        toSummaryLogFileId('log-1')
+      )
+    } finally {
+      await client.close()
+      await replSet.stop()
+    }
+
+    expect(
+      readPreferences.map((readPreference) => readPreference?.mode ?? 'primary')
+    ).toEqual(['primary', 'primary'])
+  }, 60_000)
 })
 
 describe('negative-zero classification survives the Mongo round-trip', () => {

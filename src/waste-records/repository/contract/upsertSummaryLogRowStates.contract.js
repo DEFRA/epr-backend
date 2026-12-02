@@ -307,6 +307,7 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         await repository.upsertSummaryLogRowStates(
           DEFAULT_LEDGER_ID,
           [
+            entry,
             buildSummaryLogRowStateEntry({
               wasteRecordType: WASTE_RECORD_TYPE.PROCESSED
             })
@@ -381,6 +382,52 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         ).rejects.toBeInstanceOf(SummaryLogRowStateConflictError)
 
         expect(await storedStates('log-1')).toEqual([])
+      })
+
+      it('completes a write that an earlier attempt left part-done', async () => {
+        const rowA = buildSummaryLogRowStateEntry({ rowId: 'row-a' })
+        const rowB = buildSummaryLogRowStateEntry({ rowId: 'row-b' })
+        await repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [rowA],
+          'log-1'
+        )
+
+        await repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [rowA, rowB],
+          'log-1'
+        )
+
+        const stored = await storedStates('log-1')
+        expect(stored.map(({ rowId }) => rowId).sort()).toEqual([
+          'row-a',
+          'row-b'
+        ])
+        expect(stored.map(({ summaryLogIds }) => summaryLogIds)).toEqual([
+          ['log-1'],
+          ['log-1']
+        ])
+      })
+
+      it('refuses a write that omits a row the summary log already holds', async () => {
+        const rowA = buildSummaryLogRowStateEntry({ rowId: 'row-a' })
+        const rowB = buildSummaryLogRowStateEntry({ rowId: 'row-b' })
+        const held = await repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [rowA, rowB],
+          'log-1'
+        )
+
+        await expect(
+          repository.upsertSummaryLogRowStates(
+            DEFAULT_LEDGER_ID,
+            [rowA],
+            'log-1'
+          )
+        ).rejects.toBeInstanceOf(SummaryLogRowStateConflictError)
+
+        expect(await storedStates('log-1')).toEqual(held)
       })
 
       it('accepts a different state for the same row under another ledger', async () => {

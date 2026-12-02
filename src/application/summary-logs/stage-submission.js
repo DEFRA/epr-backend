@@ -1,5 +1,6 @@
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { writeSummaryLogRowStates } from '#waste-records/application/write-summary-log-row-states.js'
+import { SummaryLogRowStateConflictError } from '#waste-records/repository/port.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { submissionCommitOf } from './submission-commit.js'
 
@@ -35,34 +36,28 @@ export const stageSubmission = async ({
   const ledgerId = pickLedgerId(summaryLog)
   const summaryLogId = summaryLog.file.id
 
-  // Worked out before the row write: once rows are written a retry fails
-  // permanently, so a throw here must not leave them behind.
   const commit = submissionCommitOf({
     wasteRecords,
     classificationContext,
     recordChanges
   })
 
-  // The context may have changed since an earlier attempt wrote its rows, and
-  // the rows would then no longer reproduce the credit (ADR-0058).
-  const heldRows =
-    await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+  try {
+    await writeSummaryLogRowStates({
+      summaryLogRowStatesRepository,
+      wasteRecords: wasteRecords.map(({ record }) => record),
+      classificationContext,
       ledgerId,
       summaryLogId
-    )
-  if (heldRows.length > 0) {
-    throw new PermanentError(
-      `Summary log ${summaryLogId} already holds rows from an earlier validation: it must be uploaded again`
-    )
+    })
+  } catch (error) {
+    // An earlier attempt read the log differently, so its rows no longer
+    // reproduce this attempt's credit (ADR-0058).
+    if (error instanceof SummaryLogRowStateConflictError) {
+      throw new PermanentError(`${error.message}: it must be uploaded again`)
+    }
+    throw error
   }
-
-  await writeSummaryLogRowStates({
-    summaryLogRowStatesRepository,
-    wasteRecords: wasteRecords.map(({ record }) => record),
-    classificationContext,
-    ledgerId,
-    summaryLogId
-  })
 
   return { ...commit, rowStatesWritten: true }
 }

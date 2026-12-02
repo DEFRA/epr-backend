@@ -186,6 +186,14 @@ const assertOneStatePerRow = (storage, ledgerId, candidates, summaryLogId) => {
   if (conflicting) {
     throw new SummaryLogRowStateConflictError(summaryLogId, conflicting)
   }
+
+  const omitted = rowStatesForSummaryLog(storage, ledgerId, summaryLogId).find(
+    (state) =>
+      !candidates.some((candidate) => matchesRowIdentity(state, candidate))
+  )
+  if (omitted) {
+    throw new SummaryLogRowStateConflictError(summaryLogId, omitted)
+  }
 }
 
 /**
