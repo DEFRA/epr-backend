@@ -27,7 +27,7 @@ export const overseasSiteMatchDecisionsRoutesPlugin = {
   dependencies: ['overseasSiteMatchDecisionsRepository'],
   /** @param {import('#common/hapi-types.js').HapiServer} server */
   register: (server) => {
-    server.ext('onPostAuth', negotiateJsonApi, { sandbox: 'plugin' })
+    server.ext('onPreAuth', negotiateJsonApi, { sandbox: 'plugin' })
     server.ext('onPreResponse', respondWithJsonApiErrors, {
       sandbox: 'plugin'
     })

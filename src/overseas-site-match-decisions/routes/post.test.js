@@ -431,4 +431,66 @@ describe('POST /overseas-site-match-decisions', () => {
       expect.objectContaining({ status: '415', code })
     ])
   })
+
+  it('returns 415 for a body sent as JSON:API with a parameter, before reading it', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...postRequest(documentOf()),
+      headers: { 'content-type': 'application/vnd.api+json; charset=utf-8' },
+      payload: '{ not JSON',
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.UNSUPPORTED_MEDIA_TYPE)
+  })
+
+  it('refuses another type with a 409, even when its attributes are not a decision', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...postRequest(
+        documentOf({ name: 'An overseas site' }, { type: 'overseasSites' })
+      ),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({ code: 'type-mismatch' })
+    ])
+  })
+
+  it('takes the meta and jsonapi members JSON:API allows, and ignores them', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const document = documentOf(undefined, { meta: { source: 'matching' } })
+
+    const response = await server.inject({
+      ...postRequest({
+        ...document,
+        meta: { client: 'admin' },
+        jsonapi: { version: '1.1' }
+      }),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CREATED)
+    expect(await repository.list()).toEqual([
+      expect.not.objectContaining({ meta: expect.anything() })
+    ])
+  })
+
+  it('refuses a document with no resource', async () => {
+    const { server } = await createServerWithDecisions()
+
+    const response = await server.inject({
+      ...postRequest({}),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({ source: { pointer: '/data' } })
+    ])
+  })
 })

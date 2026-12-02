@@ -59,23 +59,27 @@ const readOnly = (/** @type {readonly string[]} */ names) =>
   Object.fromEntries(names.map((name) => [name, Joi.any()]))
 
 /** The attributes the server sets when it records who decided and when. */
-export const DECISION_MAKER_ATTRIBUTES = /** @type {const} */ ([
-  'decidedBy',
-  'decidedAt'
-])
+export const DECISION_MAKER_ATTRIBUTES = ['decidedBy', 'decidedAt']
 
-/** The attributes that name the site, which a change cannot move. */
-export const KEY_ATTRIBUTES = /** @type {const} */ ([
-  'organisationNumber',
-  'registrationNumber',
-  'orsId'
-])
+/**
+ * The attributes a change cannot set: those that name the site, and who
+ * decided and when.
+ */
+export const UNCHANGEABLE_ATTRIBUTES = [
+  ...Object.keys(decisionKey),
+  ...DECISION_MAKER_ATTRIBUTES
+]
+
+/** Members JSON:API lets any request document carry, which the server ignores. */
+const optionalDocumentMembers = { meta: Joi.object(), jsonapi: Joi.object() }
 
 /** The JSON:API document that creates a decision. */
 export const createDocumentSchema = Joi.object({
+  ...optionalDocumentMembers,
   data: Joi.object({
     type: Joi.string().required(),
     id: Joi.any(),
+    meta: Joi.object(),
     attributes: Joi.object({
       ...decisionKey,
       site: Joi.object(siteAsSeen).required(),
@@ -88,14 +92,16 @@ export const createDocumentSchema = Joi.object({
 
 /** The JSON:API document that changes a decision, naming only what changes. */
 export const changeDocumentSchema = Joi.object({
+  ...optionalDocumentMembers,
   data: Joi.object({
     type: Joi.string().required(),
     id: Joi.string().required(),
+    meta: Joi.object(),
     attributes: Joi.object({
       site: Joi.object(siteAsSeen),
       counterpart,
       reason,
-      ...readOnly([...KEY_ATTRIBUTES, ...DECISION_MAKER_ATTRIBUTES])
+      ...readOnly(UNCHANGEABLE_ATTRIBUTES)
     })
       .min(1)
       .required()

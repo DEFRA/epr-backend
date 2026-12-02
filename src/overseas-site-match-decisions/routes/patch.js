@@ -25,8 +25,7 @@ import {
   refuseInvalidWrite
 } from './write.js'
 import {
-  DECISION_MAKER_ATTRIBUTES,
-  KEY_ATTRIBUTES,
+  UNCHANGEABLE_ATTRIBUTES,
   changeDocumentSchema
 } from './write.schema.js'
 
@@ -91,10 +90,7 @@ export const overseasSiteMatchDecisionPatch = {
     const key = keyOf(params)
     assertIsDecision(data)
     assertIdIs(data, idOf(key))
-    assertSetsNone(data.attributes, [
-      ...KEY_ATTRIBUTES,
-      ...DECISION_MAKER_ATTRIBUTES
-    ])
+    assertSetsNone(data.attributes, UNCHANGEABLE_ATTRIBUTES)
 
     const decision = await overseasSiteMatchDecisionsRepository.change(key, {
       ...data.attributes,

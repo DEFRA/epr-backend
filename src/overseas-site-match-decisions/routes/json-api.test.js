@@ -36,7 +36,12 @@ describe('acceptsJsonApi', () => {
       'it with a parameter, even beside any media type',
       'application/vnd.api+json; charset=utf-8, */*'
     ],
-    ['only other media types', 'application/json, text/html']
+    ['only other media types', 'application/json, text/html'],
+    [
+      'it with a weight of nothing, even beside any media type',
+      'application/vnd.api+json;q=0, */*'
+    ],
+    ['any media type with a weight of nothing', 'text/html, */*;q=0']
   ])('refuses %s', (_case, accept) => {
     expect(acceptsJsonApi(accept)).toBe(false)
   })
@@ -46,6 +51,7 @@ describe('hasUnsupportedParameter', () => {
   it.each([
     ['no content type', undefined],
     ['the JSON:API media type', 'application/vnd.api+json'],
+    ['another media type with a parameter', 'application/json; charset=utf-8'],
     [
       'it with a profile',
       'application/vnd.api+json;profile="https://example.com/a"'
@@ -56,6 +62,7 @@ describe('hasUnsupportedParameter', () => {
 
   it.each([
     ['a charset', 'application/vnd.api+json; charset=utf-8'],
+    ['a charset after a q', 'application/vnd.api+json; q=1; charset=utf-8'],
     ['an extension', 'application/vnd.api+json; ext="https://example.com/e"']
   ])('finds %s', (_case, contentType) => {
     expect(hasUnsupportedParameter(contentType)).toBe(true)

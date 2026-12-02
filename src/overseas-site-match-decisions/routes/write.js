@@ -1,3 +1,4 @@
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
 import { jsonApiFailure } from './json-api.js'
@@ -67,15 +68,26 @@ export const assertSetsNone = (attributes, names) => {
   }
 }
 
+/** A document that gives its resource a type, whatever else it holds. */
+const typedDocumentSchema = Joi.object({
+  data: Joi.object({ type: Joi.string().required() }).unknown().required()
+}).unknown()
+
 /**
- * Refuses a document that is not a decision, or else a request
- * `refuseInvalidRequest` refuses.
+ * Refuses a document whose resource is not a decision, then one that is not a
+ * valid decision, or else a request `refuseInvalidRequest` refuses.
  *
  * @param {HapiRequest} request
  * @param {HapiResponseToolkit} h
  * @param {ValidationFailure} [error]
  */
-export const refuseInvalidWrite = (request, h, error) =>
-  failedPartOf(error) === 'payload'
-    ? refuseInvalidDocument(request, h, error)
-    : refuseInvalidRequest(request, h, error)
+export const refuseInvalidWrite = (request, h, error) => {
+  if (failedPartOf(error) !== 'payload') {
+    return refuseInvalidRequest(request, h, error)
+  }
+  const typed = typedDocumentSchema.validate(request.payload)
+  if (!typed.error) {
+    assertIsDecision(typed.value.data)
+  }
+  return refuseInvalidDocument(request, h, error)
+}

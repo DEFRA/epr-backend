@@ -35,38 +35,48 @@ const splitOutsideQuotes = (header, delimiter) => {
 }
 
 /**
- * A media type, or a media range in `Accept`, with the names of its
- * parameters. In `Accept`, `q` and what follows it weigh the range rather
- * than qualify the type, so they are left out.
+ * A media type with the names of its parameters and their values.
  *
  * @param {string} mediaType
  */
 const parseMediaType = (mediaType) => {
   const [type, ...parameters] = splitOutsideQuotes(mediaType, ';')
-  const names = parameters.map((parameter) =>
-    parameter.split('=')[0].trim().toLowerCase()
-  )
-  const weight = names.indexOf('q')
   return {
     type: type.trim().toLowerCase(),
-    parameters: weight === -1 ? names : names.slice(0, weight)
+    parameters: parameters.map((parameter) => {
+      const [name, value = ''] = parameter.split('=')
+      return { name: name.trim().toLowerCase(), value: value.trim() }
+    })
   }
 }
 
-/** @param {{ parameters: string[] }} mediaType */
-const isPlainJsonApi = ({ parameters }) =>
-  parameters.every((name) => name === SUPPORTED_PARAMETER)
+/**
+ * A media range in `Accept`. Its `q` and what follows it weigh the range
+ * rather than qualify the type, so they are not among its parameters.
+ *
+ * @param {string} range
+ */
+const parseMediaRange = (range) => {
+  const { type, parameters } = parseMediaType(range)
+  const weightAt = parameters.findIndex(({ name }) => name === 'q')
+  return {
+    type,
+    parameters: weightAt === -1 ? parameters : parameters.slice(0, weightAt),
+    acceptable: weightAt === -1 || Number(parameters[weightAt].value) > 0
+  }
+}
 
-const RANGES_THAT_COVER_JSON_API = new Set([
-  JSON_API_MEDIA_TYPE,
-  'application/*',
-  '*/*'
-])
+/** @param {{ parameters: { name: string }[] }} mediaType */
+const isPlainJsonApi = ({ parameters }) =>
+  parameters.every(({ name }) => name === SUPPORTED_PARAMETER)
+
+const RANGES_THAT_COVER_JSON_API = new Set(['application/*', '*/*'])
 
 /**
- * Whether a response in JSON:API's media type is acceptable. JSON:API makes
- * one acceptable only where an instance of its media type carries no
- * parameter but `profile`.
+ * Whether a response in JSON:API's media type is acceptable. Where `Accept`
+ * names JSON:API's media type, those ranges decide, and JSON:API makes one
+ * acceptable only where it carries no parameter but `profile`. Otherwise a
+ * wildcard that covers it must.
  *
  * @param {string | undefined} accept
  */
@@ -74,23 +84,32 @@ export const acceptsJsonApi = (accept) => {
   if (accept === undefined) {
     return true
   }
-  const ranges = splitOutsideQuotes(accept, ',').map(parseMediaType)
+  const ranges = splitOutsideQuotes(accept, ',').map(parseMediaRange)
   const jsonApiRanges = ranges.filter(
     ({ type }) => type === JSON_API_MEDIA_TYPE
   )
   return jsonApiRanges.length > 0
-    ? jsonApiRanges.some(isPlainJsonApi)
-    : ranges.some(({ type }) => RANGES_THAT_COVER_JSON_API.has(type))
+    ? jsonApiRanges.some((range) => range.acceptable && isPlainJsonApi(range))
+    : ranges.some(
+        ({ type, acceptable }) =>
+          acceptable && RANGES_THAT_COVER_JSON_API.has(type)
+      )
 }
 
 /**
- * Whether a request body's content type carries a parameter JSON:API does not
- * let a client send. Route options refuse any other media type.
+ * Whether a request's content type is JSON:API's media type with a parameter
+ * JSON:API does not let a client send. Route options refuse a request body of
+ * any other media type.
  *
  * @param {string | undefined} contentType
  */
-export const hasUnsupportedParameter = (contentType) =>
-  contentType !== undefined && !isPlainJsonApi(parseMediaType(contentType))
+export const hasUnsupportedParameter = (contentType) => {
+  if (contentType === undefined) {
+    return false
+  }
+  const mediaType = parseMediaType(contentType)
+  return mediaType.type === JSON_API_MEDIA_TYPE && !isPlainJsonApi(mediaType)
+}
 
 /**
  * A JSON:API error object. `code` is the same for every error of its kind.

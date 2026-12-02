@@ -135,4 +135,18 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       expect.objectContaining({ status: '500', code: 'internal-server-error' })
     ])
   })
+
+  it('ignores the content type of a request with no body', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    await repository.create(buildOverseasSiteMatchDecision())
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+  })
 })

@@ -31,7 +31,10 @@ describe('GET /overseas-site-match-decisions', () => {
       counterpart: [],
       reason: 'Not on any application'
     })
-    const earlier = buildOverseasSiteMatchDecision({ orsId: '002' })
+    const earlier = buildOverseasSiteMatchDecision({
+      orsId: '002',
+      reason: ''
+    })
     await repository.create(later)
     await repository.create(earlier)
 
