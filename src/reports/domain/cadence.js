@@ -19,13 +19,11 @@ export const CADENCE_BY_KIND = Object.freeze({
   accredited: CADENCE.monthly
 })
 
-export const KIND_BY_CADENCE = Object.freeze(
-  /** @type {Record<Cadence, ReportKind>} */ (
-    Object.fromEntries(
-      Object.entries(CADENCE_BY_KIND).map(([kind, cadence]) => [cadence, kind])
-    )
-  )
-)
+/** @type {Readonly<Record<Cadence, ReportKind>>} */
+export const KIND_BY_CADENCE = Object.freeze({
+  quarterly: 'registeredOnly',
+  monthly: 'accredited'
+})
 
 export const MONTHS_PER_PERIOD = Object.freeze({
   [CADENCE.monthly]: 1,
