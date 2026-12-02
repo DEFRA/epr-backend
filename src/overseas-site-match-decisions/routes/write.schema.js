@@ -1,9 +1,11 @@
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
-import { optionalDocumentMembers, readOnly } from '#common/json-api/refusals.js'
-import { overseasSiteKey } from '#common/validation/overseas-site-key.js'
+import { jsonApiFailure } from './json-api.js'
+import { decisionKey } from './resource.js'
 import { isSameCopy } from '../domain/counterpart.js'
 
+/** @import { ValidationError } from 'joi' */
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
 const text = Joi.string().min(1)
@@ -28,6 +30,13 @@ const counterpart = Joi.array().items(counterpartCopy).unique(areSameCopy)
 /** An empty reason means the person gave none. */
 const reason = Joi.string().allow('')
 
+/**
+ * The attributes a client may send but never set. The handler refuses them,
+ * so they are let through here.
+ */
+const readOnly = (/** @type {readonly string[]} */ names) =>
+  Object.fromEntries(names.map((name) => [name, Joi.any()]))
+
 /** The attributes the server sets when it records who decided and when. */
 export const DECISION_MAKER_ATTRIBUTES = ['decidedBy', 'decidedAt']
 
@@ -36,9 +45,12 @@ export const DECISION_MAKER_ATTRIBUTES = ['decidedBy', 'decidedAt']
  * decided and when.
  */
 export const UNCHANGEABLE_ATTRIBUTES = [
-  ...Object.keys(overseasSiteKey),
+  ...Object.keys(decisionKey),
   ...DECISION_MAKER_ATTRIBUTES
 ]
+
+/** Members JSON:API lets any request document carry, which the server ignores. */
+const optionalDocumentMembers = { meta: Joi.object(), jsonapi: Joi.object() }
 
 /** The JSON:API document that creates a decision. */
 export const createDocumentSchema = Joi.object({
@@ -48,7 +60,7 @@ export const createDocumentSchema = Joi.object({
     id: Joi.any(),
     meta: Joi.object(),
     attributes: Joi.object({
-      ...overseasSiteKey,
+      ...decisionKey,
       counterpart: counterpart.required(),
       reason: reason.default(''),
       ...readOnly(DECISION_MAKER_ATTRIBUTES)
@@ -73,3 +85,36 @@ export const changeDocumentSchema = Joi.object({
       .required()
   }).required()
 })
+
+/**
+ * The JSON Pointer to a value in the request document.
+ *
+ * @param {(string | number)[]} path
+ */
+const pointerTo = (path) =>
+  path
+    .map(
+      (token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`
+    )
+    .join('')
+
+/**
+ * Refuses a document that is not a decision, with an error for each value at
+ * fault.
+ *
+ * @param {unknown} _request
+ * @param {unknown} _h
+ * @param {Error | undefined} error
+ */
+export const refuseInvalidDocument = (_request, _h, error) => {
+  const details = /** @type {ValidationError} */ (error).details
+  throw jsonApiFailure(
+    StatusCodes.BAD_REQUEST,
+    details.map(({ message, path }) => ({
+      code: 'invalid-value',
+      title: 'A value in the document is not valid',
+      detail: message,
+      source: { pointer: pointerTo(path) }
+    }))
+  )
+}

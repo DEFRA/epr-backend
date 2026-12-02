@@ -1,11 +1,11 @@
 import { portAdapter } from '#plugins/port-adapter.js'
 import { createMongoOverseasSiteMatchDecisionsRepository } from './repository/mongodb.js'
+import { overseasSiteMatchDecisionDelete } from './routes/delete.js'
+import { overseasSiteMatchDecisionGet } from './routes/get.js'
 import {
   negotiateJsonApi,
   respondWithJsonApiErrors
-} from '#common/json-api/json-api.js'
-import { overseasSiteMatchDecisionDelete } from './routes/delete.js'
-import { overseasSiteMatchDecisionGet } from './routes/get.js'
+} from './routes/json-api.js'
 import { overseasSiteMatchDecisionsList } from './routes/list.js'
 import { overseasSiteMatchDecisionPatch } from './routes/patch.js'
 import { overseasSiteMatchDecisionPost } from './routes/post.js'

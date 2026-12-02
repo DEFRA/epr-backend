@@ -22,11 +22,11 @@ Every route answers in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the 
 | `POST /overseas-site-investigation-flags`                                                                                 | Flags a site that has no flag                        |
 | `DELETE /organisations/{organisationNumber}/registrations/{registrationNumber}/overseas-sites/{orsId}/investigation-flag` | Removes the site's flag                              |
 
-A client flags a site by sending the site's organisation number, registration number and ORS ID, and a `note` that is not blank, among its attributes. The server gives the flag its id, so a client that sends one gets a 403. The server records who flagged the site and when, so a client that sends `flaggedBy` or `flaggedAt` gets a 403 too. A site with a flag already gets a 409 with code `flag-exists`, and removing a flag the site does not have gets a 404 with code `no-flag`. A flag cannot be changed: remove it and flag the site again.
+A client flags a site by sending the site's organisation number, registration number and ORS ID, and a `note` that is not empty, among its attributes. The server gives the flag its id, so a client that sends one gets a 403. The server records who flagged the site and when, so a client that sends `flaggedBy` or `flaggedAt` gets a 403 too. A site with a flag already gets a 409 with code `flag-exists`, and removing a flag the site does not have gets a 404 with code `no-flag`. A flag cannot be changed: remove it and flag the site again.
 
 A request body must be `application/vnd.api+json` with no media type parameter but `profile`, and a client must accept that media type in the same form. The list is served whole, because there are a few hundred flags at most. `routes/response.schema.js` declares each document a route answers with, and a failure is a JSON:API error document of the shape `jsonApiErrorsSchema` declares.
 
 ## Shape
 
 - **`repository/`** holds the port, its MongoDB and in-memory adapters, and the contract tests both adapters pass.
-- **`routes/`** holds the routes, the resource they serve and the documents they declare. The JSON:API handling it shares with the match decisions module lives in `src/common/json-api/`.
+- **`routes/`** holds the routes, the resource they serve, the documents they declare and the JSON:API error handling for this module's routes. The JSON:API handling is a copy of the match decisions module's, which its module boundary keeps private.

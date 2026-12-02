@@ -2,16 +2,14 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { jsonApiResponse } from '#common/json-api/json-api.js'
-import { noQuerySchema } from '#common/json-api/refusals.js'
-import {
-  overseasSiteKeySchema,
-  toOverseasSiteKey
-} from '#common/validation/overseas-site-key.js'
+import { jsonApiResponse } from './json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
+  decisionKeySchema,
+  keyOf,
   decisionPath,
   noDecision,
+  noQuerySchema,
   refuseInvalidRequest,
   toResource
 } from './resource.js'
@@ -26,7 +24,7 @@ export const overseasSiteMatchDecisionGet = {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     validate: {
-      params: overseasSiteKeySchema,
+      params: decisionKeySchema,
       query: noQuerySchema,
       failAction: refuseInvalidRequest
     },
@@ -42,7 +40,7 @@ export const overseasSiteMatchDecisionGet = {
   handler: async (request, h) => {
     const { overseasSiteMatchDecisionsRepository, params } = request
     const decision = await overseasSiteMatchDecisionsRepository.find(
-      toOverseasSiteKey(params)
+      keyOf(params)
     )
     if (!decision) {
       throw noDecision()

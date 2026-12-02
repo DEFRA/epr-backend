@@ -6,12 +6,21 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse
-} from '#common/json-api/json-api.js'
-import { assertSetsNone, noQuerySchema } from '#common/json-api/refusals.js'
-import { toOverseasSiteKey } from '#common/validation/overseas-site-key.js'
+} from './json-api.js'
 import { flagResponseSchema } from './response.schema.js'
-import { addressOf, flagsPath, toResource } from './resource.js'
-import { assertIsFlag, flaggerOf, refuseInvalidWrite } from './write.js'
+import {
+  addressOf,
+  flagsPath,
+  keyOf,
+  noQuerySchema,
+  toResource
+} from './resource.js'
+import {
+  assertIsFlag,
+  assertSetsNone,
+  flaggerOf,
+  refuseInvalidWrite
+} from './write.js'
 import { FLAGGER_ATTRIBUTES, createDocumentSchema } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
@@ -72,7 +81,7 @@ export const overseasSiteInvestigationFlagPost = {
     assertHasNoId(data)
     assertSetsNone(data.attributes, FLAGGER_ATTRIBUTES)
 
-    const key = toOverseasSiteKey(data.attributes)
+    const key = keyOf(data.attributes)
     const flag = {
       ...key,
       note: data.attributes.note,

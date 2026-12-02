@@ -6,22 +6,21 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse
-} from '#common/json-api/json-api.js'
-import { assertSetsNone, noQuerySchema } from '#common/json-api/refusals.js'
-import {
-  overseasSiteKeySchema,
-  toOverseasSiteKey
-} from '#common/validation/overseas-site-key.js'
+} from './json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
   addressOf,
+  decisionKeySchema,
   decisionPath,
   idOf,
+  keyOf,
   noDecision,
+  noQuerySchema,
   toResource
 } from './resource.js'
 import {
   assertIsDecision,
+  assertSetsNone,
   counterpartAlreadyChosen,
   decisionMakerOf,
   refuseInvalidWrite
@@ -70,7 +69,7 @@ export const overseasSiteMatchDecisionPatch = {
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
     validate: {
-      params: overseasSiteKeySchema,
+      params: decisionKeySchema,
       query: noQuerySchema,
       payload: changeDocumentSchema,
       options: { abortEarly: false },
@@ -89,7 +88,7 @@ export const overseasSiteMatchDecisionPatch = {
     const { overseasSiteMatchDecisionsRepository, params, payload, auth } =
       request
     const { data } = payload
-    const key = toOverseasSiteKey(params)
+    const key = keyOf(params)
     assertIsDecision(data)
     assertIdIs(data, idOf(key))
     assertSetsNone(data.attributes, UNCHANGEABLE_ATTRIBUTES)

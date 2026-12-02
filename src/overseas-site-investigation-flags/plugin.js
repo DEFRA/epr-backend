@@ -1,10 +1,10 @@
 import { portAdapter } from '#plugins/port-adapter.js'
 import { createMongoOverseasSiteInvestigationFlagsRepository } from './repository/mongodb.js'
+import { overseasSiteInvestigationFlagDelete } from './routes/delete.js'
 import {
   negotiateJsonApi,
   respondWithJsonApiErrors
-} from '#common/json-api/json-api.js'
-import { overseasSiteInvestigationFlagDelete } from './routes/delete.js'
+} from './routes/json-api.js'
 import { overseasSiteInvestigationFlagsList } from './routes/list.js'
 import { overseasSiteInvestigationFlagPost } from './routes/post.js'
 
