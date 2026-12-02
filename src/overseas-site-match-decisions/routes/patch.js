@@ -38,7 +38,7 @@ import {
  *   data: {
  *     type: string
  *     id: string
- *     attributes: { counterpart?: CounterpartCopy[], reason?: string }
+ *     attributes: { counterpart?: CounterpartCopy[] | null, reason?: string }
  *   }
  * }} ChangeDocument
  */

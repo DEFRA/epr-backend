@@ -88,11 +88,12 @@ describe('MongoDB overseas site match decisions repository', () => {
     overseasSiteMatchDecisionsRepository
   }) => {
     const repository = overseasSiteMatchDecisionsRepository()
+    const counterpart = [
+      { year: 2027, applicationReference: 'APP-DETAILS', siteId: 1 }
+    ]
     const decision = buildOverseasSiteMatchDecision({
       registrationNumber: toRegistrationNumber('R26EXDETAILS'),
-      counterpart: [
-        { year: 2027, applicationReference: 'APP-DETAILS', siteId: 1 }
-      ]
+      counterpart
     })
     const details = {
       name: 'Example Reprocessing Ltd',
@@ -105,7 +106,7 @@ describe('MongoDB overseas site match decisions repository', () => {
       .insertOne({
         ...decision,
         site: details,
-        counterpart: decision.counterpart.map((copy) => ({
+        counterpart: counterpart.map((copy) => ({
           ...copy,
           ...details,
           orsId: '004'

@@ -44,7 +44,7 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
     [...decisions].some(
       ([otherKey, other]) =>
         otherKey !== storageKey &&
-        other.counterpart.some((held) =>
+        (other.counterpart ?? []).some((held) =>
           counterpart.some((copy) => isSameCopy(held, copy))
         )
     )
@@ -55,7 +55,7 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
       if (decisions.has(storageKey)) {
         return { outcome: 'decision-exists' }
       }
-      if (isChosenElsewhere(storageKey, decision.counterpart)) {
+      if (isChosenElsewhere(storageKey, decision.counterpart ?? [])) {
         return { outcome: 'counterpart-already-chosen' }
       }
       decisions.set(storageKey, structuredClone(decision))

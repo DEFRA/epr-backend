@@ -83,6 +83,26 @@ describe('GET /overseas-site-match-decisions', () => {
     })
   })
 
+  it('lists a site that needs investigating with a null counterpart', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const reason = 'Two applications name this site differently'
+    await repository.create(
+      buildOverseasSiteMatchDecision({ counterpart: null, reason })
+    )
+
+    const response = await server.inject({
+      ...request,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data).toEqual([
+      expect.objectContaining({
+        attributes: expect.objectContaining({ counterpart: null, reason })
+      })
+    ])
+  })
+
   it('lists no decisions as an empty collection', async () => {
     const { server } = await createServerWithDecisions()
 

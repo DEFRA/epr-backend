@@ -18,7 +18,10 @@ const keyFilter = ({ organisationNumber, registrationNumber, orsId }) => ({
 
 const DUPLICATE_KEY = 11000
 
-/** No two decisions choose one copy. A decision that chooses none is left out. */
+/**
+ * No two decisions choose one copy. A decision that chooses none, or has not
+ * decided yet, is left out.
+ */
 const CHOSEN_COPY_INDEX = {
   keys: {
     'counterpart.year': 1,
@@ -79,7 +82,7 @@ const toDecision = ({
   organisationNumber,
   registrationNumber,
   orsId,
-  counterpart: counterpart.map(toCopy),
+  counterpart: counterpart === null ? null : counterpart.map(toCopy),
   reason,
   decidedBy,
   decidedAt

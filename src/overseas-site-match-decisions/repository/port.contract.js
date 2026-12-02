@@ -211,7 +211,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       await repository.create(decision)
 
       const found = await repository.find(decision)
-      found?.counterpart.pop()
+      found?.counterpart?.pop()
 
       expect(await repository.find(decision)).toEqual(decision)
     })
@@ -280,7 +280,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
         decidedAt
       })
       assert(result.outcome === 'changed')
-      result.decision.counterpart.pop()
+      result.decision.counterpart?.pop()
 
       expect((await repository.find(decision))?.counterpart).toEqual(
         decision.counterpart
@@ -311,11 +311,12 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       overseasSiteMatchDecisionsRepository
     }) => {
       const repository = overseasSiteMatchDecisionsRepository()
-      const decision = uniqueDecision()
+      const held = uniqueCopy()
+      const decision = uniqueDecision({ counterpart: [held] })
       await repository.create(decision)
 
       const result = await repository.change(decision, {
-        counterpart: [...decision.counterpart, uniqueCopy()],
+        counterpart: [held, uniqueCopy()],
         decidedBy,
         decidedAt
       })
@@ -406,6 +407,128 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const isOneOfThese = (decision) =>
         decision.registrationNumber.startsWith(registrationNumber)
       expect(listed.filter(isOneOfThese)).toEqual([first, changed, third])
+    })
+  })
+
+  describe('a site that needs investigating', () => {
+    const decidedBy = { id: 'user-2', email: 'second@example.com' }
+    const decidedAt = new Date('2026-12-02T10:00:00.000Z')
+    const reason = 'Two applications name this site differently'
+
+    it('keeps and lists a decision whose counterpart is not decided yet', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision({ counterpart: null, reason })
+
+      const result = await repository.create(decision)
+
+      expect(result).toEqual({ outcome: 'created' })
+      expect(await repository.find(decision)).toEqual(decision)
+      expect(
+        (await repository.list()).filter(
+          ({ registrationNumber }) =>
+            registrationNumber === decision.registrationNumber
+        )
+      ).toEqual([decision])
+    })
+
+    it('lets any number of sites need investigating', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+
+      const results = await Promise.all(
+        [1, 2].map(() =>
+          repository.create(uniqueDecision({ counterpart: null, reason }))
+        )
+      )
+
+      expect(results).toEqual(Array(2).fill({ outcome: 'created' }))
+    })
+
+    it('never conflicts with the copies another decision holds', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      await repository.create(uniqueDecision())
+      const decision = uniqueDecision({ counterpart: null, reason })
+
+      expect(await repository.create(decision)).toEqual({
+        outcome: 'created'
+      })
+    })
+
+    it('decides the counterpart later', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision({ counterpart: null, reason })
+      await repository.create(decision)
+      const counterpart = [uniqueCopy()]
+
+      const result = await repository.change(decision, {
+        counterpart,
+        reason: '',
+        decidedBy,
+        decidedAt
+      })
+
+      expect(result).toEqual({
+        outcome: 'changed',
+        decision: { ...decision, counterpart, reason: '', decidedBy, decidedAt }
+      })
+    })
+
+    it('refuses deciding later on a copy another decision holds', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const holder = uniqueDecision()
+      await repository.create(holder)
+      const decision = uniqueDecision({ counterpart: null, reason })
+      await repository.create(decision)
+
+      const result = await repository.change(decision, {
+        counterpart: holder.counterpart,
+        reason: '',
+        decidedBy,
+        decidedAt
+      })
+
+      expect(result).toEqual({ outcome: 'counterpart-already-chosen' })
+      expect(await repository.find(decision)).toEqual(decision)
+    })
+
+    it('flags a decided site, freeing the copies it held for another decision', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      await repository.create(decision)
+
+      const result = await repository.change(decision, {
+        counterpart: null,
+        reason,
+        decidedBy,
+        decidedAt
+      })
+
+      expect(result).toEqual({
+        outcome: 'changed',
+        decision: {
+          ...decision,
+          counterpart: null,
+          reason,
+          decidedBy,
+          decidedAt
+        }
+      })
+      expect(
+        await repository.create(
+          uniqueDecision({ counterpart: decision.counterpart })
+        )
+      ).toEqual({ outcome: 'created' })
     })
   })
 }

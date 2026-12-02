@@ -25,10 +25,21 @@ export const counterpartCopy = Joi.object({
  */
 const areSameCopy = (a, b) => a !== null && b !== null && isSameCopy(a, b)
 
-const counterpart = Joi.array().items(counterpartCopy).unique(areSameCopy)
+/** Null means not decided yet: the site needs investigating. */
+const counterpart = Joi.array()
+  .items(counterpartCopy)
+  .unique(areSameCopy)
+  .allow(null)
 
-/** An empty reason means the person gave none. */
-const reason = Joi.string().allow('')
+/**
+ * An empty reason means the person gave none. A site that needs investigating
+ * needs a reason that says what.
+ */
+const reason = Joi.when('counterpart', {
+  is: null,
+  then: Joi.string().pattern(/\S/).required(),
+  otherwise: Joi.string().allow('')
+})
 
 /**
  * The attributes a client may send but never set. The handler refuses them,

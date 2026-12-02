@@ -17,7 +17,7 @@ const decisionResource = Joi.object({
     organisationNumber: Joi.string().required(),
     registrationNumber: Joi.string().required(),
     orsId: Joi.string().required(),
-    counterpart: Joi.array().items(counterpartCopy).required(),
+    counterpart: Joi.array().items(counterpartCopy).allow(null).required(),
     reason: Joi.string().allow('').required(),
     decidedBy: Joi.object({
       id: Joi.string().required(),
