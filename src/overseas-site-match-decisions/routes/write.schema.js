@@ -104,6 +104,7 @@ export const changeDocumentSchema = Joi.object({
       ...readOnly(UNCHANGEABLE_ATTRIBUTES)
     })
       .min(1)
+      .with('counterpart', ['site', 'reason'])
       .required()
   }).required()
 })

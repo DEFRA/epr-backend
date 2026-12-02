@@ -63,7 +63,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
 
   testWhatReachesTheRoute(
     async () => (await createServerWithEarlierDecision()).server,
-    patchRequest(documentOf({ counterpart: [] })),
+    patchRequest(documentOf({ reason: 'Checked' })),
     StatusCodes.OK
   )
 
@@ -76,7 +76,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     }
 
     const response = await server.inject({
-      ...patchRequest(documentOf({ counterpart: [] })),
+      ...patchRequest(documentOf({ reason: 'Same name and address' })),
       ...asServiceMaintainerRead(decidedBy)
     })
 
@@ -91,8 +91,8 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
           registrationNumber: 'R26EX0000000001PL',
           orsId: '001',
           site: earlier.site,
-          counterpart: [],
-          reason: 'Same name',
+          counterpart: earlier.counterpart,
+          reason: 'Same name and address',
           decidedBy,
           decidedAt: now.toISOString()
         }
@@ -101,25 +101,44 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
     expect(await repository.find(earlier)).toEqual({
       ...earlier,
-      counterpart: [],
+      reason: 'Same name and address',
       decidedBy,
       decidedAt: now
     })
   })
 
-  it('changes the site and the counterpart together', async () => {
+  it('re-decides the counterpart with the site as the person saw it, and why', async () => {
     const { server } = await createServerWithEarlierDecision()
     const site = { ...earlier.site, name: 'Renamed Reprocessing Ltd' }
     const counterpart = [{ ...copy, name: 'Renamed Reprocessing Ltd' }]
 
     const response = await server.inject({
-      ...patchRequest(documentOf({ site, counterpart })),
+      ...patchRequest(documentOf({ site, counterpart, reason: '' })),
       ...asServiceMaintainerWrite()
     })
 
+    expect(response.statusCode).toBe(StatusCodes.OK)
     expect(jsonApiBodyOf(response).data.attributes).toEqual(
-      expect.objectContaining({ site, counterpart, reason: 'Same name' })
+      expect.objectContaining({ site, counterpart, reason: '' })
     )
+  })
+
+  it('refuses a new counterpart without the site and reason its decider gave', async () => {
+    const { server, repository } = await createServerWithEarlierDecision()
+
+    const response = await server.inject({
+      ...patchRequest(documentOf({ counterpart: [] })),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors).toEqual([
+      expect.objectContaining({
+        code: 'invalid-value',
+        source: { pointer: '/data/attributes' }
+      })
+    ])
+    expect(await repository.find(earlier)).toEqual(earlier)
   })
 
   it('clears the reason with an empty one', async () => {
@@ -254,7 +273,13 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     const { server } = await createServerWithEarlierDecision()
 
     const response = await server.inject({
-      ...patchRequest(documentOf({ counterpart: [copy, copy] })),
+      ...patchRequest(
+        documentOf({
+          site: earlier.site,
+          counterpart: [copy, copy],
+          reason: ''
+        })
+      ),
       ...asServiceMaintainerWrite()
     })
 
