@@ -261,6 +261,32 @@ describe('ledger and waste balance routes by natural key', () => {
       })
     })
 
+    describe('for a registration accredited in 2026 and not in 2027', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-10') })
+      })
+
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it('serves its 2027 registered-only ledger', async () => {
+        const response = await get(
+          `${registrations}/${REPROCESSOR_NUMBER}/ledger/2027`
+        )
+
+        expect(response.statusCode).toBe(StatusCodes.OK)
+        expect(body(response)).toEqual({ events: [] })
+      })
+
+      it('has no 2027 accreditation ledger', async () => {
+        const response = await get(`${accreditationPath(2027)}/ledger`)
+
+        expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+        expect(body(response).message).toBe('Accreditation not found')
+      })
+    })
+
     it('returns 404 for an unknown registration number', async () => {
       const response = await get(
         `${registrations}/R26ER0000000000PL/ledger/2026`

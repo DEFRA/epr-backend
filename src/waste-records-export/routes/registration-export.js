@@ -50,6 +50,8 @@ export const registrationWasteRecordsExportByNumber = {
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
+    // Every year is read, not just {year}: a row linked to one from the
+    // year before is credited under that year's accreditation.
     const { organisation } =
       await findOrganisationAndRegistrationReadModels(request)
     const { registrationNumber } = request.params

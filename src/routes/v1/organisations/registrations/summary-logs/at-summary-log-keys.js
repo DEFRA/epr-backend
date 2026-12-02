@@ -55,8 +55,12 @@ export const atSummaryLogKeys = (
     path,
     params,
     async (request) => {
-      const { registration } =
-        await findOrganisationAndRegistrationReadModels(request)
+      const { registration } = await findOrganisationAndRegistrationReadModels(
+        request,
+        {
+          year: request.params.year
+        }
+      )
 
       const keyed = /** @type {SummaryLogKeyedRequest} */ (request)
       keyed.params = {

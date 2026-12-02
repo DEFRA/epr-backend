@@ -76,7 +76,9 @@ const ledgerOptions = {
 const atLedgerKeys = (route, path, { accredited = false } = {}) =>
   atKeys(route, path, yearParams, async (request) => {
     const { organisation, registration } =
-      await findOrganisationAndRegistrationReadModels(request)
+      await findOrganisationAndRegistrationReadModels(request, {
+        year: request.params.year
+      })
 
     const accreditation = accredited
       ? accreditationForYear(
@@ -211,7 +213,7 @@ const organisationWasteBalancesGet = {
    */
   handler: async (request, h) => {
     const { organisationNumber, year } = request.params
-    const organisation = await findOrganisationReadModel(request)
+    const organisation = await findOrganisationReadModel(request, { year })
 
     const accredited = Object.entries(organisation.registrations).flatMap(
       ([registrationNumber, registration]) => {

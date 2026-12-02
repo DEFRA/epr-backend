@@ -13,7 +13,7 @@ import { toCalendarDate } from '#common/helpers/date-formatter.js'
 /**
  * @import { HapiRequest } from '#common/hapi-types.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
- * @import { Organisation as ReadModelOrganisation, Registration as ReadModelRegistration } from '#organisation-read-model/index.js'
+ * @import { FindByYearOptions, Organisation as ReadModelOrganisation, Registration as ReadModelRegistration } from '#organisation-read-model/index.js'
  * @import { ManagedOrganisation, OrganisationLinkingRepository } from '#repositories/organisations/linking-port.js'
  *
  * @typedef {{ organisationNumber: OrganisationNumber }} OrganisationParams
@@ -66,13 +66,19 @@ export async function findOrganisationByNumber(
 
 /**
  * The organisation and registration the natural keys name, as the read model
- * shows them. Throws not found when the organisation does not hold the registration.
+ * shows them. Throws not found when the organisation does not hold the
+ * registration. Given `year`, the registration must be approved at some point
+ * in it, and only that year's accreditation is read.
  *
  * @param {HapiRequest & { params: RegistrationParams }} request
+ * @param {FindByYearOptions} [options]
  * @returns {Promise<{ organisation: ReadModelOrganisation, registration: ReadModelRegistration }>}
  */
-export async function findOrganisationAndRegistrationReadModels(request) {
-  const organisation = await findOrganisationReadModel(request)
+export async function findOrganisationAndRegistrationReadModels(
+  request,
+  options
+) {
+  const organisation = await findOrganisationReadModel(request, options)
   const { registrationNumber } = request.params
 
   if (!Object.hasOwn(organisation.registrations, registrationNumber)) {
@@ -86,19 +92,25 @@ export async function findOrganisationAndRegistrationReadModels(request) {
 }
 
 /**
- * The organisation the natural key names, as the read model shows it.
- * Throws not found when no organisation found for supplied `params.organisationNumber`
+ * The organisation the natural key names, as the read model shows it, in
+ * `year` when given. Throws not found when no organisation found for supplied
+ * `params.organisationNumber`.
+ *
+ * Pass `year` whenever the route works in one: without it, every year is read,
+ * including accreditations from Reg Accred once 2027 is open.
  *
  * @param {HapiRequest & { params: OrganisationParams }} request
+ * @param {FindByYearOptions} [options]
  * @returns {Promise<ReadModelOrganisation>}
  */
-export async function findOrganisationReadModel({
-  organisationReadRepository,
-  params: { organisationNumber }
-}) {
+export async function findOrganisationReadModel(
+  { organisationReadRepository, params: { organisationNumber } },
+  options
+) {
   const organisation =
     await organisationReadRepository.findByOrganisationNumber(
-      organisationNumber
+      organisationNumber,
+      options
     )
   if (!organisation) {
     throw Boom.notFound('Organisation not found')

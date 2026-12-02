@@ -44,8 +44,10 @@ export const summaryLogsYearCreate = {
     const { organisationNumber, registrationNumber, year } = params
     const { redirectUrl } = payload
 
-    const { registration } =
-      await findOrganisationAndRegistrationReadModels(request)
+    const { registration } = await findOrganisationAndRegistrationReadModels(
+      request,
+      { year }
+    )
 
     const eligibility = checkSummaryLogUploadEligibility({
       registration,

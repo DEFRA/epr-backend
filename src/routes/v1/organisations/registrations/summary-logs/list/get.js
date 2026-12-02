@@ -50,7 +50,7 @@ export const summaryLogsList = {
     const { organisationNumber, registrationNumber } = params
     const { year } = query
 
-    await findOrganisationAndRegistrationReadModels(request)
+    await findOrganisationAndRegistrationReadModels(request, { year })
 
     try {
       const summaryLogs = await summaryLogsRepository.findAll({

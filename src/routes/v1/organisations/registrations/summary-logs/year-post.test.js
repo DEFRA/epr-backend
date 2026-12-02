@@ -154,7 +154,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
     })
 
-    it('returns 422 for a year before the registration was approved', async () => {
+    it('returns 404 for a year before the registration was approved', async () => {
       const response = await server.inject({
         method: 'POST',
         url: buildUrl(organisation, toYear(YEAR - 1)),
@@ -162,7 +162,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         payload: { redirectUrl: 'https://frontend.test/redirect' }
       })
 
-      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
     })
 
     it('returns 201 for next year once it is open', async () => {

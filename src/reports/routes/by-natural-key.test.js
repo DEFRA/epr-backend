@@ -884,10 +884,13 @@ describe('report routes by natural key', () => {
       ).toEqual([1, 2])
     })
 
-    it('serves only the requested year', async () => {
+    it('is not found for a year the registration was not approved in', async () => {
       const response = await server.inject(calendar(REPROCESSOR_NUMBER, 2025))
 
-      expect(JSON.parse(response.payload)).toEqual({ year: 2025 })
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(JSON.parse(response.payload).message).toBe(
+        'Registration not found'
+      )
     })
 
     it('lists every submission when asked to expand them', async () => {

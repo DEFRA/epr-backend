@@ -45,7 +45,9 @@ export const atPrnKeys = (route, path, params, options) =>
     params,
     async (request) => {
       const { organisation, registration } =
-        await findOrganisationAndRegistrationReadModels(request)
+        await findOrganisationAndRegistrationReadModels(request, {
+          year: request.params.year
+        })
 
       const accreditation = accreditationForYear(
         registration,

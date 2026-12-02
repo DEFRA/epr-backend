@@ -173,13 +173,19 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         )
       }
 
-      const response = await list(`${url}?year=2025`)
+      const response = await list(`${url}?year=2026`)
 
       expect(response.statusCode).toBe(StatusCodes.OK)
       const { summaryLogs } = JSON.parse(response.payload)
       expect(summaryLogs.map(({ summaryLogId }) => summaryLogId)).toEqual([
-        ids[2025]
+        ids[2026]
       ])
+    })
+
+    it('is not found for a year the registration was not approved in', async () => {
+      const response = await list(`${url}?year=2025`)
+
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
     })
 
     it('excludes intermediate statuses from the list', async () => {

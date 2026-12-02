@@ -38,7 +38,9 @@ export const atReportKeys = (
     params,
     async (request) => {
       const { organisation, registration } =
-        await findOrganisationAndRegistrationReadModels(request)
+        await findOrganisationAndRegistrationReadModels(request, {
+          year: request.params.year
+        })
 
       const accreditation = accredited
         ? accreditationForYear(

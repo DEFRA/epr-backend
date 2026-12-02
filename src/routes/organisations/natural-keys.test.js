@@ -1,3 +1,4 @@
+import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { partialMock } from '#test/type-helpers.js'
@@ -100,6 +101,28 @@ describe('findOrganisationAndRegistrationReadModels', () => {
       })
     }
   )
+
+  it('reads every year when no year is given', async () => {
+    const request = requestFor(organisation, 'R26ER5001180041PL')
+
+    await findOrganisationAndRegistrationReadModels(request)
+
+    expect(
+      request.organisationReadRepository.findByOrganisationNumber
+    ).toHaveBeenCalledWith('500001', undefined)
+  })
+
+  it('reads the organisation in the year given', async () => {
+    const request = requestFor(organisation, 'R26ER5001180041PL')
+
+    await findOrganisationAndRegistrationReadModels(request, {
+      year: toYear(2026)
+    })
+
+    expect(
+      request.organisationReadRepository.findByOrganisationNumber
+    ).toHaveBeenCalledWith('500001', { year: 2026 })
+  })
 
   it('is not found when there is no organisation', async () => {
     await expect(
