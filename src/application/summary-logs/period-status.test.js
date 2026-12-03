@@ -4,7 +4,7 @@ import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipel
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { MAX_ROWS_PER_BUCKET } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
-import { RECORD_CHANGE } from './record-change.js'
+import { RECORD_CHANGE, recordKey } from './record-change.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {PeriodicReport} from '#reports/repository/port.js' */
@@ -49,7 +49,7 @@ const buildWasteRecord = ({
  * @returns {[string, WasteRecordState]}
  */
 const submittedState = ({ rowId = '10001', type = 'received', data }) => [
-  `${type}:${rowId}`,
+  recordKey(type, rowId),
   /** @type {any} */ ({
     rowId,
     wasteRecordType: type,
@@ -160,7 +160,7 @@ const run = ({
     wasteRecords,
     recordChanges: new Map(
       wasteRecords.map(({ record, change }) => [
-        `${record.type}:${record.rowId}`,
+        recordKey(record.type, record.rowId),
         change
       ])
     )

@@ -10,7 +10,7 @@ import {
   buildSubmittedPeriods,
   isDateInSubmittedPeriod
 } from '#reports/domain/submitted-periods.js'
-import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
+import { RECORD_CHANGE, recordChangeFor, recordKey } from './record-change.js'
 
 /** Internal reporting-period status. Not serialised: mapped to output keys via PERIOD_TO_KEY. */
 const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })
@@ -157,7 +157,8 @@ const closedPeriodRefsForRecord = (
       ? [record.data]
       : [
           record.data,
-          submittedRowStatesByKey.get(`${record.type}:${record.rowId}`)?.data
+          submittedRowStatesByKey.get(recordKey(record.type, record.rowId))
+            ?.data
         ]
 
   return changedData
@@ -362,7 +363,7 @@ const classifyAdjustedWasteRecord = ({
     outcome === ROW_OUTCOME.IGNORED && newSidePeriod === PERIOD_STATUS.OPEN
       ? null
       : newSidePeriod
-  const existingKey = `${record.type}:${record.rowId}`
+  const existingKey = recordKey(record.type, record.rowId)
   const existing = submittedRowStatesByKey.get(existingKey)
   const oldPeriod = existing
     ? classifyPeriodStatus(
@@ -465,7 +466,9 @@ const contributesLoadLegs = (
   if (outcome !== ROW_OUTCOME.IGNORED) {
     return true
   }
-  const existing = submittedRowStatesByKey.get(`${record.type}:${record.rowId}`)
+  const existing = submittedRowStatesByKey.get(
+    recordKey(record.type, record.rowId)
+  )
   if (existing && getTargetAmount(existing.classification) !== 0) {
     return true
   }
