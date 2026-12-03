@@ -375,6 +375,12 @@ const baseConfig = {
       sensitive: true,
       default: '',
       env: 'REG_ACCRED_API_SHARED_SECRET'
+    },
+    accreditationsPageLimit: {
+      doc: 'How many accreditations to ask Reg Accred for on each page of GET /v1/accreditations. Reg Accred serves at most 500',
+      format: 'nat',
+      default: 500,
+      env: 'REG_ACCRED_API_ACCREDITATIONS_PAGE_LIMIT'
     }
   },
   featureFlags: {

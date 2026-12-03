@@ -104,9 +104,6 @@ const toExternalAccreditation = (summary, loadedAt) =>
     })
   )
 
-/** The most accreditations Reg Accred serves on one page. */
-const PAGE_LIMIT = 100
-
 /**
  * A page of `GET /v1/accreditations`, its items not yet validated.
  *
@@ -120,7 +117,8 @@ const PAGE_LIMIT = 100
 
 /**
  * Every accreditation for `year` Reg Accred holds that matches `filter`,
- * asking for one page after another until it has `totalItems` of them. Reg
+ * asking for one page of `config.accreditationsPageLimit` after another until
+ * it has `totalItems` of them. Reg
  * Accred orders them by accreditation number, so the pages do not overlap.
  *
  * @param {RegAccredApiConfig} config
@@ -137,7 +135,7 @@ const fetchEveryAccreditation = async (config, timeoutMs, year, filter) => {
       year: String(year),
       ...filter,
       pageNumber: String(pageNumber),
-      limit: String(PAGE_LIMIT)
+      limit: String(config.accreditationsPageLimit)
     })
     const { items, totalItems } = /** @type {RegAccredAccreditationsPage} */ (
       await fetchJson(

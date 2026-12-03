@@ -15,7 +15,8 @@ import { createRegAccredAccreditationsLoader } from './reg-accred-accreditations
 const config = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageLimit: 100
 }
 
 const ACCREDITATIONS_URL = `${config.baseUrl}/v1/accreditations`
@@ -268,7 +269,7 @@ describe('createRegAccredAccreditationsLoader', () => {
     { description: "an organisation's", organisationNumber: '990001' },
     { description: "every organisation's", organisationNumber: undefined }
   ])(
-    'reads every page of $description accreditations, 100 at a time',
+    'reads every page of $description accreditations, as many at a time as configured',
     async ({ organisationNumber }) => {
       const received = servePagedAccreditations(250)
 
