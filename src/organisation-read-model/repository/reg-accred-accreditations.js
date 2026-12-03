@@ -1,13 +1,16 @@
 import Joi from 'joi'
 
+import { startOfDay } from '#common/helpers/date-formatter.js'
 import { fetchJson } from '#common/helpers/fetch-json.js'
 import {
   REG_ACCRED_REQUEST_TIMEOUT_MS,
   regAccredRequestOptions
 } from '#common/helpers/reg-accred-api.js'
+import { isoDateString } from '#common/validation/iso-date-schema.js'
 import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
 import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js'
 
+/** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { ExternalAccreditation, OnDrop } from './to-read-model.js' */
@@ -21,17 +24,15 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  *   registrationNumber: string
  *   accreditationNumber: string
  *   accreditationYear: number
- *   status: ExternalAccreditation['status']['current']
+ *   latestStatus: { status: AccreditationStatus, recordedAt: Date }
+ *   statusTimeline: { status: AccreditationStatus, effectiveFromDate: CalendarDate }[]
  *   tonnageBand: ExternalAccreditation['prnIssuance']['tonnageBand']
  * }} RegAccredAccreditationSummary
  */
 
-/**
- * When Reg Accred's current status for an accreditation took effect. Reg
- * Accred serves no status history yet, so each accreditation is taken to have
- * held its current status since the start of 2027.
- */
-const REG_ACCRED_STATUS_SINCE = '2027-01-01T00:00:00.000Z'
+/** @typedef {ExternalAccreditation['status']['current']} AccreditationStatus */
+
+const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
 
 /**
  * The fields of a `GET /v1/accreditations` item the read model uses. Reg
@@ -48,8 +49,23 @@ const regAccredAccreditationSummarySchema = Joi.object({
     .valid(Joi.ref('$year'))
     .required()
     .messages({ 'any.only': '{{#label}} must be {{$year}}' }),
-  status: Joi.string()
-    .valid(...ACCREDITATION_STATUSES)
+  latestStatus: Joi.object({
+    status: accreditationStatusSchema.required(),
+    // Reg Accred writes it with no, or fewer than three, fractional digits
+    // at times, so any ISO 8601 date-time is accepted.
+    recordedAt: Joi.date().iso().required()
+  })
+    .unknown(true)
+    .required(),
+  statusTimeline: Joi.array()
+    .items(
+      Joi.object({
+        status: accreditationStatusSchema.required(),
+        effectiveFromDate: isoDateString().required().messages({
+          'string.pattern.base': '{{#label}} must be in YYYY-MM-DD format'
+        })
+      }).unknown(true)
+    )
     .required(),
   tonnageBand: tonnageBandSchema.required()
 }).unknown(true)
@@ -80,11 +96,25 @@ const toValidSummary = (item, year, onDrop) => {
 }
 
 /**
+ * Reg Accred's status timeline in the read model's shape, oldest first, each
+ * status taking effect at the start of the day it is effective from.
+ *
+ * @param {RegAccredAccreditationSummary['statusTimeline']} statusTimeline
+ * @returns {ExternalAccreditation['status']['timeline']}
+ */
+const toTimeline = (statusTimeline) =>
+  statusTimeline
+    .map(({ status, effectiveFromDate }) => ({
+      status,
+      at: startOfDay(effectiveFromDate).toISOString()
+    }))
+    .toSorted((one, other) => one.at.localeCompare(other.at))
+
+/**
  * @param {RegAccredAccreditationSummary} summary
- * @param {Date} loadedAt
  * @returns {ExternalAccreditation}
  */
-const toExternalAccreditation = (summary, loadedAt) =>
+const toExternalAccreditation = (summary) =>
   /** @type {ExternalAccreditation} */ (
     /** @type {unknown} */ ({
       organisationNumber: String(summary.organisationNumber),
@@ -93,13 +123,9 @@ const toExternalAccreditation = (summary, loadedAt) =>
       accreditationNumber: summary.accreditationNumber,
       prnIssuance: { tonnageBand: summary.tonnageBand },
       status: {
-        current: summary.status,
-        // TODO: take this from the Reg Accred response once it serves when
-        // the accreditation was last updated.
-        lastUpdatedAt: loadedAt.toISOString(),
-        // TODO: take this from the Reg Accred response once it serves the
-        // accreditation's status history.
-        timeline: [{ status: summary.status, at: REG_ACCRED_STATUS_SINCE }]
+        current: summary.latestStatus.status,
+        lastUpdatedAt: summary.latestStatus.recordedAt.toISOString(),
+        timeline: toTimeline(summary.statusTimeline)
       }
     })
   )
@@ -160,18 +186,11 @@ const fetchEveryAccreditation = async (config, timeoutMs, year, filter) => {
  * that takes longer than `timeoutMs` fails the load.
  *
  * @param {RegAccredApiConfig} config
- * @param {{ onDrop: OnDrop, now?: () => Date, timeoutMs?: number }} options
+ * @param {{ onDrop: OnDrop, timeoutMs?: number }} options
  * @returns {ExternalAccreditationsLoader}
  */
 export const createRegAccredAccreditationsLoader =
-  (
-    config,
-    {
-      onDrop,
-      now = () => new Date(),
-      timeoutMs = REG_ACCRED_REQUEST_TIMEOUT_MS
-    }
-  ) =>
+  (config, { onDrop, timeoutMs = REG_ACCRED_REQUEST_TIMEOUT_MS }) =>
   async (year, organisationNumber) => {
     const accreditations = await fetchEveryAccreditation(
       config,
@@ -179,9 +198,8 @@ export const createRegAccredAccreditationsLoader =
       year,
       organisationNumber && { organisationNumber }
     )
-    const loadedAt = now()
     return accreditations
       .map((item) => toValidSummary(item, year, onDrop))
       .filter((summary) => summary !== null)
-      .map((summary) => toExternalAccreditation(summary, loadedAt))
+      .map(toExternalAccreditation)
   }
