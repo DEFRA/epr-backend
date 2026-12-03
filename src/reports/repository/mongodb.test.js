@@ -251,6 +251,27 @@ describe('MongoDB reports repository', () => {
     }
   )
 
+  it(
+    'drops the standalone organisation and registration number index',
+    /** @param {ReportsFixtures} fixture */ async ({ mongoClient }) => {
+      const database = mongoClient.db(`${DATABASE_NAME}-${randomUUID()}`)
+      const collection = database.collection('reports')
+      await collection.createIndex({
+        organisationNumber: 1,
+        registrationNumber: 1
+      })
+
+      await createReportsRepository(database)
+
+      const indexes = await collection.indexes()
+      expect(indexes.map(({ key }) => key)).not.toContainEqual({
+        organisationNumber: 1,
+        registrationNumber: 1
+      })
+      await database.dropDatabase()
+    }
+  )
+
   describe('MongoDB-specific error handling', () => {
     it('re-throws non-duplicate key errors during createReport', async () => {
       const unexpectedError = createMongoError('Database connection lost', {
