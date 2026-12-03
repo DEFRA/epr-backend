@@ -31,7 +31,19 @@ const validItem = {
   accreditationYear: 2027,
   material: 'Paper',
   wasteProcessingType: 'reprocessor',
-  status: 'approved',
+  latestStatus: {
+    status: 'approved',
+    effectiveFromDate: '2027-01-01',
+    effectiveToDate: null,
+    recordedAt: '2026-11-19T09:48:05.144Z'
+  },
+  statusTimeline: [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null
+    }
+  ],
   tonnageBand: 'up_to_5000'
 }
 
@@ -95,7 +107,19 @@ const servePagedAccreditations = (total) => {
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType: 'reprocessor',
-            status: 'approved',
+            latestStatus: {
+              status: 'approved',
+              effectiveFromDate: '2027-01-01',
+              effectiveToDate: null,
+              recordedAt: '2026-11-19T09:48:05.144Z'
+            },
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01',
+                effectiveToDate: null
+              }
+            ],
             tonnageBand: 'up_to_500'
           })
         )
@@ -109,13 +133,10 @@ const servePagedAccreditations = (total) => {
  * Loads 2027 accreditations.
  *
  * @param {string} [organisationNumber]
- * @param {{ now?: () => Date, onDrop?: (message: string) => void, timeoutMs?: number }} [options]
+ * @param {{ onDrop?: (message: string) => void, timeoutMs?: number }} [options]
  */
-const loadFor = (
-  organisationNumber,
-  { now, onDrop = () => {}, timeoutMs } = {}
-) =>
-  createRegAccredAccreditationsLoader(config, { now, onDrop, timeoutMs })(
+const loadFor = (organisationNumber, { onDrop = () => {}, timeoutMs } = {}) =>
+  createRegAccredAccreditationsLoader(config, { onDrop, timeoutMs })(
     toYear(2027),
     organisationNumber === undefined
       ? undefined
@@ -132,14 +153,24 @@ describe('createRegAccredAccreditationsLoader', () => {
         accreditationYear: 2027,
         material: 'Paper',
         wasteProcessingType: 'exporter',
-        status: 'approved',
+        latestStatus: {
+          status: 'approved',
+          effectiveFromDate: '2027-01-01',
+          effectiveToDate: null,
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        },
+        statusTimeline: [
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-01-01',
+            effectiveToDate: null
+          }
+        ],
         tonnageBand: 'up_to_5000'
       }
     ])
 
-    const accreditations = await loadFor('990001', {
-      now: () => new Date('2027-03-10T09:15:00Z')
-    })
+    const accreditations = await loadFor('990001')
 
     expect(accreditations).toStrictEqual([
       {
@@ -150,12 +181,71 @@ describe('createRegAccredAccreditationsLoader', () => {
         prnIssuance: { tonnageBand: 'up_to_5000' },
         status: {
           current: 'approved',
-          lastUpdatedAt: '2027-03-10T09:15:00.000Z',
+          lastUpdatedAt: '2026-11-19T09:48:05.144Z',
           timeline: [{ status: 'approved', at: '2027-01-01T00:00:00.000Z' }]
         }
       }
     ])
   })
+
+  it("builds the timeline oldest first from Reg Accred's status timeline, each status from the start of the day it takes effect", async () => {
+    serveAccreditations([
+      {
+        ...validItem,
+        latestStatus: {
+          status: 'approved',
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        },
+        statusTimeline: [
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-04-01',
+            effectiveToDate: null
+          },
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-01-01',
+            effectiveToDate: '2027-02-28'
+          },
+          {
+            status: 'suspended',
+            effectiveFromDate: '2027-03-01',
+            effectiveToDate: '2027-03-31'
+          }
+        ]
+      }
+    ])
+
+    const [accreditation] = await loadFor('990001')
+
+    expect(accreditation.status.timeline).toStrictEqual([
+      { status: 'approved', at: '2027-01-01T00:00:00.000Z' },
+      { status: 'suspended', at: '2027-03-01T00:00:00.000Z' },
+      { status: 'approved', at: '2027-04-01T00:00:00.000Z' }
+    ])
+  })
+
+  it.for([
+    {
+      recordedAt: '2026-10-01T00:00:00Z',
+      lastUpdatedAt: '2026-10-01T00:00:00.000Z'
+    },
+    {
+      recordedAt: '2026-10-13T12:24:41.11Z',
+      lastUpdatedAt: '2026-10-13T12:24:41.110Z'
+    }
+  ])(
+    'serves $recordedAt, when the latest status was recorded, as last updated at $lastUpdatedAt',
+    async ({ recordedAt, lastUpdatedAt }) => {
+      serveAccreditations([
+        { ...validItem, latestStatus: { status: 'approved', recordedAt } }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.status.lastUpdatedAt).toBe(lastUpdatedAt)
+    }
+  )
 
   it('trims and upper-cases the registration and accreditation numbers', async () => {
     serveAccreditations([
@@ -175,7 +265,37 @@ describe('createRegAccredAccreditationsLoader', () => {
   })
 
   it.for([
-    { field: 'status', item: { status: 'withdrawn' } },
+    {
+      field: 'latestStatus.status',
+      item: {
+        latestStatus: {
+          status: 'withdrawn',
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        }
+      }
+    },
+    {
+      field: 'statusTimeline[1].status',
+      item: {
+        statusTimeline: [
+          { status: 'approved', effectiveFromDate: '2027-01-01' },
+          { status: 'withdrawn', effectiveFromDate: '2027-02-01' }
+        ]
+      }
+    },
+    {
+      field: 'statusTimeline[0].effectiveFromDate',
+      item: {
+        statusTimeline: [
+          { status: 'approved', effectiveFromDate: '2027-02-30' }
+        ]
+      }
+    },
+    { field: 'statusTimeline', item: { statusTimeline: undefined } },
+    {
+      field: 'latestStatus.recordedAt',
+      item: { latestStatus: { status: 'approved', recordedAt: 'yesterday' } }
+    },
     { field: 'tonnageBand', item: { tonnageBand: 'up_to_a_lot' } },
     { field: 'registrationNumber', item: { registrationNumber: null } },
     { field: 'accreditationNumber', item: { accreditationNumber: null } },
