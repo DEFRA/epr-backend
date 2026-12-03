@@ -242,6 +242,27 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     ])
   })
 
+  it('gives the creation time in UTC whatever offset the registration service gives it in', async () => {
+    serveRegistrations({
+      [ALPHA_REGISTRATION]: {
+        ...alphaRegistration,
+        applications: [
+          {
+            ...alphaRegistration.applications[0],
+            createdAt: '2026-08-14T10:30:00.5+01:00'
+          }
+        ]
+      }
+    })
+    server = await serverWith([alphaOrganisation])
+
+    const response = await list(server)
+
+    expect(
+      rowsOf(response).map((row) => row.applicationCreatedAt)
+    ).toStrictEqual(['2026-08-14T09:30:00.500Z', '2026-08-14T09:30:00.500Z'])
+  })
+
   it('orders the rows by registration number, keeping the order the registration service gives within each', async () => {
     serveRegistrations({
       [ALPHA_REGISTRATION]: alphaRegistration,
@@ -412,16 +433,19 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
           applications: [{ year: 2027 }]
         })
     },
-    {
-      when: 'the registration service serves an application whose creation time is not a date-time',
+    ...[
+      'yesterday',
+      '2026-08-14',
+      '2026-08-14T09:30:00',
+      '2026-13-14T09:30:00Z'
+    ].map((createdAt) => ({
+      when: `the registration service serves an application created at '${createdAt}', which is not a date-time with an offset`,
       respond: () =>
         HttpResponse.json({
           ...alphaRegistration,
-          applications: [
-            { ...alphaRegistration.applications[0], createdAt: 'yesterday' }
-          ]
+          applications: [{ ...alphaRegistration.applications[0], createdAt }]
         })
-    },
+    })),
     {
       when: 'the registration service serves a registration with no applications',
       respond: () =>
