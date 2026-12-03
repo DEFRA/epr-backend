@@ -81,6 +81,7 @@ const alphaRegistration = {
       year: 2027,
       applicationReference: 'APP-0001',
       applicationStatus: 'Approved',
+      createdAt: '2026-08-14T09:30:00Z',
       accreditationNumber: 'A27EX5001180042PL',
       overseasSites: [unnumberedSite, fullSite]
     },
@@ -99,6 +100,7 @@ const alphaRow = {
   year: 2027,
   applicationReference: 'APP-0001',
   applicationStatus: 'Approved',
+  applicationCreatedAt: '2026-08-14T09:30:00.000Z',
   accreditationNumber: 'A27EX5001180042PL'
 }
 
@@ -200,7 +202,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     server = undefined
   })
 
-  it("returns a row per overseas site on each of an exporter registration's applications, with the application's year, reference, status and accreditation number", async () => {
+  it("returns a row per overseas site on each of an exporter registration's applications, with the application's year, reference, status, creation time and accreditation number", async () => {
     serveRegistrations({ [ALPHA_REGISTRATION]: alphaRegistration })
     server = await serverWith([alphaOrganisation])
 
@@ -212,7 +214,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     })
   })
 
-  it('gives an application without a reference or accreditation number null for them', async () => {
+  it('gives an application without a reference, creation time or accreditation number null for them', async () => {
     serveRegistrations({
       [ALPHA_REGISTRATION]: {
         ...alphaRegistration,
@@ -234,6 +236,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
         ...fullSiteRow,
         applicationReference: null,
         applicationStatus: 'Started',
+        applicationCreatedAt: null,
         accreditationNumber: null
       }
     ])
@@ -407,6 +410,16 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
         HttpResponse.json({
           ...alphaRegistration,
           applications: [{ year: 2027 }]
+        })
+    },
+    {
+      when: 'the registration service serves an application whose creation time is not a date-time',
+      respond: () =>
+        HttpResponse.json({
+          ...alphaRegistration,
+          applications: [
+            { ...alphaRegistration.applications[0], createdAt: 'yesterday' }
+          ]
         })
     },
     {

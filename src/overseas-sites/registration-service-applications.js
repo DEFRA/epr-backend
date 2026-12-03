@@ -35,9 +35,15 @@ import { regAccredRequestOptions } from '#common/helpers/reg-accred-api.js'
  *   year: number
  *   applicationReference?: string
  *   applicationStatus: string
+ *   createdAt?: Date
  *   accreditationNumber?: string
  *   overseasSites: RegistrationServiceOverseasSite[]
  * }} RegistrationServiceApplication
+ *
+ * `createdAt` is when the application was started, which is when the
+ * registration service copied its overseas sites from us. It is optional
+ * because a registration service release older than the field does not serve
+ * it.
  */
 
 /**
@@ -83,6 +89,7 @@ const registrationSchema = Joi.object({
         year: Joi.number().integer().required(),
         applicationReference: Joi.string(),
         applicationStatus: Joi.string().required(),
+        createdAt: Joi.date().iso(),
         accreditationNumber: Joi.string(),
         overseasSites: Joi.array().items(overseasSiteSchema).required()
       }).unknown(true)
