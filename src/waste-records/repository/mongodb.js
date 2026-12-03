@@ -96,6 +96,10 @@ export async function ensureSummaryLogRowStatesCollection(db) {
   return collection
 }
 
+// The configured read preference sends reads to a secondary, which may not
+// yet hold the rows this write path has just written.
+const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
+
 const toSummaryLogRowState = (doc) => {
   const { _id, contentHash: _contentHash, ...rest } = doc
   return validateSummaryLogRowStateRead({ id: _id.toString(), ...rest })
@@ -242,6 +246,7 @@ const assertOneStatePerRow = async (
 ) => {
   const held = await collection
     .find(buildSummaryLogFilter(ledgerId, summaryLogId), {
+      ...FROM_PRIMARY,
       projection: { _id: 0, wasteRecordType: 1, rowId: 1, contentHash: 1 }
     })
     .toArray()
@@ -292,7 +297,7 @@ const performUpsertSummaryLogRowStates =
     )
 
     const committed = await collection
-      .find(buildSummaryLogFilter(ledgerId, summaryLogId))
+      .find(buildSummaryLogFilter(ledgerId, summaryLogId), FROM_PRIMARY)
       .toArray()
     const committedByIdentity = new Map(
       committed.map((doc) => [identityKey(doc), doc])
