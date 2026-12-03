@@ -33,7 +33,8 @@ const { buildOrganisation } = createOrganisationBuilders()
 const regAccredApi = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageSize: 100
 }
 
 const STORED_ACCREDITATION_NUMBER = 'A27ER5000560000AL'
