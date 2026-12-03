@@ -4,7 +4,8 @@ import {
   HELD_ACCREDITATION_STATUSES,
   registrationStatusWindows,
   firstApprovedAt,
-  accreditationForYear
+  accreditationForYear,
+  STANDING
 } from '#organisation-read-model/index.js'
 import { buildAllSubmissionPeriods } from '#reports/domain/build-all-submission-periods.js'
 import { buildCalendarPeriods } from '#reports/domain/build-calendar-periods.js'
@@ -244,8 +245,8 @@ export const reportingPeriodsByKind = ({
 
   /** @type {Record<ReportKind, (period: MergedPeriod) => boolean>} */
   const served = {
-    registeredOnly: () => true,
-    accredited: servesAccreditedReport(registration, year)
+    [STANDING.REGISTERED_ONLY]: () => true,
+    [STANDING.ACCREDITED]: servesAccreditedReport(registration, year)
   }
 
   /**
@@ -267,8 +268,8 @@ export const reportingPeriodsByKind = ({
 
   return {
     kinds: {
-      registeredOnly: periodsOf('registeredOnly'),
-      accredited: periodsOf('accredited')
+      [STANDING.REGISTERED_ONLY]: periodsOf(STANDING.REGISTERED_ONLY),
+      [STANDING.ACCREDITED]: periodsOf(STANDING.ACCREDITED)
     },
     accreditationNumber: accreditation?.accreditationNumber
   }

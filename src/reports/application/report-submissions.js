@@ -19,7 +19,10 @@ import {
   REGISTRATION_STATUS,
   REGULATOR_DISPLAY
 } from '#domain/organisations/model.js'
-import { accreditationForYear } from '#organisation-read-model/index.js'
+import {
+  accreditationForYear,
+  STANDING
+} from '#organisation-read-model/index.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { reportingPeriodsByKind } from '#reports/application/report-calendar.js'
@@ -251,8 +254,8 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
   })
   /** @type {Record<ReportKind, AccreditationNumber | ''>} */
   const numberByKind = {
-    registeredOnly: '',
-    accredited: accreditationNumber ?? ''
+    [STANDING.REGISTERED_ONLY]: '',
+    [STANDING.ACCREDITED]: accreditationNumber ?? ''
   }
 
   return Object.values(kinds).flatMap(({ kind, cadence, periods }) => {
@@ -305,7 +308,7 @@ function isCancelled(registration, kind, year) {
     return true
   }
   return (
-    kind === 'accredited' &&
+    kind === STANDING.ACCREDITED &&
     accreditationForYear(registration, year)?.status.current ===
       ACCREDITATION_STATUS.CANCELLED
   )

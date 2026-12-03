@@ -1,4 +1,7 @@
+import { STANDING } from '#organisation-read-model/index.js'
+
 /** @import { AccreditationNumber } from '#domain/organisations/numbers.js' */
+/** @import { Standing } from '#organisation-read-model/index.js' */
 
 export const CADENCE = Object.freeze({
   monthly: 'monthly',
@@ -10,19 +13,19 @@ export const CADENCE = Object.freeze({
  */
 
 /**
- * @typedef {'registeredOnly' | 'accredited'} ReportKind
+ * @typedef {Exclude<Standing, typeof STANDING.CANCELLED>} ReportKind
  */
 
 /** @satisfies {Readonly<Record<ReportKind, Cadence>>} */
 export const CADENCE_BY_KIND = Object.freeze({
-  registeredOnly: CADENCE.quarterly,
-  accredited: CADENCE.monthly
+  [STANDING.REGISTERED_ONLY]: CADENCE.quarterly,
+  [STANDING.ACCREDITED]: CADENCE.monthly
 })
 
 /** @type {Readonly<Record<Cadence, ReportKind>>} */
 export const KIND_BY_CADENCE = Object.freeze({
-  quarterly: 'registeredOnly',
-  monthly: 'accredited'
+  [CADENCE.quarterly]: STANDING.REGISTERED_ONLY,
+  [CADENCE.monthly]: STANDING.ACCREDITED
 })
 
 export const MONTHS_PER_PERIOD = Object.freeze({
