@@ -117,7 +117,7 @@ const toExternalAccreditation = (summary, loadedAt) =>
 
 /**
  * Every accreditation for `year` Reg Accred holds that matches `filter`,
- * asking for one page of `config.accreditationsPageLimit` after another until
+ * asking for one page of `config.accreditationsPageSize` after another until
  * it has `totalItems` of them. Reg
  * Accred orders them by accreditation number, so the pages do not overlap.
  *
@@ -135,7 +135,7 @@ const fetchEveryAccreditation = async (config, timeoutMs, year, filter) => {
       year: String(year),
       ...filter,
       pageNumber: String(pageNumber),
-      limit: String(config.accreditationsPageLimit)
+      limit: String(config.accreditationsPageSize)
     })
     const { items, totalItems } = /** @type {RegAccredAccreditationsPage} */ (
       await fetchJson(

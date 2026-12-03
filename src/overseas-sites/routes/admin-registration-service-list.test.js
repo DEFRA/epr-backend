@@ -26,7 +26,7 @@ const regAccredApi = {
   baseUrl: 'https://registration-service.test',
   clientId: 'epr-ReEx-Client',
   sharedSecret: 'secret',
-  accreditationsPageLimit: 100
+  accreditationsPageSize: 100
 }
 
 const REGISTRATION_URL = `${regAccredApi.baseUrl}/v1/organisations/:organisationNumber/registrations/:registrationNumber`

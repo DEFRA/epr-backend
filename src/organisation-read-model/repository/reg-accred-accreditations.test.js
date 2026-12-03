@@ -16,7 +16,7 @@ const config = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
   sharedSecret: 'secret',
-  accreditationsPageLimit: 100
+  accreditationsPageSize: 100
 }
 
 const ACCREDITATIONS_URL = `${config.baseUrl}/v1/accreditations`

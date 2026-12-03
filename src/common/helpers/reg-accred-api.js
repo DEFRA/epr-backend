@@ -5,7 +5,7 @@ import { createHmac, randomBytes } from 'node:crypto'
  *   baseUrl: string
  *   clientId: string
  *   sharedSecret: string
- *   accreditationsPageLimit: number
+ *   accreditationsPageSize: number
  * }} RegAccredApiConfig
  */
 
