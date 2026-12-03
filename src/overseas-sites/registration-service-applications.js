@@ -35,15 +35,19 @@ import { regAccredRequestOptions } from '#common/helpers/reg-accred-api.js'
  *   year: number
  *   applicationReference?: string
  *   applicationStatus: string
- *   createdAt?: string
+ *   createdAt?: CreatedAt
  *   accreditationNumber?: string
  *   overseasSites: RegistrationServiceOverseasSite[]
  * }} RegistrationServiceApplication
+ */
+
+/**
+ * When the application was started, which is when the registration service
+ * copied its overseas sites from us, as a UTC date-time such as
+ * `2026-08-14T09:30:00.000Z`. An application lacks it where a registration
+ * service release older than the field serves it.
  *
- * `createdAt` is when the application was started, which is when the
- * registration service copied its overseas sites from us, as a UTC date-time
- * such as `2026-08-14T09:30:00.000Z`. It is optional because a registration
- * service release older than the field does not serve it.
+ * @typedef {string} CreatedAt
  */
 
 /**
@@ -55,11 +59,12 @@ const SERVABLE_REGISTRATION_NUMBER = /^[A-Za-z0-9_-]{1,40}$/
 const nullableString = Joi.string().allow(null)
 
 /**
- * A date-time that says its own offset, so it never reads as a local time or
- * as midnight on a bare date.
+ * An RFC 3339 date-time, which always says its offset, so it never reads as a
+ * local time or as midnight on a bare date. It checks the form only, and a day
+ * past the end of its month rolls into the next.
  */
-const DATE_TIME_WITH_OFFSET =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
+const RFC_3339_DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i
 
 /**
  * Converted to UTC, in the form `Date.prototype.toISOString` writes. Joi's own
@@ -67,13 +72,8 @@ const DATE_TIME_WITH_OFFSET =
  * the very values the pattern refuses.
  */
 const utcDateTime = Joi.string()
-  .pattern(DATE_TIME_WITH_OFFSET)
-  .custom((value, helpers) => {
-    const date = new Date(value)
-    return Number.isNaN(date.getTime())
-      ? helpers.error('string.isoDate')
-      : date.toISOString()
-  })
+  .pattern(RFC_3339_DATE_TIME)
+  .custom((value) => new Date(value).toISOString())
 
 const overseasSiteSchema = Joi.object({
   siteId: Joi.number().integer().required(),

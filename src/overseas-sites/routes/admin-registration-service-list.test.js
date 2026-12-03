@@ -242,26 +242,29 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     ])
   })
 
-  it('gives the creation time in UTC whatever offset the registration service gives it in', async () => {
-    serveRegistrations({
-      [ALPHA_REGISTRATION]: {
-        ...alphaRegistration,
-        applications: [
-          {
-            ...alphaRegistration.applications[0],
-            createdAt: '2026-08-14T10:30:00.5+01:00'
-          }
-        ]
-      }
-    })
-    server = await serverWith([alphaOrganisation])
+  it.for([
+    { given: '2026-08-14T10:30:00.5+01:00', utc: '2026-08-14T09:30:00.500Z' },
+    { given: '2026-08-14t09:30:00z', utc: '2026-08-14T09:30:00.000Z' }
+  ])(
+    'gives the creation time $given in UTC as $utc',
+    async ({ given, utc }) => {
+      serveRegistrations({
+        [ALPHA_REGISTRATION]: {
+          ...alphaRegistration,
+          applications: [
+            { ...alphaRegistration.applications[0], createdAt: given }
+          ]
+        }
+      })
+      server = await serverWith([alphaOrganisation])
 
-    const response = await list(server)
+      const response = await list(server)
 
-    expect(
-      rowsOf(response).map((row) => row.applicationCreatedAt)
-    ).toStrictEqual(['2026-08-14T09:30:00.500Z', '2026-08-14T09:30:00.500Z'])
-  })
+      expect(
+        rowsOf(response).map((row) => row.applicationCreatedAt)
+      ).toStrictEqual([utc, utc])
+    }
+  )
 
   it('orders the rows by registration number, keeping the order the registration service gives within each', async () => {
     serveRegistrations({
