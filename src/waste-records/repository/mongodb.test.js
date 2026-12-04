@@ -414,7 +414,7 @@ describe('write round-trip count', () => {
 describe('row-state write reads', () => {
   // A standalone server ignores read preference, so only a replica set shows
   // where each read was sent. The driver leaves primary, the default, unstated.
-  it('reads row states from the primary, where the write has already landed', async () => {
+  it('checks the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
     const replicaSet = await MongoMemoryReplSet.create({
       replSet: { count: 1 }
     })
@@ -447,7 +447,7 @@ describe('row-state write reads', () => {
       await replicaSet.stop()
     }
 
-    expect(readPreferences).toEqual(['primary', 'primary'])
+    expect(readPreferences).toEqual(['primary'])
   }, 60_000)
 })
 

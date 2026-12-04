@@ -6,7 +6,8 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  DEFAULT_YEAR
+  DEFAULT_YEAR,
+  storedRowStates
 } from '../test-data.js'
 
 const EXPORTED = WASTE_RECORD_TYPE.EXPORTED
@@ -30,19 +31,25 @@ export const testFindRowStatesInSummaryLogBehaviour = (it) => {
       })
 
     it('returns the named rows the summary log holds, with their state ids', async () => {
-      const [first, second] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         DEFAULT_LEDGER_ID,
         [exportedRow('1500'), exportedRow('1501'), exportedRow('1502')],
         'log-1'
       )
+      const stored = await storedRowStates(
+        repository,
+        DEFAULT_LEDGER_ID,
+        'log-1'
+      )
+      const named = stored
+        .filter(({ rowId }) => ['1500', '1501'].includes(rowId))
+        .map(({ id, rowId }) => ({ id, rowId }))
 
       const states = await find(['1500', '1501'])
 
+      expect(named).toHaveLength(2)
       expect(states.map(({ id, rowId }) => ({ id, rowId }))).toEqual(
-        expect.arrayContaining([
-          { id: first.id, rowId: '1500' },
-          { id: second.id, rowId: '1501' }
-        ])
+        expect.arrayContaining(named)
       )
       expect(states).toHaveLength(2)
     })
