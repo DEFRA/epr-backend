@@ -52,6 +52,7 @@ import { isOrsApprovedAtDate } from '#overseas-sites/index.js'
 
 /** @import {AccreditationValidity} from '#domain/organisations/accreditation.js' */
 /** @import {ClassificationContext} from '../validation-pipeline.js' */
+/** @import {ReceivedLoadsField} from './fields.js' */
 
 /**
  * @param {Date | string} date
@@ -92,15 +93,7 @@ const overseasSitesExportedUnder = (data, context) =>
     ? context.previousYearOverseasSites
     : context.overseasSites
 
-/**
- * Fields required for waste balance calculation (per PAE-984 business spec).
- *
- * These are the core fields needed for tonnage calculation. Does NOT include:
- * - EXPORT_CONTROLS (audit/traceability, not required for tonnage)
- * - INTERIM_SITE_ID (only required when DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE == Yes)
- * - TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR (conditional, same as above)
- */
-const WASTE_BALANCE_CONTENT_FIELDS = [
+const RECEIPT_COLUMNS = Object.freeze([
   FIELDS.DATE_RECEIVED_FOR_EXPORT,
   FIELDS.EWC_CODE,
   FIELDS.DESCRIPTION_WASTE,
@@ -113,7 +106,19 @@ const WASTE_BALANCE_CONTENT_FIELDS = [
   FIELDS.HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION,
   FIELDS.WEIGHT_OF_NON_TARGET_MATERIALS,
   FIELDS.RECYCLABLE_PROPORTION_PERCENTAGE,
-  FIELDS.TONNAGE_RECEIVED_FOR_EXPORT,
+  FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
+])
+
+/**
+ * Fields required for waste balance calculation (per PAE-984 business spec).
+ *
+ * These are the core fields needed for tonnage calculation. Does NOT include:
+ * - EXPORT_CONTROLS (audit/traceability, not required for tonnage)
+ * - INTERIM_SITE_ID (only required when DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE == Yes)
+ * - TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR (conditional, same as above)
+ */
+const WASTE_BALANCE_CONTENT_FIELDS = [
+  ...RECEIPT_COLUMNS,
   FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
   FIELDS.DATE_OF_EXPORT,
   FIELDS.BASEL_EXPORT_CODE,
@@ -379,7 +384,7 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
 /**
  * @param {Record<string, unknown>} row
  * @param {Year} year
- * @returns {PreviousYearRowCompletionAt[]}
+ * @returns {readonly PreviousYearRowCompletionAt[]}
  */
 const receivedLoadCompletionsOf = (row, year) => [
   ...(isDateNoLaterThan(row[FIELDS.DATE_RECEIVED_BY_OSR], year)
@@ -404,6 +409,23 @@ const receivedLoadCompletionsOf = (row, year) => [
       ]
     : [])
 ]
+
+/**
+ * @param {Record<string, unknown>} row
+ * @returns {readonly ReceivedLoadsField[]}
+ */
+const receivedLoadMissingFieldsOf = (row) => {
+  const isTonnageExported = isAnswered(
+    row[FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED]
+  )
+  const isExported = isAnswered(row[FIELDS.DATE_OF_EXPORT])
+  return [
+    ...RECEIPT_COLUMNS,
+    ...(isTonnageExported ? [FIELDS.DATE_OF_EXPORT] : []),
+    ...(isTonnageExported || isExported ? [FIELDS.BASEL_EXPORT_CODE] : []),
+    ...(isExported ? [FIELDS.OSR_ID] : [])
+  ].filter((field) => !isAnswered(row[field]))
+}
 
 const CALCULATED_COLUMNS = Object.freeze([
   FIELDS.NET_WEIGHT,
@@ -448,7 +470,8 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       dateField: FIELDS.DATE_RECEIVED_BY_OSR,
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
     },
-    completionsOf: receivedLoadCompletionsOf
+    completionsOf: receivedLoadCompletionsOf,
+    missingFieldsOf: receivedLoadMissingFieldsOf
   },
   requiredHeaders: [
     ...RECEIVED_LOADS_FOR_EXPORT.requiredHeaders,
