@@ -13,17 +13,15 @@ import { receivedButRefused } from './received-but-refused.js'
 /**
  * The rules on a row linked to a previous year's row, in tiers. A tier runs
  * only when every earlier tier finds nothing: a link that cannot be used is
- * fixed first, so the values it gives are not checked. Every rule in a tier
- * runs; one that applies only on some dates checks them itself.
+ * fixed first, then a previous year row missing data is fixed in that year's
+ * log, and only then are the values the link gives checked. Every rule in a
+ * tier runs; one that applies only on some dates checks them itself.
  *
  * @type {readonly (readonly LinkedRowCheck[])[]}
  */
 const LINKED_ROW_RULE_TIERS = Object.freeze([
-  Object.freeze([
-    previousYearRowComplete,
-    previousYearRowAlreadyLinked,
-    previousYearRowMissingData
-  ]),
+  Object.freeze([previousYearRowComplete, previousYearRowAlreadyLinked]),
+  Object.freeze([previousYearRowMissingData]),
   Object.freeze([
     earlierYearDates,
     previousYearRowValueDiffers,

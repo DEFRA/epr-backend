@@ -1172,7 +1172,7 @@ describe('checkCrossYearRules', () => {
       }
     )
 
-    it('reports both when the previous year row is complete and missing data', () => {
+    it('reports only that the previous year row is complete when it is also missing data', () => {
       expect(
         check([
           filledInRow({
@@ -1183,10 +1183,43 @@ describe('checkCrossYearRules', () => {
             }
           })
         ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR])
+    })
+
+    it('reports only that the previous year row is already linked when it is also missing data', () => {
+      /**
+       * @param {number} rowNumber
+       * @param {number} rowId
+       */
+      const linkingRowWithNoNetWeight = (rowNumber, rowId) =>
+        filledInRow({
+          rowNumber,
+          rowId,
+          dateOfExport: '2026-11-01',
+          previousYearCompletion: { NET_WEIGHT: null }
+        })
+
+      expect(
+        check([
+          linkingRowWithNoNetWeight(8, 1001),
+          linkingRowWithNoNetWeight(9, 1002)
+        ]).map(({ context }) => [context?.location?.rowId, context?.errorCode])
       ).toStrictEqual([
-        VALIDATION_CODE.PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR,
-        VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA
+        ['1001', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
+        ['1002', VALIDATION_CODE.PREVIOUS_YEAR_ROW_ALREADY_LINKED]
       ])
+    })
+
+    it('reports only the missing data, not the values the linked row gives differently', () => {
+      expect(
+        check([
+          filledInRow({
+            dateOfExport: '2026-12-28',
+            osrName: 'Overseas Ltd',
+            previousYearCompletion: { NET_WEIGHT: null }
+          })
+        ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA])
     })
   })
 
