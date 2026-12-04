@@ -8,9 +8,7 @@ import {
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
 import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { asServiceMaintainer } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 
 import {
@@ -20,7 +18,9 @@ import {
   createExporterRowValues,
   createUploadPayload,
   createWasteBalanceMeta,
+  creditedMonths,
   EXPORTER_HEADERS,
+  exportedWasteRecords,
   getWasteBalance,
   ledgerIdOf,
   pollForValidation,
@@ -111,32 +111,6 @@ describe('Submitting commits what validation saved', () => {
       summaryLogRowStatesRepository: env.summaryLogRowStatesRepository
     })
 
-  /** @param {Env} env */
-  const exportedRows = async (env) => {
-    const response = await env.server.inject({
-      method: 'GET',
-      url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${env.year}`,
-      ...asServiceMaintainer()
-    })
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    const [, ...rows] = response.payload
-      .split('\n')
-      .filter((line) => line !== '')
-    return rows
-  }
-
-  /** @param {Env} env */
-  const creditedTonnage = async (env) => {
-    const report = await buildCreditedTonnageReport({
-      ledgerRepository: env.ledgerRepository,
-      summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
-      organisationReadRepository: env.organisationReadRepository,
-      logger: env.logger,
-      now: new Date()
-    })
-    return report.data.filter(({ tonnage }) => tonnage.totalCredited !== 0)
-  }
-
   /**
    * Serves the exporter's overseas site 200 as approved from the start of the
    * year, as if the regulator approved it after the upload was validated.
@@ -225,8 +199,8 @@ describe('Submitting commits what validation saved', () => {
     ])
     expect(await submit(env, 'sl-submitted')).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
     const committedRows = await submittedRowStates(env)
-    const committedExport = await exportedRows(env)
-    const committedCredit = await creditedTonnage(env)
+    const { rows: committedExport } = await exportedWasteRecords(env)
+    const committedCredit = await creditedMonths(env, new Date())
     expect(committedExport).toHaveLength(1)
     expect(committedCredit).toEqual([
       expect.objectContaining({
@@ -241,7 +215,7 @@ describe('Submitting commits what validation saved', () => {
 
     expect((await getWasteBalance(env)).amount).toBe(100)
     expect(await submittedRowStates(env)).toEqual(committedRows)
-    expect(await exportedRows(env)).toEqual(committedExport)
-    expect(await creditedTonnage(env)).toEqual(committedCredit)
+    expect((await exportedWasteRecords(env)).rows).toEqual(committedExport)
+    expect(await creditedMonths(env, new Date())).toEqual(committedCredit)
   })
 })
