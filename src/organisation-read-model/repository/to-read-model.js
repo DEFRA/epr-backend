@@ -244,7 +244,7 @@ function toOrganisation(stored, context, externalByRegistration) {
  *   context: Context
  *   externalAccreditations: Record<Year, ServedAccreditation>
  *   registrationStatus: Status<RegistrationStatus>
- *   registrationSites?: Record<string, AccreditedOverseasSite>
+ *   registrationSites?: Record<string, StoredOverseasSite>
  * }} options
  * @returns {Record<Year, ServedAccreditation>}
  */
@@ -262,16 +262,15 @@ function accreditationsOf({
     `Registration ${registration.registrationNumber} accreditation year`,
     context.onDrop
   )
+  const overseasSites =
+    registrationSites && mapValues(registrationSites, toAccreditedOverseasSite)
   return {
     ...Object.fromEntries(
       Object.entries(stored)
         .filter(([year]) => !(year in externalAccreditations))
         .map(([year, accreditation]) => [
           year,
-          {
-            ...accreditation,
-            ...(registrationSites && { overseasSites: registrationSites })
-          }
+          { ...accreditation, ...(overseasSites && { overseasSites }) }
         ])
     ),
     ...withRegistrationCancellation(externalAccreditations, registrationStatus)
@@ -324,11 +323,7 @@ function toRegistrationEntry(
   const openYear = latestOpenYear(new Date(context.today))
   /** @type {Status<RegistrationStatus>} */
   const registrationStatus = { current: status, ...statusTimeline }
-  const isExporter =
-    registration.wasteProcessingType === WASTE_PROCESSING_TYPE.EXPORTER
-  const overseasSites = isExporter
-    ? toStoredOverseasSites(registration, context)
-    : undefined
+  const overseasSites = exporterOverseasSitesOf(registration, context)
   const accreditations = accreditationsOf({
     registration,
     organisation,
@@ -336,8 +331,7 @@ function toRegistrationEntry(
     externalAccreditations:
       externalByRegistration.get(registrationNumber) ?? {},
     registrationStatus,
-    registrationSites:
-      overseasSites && mapValues(overseasSites, toAccreditedOverseasSite)
+    registrationSites: overseasSites
   })
 
   /** @type {RegistrationCommon} */
@@ -365,6 +359,20 @@ function toRegistrationEntry(
     : toReprocessorRegistration(registration, common, accreditations, onDrop)
 
   return converted && [registrationNumber, converted]
+}
+
+/**
+ * An exporter's overseas sites as REEX holds them on its registration, or
+ * none for a reprocessor.
+ *
+ * @param {StoredRegistration} registration
+ * @param {Context} context
+ * @returns {Record<string, StoredOverseasSite> | undefined}
+ */
+function exporterOverseasSitesOf(registration, context) {
+  return registration.wasteProcessingType === WASTE_PROCESSING_TYPE.EXPORTER
+    ? toStoredOverseasSites(registration, context)
+    : undefined
 }
 
 /**
