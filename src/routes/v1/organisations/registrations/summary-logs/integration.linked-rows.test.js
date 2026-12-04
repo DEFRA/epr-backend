@@ -1079,7 +1079,7 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
     })
 
-    describe('a link to a 2026 row with no supplier email', () => {
+    describe('a link to a 2026 row with no EWC code', () => {
       /** @param {string} uploadedAt */
       const uploadLinkedOn = async (uploadedAt) => {
         uploadOn(uploadedAt)
@@ -1088,7 +1088,7 @@ describe('2027 rows linked to a 2026 row', () => {
           env,
           PREVIOUS_YEAR,
           'log-2026',
-          accredited2026Log({ supplierEmail: null })
+          accredited2026Log({ ewcCode: null })
         )
         const validated = await upload(
           env,
@@ -1099,7 +1099,7 @@ describe('2027 rows linked to a 2026 row', () => {
         return { env, validated }
       }
 
-      it('is rejected on its previous-year row ID until 27 February 2027, with nothing stored', async () => {
+      it('is rejected on its EWC code until 27 February 2027, with nothing stored', async () => {
         const { env, validated } = await uploadLinkedOn(
           '2027-02-27T23:59:59.000Z'
         )
@@ -1109,7 +1109,7 @@ describe('2027 rows linked to a 2026 row', () => {
           {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
-            actual: 1500,
+            actual: null,
             expected: 2026,
             previousYearRowId: '1500',
             deadline: '2027-02-27',
@@ -1118,7 +1118,7 @@ describe('2027 rows linked to a 2026 row', () => {
               table: 'RECEIVED_LOADS_FOR_EXPORT',
               row: 8,
               rowId: '1001',
-              header: 'PREVIOUS_YEAR_ROW_ID'
+              header: 'EWC_CODE'
             })
           }
         ])
@@ -1488,7 +1488,7 @@ describe('2027 rows linked to a 2026 row', () => {
         return { env, validated }
       }
 
-      it('is rejected on its previous-year row ID until 20 March 2027, with nothing stored', async () => {
+      it('is rejected on its overseas reprocessor until 20 March 2027, with nothing stored', async () => {
         const { env, validated } = await uploadLinkedOn(
           '2027-03-20T23:59:59.000Z'
         )
@@ -1498,14 +1498,14 @@ describe('2027 rows linked to a 2026 row', () => {
           {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
-            actual: 2001,
+            actual: null,
             expected: 2026,
             previousYearRowId: '2001',
             deadline: '2027-03-20',
             location: expect.objectContaining({
               table: 'LOADS_EXPORTED',
               rowId: '2002',
-              header: 'PREVIOUS_YEAR_ROW_ID'
+              header: 'OSR_ID'
             })
           }
         ])

@@ -16,15 +16,18 @@ import { LOADS_EXPORTED_2027 } from './exporter-registered-only/loads-exported.j
 /** @type {Partial<Record<ReceivedLoadsField, unknown>>} */
 const COMPLETE_RECEIVED_LOAD = {
   DATE_RECEIVED_FOR_EXPORT: '2026-11-02',
+  EWC_CODE: '15 01 01',
+  DESCRIPTION_WASTE: 'Baled cardboard',
   WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No',
-  RECYCLABLE_PROPORTION_PERCENTAGE: 0.85,
-  TONNAGE_RECEIVED_FOR_EXPORT: 8.5,
-  SUPPLIER_NAME: 'Supplier Ltd',
-  SUPPLIER_ADDRESS: '1 High Street',
-  SUPPLIER_POSTCODE: 'AB1 2CD',
-  SUPPLIER_EMAIL: 'supplier@example.com',
-  SUPPLIER_PHONE_NUMBER: '01234 567890',
-  ACTIVITIES_CARRIED_OUT_BY_SUPPLIER: 'Collection'
+  GROSS_WEIGHT: 10,
+  TARE_WEIGHT: 1,
+  PALLET_WEIGHT: 0,
+  NET_WEIGHT: 9,
+  BAILING_WIRE_PROTOCOL: 'No',
+  HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION: 'Actual weight (100%)',
+  WEIGHT_OF_NON_TARGET_MATERIALS: 0,
+  RECYCLABLE_PROPORTION_PERCENTAGE: 1,
+  TONNAGE_RECEIVED_FOR_EXPORT: 9
 }
 
 /** @type {MissingFieldsCase<ReceivedLoadsField>[]} */
@@ -39,14 +42,27 @@ const RECEIVED_LOAD_CASES = [
     row: {
       TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 8,
       DATE_OF_EXPORT: '2026-12-18',
+      BASEL_EXPORT_CODE: 'B3020',
       OSR_ID: 101
     },
     missing: []
   },
   {
-    description: 'no supplier email',
-    row: { SUPPLIER_EMAIL: null },
-    missing: ['SUPPLIER_EMAIL']
+    description: 'no supplier details, which this rule does not require',
+    row: {
+      SUPPLIER_NAME: null,
+      SUPPLIER_ADDRESS: null,
+      SUPPLIER_POSTCODE: null,
+      SUPPLIER_EMAIL: null,
+      SUPPLIER_PHONE_NUMBER: null,
+      ACTIVITIES_CARRIED_OUT_BY_SUPPLIER: null
+    },
+    missing: []
+  },
+  {
+    description: 'no EWC code',
+    row: { EWC_CODE: null },
+    missing: ['EWC_CODE']
   },
   {
     description: 'the PRN question left on its placeholder',
@@ -59,48 +75,80 @@ const RECEIVED_LOAD_CASES = [
     missing: []
   },
   {
-    description: 'a tonnage exported but no date of export',
+    description:
+      'a tonnage exported but no date of export or Basel export code',
     row: { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 8 },
-    missing: ['DATE_OF_EXPORT']
+    missing: ['DATE_OF_EXPORT', 'BASEL_EXPORT_CODE']
   },
   {
     description: 'a tonnage exported of 0 but no date of export',
-    row: { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 0 },
+    row: {
+      TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 0,
+      BASEL_EXPORT_CODE: 'B3020'
+    },
     missing: ['DATE_OF_EXPORT']
   },
   {
-    description: 'a date of export but no overseas reprocessor',
+    description:
+      'a date of export but no Basel export code or overseas reprocessor',
     row: { DATE_OF_EXPORT: '2026-12-18' },
-    missing: ['OSR_ID']
+    missing: ['BASEL_EXPORT_CODE', 'OSR_ID']
+  },
+  {
+    description: 'the Basel export code left on its placeholder',
+    row: {
+      DATE_OF_EXPORT: '2026-12-18',
+      BASEL_EXPORT_CODE: 'Choose option',
+      OSR_ID: 101
+    },
+    missing: ['BASEL_EXPORT_CODE']
   }
 ]
+
+/** @type {Partial<Record<LoadsExportedField, unknown>>} */
+const EXPORTED_LOAD = {
+  TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 4.2,
+  DATE_OF_EXPORT: '2026-12-18',
+  OSR_ID: 101,
+  BASEL_EXPORT_CODE: 'B3020'
+}
 
 /** @type {MissingFieldsCase<LoadsExportedField>[]} */
 const LOAD_EXPORTED_CASES = [
   { description: 'nothing exported', row: {}, missing: [] },
+  { description: 'an exported load', row: EXPORTED_LOAD, missing: [] },
   {
-    description: 'an exported load',
-    row: {
-      TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 4.2,
-      DATE_OF_EXPORT: '2026-12-18',
-      OSR_ID: 101
-    },
-    missing: []
-  },
-  {
-    description: 'a date of export but no tonnage or overseas reprocessor',
-    row: { DATE_OF_EXPORT: '2026-12-18' },
-    missing: ['TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED', 'OSR_ID']
-  },
-  {
-    description: 'a tonnage exported but no date of export',
+    description: 'only a tonnage exported',
     row: { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 4.2 },
-    missing: ['DATE_OF_EXPORT']
+    missing: ['DATE_OF_EXPORT', 'OSR_ID', 'BASEL_EXPORT_CODE']
   },
   {
-    description: 'a tonnage exported of 0 but no date of export',
+    description: 'only a tonnage exported of 0',
     row: { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 0 },
-    missing: ['DATE_OF_EXPORT']
+    missing: ['DATE_OF_EXPORT', 'OSR_ID', 'BASEL_EXPORT_CODE']
+  },
+  {
+    description: 'only a date of export',
+    row: { DATE_OF_EXPORT: '2026-12-18' },
+    missing: [
+      'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
+      'OSR_ID',
+      'BASEL_EXPORT_CODE'
+    ]
+  },
+  {
+    description: 'only an overseas reprocessor',
+    row: { OSR_ID: 101 },
+    missing: [
+      'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
+      'DATE_OF_EXPORT',
+      'BASEL_EXPORT_CODE'
+    ]
+  },
+  {
+    description: 'the Basel export code left on its placeholder',
+    row: { ...EXPORTED_LOAD, BASEL_EXPORT_CODE: 'Choose option' },
+    missing: ['BASEL_EXPORT_CODE']
   }
 ]
 
@@ -118,16 +166,20 @@ describe('linking.missingFieldsOf', () => {
       /** @type {ReceivedLoadsField[]} */
       const missing = [
         'DATE_RECEIVED_FOR_EXPORT',
+        'EWC_CODE',
+        'DESCRIPTION_WASTE',
         'WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE',
+        'GROSS_WEIGHT',
+        'TARE_WEIGHT',
+        'PALLET_WEIGHT',
+        'NET_WEIGHT',
+        'BAILING_WIRE_PROTOCOL',
+        'HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION',
+        'WEIGHT_OF_NON_TARGET_MATERIALS',
         'RECYCLABLE_PROPORTION_PERCENTAGE',
         'TONNAGE_RECEIVED_FOR_EXPORT',
         'DATE_OF_EXPORT',
-        'SUPPLIER_NAME',
-        'SUPPLIER_ADDRESS',
-        'SUPPLIER_POSTCODE',
-        'SUPPLIER_EMAIL',
-        'SUPPLIER_PHONE_NUMBER',
-        'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
+        'BASEL_EXPORT_CODE'
       ]
 
       expect(

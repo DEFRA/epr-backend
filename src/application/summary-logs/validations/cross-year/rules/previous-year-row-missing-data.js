@@ -3,30 +3,28 @@ import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
 import { isStillCorrectable, lastCorrectionDayOf } from './correction-window.js'
 
-/** @import {FoundLinkedRow} from '../index.js' */
 /** @import {LinkedRowCheck} from './index.js' */
 
-/** @param {FoundLinkedRow} linkedRow */
-const isMissingData = ({ linking, previousYearLink }) =>
-  linking.missingFieldsOf(previousYearLink.previousYear).length > 0
-
 /**
- * Until the previous year can no longer be corrected, its row must be filled
- * in before a row can link to it.
+ * Until the previous year can no longer be corrected, every column its row
+ * should already hold but leaves blank is rejected on that column's cell.
  *
  * @type {LinkedRowCheck}
  */
 export const previousYearRowMissingData = (linkedRow) => {
-  const { linking, rowObject } = linkedRow
-  return isStillCorrectable(linkedRow) && isMissingData(linkedRow)
-    ? [
-        toPreviousYearLinkIssue({
-          deadline: lastCorrectionDayOf(linkedRow),
-          enteredValue: rowObject[linking.previousYearRowIdField],
-          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
-          field: linking.previousYearRowIdField,
-          linkedRow
-        })
-      ]
-    : []
+  if (!isStillCorrectable(linkedRow)) {
+    return []
+  }
+  const { linking, previousYearLink } = linkedRow
+  const { previousYear } = previousYearLink
+  const deadline = lastCorrectionDayOf(linkedRow)
+  return linking.missingFieldsOf(previousYear).map((field) =>
+    toPreviousYearLinkIssue({
+      deadline,
+      enteredValue: previousYear[field] ?? null,
+      errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+      field,
+      linkedRow
+    })
+  )
 }

@@ -828,21 +828,46 @@ describe('checkCrossYearRules', () => {
         previousYearCompletion: { NET_WEIGHT: null }
       })
 
-    it('rejects the row on its previous year Row ID, with the last day it can be added', () => {
-      expect(check([missingNetWeight()])).toStrictEqual([
-        previousYearLinkIssue(
-          {
-            row: 8,
-            rowId: '1001',
-            column: 'C',
-            header: 'PREVIOUS_YEAR_ROW_ID'
-          },
-          {
-            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
-            actual: 1500,
-            previousYearRowId: '1500',
-            deadline: '2027-02-27'
+    it('rejects each blank column on its own cell, with the previous year Row ID and the last day it can be added', () => {
+      const schemas = {
+        LOADS: {
+          ...tableSchemas.LOADS,
+          linking: {
+            ...tableSchemas.LOADS.linking,
+            /** @param {Record<string, unknown>} row */
+            missingFieldsOf: (row) =>
+              ['OSR_NAME', 'NET_WEIGHT'].filter(
+                (field) => !isAnswered(row[field])
+              )
           }
+        }
+      }
+      const missingDataIssue = {
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+        actual: null,
+        previousYearRowId: '1500',
+        deadline: '2027-02-27'
+      }
+
+      expect(
+        check(
+          [
+            filledInRow({
+              dateOfExport: '2026-11-01',
+              previousYearCompletion: { OSR_NAME: null, NET_WEIGHT: null }
+            })
+          ],
+          BEFORE_2026_CORRECTION_DEADLINE,
+          schemas
+        )
+      ).toStrictEqual([
+        previousYearLinkIssue(
+          { row: 8, rowId: '1001', column: 'E', header: 'OSR_NAME' },
+          missingDataIssue
+        ),
+        previousYearLinkIssue(
+          { row: 8, rowId: '1001', column: 'H', header: 'NET_WEIGHT' },
+          missingDataIssue
         )
       ])
     })

@@ -121,24 +121,28 @@ const loadExportedCompletionsOf = (row, year) => {
     : []
 }
 
+const EXPORT_DETAIL_COLUMNS = Object.freeze([
+  FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+  FIELDS.DATE_OF_EXPORT,
+  FIELDS.OSR_ID
+])
+
+const EXPORT_COLUMNS = Object.freeze([
+  ...EXPORT_DETAIL_COLUMNS,
+  FIELDS.BASEL_EXPORT_CODE
+])
+
 /**
- * The columns an exported load must have filled in that it leaves blank: the
- * date of export once tonnage exported is given, and tonnage exported and the
- * overseas reprocessor once the date of export is.
+ * The export columns an exported load leaves blank once any of tonnage
+ * exported, date of export or overseas reprocessor is given.
  *
  * @param {Record<string, unknown>} row
  * @returns {readonly LoadsExportedField[]}
  */
-const loadExportedMissingFieldsOf = (row) => {
-  const exportedOn = isAnswered(row[FIELDS.DATE_OF_EXPORT])
-  return [
-    ...(exportedOn ? [FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED] : []),
-    ...(isAnswered(row[FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED])
-      ? [FIELDS.DATE_OF_EXPORT]
-      : []),
-    ...(exportedOn ? [FIELDS.OSR_ID] : [])
-  ].filter((field) => !isAnswered(row[field]))
-}
+const loadExportedMissingFieldsOf = (row) =>
+  EXPORT_DETAIL_COLUMNS.some((field) => isAnswered(row[field]))
+    ? EXPORT_COLUMNS.filter((field) => !isAnswered(row[field]))
+    : []
 
 export const LOADS_EXPORTED_2027 = {
   ...LOADS_EXPORTED,
