@@ -6,7 +6,8 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  DEFAULT_YEAR
+  DEFAULT_YEAR,
+  storedRowStates
 } from '../test-data.js'
 
 const EXPORTED = WASTE_RECORD_TYPE.EXPORTED
@@ -35,9 +36,9 @@ export const testFindRowStatesInSummaryLogBehaviour = (it) => {
         [exportedRow('1500'), exportedRow('1501'), exportedRow('1502')],
         'log-1'
       )
-      const stored = await repository.findRowStatesForSummaryLogFile(
-        DEFAULT_LEDGER_ID.organisationNumber,
-        DEFAULT_LEDGER_ID.registrationNumber,
+      const stored = await storedRowStates(
+        repository,
+        DEFAULT_LEDGER_ID,
         'log-1'
       )
       const named = stored

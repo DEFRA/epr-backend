@@ -3,12 +3,14 @@ import { describe, beforeEach, expect } from 'vitest'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  anotherOrganisationNumber
+  anotherOrganisationNumber,
+  storedRowStates
 } from '../test-data.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 
 const REGISTERED_ONLY = { ...DEFAULT_LEDGER_ID, accreditationNumber: null }
 const OTHER_ACCREDITATION = {
@@ -37,11 +39,7 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
      * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} [ledgerId]
      */
     const find = (fileId, ledgerId = DEFAULT_LEDGER_ID) =>
-      repository.findRowStatesForSummaryLogFile(
-        ledgerId.organisationNumber,
-        ledgerId.registrationNumber,
-        fileId
-      )
+      storedRowStates(repository, ledgerId, fileId)
 
     it('returns an empty list for a file id nothing was submitted under', async () => {
       expect(await find('unknown-file')).toEqual([])
@@ -142,6 +140,40 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
 
       expect(rowStates).toHaveLength(1)
       expect(rowStates[0].data).toEqual({ tonnage: 1 })
+    })
+
+    it('returns a copy that a later write to the same row does not change', async () => {
+      const entry = buildSummaryLogRowStateEntry({ rowId: 'row-1' })
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [entry],
+        'file-1'
+      )
+
+      const [rowState] = await find('file-1')
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [entry],
+        'file-2'
+      )
+
+      expect(rowState.summaryLogIds).toEqual(['file-1'])
+    })
+
+    it('returns a copy, so changing it does not change what is stored', async () => {
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
+        'file-1'
+      )
+
+      const [rowState] = await find('file-1')
+      rowState.data.tonnage = 999
+      rowState.summaryLogIds.push(toSummaryLogFileId('file-injected'))
+
+      const [stored] = await find('file-1')
+      expect(stored.data.tonnage).toBe(10)
+      expect(stored.summaryLogIds).toEqual(['file-1'])
     })
   })
 }

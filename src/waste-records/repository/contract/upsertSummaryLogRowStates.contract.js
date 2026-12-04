@@ -1,5 +1,9 @@
 import { describe, beforeEach, expect } from 'vitest'
 
+import {
+  toAccreditationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
@@ -8,7 +12,8 @@ import { SummaryLogRowStateConflictError } from '../port.js'
 import {
   buildRowStateLink,
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  storedRowStates
 } from '../test-data.js'
 
 const LINK = buildRowStateLink()
@@ -36,9 +41,9 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
     const storedStates = async (...summaryLogIds) => {
       const byId = new Map()
       for (const summaryLogId of summaryLogIds) {
-        const states = await repository.findRowStatesForSummaryLogFile(
-          DEFAULT_LEDGER_ID.organisationNumber,
-          DEFAULT_LEDGER_ID.registrationNumber,
+        const states = await storedRowStates(
+          repository,
+          DEFAULT_LEDGER_ID,
           summaryLogId
         )
         for (const state of states) {
@@ -282,8 +287,8 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         )
         const otherLedgerId = {
           ...DEFAULT_LEDGER_ID,
-          registrationNumber: 'REG-2',
-          accreditationNumber: 'ACC-1'
+          registrationNumber: toRegistrationNumber('REG-2'),
+          accreditationNumber: toAccreditationNumber('ACC-1')
         }
         await repository.upsertSummaryLogRowStates(
           otherLedgerId,
@@ -402,8 +407,8 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         )
         const otherLedgerId = {
           ...DEFAULT_LEDGER_ID,
-          registrationNumber: 'REG-2',
-          accreditationNumber: 'ACC-1'
+          registrationNumber: toRegistrationNumber('REG-2'),
+          accreditationNumber: toAccreditationNumber('ACC-1')
         }
 
         await repository.upsertSummaryLogRowStates(
@@ -416,9 +421,9 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
           'log-1'
         )
 
-        const [other] = await repository.findRowStatesForSummaryLogFile(
-          otherLedgerId.organisationNumber,
-          otherLedgerId.registrationNumber,
+        const [other] = await storedRowStates(
+          repository,
+          otherLedgerId,
           'log-1'
         )
         expect(other.classification).toEqual(excludedClassification)
@@ -483,39 +488,6 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         const [stored] = await storedStates('log-1', 'log-2')
         expect(stored.data).toEqual(first.data)
         expect(stored.classification).toEqual(first.classification)
-      })
-
-      it('does not retroactively mutate documents already returned to a caller', async () => {
-        const entry = buildSummaryLogRowStateEntry()
-
-        await repository.upsertSummaryLogRowStates(
-          DEFAULT_LEDGER_ID,
-          [entry],
-          'log-1'
-        )
-        const [first] = await storedStates('log-1')
-        await repository.upsertSummaryLogRowStates(
-          DEFAULT_LEDGER_ID,
-          [entry],
-          'log-2'
-        )
-
-        expect(first.summaryLogIds).toEqual(['log-1'])
-      })
-
-      it('does not let a mutated caller copy bleed back into storage', async () => {
-        await repository.upsertSummaryLogRowStates(
-          DEFAULT_LEDGER_ID,
-          [buildSummaryLogRowStateEntry()],
-          'log-1'
-        )
-        const [returned] = await storedStates('log-1')
-        returned.data.tonnage = 999
-        returned.summaryLogIds.push('log-injected')
-
-        const [stored] = await storedStates('log-1')
-        expect(stored.data.tonnage).toBe(10)
-        expect(stored.summaryLogIds).toEqual(['log-1'])
       })
 
       it('does not let a caller change stored data by mutating its entry after the write', async () => {

@@ -1,11 +1,17 @@
 import { describe, beforeEach, expect } from 'vitest'
 
-import { buildSummaryLogRowStateEntry } from '../test-data.js'
+import {
+  toAccreditationNumber,
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+
+import { buildSummaryLogRowStateEntry, storedRowStates } from '../test-data.js'
 
 const NUMBERS = Object.freeze({
-  organisationNumber: '500001',
-  registrationNumber: 'REG-1',
-  accreditationNumber: 'ACC-1',
+  organisationNumber: toOrganisationNumber('500001'),
+  registrationNumber: toRegistrationNumber('REG-1'),
+  accreditationNumber: toAccreditationNumber('ACC-1'),
   year: 2026
 })
 
@@ -18,11 +24,7 @@ export const testNumbersBehaviour = (it) => {
     })
 
     const storedState = async () => {
-      const [state] = await repository.findRowStatesForSummaryLogFile(
-        NUMBERS.organisationNumber,
-        NUMBERS.registrationNumber,
-        'log-1'
-      )
+      const [state] = await storedRowStates(repository, NUMBERS, 'log-1')
       return state
     }
 

@@ -6,11 +6,13 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { utcYearOf } from '#common/helpers/dates/year.js'
 import { generateOrgId } from '#repositories/form-submissions/contract/test-data.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
+/** @import { SummaryLogRowStatesRepository } from './port.js' */
 
 /**
  * Build a summary-log row state document (insert shape — no `id`).
@@ -83,3 +85,15 @@ export const DEFAULT_LEDGER_ID = Object.freeze({
   accreditationNumber: toAccreditationNumber('ACC-1'),
   year: DEFAULT_YEAR
 })
+
+/**
+ * @param {SummaryLogRowStatesRepository} repository
+ * @param {Pick<WasteBalanceLedgerId, 'organisationNumber' | 'registrationNumber'>} ledgerId
+ * @param {string} summaryLogId
+ */
+export const storedRowStates = (repository, ledgerId, summaryLogId) =>
+  repository.findRowStatesForSummaryLogFile(
+    ledgerId.organisationNumber,
+    ledgerId.registrationNumber,
+    toSummaryLogFileId(summaryLogId)
+  )
