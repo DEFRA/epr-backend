@@ -1,3 +1,5 @@
+import { columnsMissingOnPreviousYearRow } from '../linked-row.js'
+
 import { everyTemplateTable } from './index.js'
 
 /**
@@ -184,7 +186,12 @@ describe('tables that link years', () => {
           ...requiredHeaders.map((header) => ({ [header]: 'Filled' }))
         ]
         const missingOnSomeRow = new Set(
-          previousYearRows.flatMap((row) => linking.missingFieldsOf(row))
+          previousYearRows.flatMap((row) =>
+            columnsMissingOnPreviousYearRow(
+              row,
+              linking.requiredOnPreviousYearRow
+            )
+          )
         )
 
         expect(

@@ -1,20 +1,20 @@
 import { RECEIVED_LOADS_FOR_EXPORT_2027 } from './exporter/received-loads-for-export.js'
 import { LOADS_EXPORTED_2027 } from './exporter-registered-only/loads-exported.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '../linked-row.js'
+import { COMPLETE_CONDITION } from '../linked-row.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
-const { RECEIVED_BY_OSR, REPATRIATED } = PREVIOUS_YEAR_ROW_COMPLETION
+const { RECEIVED_BY_OSR, REPATRIATED } = COMPLETE_CONDITION
 
-describe('linking.completionsOf', () => {
+describe('linking.completeConditionsMetBy', () => {
   describe('accredited RECEIVED_LOADS_FOR_EXPORT', () => {
-    const { completionsOf } = RECEIVED_LOADS_FOR_EXPORT_2027.linking
+    const { completeConditionsMetBy } = RECEIVED_LOADS_FOR_EXPORT_2027.linking
 
     it.each([
       ['nothing after export', {}, []],
       [
         'a date received by the overseas reprocessor',
         { DATE_RECEIVED_BY_OSR: '2026-12-14' },
-        [{ completion: RECEIVED_BY_OSR, field: 'DATE_RECEIVED_BY_OSR' }]
+        [{ condition: RECEIVED_BY_OSR, reportedOn: 'DATE_RECEIVED_BY_OSR' }]
       ],
       [
         'a received date in a later year',
@@ -24,7 +24,7 @@ describe('linking.completionsOf', () => {
       [
         'a received date on the last day of the year',
         { DATE_RECEIVED_BY_OSR: '2026-12-31' },
-        [{ completion: RECEIVED_BY_OSR, field: 'DATE_RECEIVED_BY_OSR' }]
+        [{ condition: RECEIVED_BY_OSR, reportedOn: 'DATE_RECEIVED_BY_OSR' }]
       ],
       ['a received date that is text', { DATE_RECEIVED_BY_OSR: 'Pending' }, []],
       [
@@ -48,8 +48,8 @@ describe('linking.completionsOf', () => {
         },
         [
           {
-            completion: REPATRIATED,
-            field: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+            condition: REPATRIATED,
+            reportedOn: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
           }
         ]
       ],
@@ -61,8 +61,8 @@ describe('linking.completionsOf', () => {
         },
         [
           {
-            completion: REPATRIATED,
-            field: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+            condition: REPATRIATED,
+            reportedOn: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
           }
         ]
       ],
@@ -82,27 +82,27 @@ describe('linking.completionsOf', () => {
           DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED: '2026-12-20'
         },
         [
-          { completion: RECEIVED_BY_OSR, field: 'DATE_RECEIVED_BY_OSR' },
+          { condition: RECEIVED_BY_OSR, reportedOn: 'DATE_RECEIVED_BY_OSR' },
           {
-            completion: REPATRIATED,
-            field: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+            condition: REPATRIATED,
+            reportedOn: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
           }
         ]
       ]
     ])('with %s', (_, row, expected) => {
-      expect(completionsOf(row, toYear(2026))).toStrictEqual(expected)
+      expect(completeConditionsMetBy(row, toYear(2026))).toStrictEqual(expected)
     })
   })
 
   describe('registered-only LOADS_EXPORTED', () => {
-    const { completionsOf } = LOADS_EXPORTED_2027.linking
+    const { completeConditionsMetBy } = LOADS_EXPORTED_2027.linking
 
     it.each([
       ['nothing after export', {}, []],
       [
         'neither refused nor stopped',
         { WAS_THE_WASTE_REFUSED: 'No', WAS_THE_WASTE_STOPPED: 'No' },
-        [{ completion: RECEIVED_BY_OSR, field: 'PREVIOUS_YEAR_ROW_ID' }]
+        [{ condition: RECEIVED_BY_OSR, reportedOn: 'PREVIOUS_YEAR_ROW_ID' }]
       ],
       [
         'only refused answered No',
@@ -118,8 +118,8 @@ describe('linking.completionsOf', () => {
         },
         [
           {
-            completion: REPATRIATED,
-            field: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+            condition: REPATRIATED,
+            reportedOn: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
           }
         ]
       ],
@@ -131,8 +131,8 @@ describe('linking.completionsOf', () => {
         },
         [
           {
-            completion: REPATRIATED,
-            field: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+            condition: REPATRIATED,
+            reportedOn: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
           }
         ]
       ],
@@ -158,7 +158,7 @@ describe('linking.completionsOf', () => {
         []
       ]
     ])('with %s', (_, row, expected) => {
-      expect(completionsOf(row, toYear(2026))).toStrictEqual(expected)
+      expect(completeConditionsMetBy(row, toYear(2026))).toStrictEqual(expected)
     })
   })
 })

@@ -1,3 +1,4 @@
+import { columnsMissingOnPreviousYearRow } from '../linked-row.js'
 import { RECEIVED_LOADS_FOR_EXPORT_2027 } from './exporter/received-loads-for-export.js'
 import { LOADS_EXPORTED_2027 } from './exporter-registered-only/loads-exported.js'
 
@@ -177,15 +178,20 @@ const LOAD_EXPORTED_CASES = [
   }
 ]
 
-describe('linking.missingFieldsOf', () => {
+describe('linking.requiredOnPreviousYearRow', () => {
   describe('accredited RECEIVED_LOADS_FOR_EXPORT', () => {
-    const { missingFieldsOf } = RECEIVED_LOADS_FOR_EXPORT_2027.linking
+    /** @param {Record<string, unknown>} row */
+    const columnsMissingOn = (row) =>
+      columnsMissingOnPreviousYearRow(
+        row,
+        RECEIVED_LOADS_FOR_EXPORT_2027.linking.requiredOnPreviousYearRow
+      )
 
     it.for(RECEIVED_LOAD_CASES)(
       'lists $missing as missing on a 2026 row with $description',
       ({ row, missing }) => {
         expect(
-          missingFieldsOf({ ...COMPLETE_RECEIVED_LOAD, ...row })
+          columnsMissingOn({ ...COMPLETE_RECEIVED_LOAD, ...row })
         ).toStrictEqual(missing)
       }
     )
@@ -211,18 +217,23 @@ describe('linking.missingFieldsOf', () => {
       ]
 
       expect(
-        missingFieldsOf({ TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 8 })
+        columnsMissingOn({ TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 8 })
       ).toStrictEqual(missing)
     })
   })
 
   describe('registered-only LOADS_EXPORTED', () => {
-    const { missingFieldsOf } = LOADS_EXPORTED_2027.linking
+    /** @param {Record<string, unknown>} row */
+    const columnsMissingOn = (row) =>
+      columnsMissingOnPreviousYearRow(
+        row,
+        LOADS_EXPORTED_2027.linking.requiredOnPreviousYearRow
+      )
 
     it.for(LOAD_EXPORTED_CASES)(
       'lists $missing as missing on a 2026 row with $description',
       ({ row, missing }) => {
-        expect(missingFieldsOf(row)).toStrictEqual(missing)
+        expect(columnsMissingOn(row)).toStrictEqual(missing)
       }
     )
   })
