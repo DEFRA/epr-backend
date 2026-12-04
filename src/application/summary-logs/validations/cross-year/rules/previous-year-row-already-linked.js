@@ -9,8 +9,7 @@ import {
 
 /** @type {LinkedRowCheck} */
 export const previousYearRowAlreadyLinked = (linkedRow) => {
-  const { alreadyLinkedRow, issueLocation, linking, previousYearLink } =
-    linkedRow
+  const { alreadyLinkedRow, issueLocation, linking } = linkedRow
   if (
     alreadyLinkedRow === undefined ||
     alreadyLinkedRow.rowNumber === issueLocation.rowNumber
@@ -24,7 +23,6 @@ export const previousYearRowAlreadyLinked = (linkedRow) => {
       field,
       linkedRow,
       enteredValue: enteredValueOf(linkedRow, field),
-      previousYearRowId: previousYearLink.link.rowId,
       alreadyLinkedRowId: alreadyLinkedRow.rowId
     })
   ]

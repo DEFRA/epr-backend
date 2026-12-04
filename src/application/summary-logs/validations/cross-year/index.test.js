@@ -14,6 +14,7 @@ import {
   createDateFieldSchema,
   isDateNoLaterThan
 } from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
+import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
 import { checkCrossYearRules } from './index.js'
@@ -73,7 +74,9 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
           }
         ]
       : [])
-  ]
+  ],
+  /** @param {Record<string, unknown>} row */
+  missingFieldsOf: (row) => (isAnswered(row.NET_WEIGHT) ? [] : ['NET_WEIGHT'])
 }
 
 const tableSchemas = {
@@ -1068,6 +1071,155 @@ describe('checkCrossYearRules', () => {
           }
         )
       ).toStrictEqual([])
+    })
+  })
+
+  describe('a previous year row missing data', () => {
+    const missingNetWeight = () =>
+      filledInRow({
+        dateOfExport: '2026-11-01',
+        previousYearCompletion: { NET_WEIGHT: null }
+      })
+
+    it('rejects each blank column on its own cell, with the previous year Row ID and the last day it can be added', () => {
+      const schemas = {
+        LOADS: {
+          ...tableSchemas.LOADS,
+          linking: {
+            ...tableSchemas.LOADS.linking,
+            /** @param {Record<string, unknown>} row */
+            missingFieldsOf: (row) =>
+              ['OSR_NAME', 'NET_WEIGHT'].filter(
+                (field) => !isAnswered(row[field])
+              )
+          }
+        }
+      }
+      const missingDataIssue = {
+        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+        actual: null,
+        previousYearRowId: '1500',
+        deadline: '2027-02-27'
+      }
+
+      expect(
+        check(
+          [
+            filledInRow({
+              dateOfExport: '2026-11-01',
+              previousYearCompletion: { OSR_NAME: null, NET_WEIGHT: null }
+            })
+          ],
+          BEFORE_2026_CORRECTION_DEADLINE,
+          schemas
+        )
+      ).toStrictEqual([
+        previousYearLinkIssue(
+          { row: 8, rowId: '1001', column: 'E', header: 'OSR_NAME' },
+          missingDataIssue
+        ),
+        previousYearLinkIssue(
+          { row: 8, rowId: '1001', column: 'H', header: 'NET_WEIGHT' },
+          missingDataIssue
+        )
+      ])
+    })
+
+    /**
+     * @type {Array<Pick<SummaryLogValidationOptions, 'registeredOnly'> & {
+     *   description: string,
+     *   createdAt: string,
+     *   deadlines: string[]
+     * }>}
+     */
+    const deadlineCases = [
+      {
+        description: 'accredited, on the last correction day',
+        registeredOnly: false,
+        createdAt: '2027-02-27T23:59:59.000Z',
+        deadlines: ['2027-02-27']
+      },
+      {
+        description: 'accredited, after the last correction day',
+        registeredOnly: false,
+        createdAt: '2027-02-28T00:00:00.000Z',
+        deadlines: []
+      },
+      {
+        description: 'registered-only, on the last correction day',
+        registeredOnly: true,
+        createdAt: '2027-03-20T23:59:59.000Z',
+        deadlines: ['2027-03-20']
+      },
+      {
+        description: 'registered-only, after the last correction day',
+        registeredOnly: true,
+        createdAt: '2027-03-21T00:00:00.000Z',
+        deadlines: []
+      }
+    ]
+
+    it.for(deadlineCases)(
+      'applies until the correction deadline: $description',
+      ({ registeredOnly, createdAt, deadlines }) => {
+        expect(
+          check([missingNetWeight()], {
+            ...BEFORE_2026_CORRECTION_DEADLINE,
+            registeredOnly,
+            createdAt: new Date(createdAt)
+          }).map(({ context }) => context?.deadline)
+        ).toStrictEqual(deadlines)
+      }
+    )
+
+    it('reports only that the previous year row is complete when it is also missing data', () => {
+      expect(
+        check([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            previousYearCompletion: {
+              NET_WEIGHT: null,
+              DATE_RECEIVED_BY_OSR: '2026-12-14'
+            }
+          })
+        ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR])
+    })
+
+    it('reports only that the previous year row is already linked when it is also missing data', () => {
+      /**
+       * @param {number} rowNumber
+       * @param {number} rowId
+       */
+      const linkingRowWithNoNetWeight = (rowNumber, rowId) =>
+        filledInRow({
+          rowNumber,
+          rowId,
+          dateOfExport: '2026-11-01',
+          previousYearCompletion: { NET_WEIGHT: null }
+        })
+
+      expect(
+        check([
+          linkingRowWithNoNetWeight(8, 1001),
+          linkingRowWithNoNetWeight(9, 1002)
+        ]).map(({ context }) => [context?.location?.rowId, context?.errorCode])
+      ).toStrictEqual([
+        ['1001', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
+        ['1002', VALIDATION_CODE.PREVIOUS_YEAR_ROW_ALREADY_LINKED]
+      ])
+    })
+
+    it('reports only the missing data, not the values the linked row gives differently', () => {
+      expect(
+        check([
+          filledInRow({
+            dateOfExport: '2026-12-28',
+            osrName: 'Overseas Ltd',
+            previousYearCompletion: { NET_WEIGHT: null }
+          })
+        ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA])
     })
   })
 
