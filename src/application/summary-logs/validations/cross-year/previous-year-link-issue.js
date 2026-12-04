@@ -11,8 +11,8 @@ import { buildCellLocation } from '../data-syntax.js'
 
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
-/** @import {LinkedRow} from './index.js' */
-/** @import {FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
+/** @import {ComparedLinkedRow, LinkedRow} from './index.js' */
+/** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */
 
 /**
  * @param {{
@@ -64,22 +64,15 @@ export const toPreviousYearLinkIssue = ({
 
 /**
  * What the operator entered in the cell, not the previous year's value fill-in
- * put there; null when they left it blank.
+ * put there; null when they left it blank or as the template filled it in.
  *
- * @param {Pick<LinkedRow<FoundPreviousYearLink>, 'previousYearLink' | 'issueLocation'>} linkedRow
+ * @param {Pick<ComparedLinkedRow, 'enteredValues' | 'linking'>} linkedRow
  * @param {string} field
  * @returns {unknown}
  */
-export const valueEnteredOnLinkedRow = (
-  { previousYearLink, issueLocation },
-  field
-) => {
-  const enteredByHeader = new Map(
-    [...issueLocation.headerToIndexMap].map(([header, index]) => [
-      header,
-      previousYearLink.entered[index]
-    ])
-  )
-  const entered = enteredByHeader.get(field)
-  return isAnswered(entered) ? entered : null
+export const valueEnteredOnLinkedRow = ({ enteredValues, linking }, field) => {
+  const entered = enteredValues[field]
+  return isAnswered(entered) && entered !== linking.prefilledOnLinkedRow[field]
+    ? entered
+    : null
 }
