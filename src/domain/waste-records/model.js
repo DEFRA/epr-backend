@@ -18,7 +18,8 @@ export const WASTE_RECORD_TYPE = Object.freeze({
  */
 
 /**
- * The key a record's change and submitted row state are held under.
+ * The key that identifies a waste-record row wherever rows are compared or
+ * looked up.
  *
  * @param {string} wasteRecordType
  * @param {string | number} rowId
