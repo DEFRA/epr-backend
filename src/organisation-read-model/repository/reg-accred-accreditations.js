@@ -198,9 +198,9 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
     const { value, error } = regAccredOverseasSiteSchema.validate(item)
     if (error) {
       const { siteId } = /** @type {{ siteId?: unknown }} */ (item ?? {})
-      const site = siteId === undefined ? 'with no id' : JSON.stringify(siteId)
+      const named = siteId === undefined ? 'with no id' : JSON.stringify(siteId)
       onDrop(
-        `Reg Accred accreditation ${accreditationNumber} overseas site ${site} is invalid: ${error.message}`
+        `Reg Accred accreditation ${accreditationNumber} overseas site ${named} is invalid: ${error.message}`
       )
       return []
     }
