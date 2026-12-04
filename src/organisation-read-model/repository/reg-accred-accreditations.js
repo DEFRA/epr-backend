@@ -7,6 +7,7 @@ import {
   regAccredRequestOptions
 } from '#common/helpers/reg-accred-api.js'
 import { isoDateString } from '#common/validation/iso-date-schema.js'
+import { orsIdKey } from '#common/validation/overseas-site-schema.js'
 import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
 import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js'
 
@@ -34,13 +35,19 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
 
 /**
  * An overseas site on an exporter's accreditation, as `GET /v1/accreditations`
- * serves it, once validated.
+ * serves it, once validated. Its ORS ID is null until it is given one.
  *
  * @typedef {{
  *   siteId: number
- *   orsId: string
+ *   orsId: string | null
  *   statusTimeline: { status: OverseasSiteStatus, effectiveFromDate: CalendarDate }[]
- * }} RegAccredOverseasSite
+ * }} RegAccredServedSite
+ */
+
+/**
+ * A served site that has its ORS ID, so a summary log row can name it.
+ *
+ * @typedef {RegAccredServedSite & { orsId: string }} RegAccredOverseasSite
  */
 
 /** @typedef {(typeof OVERSEAS_SITE_STATUSES)[number]} OverseasSiteStatus */
@@ -48,6 +55,10 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
 /** @typedef {ExternalAccreditation['status']['current']} AccreditationStatus */
 
 const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
+
+const effectiveFromDateSchema = isoDateString().required().messages({
+  'string.pattern.base': '{{#label}} must be in YYYY-MM-DD format'
+})
 
 /**
  * The fields of a `GET /v1/accreditations` item the read model uses. Reg
@@ -76,9 +87,7 @@ const regAccredAccreditationSummarySchema = Joi.object({
     .items(
       Joi.object({
         status: accreditationStatusSchema.required(),
-        effectiveFromDate: isoDateString().required().messages({
-          'string.pattern.base': '{{#label}} must be in YYYY-MM-DD format'
-        })
+        effectiveFromDate: effectiveFromDateSchema
       }).unknown(true)
     )
     .required(),
@@ -104,19 +113,14 @@ const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
  */
 const regAccredOverseasSiteSchema = Joi.object({
   siteId: Joi.number().integer().required(),
-  orsId: Joi.string()
-    .pattern(/^\d{3}$/)
-    .allow(null)
-    .required(),
+  orsId: orsIdKey.allow(null).required(),
   statusTimeline: Joi.array()
     .items(
       Joi.object({
         status: Joi.string()
           .valid(...OVERSEAS_SITE_STATUSES)
           .required(),
-        effectiveFromDate: isoDateString().required().messages({
-          'string.pattern.base': '{{#label}} must be in YYYY-MM-DD format'
-        })
+        effectiveFromDate: effectiveFromDateSchema
       }).unknown(true)
     )
     .required()
@@ -180,11 +184,22 @@ const toAccreditedOverseasSite = ({ statusTimeline }) => {
 }
 
 /**
+ * How many of the served sites, valid or not, carry the ORS ID.
+ *
+ * @param {unknown[]} served
+ * @param {string} orsId
+ */
+const servedWith = (served, orsId) =>
+  served.filter(
+    (item) => /** @type {{ orsId?: unknown }} */ (item ?? {}).orsId === orsId
+  ).length
+
+/**
  * The accreditation's overseas sites keyed by ORS ID. A summary log row names
  * its site by ORS ID, so a site with none yet is left out. A site the read
  * model cannot represent is dropped, and so is every site sharing an ORS ID,
- * since a row could not tell them apart. Each drop is reported through
- * `onDrop`.
+ * since a row could not tell them apart, even where one of them is invalid.
+ * Each drop is reported through `onDrop`.
  *
  * @param {string} accreditationNumber
  * @param {unknown[]} served
@@ -202,14 +217,15 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
       )
       return []
     }
-    return value.orsId === null
+    const site = /** @type {RegAccredServedSite} */ (value)
+    return site.orsId === null
       ? []
-      : [/** @type {RegAccredOverseasSite} */ (value)]
+      : [/** @type {RegAccredOverseasSite} */ (site)]
   })
   const byOrsId = Map.groupBy(sites, ({ orsId }) => orsId)
   return Object.fromEntries(
     [...byOrsId].flatMap(([orsId, sharing]) => {
-      if (sharing.length > 1) {
+      if (servedWith(served, orsId) > 1) {
         onDrop(
           `Reg Accred accreditation ${accreditationNumber} ORS ID ${orsId} is shared by more than one overseas site`
         )
