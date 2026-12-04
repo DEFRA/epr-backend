@@ -5,14 +5,23 @@ This module serves organisations, their registrations and their accreditations i
 Code outside the module imports from three entry points, and each lists its exports by name:
 
 - **`index.js`** is the public interface: the read model's types, its pure rules and what a caller needs to know about the stores it reads. It loads no route, adapter or Hapi code.
-- **`plugin.js`** holds the MongoDB adapter's plugin, which provides the read repository. Only code in `src/server`, `src/plugins` and `src/test` may import it.
-- **`test-support.js`** holds the in-memory repository, its plugin and the test builders, and only a test may import it. The test server registers that plugin.
+- **`plugin.js`** holds the MongoDB adapters' plugins, which provide the read repository and the external accreditations repository, and the plugin for the dev routes. Only code in `src/server`, `src/plugins` and `src/test` may import it.
+- **`test-support.js`** holds the in-memory repositories, their plugins and the test builders. Only a test may import it. The test server registers the in-memory plugins, the external accreditations one only with dev endpoints on.
 
 [`src/modules.md`](../modules.md) describes the shape every module takes.
 
-Lint refuses any other import into the module, but it cannot see a JSDoc `@import`.
+Lint refuses any other import into the module, but it cannot see a JSDoc type import or a `vi.mock` path.
 
 ## Shape
 
 - **`domain/`** holds the read model's types and the rules over them. Its production code imports nothing else from the module.
 - **`repository/`** reads re-ex's own store and the accreditations held outside re-ex, from Reg Accred or the external accreditations collection, and merges them into the read model.
+- **`external-accreditations/`** names the external accreditations collection, which stands in for Reg Accred where it is not called, and stores accreditations in it. The reader in `repository/` reads the collection by that name.
+- **`routes/`** holds the dev route that stores an external accreditation.
+
+## Gaps from the guide
+
+- **The dev routes plugin** declares its two repositories by calling `server.dependency` with dev endpoints on, rather than in Hapi's `dependencies` field. Production registers the external accreditations adapter only with dev endpoints on, so a static dependency would stop the server starting with them off.
+
+- **`test-support.js`** exports the MongoDB factories `createMongoOrganisationReadRepository` and `createMongoExternalAccreditationsRepository`, for the tests outside the module that build a repository over a real database.
+- **`index.js`** exports the external accreditations collection's name, because the non-prod data reset and the real-database tests empty the collection by name rather than through the port.
