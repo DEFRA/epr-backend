@@ -1,13 +1,12 @@
 import { MongoServerError } from 'mongodb'
 
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
+
 /** @import { Db, WithId } from 'mongodb' */
 /** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
 
 export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
   'overseas-site-match-decisions'
-
-/** A read straight after a decision is recorded must see it. */
-const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
 
 /** @param {DecisionKey} key */
 const keyFilter = ({ organisationNumber, registrationNumber, orsId }) => ({
