@@ -44,7 +44,7 @@
 
 /**
  * @typedef {Object} SummaryLogRowStatesRepository
- * @property {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<SummaryLogRowState[]>} upsertSummaryLogRowStates
+ * @property {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<void>} upsertSummaryLogRowStates
  *   For each row, find the existing state document for that row identity whose
  *   coerced `data` and `classification` equal the incoming entry. If one
  *   exists, `$addToSet` `summaryLogId` onto its membership; otherwise insert a
@@ -54,7 +54,6 @@
  *   A summary log holds one state per row: a write that would give a row a
  *   second state under `summaryLogId` rejects with
  *   `SummaryLogRowStateConflictError` before anything is stored.
- *   Returns the resulting state document for each entry, in input order.
  * @property {(ledgerId: WasteBalanceLedgerId, summaryLogId: SummaryLogFileId) => Promise<WasteRecordState[]>} findWasteRecordStatesForSummaryLog
  *   Return the waste record states `ledgerId` holds at the summary log
  *   `summaryLogId`. A row state belongs to the ledger that wrote it, so the
