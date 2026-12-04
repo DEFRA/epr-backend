@@ -19,6 +19,7 @@ import { buildCellLocation } from '../data-syntax.js'
  *   linkedRow: Pick<LinkedRow<PreviousYearLink>, 'rowId' | 'options' | 'issueLocation'>,
  *   enteredValue: unknown,
  *   previousYearRowId?: string,
+ *   alreadyLinkedRowId?: string,
  *   deadline?: CalendarDate
  * }} params
  * @returns {ValidationIssue}
@@ -29,6 +30,7 @@ export const toPreviousYearLinkIssue = ({
   linkedRow,
   enteredValue,
   previousYearRowId,
+  alreadyLinkedRowId,
   deadline
 }) => {
   const { headerToIndexMap, tableName, rowNumber, location } =
@@ -51,6 +53,7 @@ export const toPreviousYearLinkIssue = ({
       expected: previousYear(linkedRow.options.summaryLogYear),
       errorCode,
       ...(previousYearRowId && { previousYearRowId }),
+      ...(alreadyLinkedRowId && { alreadyLinkedRowId }),
       ...(deadline && { deadline })
     }
   }
