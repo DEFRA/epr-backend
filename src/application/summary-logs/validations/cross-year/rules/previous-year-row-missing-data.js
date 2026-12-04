@@ -4,7 +4,10 @@ import {
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
 
-import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
+import {
+  enteredValueOf,
+  toPreviousYearLinkIssue
+} from '../previous-year-link-issue.js'
 
 /** @import {LinkedRowCheck} from './index.js' */
 
@@ -24,7 +27,7 @@ export const previousYearRowMissingData = (linkedRow) => {
   return linking.missingFieldsOf(previousYear).map((field) =>
     toPreviousYearLinkIssue({
       deadline,
-      enteredValue: previousYear[field] ?? null,
+      enteredValue: enteredValueOf(linkedRow, field),
       errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
       field,
       linkedRow

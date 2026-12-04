@@ -1193,6 +1193,38 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     })
 
+    it('rejects a link to a 2026 load exported with no overseas reprocessor, on its OSR ID, even when the 2027 row gives one', async () => {
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ ...EXPORTED_IN_DECEMBER_2026, osrId: null })
+      )
+
+      const validated = await upload(
+        env,
+        YEAR,
+        'log-2027',
+        accredited2027Log([
+          linkedRow({ exportTonnage: null, exportDate: null, osrId: 100 })
+        ])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          actual: 100,
+          previousYearRowId: '1500',
+          location: expect.objectContaining({
+            rowId: '1001',
+            header: 'OSR_ID'
+          })
+        })
+      ])
+    })
+
     it('rejects a row that names a 2026 row but has no row ID', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
