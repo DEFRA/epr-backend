@@ -1,18 +1,17 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { isStillCorrectable } from '#domain/summary-logs/correction-deadline.js'
 import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
 import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
 import {
-  enteredValueOf,
+  valueEnteredOnLinkedRow,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
-/** @import {LinkedRowCheck} from './index.js' */
+/** @import {LinkedRowRule} from './index.js' */
 
-/** @type {LinkedRowCheck} */
-export const receivedButRefused = (linkedRow) => {
-  const { rowObject, previousYearLink, linking, options } = linkedRow
+/** @type {LinkedRowRule} */
+export const previousYearRowAlreadyRefused = (linkedRow) => {
+  const { rowObject, previousYearLink, linking, correctionDeadline } = linkedRow
   if (!linking.receivedOverseas) {
     return []
   }
@@ -24,11 +23,7 @@ export const receivedButRefused = (linkedRow) => {
   ) {
     return []
   }
-  const errorCode = isStillCorrectable(
-    previousYearLink.link.year,
-    options,
-    options.createdAt
-  )
+  const errorCode = correctionDeadline.isStillCorrectable
     ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED
     : VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED_CLOSED
   return [
@@ -36,7 +31,7 @@ export const receivedButRefused = (linkedRow) => {
       errorCode,
       field: dateField,
       linkedRow,
-      enteredValue: enteredValueOf(linkedRow, dateField)
+      enteredValue: valueEnteredOnLinkedRow(linkedRow, dateField)
     })
   ]
 }

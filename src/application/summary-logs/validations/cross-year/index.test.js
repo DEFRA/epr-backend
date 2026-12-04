@@ -8,13 +8,12 @@ import {
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   PREVIOUS_YEAR_LINK_STATUS,
-  PREVIOUS_YEAR_ROW_COMPLETION
+  COMPLETE_CONDITION
 } from '#domain/summary-logs/linked-row.js'
 import {
   createDateFieldSchema,
   isDateNoLaterThan
 } from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
-import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 
 import { checkCrossYearRules } from './index.js'
@@ -24,7 +23,7 @@ import { checkCrossYearRules } from './index.js'
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {CrossYearTableSchema} from './index.js' */
-/** @import {PreviousSubmissionRows} from './already-linked-row.js' */
+/** @import {PreviousSubmissionRows} from './row-holding-the-link.js' */
 
 const HEADERS = [
   'ROW_ID',
@@ -49,34 +48,33 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
    * @param {Record<string, unknown>} row
    * @param {Year} year
    */
-  completionsOf: (row, year) => [
+  completeConditionsMetBy: (row, year) => [
     ...(isDateNoLaterThan(row.DATE_RECEIVED_BY_OSR, year)
       ? [
           {
-            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-            field: 'DATE_RECEIVED_BY_OSR'
+            condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+            reportedOn: 'DATE_RECEIVED_BY_OSR'
           }
         ]
       : []),
     ...(row.DATE_REPATRIATED
       ? [
           {
-            completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-            field: 'DATE_REPATRIATED'
+            condition: COMPLETE_CONDITION.REPATRIATED,
+            reportedOn: 'DATE_REPATRIATED'
           }
         ]
       : []),
     ...(row.WAS_THE_WASTE_STOPPED === 'No'
       ? [
           {
-            completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-            field: 'PREVIOUS_YEAR_ROW_ID'
+            condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+            reportedOn: 'PREVIOUS_YEAR_ROW_ID'
           }
         ]
       : [])
   ],
-  /** @param {Record<string, unknown>} row */
-  missingFieldsOf: (row) => (isAnswered(row.NET_WEIGHT) ? [] : ['NET_WEIGHT'])
+  requiredOnPreviousYearRow: [{ require: ['NET_WEIGHT'] }]
 }
 
 const tableSchemas = {
@@ -517,7 +515,7 @@ describe('checkCrossYearRules', () => {
       ).toStrictEqual(['2027-01-05'])
     })
 
-    it('shows the previous year Row ID the linked row entered, for a completion with no date to point at', () => {
+    it('shows the previous year Row ID the linked row entered, for a complete condition with no date to point at', () => {
       expect(
         check([
           filledInRow({
@@ -1087,11 +1085,7 @@ describe('checkCrossYearRules', () => {
           ...tableSchemas.LOADS,
           linking: {
             ...tableSchemas.LOADS.linking,
-            /** @param {Record<string, unknown>} row */
-            missingFieldsOf: (row) =>
-              ['OSR_NAME', 'NET_WEIGHT'].filter(
-                (field) => !isAnswered(row[field])
-              )
+            requiredOnPreviousYearRow: [{ require: ['OSR_NAME', 'NET_WEIGHT'] }]
           }
         }
       }

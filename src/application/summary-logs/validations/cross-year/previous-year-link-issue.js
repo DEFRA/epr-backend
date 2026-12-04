@@ -5,6 +5,7 @@ import {
 } from '#common/enums/validation.js'
 import { previousYear } from '#common/helpers/dates/year.js'
 import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
+import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 
 import { buildCellLocation } from '../data-syntax.js'
 
@@ -63,17 +64,22 @@ export const toPreviousYearLinkIssue = ({
 
 /**
  * What the operator entered in the cell, not the previous year's value fill-in
- * put there.
+ * put there; null when they left it blank.
  *
- * @param {Pick<LinkedRow<FoundPreviousYearLink>, 'rowObject' | 'previousYearLink' | 'linking'>} linkedRow
+ * @param {Pick<LinkedRow<FoundPreviousYearLink>, 'previousYearLink' | 'issueLocation'>} linkedRow
  * @param {string} field
  * @returns {unknown}
  */
-export const enteredValueOf = (
-  { rowObject, previousYearLink, linking },
+export const valueEnteredOnLinkedRow = (
+  { previousYearLink, issueLocation },
   field
-) =>
-  field === linking.previousYearRowIdField ||
-  previousYearLink.link.suppliedFields.includes(field)
-    ? rowObject[field]
-    : null
+) => {
+  const enteredByHeader = new Map(
+    [...issueLocation.headerToIndexMap].map(([header, index]) => [
+      header,
+      previousYearLink.entered[index]
+    ])
+  )
+  const entered = enteredByHeader.get(field)
+  return isAnswered(entered) ? entered : null
+}
