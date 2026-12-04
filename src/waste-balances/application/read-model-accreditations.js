@@ -160,12 +160,12 @@ export const ledgerClassificationContextOf = ({
   accreditation
 }) => {
   const currentYear = classificationContextOf({ accreditation })
-  const previousYear = previousYearClassificationContextOf(
+  const lastYears = previousYearClassificationContextOf(
     previousYearAccreditationOf(registration, accreditation.year)
   )
   return (tableSchemas) =>
     linksYears(tableSchemas)
-      ? { tableSchemas, ...currentYear, ...previousYear }
+      ? { tableSchemas, ...currentYear, ...lastYears }
       : { tableSchemas, ...currentYear }
 }
 
