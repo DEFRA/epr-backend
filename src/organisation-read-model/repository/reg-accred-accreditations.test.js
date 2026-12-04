@@ -62,7 +62,7 @@ const exporterItem = {
  * @param {{ siteId?: number, orsId?: string | null, statusTimeline?: object[] | null }} site
  */
 const accreditedSite = ({
-  siteId = 1,
+  siteId = 4817,
   orsId = '001',
   statusTimeline = [
     {
@@ -234,7 +234,8 @@ describe('createRegAccredAccreditationsLoader', () => {
           current: 'approved',
           lastUpdatedAt: '2026-11-19T09:48:05.144Z',
           timeline: [{ status: 'approved', at: '2027-01-01T00:00:00.000Z' }]
-        }
+        },
+        overseasSitesHeldOn: 'accreditation'
       }
     ])
   })
@@ -483,10 +484,30 @@ describe('createRegAccredAccreditationsLoader', () => {
 
       const accreditations = await loadFor('990001')
 
-      expect(accreditations.map((a) => 'overseasSites' in a)).toStrictEqual([
-        false,
-        false
+      expect(
+        accreditations.map((accreditation) => ({
+          heldOn: accreditation.overseasSitesHeldOn,
+          served: 'overseasSites' in accreditation
+        }))
+      ).toStrictEqual([
+        { heldOn: 'accreditation', served: false },
+        { heldOn: 'accreditation', served: false }
       ])
+    })
+
+    it('serves a site Reg Accred serves without a site id', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [{ ...accreditedSite({}), siteId: undefined }]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '001': { status: 'approved', approvedOn: '2027-01-01' }
+      })
     })
 
     it('leaves out a site that has no ORS ID yet, without reporting it', async () => {
@@ -495,7 +516,7 @@ describe('createRegAccredAccreditationsLoader', () => {
           ...exporterItem,
           overseasSites: [
             accreditedSite({ orsId: '001' }),
-            accreditedSite({ siteId: 7, orsId: null })
+            accreditedSite({ siteId: 5203, orsId: null })
           ]
         }
       ])
@@ -516,6 +537,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       { field: 'orsId', site: { orsId: '3' } },
       { field: 'orsId', site: { orsId: '0003' } },
       { field: 'statusTimeline', site: { statusTimeline: null } },
+      { field: 'statusTimeline', site: { statusTimeline: [] } },
       {
         field: 'statusTimeline[0].status',
         site: {
@@ -540,7 +562,7 @@ describe('createRegAccredAccreditationsLoader', () => {
             ...exporterItem,
             overseasSites: [
               accreditedSite({ orsId: '001' }),
-              accreditedSite({ siteId: 7, ...site })
+              accreditedSite({ siteId: 5203, ...site })
             ]
           }
         ])
@@ -556,7 +578,7 @@ describe('createRegAccredAccreditationsLoader', () => {
         ])
         expect(dropped).toHaveLength(1)
         expect(dropped[0]).toContain(
-          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 7 is invalid`
+          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 5203 is invalid`
         )
         expect(dropped[0]).toContain(`"${field}"`)
       }
@@ -578,6 +600,37 @@ describe('createRegAccredAccreditationsLoader', () => {
       ])
       expect(dropped).toStrictEqual([
         `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site with no id is invalid: "value" must be of type object`
+      ])
+    })
+
+    it('keeps the last of the sites sharing an ORS ID, and reports the ORS ID', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({ siteId: 4817, orsId: '002' }),
+            accreditedSite({
+              siteId: 5203,
+              orsId: '002',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-03-01' }
+              ]
+            })
+          ]
+        }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '002': { status: 'approved', approvedOn: '2027-03-01' }
+      })
+      expect(dropped).toStrictEqual([
+        `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site, so only the last is kept`
       ])
     })
 

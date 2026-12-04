@@ -86,17 +86,11 @@ const isOutsideItsAccreditations = (
  * @param {Record<string, any>} data
  * @param {ClassificationContext} context
  */
-const overseasSitesExportedUnder = (
-  data,
-  {
-    overseasSites,
-    previousYearAccreditation = null,
-    previousYearOverseasSites = overseasSites
-  }
-) =>
-  isLiveOn(data[FIELDS.DATE_OF_EXPORT], previousYearAccreditation)
-    ? previousYearOverseasSites
-    : overseasSites
+const overseasSitesExportedUnder = (data, context) =>
+  context.previousYearAccreditation &&
+  isLiveOn(data[FIELDS.DATE_OF_EXPORT], context.previousYearAccreditation)
+    ? context.previousYearOverseasSites
+    : context.overseasSites
 
 /**
  * Fields required for waste balance calculation (per PAE-984 business spec).

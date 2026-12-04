@@ -56,11 +56,12 @@ const registrationSites = {
  * An overseas site on an accreditation as Reg Accred serves it, approved from
  * `approvedFrom`.
  *
+ * @param {number} siteId
  * @param {string} orsId
  * @param {string} approvedFrom
  */
-const accreditedSite = (orsId, approvedFrom) => ({
-  siteId: Number(orsId),
+const accreditedSite = (siteId, orsId, approvedFrom) => ({
+  siteId,
   orsId,
   siteName: `Site ${orsId}`,
   operationCodes: ['R3'],
@@ -344,8 +345,8 @@ describe('loading external accreditations', () => {
         registrationNumber: EXPORTER_NUMBER,
         wasteProcessingType: 'exporter',
         servedSites: [
-          accreditedSite('001', '2027-01-01'),
-          accreditedSite('003', '2027-02-01')
+          accreditedSite(4817, '001', '2027-01-01'),
+          accreditedSite(5203, '003', '2027-02-01')
         ]
       })
       const stored = buildOrganisation({ registrations: [exporter()] })
@@ -395,13 +396,43 @@ describe('loading external accreditations', () => {
       ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
     })
 
-    it("lists the registration's overseas sites on an exporter's accreditation Reg Accred serves with no overseasSites property", async ({
+    it("leaves out and logs an exporter's accreditation Reg Accred serves with no overseasSites property", async ({
       organisationReadRepositoryWith,
       mongoClient
     }) => {
       serveRegAccred({
         registrationNumber: EXPORTER_NUMBER,
         wasteProcessingType: 'exporter'
+      })
+      const stored = buildOrganisation({ registrations: [exporter()] })
+      await organisationReadRepositoryWith({
+        organisations: [stored],
+        overseasSites
+      })
+      const warn = vi.fn()
+      const repository = await repositoryWith(mongoClient, options, { warn })
+
+      const organisation = await findOrganisation(
+        repository,
+        stored.organisationNumber
+      )
+
+      expect(
+        organisation.registrations[EXPORTER_NUMBER].accreditations
+      ).not.toHaveProperty('2027')
+      expect(warn).toHaveBeenCalledWith({
+        message: `Registration ${EXPORTER_NUMBER} external accreditation year 2027 was served with no overseas sites`
+      })
+    })
+
+    it("lists no overseas sites on an exporter's accreditation Reg Accred serves with an empty overseasSites list, even where the registration has some", async ({
+      organisationReadRepositoryWith,
+      mongoClient
+    }) => {
+      serveRegAccred({
+        registrationNumber: EXPORTER_NUMBER,
+        wasteProcessingType: 'exporter',
+        servedSites: []
       })
       const stored = buildOrganisation({ registrations: [exporter()] })
       await organisationReadRepositoryWith({
@@ -417,7 +448,29 @@ describe('loading external accreditations', () => {
 
       expect(
         organisation.registrations[EXPORTER_NUMBER].accreditations[toYear(2027)]
-      ).toHaveProperty('overseasSites', registrationSites)
+      ).toHaveProperty('overseasSites', {})
+    })
+
+    it("lists no overseas sites on a reprocessor's accreditation from Reg Accred", async ({
+      organisationReadRepositoryWith,
+      mongoClient
+    }) => {
+      serveRegAccred()
+      const stored = await storeReprocessorWithExternalAccreditation(
+        organisationReadRepositoryWith
+      )
+      const repository = await repositoryWith(mongoClient, options)
+
+      const organisation = await findOrganisation(
+        repository,
+        stored.organisationNumber
+      )
+
+      expect(
+        Object.values(organisation.registrations).map(({ accreditations }) =>
+          Object.keys(accreditations[toYear(2027)])
+        )
+      ).not.toContainEqual(expect.arrayContaining(['overseasSites']))
     })
 
     it('leaves out and logs an accreditation from Reg Accred with a status the read model does not know', async ({

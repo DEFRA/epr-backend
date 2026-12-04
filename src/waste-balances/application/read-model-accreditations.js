@@ -10,7 +10,7 @@ import {
   firstApprovedAt
 } from '#organisation-read-model/index.js'
 
-/** @import { ClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import { CurrentYearClassificationContext, PreviousYearClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import { ClassificationContextFor } from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import { ExporterAccreditation, Organisation as ReadModelOrganisation, Registration as ReadModelRegistration, ReprocessorAccreditation } from '#organisation-read-model/index.js' */
 /** @import { AccreditationValidity } from '#domain/organisations/accreditation.js' */
@@ -126,7 +126,7 @@ export const overseasSitesOf = (accreditation) =>
  * when there is one.
  *
  * @param {ReadModelAccreditation | null} accreditation
- * @returns {Pick<ClassificationContext, 'previousYearAccreditation' | 'previousYearOverseasSites'>}
+ * @returns {PreviousYearClassificationContext}
  */
 export const previousYearClassificationContextOf = (accreditation) =>
   accreditation === null
@@ -175,7 +175,7 @@ export const ledgerClassificationContextOf = ({
  * are checked.
  *
  * @param {{ accreditation: ReadModelAccreditation | null }} summaryLogAccreditation
- * @returns {ClassificationContext}
+ * @returns {CurrentYearClassificationContext}
  */
 export const classificationContextOf = ({ accreditation }) =>
   accreditation === null

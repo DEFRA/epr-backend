@@ -13,13 +13,30 @@ import {
  */
 
 /**
- * What classifying a row reads of its accreditation: null when there is none.
+ * What classifying a row reads of the previous year's accreditation, if any.
+ * A load exported under it is checked against its overseas sites, so the two
+ * come together.
+ * @typedef {{
+ *   previousYearAccreditation?: null,
+ *   previousYearOverseasSites?: undefined
+ * } | {
+ *   previousYearAccreditation: AccreditationValidity,
+ *   previousYearOverseasSites: OverseasSitesContext
+ * }} PreviousYearClassificationContext
+ */
+
+/**
+ * What classifying a row reads of its own year's accreditation: null when there
+ * is none.
  * @typedef {{
  *   accreditation: AccreditationValidity | null,
- *   overseasSites: OverseasSitesContext,
- *   previousYearAccreditation?: AccreditationValidity | null,
- *   previousYearOverseasSites?: OverseasSitesContext
- * }} ClassificationContext
+ *   overseasSites: OverseasSitesContext
+ * }} CurrentYearClassificationContext
+ */
+
+/**
+ * What classifying a row reads of its accreditations.
+ * @typedef {CurrentYearClassificationContext & PreviousYearClassificationContext} ClassificationContext
  */
 
 /**
