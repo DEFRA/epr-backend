@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto'
 /** @import { PeriodFilter } from './period-filter.js' */
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import {
   LEDGER_ID_FIELDS,
   pickLedgerId
@@ -242,6 +243,7 @@ const assertOneStatePerRow = async (
 ) => {
   const held = await collection
     .find(buildSummaryLogFilter(ledgerId, summaryLogId), {
+      ...FROM_PRIMARY,
       projection: { _id: 0, wasteRecordType: 1, rowId: 1, contentHash: 1 }
     })
     .toArray()
@@ -292,7 +294,7 @@ const performUpsertSummaryLogRowStates =
     )
 
     const committed = await collection
-      .find(buildSummaryLogFilter(ledgerId, summaryLogId))
+      .find(buildSummaryLogFilter(ledgerId, summaryLogId), FROM_PRIMARY)
       .toArray()
     const committedByIdentity = new Map(
       committed.map((doc) => [identityKey(doc), doc])
