@@ -30,18 +30,24 @@ export const testFindRowStatesInSummaryLogBehaviour = (it) => {
       })
 
     it('returns the named rows the summary log holds, with their state ids', async () => {
-      const [first, second] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         DEFAULT_LEDGER_ID,
         [exportedRow('1500'), exportedRow('1501'), exportedRow('1502')],
         'log-1'
       )
+      const stored = await repository.findRowStatesForSummaryLogFile(
+        DEFAULT_LEDGER_ID.organisationNumber,
+        DEFAULT_LEDGER_ID.registrationNumber,
+        'log-1'
+      )
+      const idOf = (rowId) => stored.find((state) => state.rowId === rowId).id
 
       const states = await find(['1500', '1501'])
 
       expect(states.map(({ id, rowId }) => ({ id, rowId }))).toEqual(
         expect.arrayContaining([
-          { id: first.id, rowId: '1500' },
-          { id: second.id, rowId: '1501' }
+          { id: idOf('1500'), rowId: '1500' },
+          { id: idOf('1501'), rowId: '1501' }
         ])
       )
       expect(states).toHaveLength(2)

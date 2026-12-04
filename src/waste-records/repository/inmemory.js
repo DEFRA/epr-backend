@@ -192,21 +192,15 @@ const assertOneStatePerRow = (storage, ledgerId, candidates, summaryLogId) => {
  * @param {SummaryLogRowState[]} storage
  * @param {SummaryLogRowStateInsert} candidate
  * @param {SummaryLogFileId} summaryLogId
- * @returns {SummaryLogRowState}
  */
 const upsertOne = (storage, candidate, summaryLogId) => {
   const match = storage.find((doc) => matchesCommittedState(doc, candidate))
 
-  if (match) {
-    if (!match.summaryLogIds.includes(summaryLogId)) {
-      match.summaryLogIds.push(summaryLogId)
-    }
-    return structuredClone(match)
+  if (!match) {
+    storage.push({ id: randomUUID(), ...candidate })
+  } else if (!match.summaryLogIds.includes(summaryLogId)) {
+    match.summaryLogIds.push(summaryLogId)
   }
-
-  const persisted = { id: randomUUID(), ...candidate }
-  storage.push(persisted)
-  return structuredClone(persisted)
 }
 
 /**
@@ -228,7 +222,7 @@ const repositoryOver = (storage) => ({
       toCandidate(ledgerId, entry, summaryLogId)
     )
     assertOneStatePerRow(storage, ledgerId, candidates, summaryLogId)
-    return candidates.map((candidate) =>
+    candidates.forEach((candidate) =>
       upsertOne(storage, candidate, summaryLogId)
     )
   },

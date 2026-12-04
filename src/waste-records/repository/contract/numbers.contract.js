@@ -17,18 +17,28 @@ export const testNumbersBehaviour = (it) => {
       repository = summaryLogRowStatesRepository()
     })
 
+    const storedState = async () => {
+      const [state] = await repository.findRowStatesForSummaryLogFile(
+        NUMBERS.organisationNumber,
+        NUMBERS.registrationNumber,
+        'log-1'
+      )
+      return state
+    }
+
     it('stores the numbers it is given', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         NUMBERS,
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
+      const state = await storedState()
       expect(state).toMatchObject(NUMBERS)
     })
 
     it('does not store the ids of the ledger', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         {
           ...NUMBERS,
           organisationId: 'org-1',
@@ -39,18 +49,20 @@ export const testNumbersBehaviour = (it) => {
         'log-1'
       )
 
+      const state = await storedState()
       expect(state).not.toHaveProperty('organisationId')
       expect(state).not.toHaveProperty('registrationId')
       expect(state).not.toHaveProperty('accreditationId')
     })
 
     it('stores a null accreditation number for a registered-only row', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         { ...NUMBERS, accreditationNumber: null },
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
+      const state = await storedState()
       expect(state.accreditationNumber).toBeNull()
     })
 

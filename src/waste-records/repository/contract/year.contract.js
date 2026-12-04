@@ -27,14 +27,24 @@ export const testYearBehaviour = (it) => {
     it('stores identical rows of two years as two row states', async () => {
       const entry = buildSummaryLogRowStateEntry()
 
-      const [state2026] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         LEDGER_2026,
         [entry],
         'log-2026'
       )
-      const [state2027] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         LEDGER_2027,
         [entry],
+        'log-2027'
+      )
+      const [state2026] = await repository.findRowStatesForSummaryLogFile(
+        LEDGER_2026.organisationNumber,
+        LEDGER_2026.registrationNumber,
+        'log-2026'
+      )
+      const [state2027] = await repository.findRowStatesForSummaryLogFile(
+        LEDGER_2027.organisationNumber,
+        LEDGER_2027.registrationNumber,
         'log-2027'
       )
 
