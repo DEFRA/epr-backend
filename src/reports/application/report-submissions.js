@@ -1,6 +1,6 @@
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { MergedPeriod } from '#reports/domain/merge-reporting-periods.js' */
-/** @import { Cadence } from '#reports/domain/cadence.js' */
+/** @import { Cadence, ReportKind } from '#reports/domain/cadence.js' */
 /** @import { PeriodicReport, WasteSentSummary } from '#reports/repository/port.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { ReportableRegistration } from '#reports/application/reportable-registrations.js' */
@@ -8,7 +8,6 @@
 
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
-import { CADENCE } from '#reports/domain/cadence.js'
 import { selectSubmittedReports } from '#reports/domain/merge-reporting-periods.js'
 import {
   capitalize,
@@ -20,7 +19,10 @@ import {
   REGISTRATION_STATUS,
   REGULATOR_DISPLAY
 } from '#domain/organisations/model.js'
-import { accreditationForYear } from '#organisation-read-model/index.js'
+import {
+  accreditationForYear,
+  STANDING
+} from '#organisation-read-model/index.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { reportingPeriodsByKind } from '#reports/application/report-calendar.js'
@@ -245,20 +247,21 @@ function buildSubmissionRows(registrations, currentYear, reportsByKey) {
  * @returns {ReportSubmissionsRow[]}
  */
 function periodRows(reportable, periodicReports, year, { storedOnly }) {
-  const { registeredOnly, accredited, accreditationNumber } =
-    reportingPeriodsByKind({
-      registration: reportable.registration,
-      storedReport: periodicReportForYear(periodicReports, year),
-      year
-    })
-  const byCadence = /** @type {const} */ ([
-    [CADENCE.quarterly, registeredOnly, ''],
-    [CADENCE.monthly, accredited, accreditationNumber ?? '']
-  ])
+  const { kinds, accreditationNumber } = reportingPeriodsByKind({
+    registration: reportable.registration,
+    storedReport: periodicReportForYear(periodicReports, year),
+    year
+  })
+  /** @type {Record<ReportKind, AccreditationNumber | ''>} */
+  const numberByKind = {
+    [STANDING.REGISTERED_ONLY]: '',
+    [STANDING.ACCREDITED]: accreditationNumber ?? ''
+  }
 
-  return byCadence.flatMap(([cadence, merged, number]) => {
-    const cancelled = isCancelled(reportable.registration, cadence, year)
-    return merged
+  return Object.values(kinds).flatMap(({ kind, cadence, periods }) => {
+    const number = numberByKind[kind]
+    const cancelled = isCancelled(reportable.registration, kind, year)
+    return periods
       .filter((mergedPeriod) => !storedOnly || mergedPeriod.report)
       .flatMap((mergedPeriod) => {
         // One row per submitted report, so a resubmitted period fans out. A
@@ -292,20 +295,20 @@ function periodRows(reportable, periodicReports, year, { storedOnly }) {
 }
 
 /**
- * Whether the registration, or for monthly reports that year's accreditation,
- * is currently cancelled.
+ * Whether the registration, or for accredited reports that year's
+ * accreditation, is currently cancelled.
  *
  * @param {ReportableRegistration['registration']} registration
- * @param {Cadence} cadence
+ * @param {ReportKind} kind
  * @param {Year} year
  * @returns {boolean}
  */
-function isCancelled(registration, cadence, year) {
+function isCancelled(registration, kind, year) {
   if (registration.status.current === REGISTRATION_STATUS.CANCELLED) {
     return true
   }
   return (
-    cadence === CADENCE.monthly &&
+    kind === STANDING.ACCREDITED &&
     accreditationForYear(registration, year)?.status.current ===
       ACCREDITATION_STATUS.CANCELLED
   )
