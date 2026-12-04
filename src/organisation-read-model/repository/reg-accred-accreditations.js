@@ -184,22 +184,9 @@ const toAccreditedOverseasSite = ({ statusTimeline }) => {
 }
 
 /**
- * How many of the served sites, valid or not, carry the ORS ID.
- *
- * @param {unknown[]} served
- * @param {string} orsId
- */
-const servedWith = (served, orsId) =>
-  served.filter(
-    (item) => /** @type {{ orsId?: unknown }} */ (item ?? {}).orsId === orsId
-  ).length
-
-/**
  * The accreditation's overseas sites keyed by ORS ID. A summary log row names
  * its site by ORS ID, so a site with none yet is left out. A site the read
- * model cannot represent is dropped, and so is every site sharing an ORS ID,
- * since a row could not tell them apart, even where one of them is invalid.
- * Each drop is reported through `onDrop`.
+ * model cannot represent is dropped and reported through `onDrop`.
  *
  * @param {string} accreditationNumber
  * @param {unknown[]} served
@@ -222,17 +209,8 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
       ? []
       : [/** @type {RegAccredOverseasSite} */ (site)]
   })
-  const byOrsId = Map.groupBy(sites, ({ orsId }) => orsId)
   return Object.fromEntries(
-    [...byOrsId].flatMap(([orsId, sharing]) => {
-      if (servedWith(served, orsId) > 1) {
-        onDrop(
-          `Reg Accred accreditation ${accreditationNumber} ORS ID ${orsId} is shared by more than one overseas site`
-        )
-        return []
-      }
-      return [[orsId, toAccreditedOverseasSite(sharing[0])]]
-    })
+    sites.map((site) => [site.orsId, toAccreditedOverseasSite(site)])
   )
 }
 

@@ -540,7 +540,7 @@ describe('createRegAccredAccreditationsLoader', () => {
             ...exporterItem,
             overseasSites: [
               accreditedSite({ orsId: '001' }),
-              accreditedSite({ siteId: 7, orsId: '007', ...site })
+              accreditedSite({ siteId: 7, ...site })
             ]
           }
         ])
@@ -578,56 +578,6 @@ describe('createRegAccredAccreditationsLoader', () => {
       ])
       expect(dropped).toStrictEqual([
         `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site with no id is invalid: "value" must be of type object`
-      ])
-    })
-
-    it('drops and reports every site sharing an ORS ID', async () => {
-      serveAccreditations([
-        {
-          ...exporterItem,
-          overseasSites: [
-            accreditedSite({ siteId: 1, orsId: '001' }),
-            accreditedSite({ siteId: 2, orsId: '002' }),
-            accreditedSite({ siteId: 3, orsId: '002' })
-          ]
-        }
-      ])
-      /** @type {string[]} */
-      const dropped = []
-
-      const [accreditation] = await loadFor('990001', {
-        onDrop: (message) => dropped.push(message)
-      })
-
-      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
-        '001'
-      ])
-      expect(dropped).toStrictEqual([
-        `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site`
-      ])
-    })
-
-    it('drops a site whose ORS ID an invalid site shares', async () => {
-      serveAccreditations([
-        {
-          ...exporterItem,
-          overseasSites: [
-            accreditedSite({ siteId: 1, orsId: '001' }),
-            accreditedSite({ siteId: 2, orsId: '001', statusTimeline: null })
-          ]
-        }
-      ])
-      /** @type {string[]} */
-      const dropped = []
-
-      const [accreditation] = await loadFor('990001', {
-        onDrop: (message) => dropped.push(message)
-      })
-
-      expect(accreditation.overseasSites).toStrictEqual({})
-      expect(dropped).toStrictEqual([
-        `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 2 is invalid: "statusTimeline" must be an array`,
-        `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 001 is shared by more than one overseas site`
       ])
     })
 
