@@ -18,7 +18,9 @@ import {
   createExporterRowValues,
   createUploadPayload,
   createWasteBalanceMeta,
+  creditedMonths,
   EXPORTER_HEADERS,
+  exportedWasteRecords,
   getWasteBalance,
   ledgerIdOf,
   pollForValidation,
@@ -188,7 +190,7 @@ describe('Submitting commits what validation saved', () => {
     expect((await getWasteBalance(env)).amount).toBe(120)
   })
 
-  it('leaves the committed rows and balance alone when a validated upload is never submitted', async () => {
+  it('leaves the committed rows, balance, export and credited tonnage alone when a validated upload is never submitted', async () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter'
     })
@@ -197,6 +199,14 @@ describe('Submitting commits what validation saved', () => {
     ])
     expect(await submit(env, 'sl-submitted')).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
     const committedRows = await submittedRowStates(env)
+    const { rows: committedExport } = await exportedWasteRecords(env)
+    const committedCredit = await creditedMonths(env, new Date())
+    expect(committedExport).toHaveLength(1)
+    expect(committedCredit).toEqual([
+      expect.objectContaining({
+        tonnage: expect.objectContaining({ totalCredited: 100 })
+      })
+    ])
 
     await uploadAndValidate(env, 'sl-abandoned', [
       { rowId: 3001, exportTonnage: 300 },
@@ -205,5 +215,7 @@ describe('Submitting commits what validation saved', () => {
 
     expect((await getWasteBalance(env)).amount).toBe(100)
     expect(await submittedRowStates(env)).toEqual(committedRows)
+    expect((await exportedWasteRecords(env)).rows).toEqual(committedExport)
+    expect(await creditedMonths(env, new Date())).toEqual(committedCredit)
   })
 })
