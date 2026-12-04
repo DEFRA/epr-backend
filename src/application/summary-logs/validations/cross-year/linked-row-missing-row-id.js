@@ -10,7 +10,7 @@ import { toApplicationIssue } from '../data-syntax.js'
 
 /**
  * A row with no Row ID of its own cannot hold a link to a previous year's row
- * it found. One whose link was not found gets only the not-found error.
+ * it found. One whose link was not found gets no error here.
  *
  * @param {{
  *   previousYearLink: PreviousYearLink,

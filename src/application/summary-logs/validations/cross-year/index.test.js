@@ -1119,6 +1119,43 @@ describe('checkCrossYearRules', () => {
       ])
     })
 
+    it('shows no data entered for a column the linked row leaves as the template filled it in', () => {
+      const schemas = {
+        LOADS: {
+          ...tableSchemas.LOADS,
+          linking: {
+            ...tableSchemas.LOADS.linking,
+            prefilledOnLinkedRow: { OSR_NAME: 'Not given' },
+            requiredOnPreviousYearRow: [{ require: ['OSR_NAME'] }]
+          }
+        }
+      }
+
+      expect(
+        check(
+          [
+            filledInRow({
+              dateOfExport: '2026-11-01',
+              osrName: 'Not given',
+              previousYearCompletion: { OSR_NAME: null }
+            })
+          ],
+          BEFORE_2026_CORRECTION_DEADLINE,
+          schemas
+        )
+      ).toStrictEqual([
+        previousYearLinkIssue(
+          { row: 8, rowId: '1001', column: 'E', header: 'OSR_NAME' },
+          {
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+            actual: null,
+            previousYearRowId: '1500',
+            deadline: '2027-02-27'
+          }
+        )
+      ])
+    })
+
     /**
      * @type {Array<Pick<SummaryLogValidationOptions, 'registeredOnly'> & {
      *   description: string,

@@ -58,6 +58,7 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
  * What every rule on a found link reads, worked out once per row.
  *
  * @typedef {LinkedRow<FoundPreviousYearLink> & {
+ *   enteredValues: Readonly<Record<string, unknown>>,
  *   comparisonByColumn: ReadonlyMap<string, ColumnComparison>,
  *   completeConditionsMet: readonly CompleteConditionMet[],
  *   rowHoldingTheLink: RowThatCanHoldTheLink | undefined,
@@ -79,7 +80,7 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
  *   columnSchemas: ReadonlyMap<string, Schema>,
  *   options: SummaryLogValidationOptions,
  *   rowHoldingTheLinkTo: ReadonlyMap<string, RowThatCanHoldTheLink>
- * }} CheckedTable
+ * }} TableBeingChecked
  */
 
 /**
@@ -95,8 +96,8 @@ const toColumnSchemas = (validationSchema) =>
   )
 
 /**
- * The rows that name a previous year's row, keyed by header. The header
- * description row is not one.
+ * The rows that name a previous year's row, each with its values keyed by
+ * header. The header description row is not one.
  *
  * @param {{
  *   rows: readonly FilledInRow[],
@@ -121,7 +122,7 @@ const rowsWithPreviousYearRowId = ({ rows, headerToIndexMap, rowIdField }) =>
 
 /**
  * @param {LinkedRow<FoundPreviousYearLink>} linkedRow
- * @param {CheckedTable} table
+ * @param {TableBeingChecked} table
  * @returns {ComparedLinkedRow}
  */
 const compareWithPreviousYearRow = (linkedRow, table) => {
@@ -129,6 +130,12 @@ const compareWithPreviousYearRow = (linkedRow, table) => {
   const { link, entered, previousYear } = previousYearLink
   return {
     ...linkedRow,
+    enteredValues: Object.fromEntries(
+      [...table.headerToIndexMap].map(([header, index]) => [
+        header,
+        entered[index]
+      ])
+    ),
     comparisonByColumn: compareEachColumn({
       table,
       headers: table.headers,
@@ -154,7 +161,7 @@ const compareWithPreviousYearRow = (linkedRow, table) => {
 
 /**
  * @param {RowWithPreviousYearRowId} row
- * @param {CheckedTable} table
+ * @param {TableBeingChecked} table
  * @returns {readonly ValidationIssue[]}
  */
 const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
@@ -219,7 +226,7 @@ const checkLinkedRows = ({
     headerToIndexMap,
     rowIdField: schema.rowIdField
   })
-  /** @type {CheckedTable} */
+  /** @type {TableBeingChecked} */
   const table = {
     tableName,
     headers,
