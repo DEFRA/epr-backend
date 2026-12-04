@@ -9,6 +9,7 @@ import {
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { utcYearOf } from '#common/helpers/dates/year.js'
 import { generateOrgId } from '#repositories/form-submissions/contract/test-data.js'
+import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
@@ -88,12 +89,14 @@ export const DEFAULT_LEDGER_ID = Object.freeze({
 
 /**
  * @param {SummaryLogRowStatesRepository} repository
- * @param {Pick<WasteBalanceLedgerId, 'organisationNumber' | 'registrationNumber'>} ledgerId
+ * @param {WasteBalanceLedgerId} ledgerId
  * @param {string} summaryLogId
  */
-export const storedRowStates = (repository, ledgerId, summaryLogId) =>
-  repository.findRowStatesForSummaryLogFile(
+export const storedRowStates = async (repository, ledgerId, summaryLogId) => {
+  const rowStates = await repository.findRowStatesForSummaryLogFile(
     ledgerId.organisationNumber,
     ledgerId.registrationNumber,
     toSummaryLogFileId(summaryLogId)
   )
+  return rowStates.filter((rowState) => isSameLedger(rowState, ledgerId))
+}

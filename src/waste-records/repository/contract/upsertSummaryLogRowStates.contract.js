@@ -100,13 +100,14 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
     })
 
     it('stores a registered-only state with a null accreditation number', async () => {
+      const registeredOnly = { ...DEFAULT_LEDGER_ID, accreditationNumber: null }
       await repository.upsertSummaryLogRowStates(
-        { ...DEFAULT_LEDGER_ID, accreditationNumber: null },
+        registeredOnly,
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
-      const [state] = await storedStates('log-1')
+      const [state] = await storedRowStates(repository, registeredOnly, 'log-1')
       expect(state.accreditationNumber).toBeNull()
     })
 

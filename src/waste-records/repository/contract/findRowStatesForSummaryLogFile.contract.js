@@ -3,8 +3,7 @@ import { describe, beforeEach, expect } from 'vitest'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  anotherOrganisationNumber,
-  storedRowStates
+  anotherOrganisationNumber
 } from '../test-data.js'
 import {
   toAccreditationNumber,
@@ -39,7 +38,11 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
      * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} [ledgerId]
      */
     const find = (fileId, ledgerId = DEFAULT_LEDGER_ID) =>
-      storedRowStates(repository, ledgerId, fileId)
+      repository.findRowStatesForSummaryLogFile(
+        ledgerId.organisationNumber,
+        ledgerId.registrationNumber,
+        toSummaryLogFileId(fileId)
+      )
 
     it('returns an empty list for a file id nothing was submitted under', async () => {
       expect(await find('unknown-file')).toEqual([])

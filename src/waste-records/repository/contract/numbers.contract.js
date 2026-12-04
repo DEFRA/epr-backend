@@ -1,5 +1,6 @@
 import { describe, beforeEach, expect } from 'vitest'
 
+import { toYear } from '#common/helpers/dates/year.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -8,11 +9,13 @@ import {
 
 import { buildSummaryLogRowStateEntry, storedRowStates } from '../test-data.js'
 
+/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+
 const NUMBERS = Object.freeze({
   organisationNumber: toOrganisationNumber('500001'),
   registrationNumber: toRegistrationNumber('REG-1'),
   accreditationNumber: toAccreditationNumber('ACC-1'),
-  year: 2026
+  year: toYear(2026)
 })
 
 export const testNumbersBehaviour = (it) => {
@@ -23,8 +26,9 @@ export const testNumbersBehaviour = (it) => {
       repository = summaryLogRowStatesRepository()
     })
 
-    const storedState = async () => {
-      const [state] = await storedRowStates(repository, NUMBERS, 'log-1')
+    /** @param {WasteBalanceLedgerId} [ledgerId] */
+    const storedState = async (ledgerId = NUMBERS) => {
+      const [state] = await storedRowStates(repository, ledgerId, 'log-1')
       return state
     }
 
@@ -58,13 +62,14 @@ export const testNumbersBehaviour = (it) => {
     })
 
     it('stores a null accreditation number for a registered-only row', async () => {
+      const registeredOnly = { ...NUMBERS, accreditationNumber: null }
       await repository.upsertSummaryLogRowStates(
-        { ...NUMBERS, accreditationNumber: null },
+        registeredOnly,
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
-      const state = await storedState()
+      const state = await storedState(registeredOnly)
       expect(state.accreditationNumber).toBeNull()
     })
 
