@@ -1389,6 +1389,46 @@ describe('2027 rows linked to a 2026 row', () => {
       )
     })
 
+    it('reports a load exported in December 2026 once, in Q4 2026, when a 2027 row links to it', async () => {
+      uploadOn('2027-02-15T10:00:00.000Z')
+      const env = await setupRegisteredOnlyWith2026Row({
+        TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
+        DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z'
+      })
+      await submitted(
+        env,
+        YEAR,
+        'log-2027',
+        registeredOnly2027Log(
+          {},
+          {
+            ROW_ID: 2003,
+            PREVIOUS_YEAR_ROW_ID: null,
+            TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 4,
+            DATE_OF_EXPORT: '2027-01-05T00:00:00.000Z'
+          }
+        )
+      )
+
+      /**
+       * @param {import('#common/helpers/dates/year.js').Year} year
+       * @param {number} quarter
+       */
+      const quarterlyExported = async (year, quarter) => {
+        const response = await env.server.inject({
+          method: 'GET',
+          url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/reports/${year}/quarterly/${quarter}/submissions/1`,
+          ...asOperator()
+        })
+        expect(response.statusCode).toBe(StatusCodes.OK)
+        return JSON.parse(response.payload).exportActivity.totalTonnageExported
+      }
+
+      vi.setSystemTime(new Date('2027-04-15T10:00:00.000Z'))
+      expect(await quarterlyExported(PREVIOUS_YEAR, 4)).toBe(9.5)
+      expect(await quarterlyExported(YEAR, 1)).toBe(4)
+    })
+
     it('rejects an export value the 2027 row gives differently from the 2026 row, while 2026 can still be corrected', async () => {
       beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row()
