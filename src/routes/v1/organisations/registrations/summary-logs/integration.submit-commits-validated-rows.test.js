@@ -8,7 +8,9 @@ import {
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
 import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
+import { asServiceMaintainer } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 
 import {
@@ -109,6 +111,32 @@ describe('Submitting commits what validation saved', () => {
       summaryLogRowStatesRepository: env.summaryLogRowStatesRepository
     })
 
+  /** @param {Env} env */
+  const exportedRecords = async (env) => {
+    const response = await env.server.inject({
+      method: 'GET',
+      url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${env.year}`,
+      ...asServiceMaintainer()
+    })
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    const [header, ...rows] = response.payload
+      .split('\n')
+      .filter((line) => line !== '')
+    return { header, rows }
+  }
+
+  /** @param {Env} env */
+  const creditedTonnage = async (env) => {
+    const report = await buildCreditedTonnageReport({
+      ledgerRepository: env.ledgerRepository,
+      summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+      organisationReadRepository: env.organisationReadRepository,
+      logger: env.logger,
+      now: new Date()
+    })
+    return report.data.filter(({ tonnage }) => tonnage.totalCredited !== 0)
+  }
+
   /**
    * Serves the exporter's overseas site 200 as approved from the start of the
    * year, as if the regulator approved it after the upload was validated.
@@ -188,7 +216,7 @@ describe('Submitting commits what validation saved', () => {
     expect((await getWasteBalance(env)).amount).toBe(120)
   })
 
-  it('leaves the committed rows and balance alone when a validated upload is never submitted', async () => {
+  it('leaves the committed rows, balance, export and credited tonnage alone when a validated upload is never submitted', async () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter'
     })
@@ -197,6 +225,14 @@ describe('Submitting commits what validation saved', () => {
     ])
     expect(await submit(env, 'sl-submitted')).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
     const committedRows = await submittedRowStates(env)
+    const committedExport = await exportedRecords(env)
+    const committedCredit = await creditedTonnage(env)
+    expect(committedExport.rows).toHaveLength(1)
+    expect(committedCredit).toEqual([
+      expect.objectContaining({
+        tonnage: expect.objectContaining({ totalCredited: 100 })
+      })
+    ])
 
     await uploadAndValidate(env, 'sl-abandoned', [
       { rowId: 3001, exportTonnage: 300 },
@@ -205,5 +241,7 @@ describe('Submitting commits what validation saved', () => {
 
     expect((await getWasteBalance(env)).amount).toBe(100)
     expect(await submittedRowStates(env)).toEqual(committedRows)
+    expect(await exportedRecords(env)).toEqual(committedExport)
+    expect(await creditedTonnage(env)).toEqual(committedCredit)
   })
 })
