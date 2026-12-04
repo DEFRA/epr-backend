@@ -69,6 +69,19 @@ const serverWith = async (featureFlags) => {
   return { server, held }
 }
 
+/**
+ * The store refuses what the route's schema should already have refused, with
+ * a message of its own, so a refusal without that message came from the route.
+ *
+ * @param {import('@hapi/hapi').ServerInjectResponse} response
+ */
+const expectRefusedByTheRoute = (response) => {
+  expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+  expect(JSON.parse(response.payload).message).not.toMatch(
+    /^Invalid external accreditation/
+  )
+}
+
 describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () => {
   setupAuthContext()
 
@@ -242,7 +255,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, status }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
     expect(held).toStrictEqual([])
   })
 
@@ -266,7 +279,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, organisationNumber }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
     expect(held).toStrictEqual([])
   })
 
@@ -279,7 +292,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it.for([2026, 2028])(
@@ -295,7 +308,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
         payload
       })
 
-      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expectRefusedByTheRoute(response)
       expect(held).toStrictEqual([])
     }
   )
@@ -305,7 +318,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
 
     const response = await server.inject({ method: 'PUT', url })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it('refuses a tonnage band the scheme does not have', async () => {
@@ -317,7 +330,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, prnIssuance: { tonnageBand: 'lots' } }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it('refuses a status change not timed as a UTC date-time', async () => {
@@ -337,7 +350,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
     expect(held).toStrictEqual([])
   })
 })
