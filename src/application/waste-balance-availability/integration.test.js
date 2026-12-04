@@ -267,6 +267,7 @@ describe('aggregateAvailableBalance - Integration', () => {
         registrationNumber: toRegistrationNumber('REG-1'),
         year: toYear(2027),
         accreditationNumber: toAccreditationNumber('ACC-EXTERNAL'),
+        overseasSites: {},
         status: {
           current: 'approved',
           lastUpdatedAt: '2027-01-01T00:00:00.000Z',
@@ -314,6 +315,7 @@ describe('aggregateAvailableBalance - Integration', () => {
           registrationNumber: toRegistrationNumber('REG-1'),
           year: toYear(2027),
           accreditationNumber: toAccreditationNumber('ACC-EXTERNAL'),
+          overseasSites: {},
           status: {
             current: 'approved',
             lastUpdatedAt: '2027-01-01T00:00:00.000Z',

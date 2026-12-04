@@ -7,7 +7,7 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import {
   classificationContextOf,
-  validityOf
+  previousYearClassificationContextOf
 } from '#waste-balances/application/read-model-accreditations.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
@@ -17,6 +17,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogFileId } from '#domain/summary-logs/ids.js' */
 /** @import { RowClassificationContext } from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import { PreviousYearClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { SummaryLogRegistration } from './registration-for-summary-log.js' */
@@ -136,7 +137,7 @@ const latestSubmissionIn = async (ledgerRepository, ledgerId) => {
  * stream.
  *
  * @param {Omit<SummaryLogContextParams, 'processingType'>} params
- * @returns {Promise<{ previousYearKeys: Pick<SummaryLogContext, 'previousYearPosition' | 'previousYearAccreditation'>, previousYearSubmission: PreviousYearSubmission | null }>}
+ * @returns {Promise<{ previousYearKeys: Pick<SummaryLogContext, 'previousYearPosition'> & PreviousYearClassificationContext, previousYearSubmission: PreviousYearSubmission | null }>}
  */
 const previousYearOf = async ({
   ledgerRepository,
@@ -153,9 +154,8 @@ const previousYearOf = async ({
   return {
     previousYearKeys: {
       previousYearPosition: previousYearSubmission?.number ?? null,
-      ...(summaryLog.accreditationNumber !== null && {
-        previousYearAccreditation: accreditation && validityOf(accreditation)
-      })
+      ...(summaryLog.accreditationNumber !== null &&
+        previousYearClassificationContextOf(accreditation))
     },
     previousYearSubmission
   }

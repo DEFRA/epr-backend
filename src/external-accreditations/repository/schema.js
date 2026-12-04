@@ -1,5 +1,6 @@
 import Joi from 'joi'
 
+import { isoDateString } from '#common/validation/iso-date-schema.js'
 import { isoDateTimeString } from '#common/validation/iso-date-time-schema.js'
 import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
 import { yearSchema } from '#common/validation/year-schema.js'
@@ -11,6 +12,21 @@ import {
 } from '#repositories/organisations/schema/numbers.js'
 
 const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
+
+/**
+ * An exporter's accreditation's overseas sites, keyed by ORS ID, as the read
+ * model lists them.
+ */
+export const accreditedOverseasSitesSchema = Joi.object().pattern(
+  Joi.string().pattern(/^\d{3}$/),
+  Joi.alternatives().try(
+    Joi.object({ status: Joi.string().valid('pending').required() }),
+    Joi.object({
+      status: Joi.string().valid('approved').required(),
+      approvedOn: isoDateString().required()
+    })
+  )
+)
 
 export const externalAccreditationSchema = Joi.object({
   organisationNumber: Joi.string()
@@ -33,5 +49,6 @@ export const externalAccreditationSchema = Joi.object({
         })
       )
       .required()
-  }).required()
+  }).required(),
+  overseasSites: accreditedOverseasSitesSchema
 })

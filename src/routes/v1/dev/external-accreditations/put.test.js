@@ -122,18 +122,25 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
     )
   })
 
-  it("stores an exporter's accreditation without overseas sites, as they are lifted from the registration", async () => {
+  it("stores an exporter's accreditation with its overseas sites by ORS ID", async () => {
     const { server, externalAccreditationsRepository } = await serverWith({
       devEndpoints: true
     })
-    const exporterAccreditation = buildExternalAccreditation({
-      registrationNumber: toRegistrationNumber(EXPORTER_NUMBER)
-    })
+    const overseasSites = {
+      '001': { status: 'approved', approvedOn: '2027-01-01' },
+      '003': { status: 'pending' }
+    }
+    const exporterAccreditation = {
+      ...buildExternalAccreditation({
+        registrationNumber: toRegistrationNumber(EXPORTER_NUMBER)
+      }),
+      overseasSites
+    }
 
     const response = await server.inject({
       method: 'PUT',
       url: urlFor(EXPORTER_NUMBER),
-      payload
+      payload: { ...payload, overseasSites }
     })
 
     expect(response.statusCode).toBe(StatusCodes.OK)
@@ -143,7 +150,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
     )
   })
 
-  it('refuses an accreditation with overseas sites', async () => {
+  it('refuses an overseas site keyed by something other than an ORS ID', async () => {
     const { server, externalAccreditationsRepository } = await serverWith({
       devEndpoints: true
     })
@@ -154,14 +161,14 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: {
         ...payload,
         overseasSites: {
-          '001': { status: 'approved', approvedOn: '2027-01-01' }
+          1: { status: 'approved', approvedOn: '2027-01-01' }
         }
       }
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
     expect(JSON.parse(response.payload).message).toBe(
-      '"overseasSites" is not allowed'
+      '"overseasSites.1" is not allowed'
     )
     expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
   })

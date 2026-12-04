@@ -59,9 +59,8 @@ const whileYearIsOpen = (load) => async (year, organisationNumber) =>
   year <= latestOpenYear() ? load(year, organisationNumber) : []
 
 /**
- * Loads external accreditations from the `external-accreditations` collection.
- * Overseas sites an accreditation was stored with before they were lifted from
- * its registration are not read.
+ * Loads external accreditations from the `external-accreditations` collection,
+ * each with the overseas sites stored on it, as Reg Accred serves them.
  *
  * @param {Db} db
  * @returns {ExternalAccreditationsLoader}
@@ -73,7 +72,7 @@ const createMongoExternalAccreditationsLoader =
     )
       .find(
         { year, ...(organisationNumber && { organisationNumber }) },
-        { projection: { _id: 0, overseasSites: 0 } }
+        { projection: { _id: 0 } }
       )
       .toArray()
 
