@@ -4,18 +4,12 @@ import {
   VALIDATION_CODE
 } from '#common/enums/validation.js'
 import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {PreviousSubmission} from '#waste-records/application/read-summary-log-row-states.js' */
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
-
-/**
- * @param {string} wasteRecordType
- * @param {string} rowId
- * @returns {string}
- */
-const rowKey = (wasteRecordType, rowId) => `${wasteRecordType}:${rowId}`
 
 /**
  * Validates that no rows from the previous submission have been removed
@@ -53,12 +47,12 @@ export const validateRowContinuity = ({
   const { summaryLog, wasteRecordStates } = previousSubmission
 
   const uploadedRowKeys = new Set(
-    wasteRecords.map(({ record }) => rowKey(record.type, record.rowId))
+    wasteRecords.map(({ record }) => recordKey(record.type, record.rowId))
   )
 
   const removedRowStates = wasteRecordStates.filter(
     ({ wasteRecordType, rowId }) =>
-      !uploadedRowKeys.has(rowKey(wasteRecordType, rowId))
+      !uploadedRowKeys.has(recordKey(wasteRecordType, rowId))
   )
 
   for (const { wasteRecordType, rowId } of removedRowStates) {

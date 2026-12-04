@@ -4,6 +4,7 @@ import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
@@ -513,7 +514,7 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
       'log-1'
     )
     const submittedRowStatesByKey = new Map(
-      submitted.map((doc) => [`${doc.wasteRecordType}:${doc.rowId}`, doc])
+      submitted.map((doc) => [recordKey(doc.wasteRecordType, doc.rowId), doc])
     )
 
     const changes = classifyRecordChanges({
@@ -522,6 +523,8 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
       classificationContext: { tableSchemas, accreditation, overseasSites }
     })
 
-    expect(changes.get('sentOn:5000')).toBe(RECORD_CHANGE.UNCHANGED)
+    expect(changes.get(recordKey(WASTE_RECORD_TYPE.SENT_ON, '5000'))).toBe(
+      RECORD_CHANGE.UNCHANGED
+    )
   })
 })
