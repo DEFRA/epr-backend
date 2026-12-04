@@ -1,33 +1,31 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import {
-  isStillCorrectable,
-  lastCorrectionDay
-} from '#domain/summary-logs/correction-deadline.js'
+import { columnsMissingOnPreviousYearRow } from '#domain/summary-logs/linked-row.js'
 
 import {
-  enteredValueOf,
+  valueEnteredOnLinkedRow,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
-/** @import {LinkedRowCheck} from './index.js' */
+/** @import {LinkedRowRule} from './index.js' */
 
 /**
  * Until the previous year can no longer be corrected, every column its row
  * should already hold but leaves blank is rejected on that column's cell.
  *
- * @type {LinkedRowCheck}
+ * @type {LinkedRowRule}
  */
 export const previousYearRowMissingData = (linkedRow) => {
-  const { linking, options, previousYearLink } = linkedRow
-  const { link, previousYear } = previousYearLink
-  if (!isStillCorrectable(link.year, options, options.createdAt)) {
+  const { linking, previousYearLink, correctionDeadline } = linkedRow
+  if (!correctionDeadline.isStillCorrectable) {
     return []
   }
-  const deadline = lastCorrectionDay(link.year, options)
-  return linking.missingFieldsOf(previousYear).map((field) =>
+  return columnsMissingOnPreviousYearRow(
+    previousYearLink.previousYear,
+    linking.requiredOnPreviousYearRow
+  ).map((field) =>
     toPreviousYearLinkIssue({
-      deadline,
-      enteredValue: enteredValueOf(linkedRow, field),
+      deadline: correctionDeadline.lastCorrectionDay,
+      enteredValue: valueEnteredOnLinkedRow(linkedRow, field),
       errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
       field,
       linkedRow

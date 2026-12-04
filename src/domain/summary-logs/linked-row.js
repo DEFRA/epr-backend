@@ -22,23 +22,57 @@ export const PREVIOUS_YEAR_LINK_STATUS = Object.freeze(
 /** @typedef {typeof PREVIOUS_YEAR_LINK_STATUS[keyof typeof PREVIOUS_YEAR_LINK_STATUS]} PreviousYearLinkStatus */
 
 /**
- * How a previous year's row shows its load finished, so no later row can link
- * to it. Each table that links years adds the ways its loads finish.
+ * The conditions under which a previous year's row is complete, so no later
+ * row can link to it. Each table that links years adds the ways its loads
+ * finish.
  */
-export const PREVIOUS_YEAR_ROW_COMPLETION = Object.freeze(
+export const COMPLETE_CONDITION = Object.freeze(
   /** @type {const} */ ({
     RECEIVED_BY_OSR: 'RECEIVED_BY_OSR',
     REPATRIATED: 'REPATRIATED'
   })
 )
 
-/** @typedef {typeof PREVIOUS_YEAR_ROW_COMPLETION[keyof typeof PREVIOUS_YEAR_ROW_COMPLETION]} PreviousYearRowCompletion */
+/** @typedef {typeof COMPLETE_CONDITION[keyof typeof COMPLETE_CONDITION]} CompleteCondition */
 
 /**
- * `field` is the column the linked row's error sits on.
+ * A complete condition the previous year's row meets, and the linked row's
+ * cell its error is reported on.
  *
- * @typedef {{ completion: PreviousYearRowCompletion, field: string }} PreviousYearRowCompletionAt
+ * @template {string} [Field=string]
+ * @typedef {{ condition: CompleteCondition, reportedOn: Field }} CompleteConditionMet
  */
+
+/**
+ * Columns the previous year's row must have once any of `whenAnyOf` is
+ * answered; always, with no `whenAnyOf`.
+ *
+ * @typedef {{ whenAnyOf?: readonly string[], require: readonly string[] }} RequiredOnPreviousYearRow
+ */
+
+/**
+ * The required columns the previous year's row leaves blank, in the order the
+ * table lists them.
+ *
+ * @param {Record<string, unknown>} previousYearRow
+ * @param {readonly RequiredOnPreviousYearRow[]} requiredOnPreviousYearRow
+ * @returns {readonly string[]}
+ */
+export const columnsMissingOnPreviousYearRow = (
+  previousYearRow,
+  requiredOnPreviousYearRow
+) => {
+  const required = new Set(
+    requiredOnPreviousYearRow
+      .filter(
+        ({ whenAnyOf }) =>
+          whenAnyOf === undefined ||
+          whenAnyOf.some((column) => isAnswered(previousYearRow[column]))
+      )
+      .flatMap(({ require }) => require)
+  )
+  return [...required].filter((column) => !isAnswered(previousYearRow[column]))
+}
 
 /**
  * How a linked row's column compares with the previous year's row. INHERITED:
@@ -202,7 +236,7 @@ const CHECK_BY_COMPARISON = Object.freeze({
  * @param {unknown} previousYear
  * @returns {boolean}
  */
-const mayDifferOf = (linking, header, previousYear) =>
+const mayLinkedRowDiffer = (linking, header, previousYear) =>
   linking.mayDifferBeforeCorrectionDeadline.includes(header) ||
   (linking.answeredLaterOnLinkedRow.includes(header) &&
     previousYear === YES_NO_VALUES.NO)
@@ -222,7 +256,7 @@ const mayDifferOf = (linking, header, previousYear) =>
  * }} params
  * @returns {ReadonlyMap<string, ColumnComparison>}
  */
-export const columnComparisonsOf = ({
+export const compareEachColumn = ({
   table,
   headers,
   columnSchemas,
@@ -249,7 +283,7 @@ export const columnComparisonsOf = ({
       }
       const comparison = comparisonOf(values)
       const check = CHECK_BY_COMPARISON[comparison](
-        mayDifferOf(table.linking, header, values.previousYear)
+        mayLinkedRowDiffer(table.linking, header, values.previousYear)
       )
       return [
         /** @type {[string, ColumnComparison]} */ ([

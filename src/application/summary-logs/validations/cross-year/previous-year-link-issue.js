@@ -5,13 +5,14 @@ import {
 } from '#common/enums/validation.js'
 import { previousYear } from '#common/helpers/dates/year.js'
 import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
+import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 
 import { buildCellLocation } from '../data-syntax.js'
 
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
-/** @import {LinkedRow} from './index.js' */
-/** @import {FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
+/** @import {ComparedLinkedRow, LinkedRow} from './index.js' */
+/** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */
 
 /**
  * @param {{
@@ -63,17 +64,15 @@ export const toPreviousYearLinkIssue = ({
 
 /**
  * What the operator entered in the cell, not the previous year's value fill-in
- * put there.
+ * put there; null when they left it blank or as the template filled it in.
  *
- * @param {Pick<LinkedRow<FoundPreviousYearLink>, 'rowObject' | 'previousYearLink' | 'linking'>} linkedRow
+ * @param {Pick<ComparedLinkedRow, 'enteredValues' | 'linking'>} linkedRow
  * @param {string} field
  * @returns {unknown}
  */
-export const enteredValueOf = (
-  { rowObject, previousYearLink, linking },
-  field
-) =>
-  field === linking.previousYearRowIdField ||
-  previousYearLink.link.suppliedFields.includes(field)
-    ? rowObject[field]
+export const valueEnteredOnLinkedRow = ({ enteredValues, linking }, field) => {
+  const entered = enteredValues[field]
+  return isAnswered(entered) && entered !== linking.prefilledOnLinkedRow[field]
+    ? entered
     : null
+}

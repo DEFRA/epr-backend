@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import {
-  columnComparisonsOf,
+  compareEachColumn,
   isFilledInColumn,
   LINKED_COLUMN_CHECK,
   PREVIOUS_YEAR_COMPARISON
@@ -37,7 +37,7 @@ describe('linked-row', () => {
     })
   })
 
-  describe('columnComparisonsOf', () => {
+  describe('compareEachColumn', () => {
     const columnSchemas = new Map([
       ['DATE_OF_EXPORT', createDateFieldSchema()],
       ['OSR_ID', Joi.number()],
@@ -51,7 +51,7 @@ describe('linked-row', () => {
      * @param {unknown} previousYearValue
      */
     const columnComparisonOf = (header, enteredValue, previousYearValue) =>
-      columnComparisonsOf({
+      compareEachColumn({
         headers: [header],
         enteredRow: [enteredValue],
         previousYearRow: { [header]: previousYearValue },
@@ -291,7 +291,7 @@ describe('linked-row', () => {
     })
 
     it('leaves out the columns a linked row keeps as entered', () => {
-      const columnComparisons = columnComparisonsOf({
+      const comparisonByColumn = compareEachColumn({
         headers: [
           null,
           '__EPR_SKIP_COLUMN',
@@ -305,7 +305,7 @@ describe('linked-row', () => {
         table
       })
 
-      expect([...columnComparisons.keys()]).toStrictEqual(['OSR_NAME'])
+      expect([...comparisonByColumn.keys()]).toStrictEqual(['OSR_NAME'])
     })
   })
 })

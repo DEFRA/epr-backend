@@ -1544,7 +1544,7 @@ describe('2027 rows linked to a 2026 row', () => {
           {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
-            actual: null,
+            actual: 100,
             expected: 2026,
             previousYearRowId: '2001',
             deadline: '2027-03-20',
