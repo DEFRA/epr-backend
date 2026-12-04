@@ -4,7 +4,7 @@ import { ledgerIdKeys } from '#waste-balances/repository/ledger-schema.js'
 
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-schema.js'
 
 /**
  * @typedef {import('#waste-balances/domain/waste-balance-classification.js').WasteBalanceOutcome} WasteBalanceOutcome
@@ -104,9 +104,7 @@ const linkSchema = Joi.object({
 })
 
 const rowStateBaseSchema = Joi.object({
-  wasteRecordType: Joi.string()
-    .valid(...Object.values(WASTE_RECORD_TYPE))
-    .required(),
+  wasteRecordType: wasteRecordTypeSchema.required(),
   rowId: Joi.string().required(),
   processingType: Joi.string().required(),
   data: Joi.object().required(),

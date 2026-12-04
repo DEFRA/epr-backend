@@ -19,9 +19,10 @@ import { serverPlugins } from '#plugins/server-plugins.js'
 import { mongoFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/mongodb.plugin.js'
 import { mongoOrganisationsRepositoryPlugin } from '#repositories/organisations/mongodb.plugin.js'
 import { organisationReadRepositoryPlugin } from '#organisation-read-model/plugin.js'
+import { overseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { registrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/plugin.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#repositories/summary-logs/mongodb.plugin.js'
-import { mongoSystemLogsRepositoryPlugin } from '#repositories/system-logs/mongodb.plugin.js'
+import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
 import { mongoSummaryLogRowStatesRepositoryPlugin } from '#waste-records/repository/mongodb.plugin.js'
@@ -98,12 +99,13 @@ function getProductionPlugins(config) {
     mongoFormSubmissionsRepositoryPlugin,
     mongoLedgerRepositoryPlugin,
     mongoWasteBalanceServicePlugin,
-    mongoSystemLogsRepositoryPlugin,
+    systemLogsRepositoryPlugin,
     s3UploadsRepositoryPlugin,
     s3PublicRegisterRepositoryPlugin,
     { plugin: sqsCommandExecutorPlugin, options: { config } },
     { plugin: dlqAdminPlugin, options: { config } },
     overseasSitesRepositoryPlugin,
+    overseasSiteMatchDecisionsRepositoryPlugin,
     {
       plugin: organisationReadRepositoryPlugin,
       options: { regAccredApi: regAccredApiOf(config) }

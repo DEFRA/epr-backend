@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import {
   CADENCE,
+  CADENCE_BY_KIND,
+  KIND_BY_CADENCE,
   MONTHS_PER_PERIOD,
   cadenceAccreditationFor
 } from './cadence.js'
@@ -41,6 +43,16 @@ describe('CADENCE', () => {
 
   it('is frozen', () => {
     expect(Object.isFrozen(CADENCE)).toBe(true)
+  })
+})
+
+describe('KIND_BY_CADENCE', () => {
+  it('inverts CADENCE_BY_KIND exactly', () => {
+    const roundTrip = Object.fromEntries(
+      Object.entries(KIND_BY_CADENCE).map(([cadence, kind]) => [kind, cadence])
+    )
+
+    expect(roundTrip).toStrictEqual({ ...CADENCE_BY_KIND })
   })
 })
 

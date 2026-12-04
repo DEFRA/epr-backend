@@ -8,6 +8,7 @@
  * @import {ExternalAccreditationsRepository} from '#external-accreditations/repository/port.js'
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
+ * @import {OverseasSiteMatchDecisionsRepository} from '#overseas-site-match-decisions/index.js'
  * @import {OrsImportsRepository} from '#overseas-sites/imports/repository/port.js'
  * @import {OverseasSitesRepository} from '#overseas-sites/repository/port.js'
  * @import {PrnEvents} from '#packaging-recycling-notes/application/prn-events.plugin.js'
@@ -18,7 +19,7 @@
  * @import {OrganisationAdministrationRepository} from '#repositories/organisations/administration-port.js'
  * @import {OrganisationLinkingRepository} from '#repositories/organisations/linking-port.js'
  * @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js'
- * @import {SystemLogsRepository} from '#repositories/system-logs/port.js'
+ * @import {SystemLogsRepository} from '#system-logs/index.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
  * @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService
@@ -145,6 +146,7 @@
  *   organisationLinkingRepository: OrganisationLinkingRepository,
  *   organisationReadRepository: OrganisationReadRepository,
  *   orsImportsRepository: OrsImportsRepository,
+ *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository,
  *   overseasSitesRepository: OverseasSitesRepository,
  *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,
  *   prnEvents: PrnEvents,

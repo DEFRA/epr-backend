@@ -74,6 +74,23 @@ export const testFindRowStatesInSummaryLogBehaviour = (it) => {
       expect(states.map(({ data }) => data)).toEqual([{ tonnage: 20 }])
     })
 
+    it('returns the state the summary log holds, not a later state of the row', async () => {
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [exportedRow('1500', { tonnage: 20 })],
+        'log-1'
+      )
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [exportedRow('1500', { tonnage: 30 })],
+        'log-2'
+      )
+
+      const states = await find(['1500'])
+
+      expect(states.map(({ data }) => data)).toEqual([{ tonnage: 20 }])
+    })
+
     it('returns only rows of the waste record type asked for', async () => {
       await repository.upsertSummaryLogRowStates(
         DEFAULT_LEDGER_ID,

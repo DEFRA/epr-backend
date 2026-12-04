@@ -9,6 +9,7 @@ import { requestLogger } from '#common/helpers/logging/request-logger.js'
 import { pulse } from '#common/helpers/pulse.js'
 import { requestTracing } from '#common/helpers/request-tracing.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
+import { overseasSiteMatchDecisionsRoutesPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { authFailureLogger } from '#plugins/auth-failure-logger.js'
 import { authPlugin } from '#plugins/auth/auth-plugin.js'
 import { basicAuthPlugin } from '#plugins/auth/basic-auth-plugin.js'
@@ -19,6 +20,7 @@ import { cacheControl } from '#plugins/cache-control.js'
 import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter.js'
 import { router } from '#plugins/router.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
+import { systemLogsRoutesPlugin } from '#system-logs/plugin.js'
 import { wasteRecordsExport } from '#waste-records-export/plugin.js'
 
 function getSwaggerPlugins() {
@@ -54,12 +56,14 @@ function getSwaggerPlugins() {
  *
  * @param {ReturnType<typeof import('#root/config.js').getConfig>} config
  */
-const moduleRoutePlugins = (config) => [
+export const moduleRoutePlugins = (config) => [
   {
     plugin: organisationsRoutesPlugin,
     options: { devEndpoints: config.get('featureFlags.devEndpoints') }
   },
+  overseasSiteMatchDecisionsRoutesPlugin,
   registrationAccreditationAdminRoutesPlugin,
+  systemLogsRoutesPlugin,
   wasteRecordsExport
 ]
 

@@ -26,6 +26,9 @@ export const toSummaryLogResponse = (summaryLog) => ({
     loadsByReportingPeriod:
       summaryLog.loadsByReportingPeriod ?? emptyLoadsByReportingPeriod()
   }),
+  ...(summaryLog.affectedLaterYearRows && {
+    affectedLaterYearRows: summaryLog.affectedLaterYearRows
+  }),
   year: summaryLog.year,
   ledgerAccreditation: ledgerAccreditationOf(summaryLog),
   ...extractResponseMetaFields(summaryLog.meta)

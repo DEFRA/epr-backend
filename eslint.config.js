@@ -132,10 +132,20 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
+              'overseas-site-match-decisions',
+              'the overseas site match decisions module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
+            ...moduleFence(
               'registration-accreditation-admin',
               'the registration and accreditation admin module',
               ['./index.js', './plugin.js', './test-support.js']
-            )
+            ),
+            ...moduleFence('system-logs', 'the system logs module', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ])
           ]
         }
       ]

@@ -329,7 +329,7 @@ const baseConfig = {
       default: '["me@example.com", "you@example.com"]'
     },
     serviceMaintainersWrite: {
-      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge). Empty in production by default; populated for dev/test.',
+      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge + admin.overseas-site-match-decisions). Empty in production by default; populated for dev/test.',
       format: String,
       env: 'SERVICE_MAINTAINER_WRITE_EMAILS',
       default: '[]'
@@ -375,6 +375,12 @@ const baseConfig = {
       sensitive: true,
       default: '',
       env: 'REG_ACCRED_API_SHARED_SECRET'
+    },
+    accreditationsPageSize: {
+      doc: 'How many accreditations to ask Reg Accred for on each page of GET /v1/accreditations. Reg Accred serves at most 500',
+      format: 'nat',
+      default: 500,
+      env: 'REG_ACCRED_API_ACCREDITATIONS_PAGE_SIZE'
     }
   },
   featureFlags: {
@@ -409,9 +415,9 @@ const baseConfig = {
       env: 'FEATURE_FLAG_PRN_ADMIN_CANCELLATION'
     },
     rejectFutureDates: {
-      doc: "Feature Flag: Reject a summary log that contains a future date. Keep off where OPEN_NEXT_YEAR is on, as those environments upload next year's logs ahead of time",
+      doc: "Feature Flag: Reject a summary log that contains a future date. Off in the journey-test and local stacks, which upload next year's logs ahead of time",
       format: Boolean,
-      default: false,
+      default: true,
       env: 'FEATURE_FLAG_REJECT_FUTURE_DATES'
     }
   },

@@ -25,7 +25,8 @@ import { adminRegistrationServiceOverseasSitesListPath } from './admin-registrat
 const regAccredApi = {
   baseUrl: 'https://registration-service.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageSize: 100
 }
 
 const REGISTRATION_URL = `${regAccredApi.baseUrl}/v1/organisations/:organisationNumber/registrations/:registrationNumber`
@@ -80,6 +81,7 @@ const alphaRegistration = {
       year: 2027,
       applicationReference: 'APP-0001',
       applicationStatus: 'Approved',
+      createdAt: '2026-08-14T09:30:00Z',
       accreditationNumber: 'A27EX5001180042PL',
       overseasSites: [unnumberedSite, fullSite]
     },
@@ -98,6 +100,7 @@ const alphaRow = {
   year: 2027,
   applicationReference: 'APP-0001',
   applicationStatus: 'Approved',
+  applicationCreatedAt: '2026-08-14T09:30:00.000Z',
   accreditationNumber: 'A27EX5001180042PL'
 }
 
@@ -199,7 +202,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     server = undefined
   })
 
-  it("returns a row per overseas site on each of an exporter registration's applications, with the application's year, reference, status and accreditation number", async () => {
+  it("returns a row per overseas site on each of an exporter registration's applications, with the application's year, reference, status, creation time and accreditation number", async () => {
     serveRegistrations({ [ALPHA_REGISTRATION]: alphaRegistration })
     server = await serverWith([alphaOrganisation])
 
@@ -211,7 +214,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
     })
   })
 
-  it('gives an application without a reference or accreditation number null for them', async () => {
+  it('gives an application without a reference, creation time or accreditation number null for them', async () => {
     serveRegistrations({
       [ALPHA_REGISTRATION]: {
         ...alphaRegistration,
@@ -233,10 +236,35 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
         ...fullSiteRow,
         applicationReference: null,
         applicationStatus: 'Started',
+        applicationCreatedAt: null,
         accreditationNumber: null
       }
     ])
   })
+
+  it.for([
+    { given: '2026-08-14T10:30:00.5+01:00', utc: '2026-08-14T09:30:00.500Z' },
+    { given: '2026-08-14t09:30:00z', utc: '2026-08-14T09:30:00.000Z' }
+  ])(
+    'gives the creation time $given in UTC as $utc',
+    async ({ given, utc }) => {
+      serveRegistrations({
+        [ALPHA_REGISTRATION]: {
+          ...alphaRegistration,
+          applications: [
+            { ...alphaRegistration.applications[0], createdAt: given }
+          ]
+        }
+      })
+      server = await serverWith([alphaOrganisation])
+
+      const response = await list(server)
+
+      expect(
+        rowsOf(response).map((row) => row.applicationCreatedAt)
+      ).toStrictEqual([utc, utc])
+    }
+  )
 
   it('orders the rows by registration number, keeping the order the registration service gives within each', async () => {
     serveRegistrations({
@@ -408,6 +436,19 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
           applications: [{ year: 2027 }]
         })
     },
+    ...[
+      'yesterday',
+      '2026-08-14',
+      '2026-08-14T09:30:00',
+      '2026-13-14T09:30:00Z'
+    ].map((createdAt) => ({
+      when: `the registration service serves an application created at '${createdAt}', which is not a date-time with an offset`,
+      respond: () =>
+        HttpResponse.json({
+          ...alphaRegistration,
+          applications: [{ ...alphaRegistration.applications[0], createdAt }]
+        })
+    })),
     {
       when: 'the registration service serves a registration with no applications',
       respond: () =>

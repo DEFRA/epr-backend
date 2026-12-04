@@ -33,7 +33,8 @@ const { buildOrganisation } = createOrganisationBuilders()
 const regAccredApi = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageSize: 100
 }
 
 const STORED_ACCREDITATION_NUMBER = 'A27ER5000560000AL'
@@ -92,7 +93,19 @@ const serveRegAccred = ({
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType,
-            status: 'approved',
+            latestStatus: {
+              status: 'approved',
+              effectiveFromDate: '2027-01-01',
+              effectiveToDate: null,
+              recordedAt: '2026-11-19T09:48:05.144Z'
+            },
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01',
+                effectiveToDate: null
+              }
+            ],
             tonnageBand: 'up_to_500',
             ...(servedSites && { overseasSites: servedSites })
           }
@@ -293,7 +306,13 @@ describe('loading external accreditations', () => {
                 accreditationNumber: REG_ACCRED_ACCREDITATION_NUMBER,
                 accreditationYear: 2027,
                 wasteProcessingType: 'reprocessor',
-                status: 'withdrawn',
+                latestStatus: {
+                  status: 'withdrawn',
+                  recordedAt: '2026-11-19T09:48:05.144Z'
+                },
+                statusTimeline: [
+                  { status: 'withdrawn', effectiveFromDate: '2027-01-01' }
+                ],
                 tonnageBand: 'up_to_500'
               }
             ]

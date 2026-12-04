@@ -20,6 +20,7 @@ import { filterRecordsByDateField } from './filter-records-by-date.js'
  * @import { OperatorCategory } from '../operator-category.js'
  * @import { ExporterSectionDateFields, SectionDateFields } from './fields-by-operator-category.js'
  * @import { ReportingPeriod } from '../reporting-period.js'
+ * @import { WasteRecordType } from '#domain/waste-records/model.js'
  */
 
 /**
@@ -95,6 +96,19 @@ import { filterRecordsByDateField } from './filter-records-by-date.js'
  */
 
 /**
+ * Received rows with no received date: counted in
+ * `wasteReceivedRecordsExcluded`, so a period-scoped read must keep them.
+ *
+ * @param {OperatorCategory} operatorCategory
+ * @returns {{ wasteRecordType: WasteRecordType, dateField: string }}
+ */
+export const undatedReceivedRows = (operatorCategory) => ({
+  wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+  dateField:
+    SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY[operatorCategory].wasteReceived
+})
+
+/**
  * Aggregates a registration's waste-record states into a report detail for a
  * specific period.
  *
@@ -122,8 +136,6 @@ export function aggregateReportDetail(
   const sectionDateFields =
     SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY[operatorCategory]
 
-  const wasteReceivedDateField = sectionDateFields.wasteReceived
-
   const coercedRecords = coerceWasteRecordsForRead(wasteRecordStates)
 
   const {
@@ -147,12 +159,12 @@ export function aggregateReportDetail(
   // but the accredited category looks up DATE_RECEIVED_FOR_*. See ADR 0030,
   // Finding 3. Only wasteReceived needs this check — all other sections use
   // the same date field name regardless of operator category.
+  const undated = undatedReceivedRows(operatorCategory)
   const wasteReceivedRecordsExcluded = coercedRecords.filter(
     (r) =>
-      r.wasteRecordType === WASTE_RECORD_TYPE.RECEIVED &&
-      wasteReceivedDateField &&
-      (r.data[wasteReceivedDateField] === null ||
-        r.data[wasteReceivedDateField] === undefined)
+      r.wasteRecordType === undated.wasteRecordType &&
+      (r.data[undated.dateField] === null ||
+        r.data[undated.dateField] === undefined)
   ).length
 
   return {
