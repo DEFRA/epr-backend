@@ -95,6 +95,11 @@ const RECEIVED_LOAD_CASES = [
     missing: ['BASEL_EXPORT_CODE', 'OSR_ID']
   },
   {
+    description: 'an overseas reprocessor but no date of export',
+    row: { OSR_ID: 101 },
+    missing: []
+  },
+  {
     description: 'the Basel export code left on its placeholder',
     row: {
       DATE_OF_EXPORT: '2026-12-18',
@@ -116,6 +121,11 @@ const EXPORTED_LOAD = {
 /** @type {MissingFieldsCase<LoadsExportedField>[]} */
 const LOAD_EXPORTED_CASES = [
   { description: 'nothing exported', row: {}, missing: [] },
+  {
+    description: 'only a Basel export code',
+    row: { BASEL_EXPORT_CODE: 'B3020' },
+    missing: []
+  },
   { description: 'an exported load', row: EXPORTED_LOAD, missing: [] },
   {
     description: 'only a tonnage exported',
@@ -156,11 +166,14 @@ describe('linking.missingFieldsOf', () => {
   describe('accredited RECEIVED_LOADS_FOR_EXPORT', () => {
     const { missingFieldsOf } = RECEIVED_LOADS_FOR_EXPORT_2027.linking
 
-    it.for(RECEIVED_LOAD_CASES)('with $description', ({ row, missing }) => {
-      expect(
-        missingFieldsOf({ ...COMPLETE_RECEIVED_LOAD, ...row })
-      ).toStrictEqual(missing)
-    })
+    it.for(RECEIVED_LOAD_CASES)(
+      'lists $missing as missing on a 2026 row with $description',
+      ({ row, missing }) => {
+        expect(
+          missingFieldsOf({ ...COMPLETE_RECEIVED_LOAD, ...row })
+        ).toStrictEqual(missing)
+      }
+    )
 
     it('lists every blank column in template order', () => {
       /** @type {ReceivedLoadsField[]} */
@@ -191,8 +204,11 @@ describe('linking.missingFieldsOf', () => {
   describe('registered-only LOADS_EXPORTED', () => {
     const { missingFieldsOf } = LOADS_EXPORTED_2027.linking
 
-    it.for(LOAD_EXPORTED_CASES)('with $description', ({ row, missing }) => {
-      expect(missingFieldsOf(row)).toStrictEqual(missing)
-    })
+    it.for(LOAD_EXPORTED_CASES)(
+      'lists $missing as missing on a 2026 row with $description',
+      ({ row, missing }) => {
+        expect(missingFieldsOf(row)).toStrictEqual(missing)
+      }
+    )
   })
 })

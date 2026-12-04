@@ -133,9 +133,6 @@ const EXPORT_COLUMNS = Object.freeze([
 ])
 
 /**
- * The export columns an exported load leaves blank once any of tonnage
- * exported, date of export or overseas reprocessor is given.
- *
  * @param {Record<string, unknown>} row
  * @returns {readonly LoadsExportedField[]}
  */

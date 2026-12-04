@@ -80,15 +80,7 @@ const isOutsideItsAccreditations = (
       isLiveOn(data[FIELDS.DATE_OF_EXPORT], previousYearAccreditation))
   )
 
-/**
- * Fields required for waste balance calculation (per PAE-984 business spec).
- *
- * These are the core fields needed for tonnage calculation. Does NOT include:
- * - EXPORT_CONTROLS (audit/traceability, not required for tonnage)
- * - INTERIM_SITE_ID (only required when DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE == Yes)
- * - TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR (conditional, same as above)
- */
-const WASTE_BALANCE_CONTENT_FIELDS = [
+const RECEIPT_COLUMNS = Object.freeze([
   FIELDS.DATE_RECEIVED_FOR_EXPORT,
   FIELDS.EWC_CODE,
   FIELDS.DESCRIPTION_WASTE,
@@ -101,7 +93,19 @@ const WASTE_BALANCE_CONTENT_FIELDS = [
   FIELDS.HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION,
   FIELDS.WEIGHT_OF_NON_TARGET_MATERIALS,
   FIELDS.RECYCLABLE_PROPORTION_PERCENTAGE,
-  FIELDS.TONNAGE_RECEIVED_FOR_EXPORT,
+  FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
+])
+
+/**
+ * Fields required for waste balance calculation (per PAE-984 business spec).
+ *
+ * These are the core fields needed for tonnage calculation. Does NOT include:
+ * - EXPORT_CONTROLS (audit/traceability, not required for tonnage)
+ * - INTERIM_SITE_ID (only required when DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE == Yes)
+ * - TONNAGE_PASSED_INTERIM_SITE_RECEIVED_BY_OSR (conditional, same as above)
+ */
+const WASTE_BALANCE_CONTENT_FIELDS = [
+  ...RECEIPT_COLUMNS,
   FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
   FIELDS.DATE_OF_EXPORT,
   FIELDS.BASEL_EXPORT_CODE,
@@ -393,28 +397,7 @@ const receivedLoadCompletionsOf = (row, year) => [
     : [])
 ]
 
-const RECEIPT_COLUMNS = Object.freeze([
-  FIELDS.DATE_RECEIVED_FOR_EXPORT,
-  FIELDS.EWC_CODE,
-  FIELDS.DESCRIPTION_WASTE,
-  FIELDS.WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE,
-  FIELDS.GROSS_WEIGHT,
-  FIELDS.TARE_WEIGHT,
-  FIELDS.PALLET_WEIGHT,
-  FIELDS.NET_WEIGHT,
-  FIELDS.BAILING_WIRE_PROTOCOL,
-  FIELDS.HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION,
-  FIELDS.WEIGHT_OF_NON_TARGET_MATERIALS,
-  FIELDS.RECYCLABLE_PROPORTION_PERCENTAGE,
-  FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
-])
-
 /**
- * The columns a received load must have filled in that it leaves blank: every
- * receipt column; the date of export once tonnage exported is given; the Basel
- * export code once either is; and the overseas reprocessor once the date of
- * export is.
- *
  * @param {Record<string, unknown>} row
  * @returns {readonly ReceivedLoadsField[]}
  */
