@@ -4,7 +4,7 @@ import {
   VALIDATION_CODE
 } from '#common/enums/validation.js'
 import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
-import { recordKey } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */

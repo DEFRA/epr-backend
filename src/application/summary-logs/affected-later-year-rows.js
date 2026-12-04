@@ -8,7 +8,7 @@ import {
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 import { streamIn } from './classification-context.js'
 import { RECORD_CHANGE } from './record-change.js'
-import { recordKey } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */

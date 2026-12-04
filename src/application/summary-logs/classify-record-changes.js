@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
 import { RECORD_CHANGE } from './record-change.js'
-import { recordKey } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */

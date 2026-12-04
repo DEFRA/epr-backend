@@ -1,6 +1,6 @@
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
-import { recordKey } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
