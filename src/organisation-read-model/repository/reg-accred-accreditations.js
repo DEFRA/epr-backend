@@ -39,9 +39,11 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  * @typedef {{
  *   siteId: number
  *   orsId: string
- *   statusTimeline: { status: string, effectiveFromDate: CalendarDate }[]
+ *   statusTimeline: { status: OverseasSiteStatus, effectiveFromDate: CalendarDate }[]
  * }} RegAccredOverseasSite
  */
+
+/** @typedef {(typeof OVERSEAS_SITE_STATUSES)[number]} OverseasSiteStatus */
 
 /** @typedef {ExternalAccreditation['status']['current']} AccreditationStatus */
 
@@ -89,12 +91,12 @@ const regAccredAccreditationSummarySchema = Joi.object({
 /**
  * The statuses Reg Accred gives an overseas site on an accreditation.
  */
-const OVERSEAS_SITE_STATUSES = [
+const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
   'approved',
   'suspended',
   'cancelled',
   'withdrawn'
-]
+])
 
 /**
  * The fields of an accreditation's overseas site the read model uses. A

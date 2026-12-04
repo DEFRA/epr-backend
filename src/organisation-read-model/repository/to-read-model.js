@@ -407,12 +407,10 @@ function toReprocessorRegistration(
  */
 function withAccreditedSites(accreditations, overseasSites) {
   const registrationSites = mapValues(overseasSites, toAccreditedOverseasSite)
-  return /** @type {Record<Year, ExporterAccreditation>} */ (
-    mapValues(accreditations, (accreditation) => ({
-      ...accreditation,
-      overseasSites: accreditation.overseasSites ?? registrationSites
-    }))
-  )
+  return mapValues(accreditations, (accreditation) => ({
+    ...accreditation,
+    overseasSites: accreditation.overseasSites ?? registrationSites
+  }))
 }
 
 /**
