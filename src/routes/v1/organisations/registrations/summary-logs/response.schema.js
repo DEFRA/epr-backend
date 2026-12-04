@@ -19,6 +19,7 @@ const validationIssueSchema = Joi.object({
   expected: Joi.any().optional(),
   deadline: Joi.string().isoDate().optional(),
   previousYearRowId: Joi.string().optional(),
+  alreadyLinkedRowId: Joi.string().optional(),
   location: Joi.object({
     field: Joi.string().optional(),
     sheet: Joi.string().optional(),

@@ -996,6 +996,64 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
     })
 
+    it('rejects a second 2027 row linking the same 2026 row, on its previous-year row ID, naming the first', async () => {
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+      const validated = await upload(
+        env,
+        YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow(), linkedRow({ rowId: 1002 })])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        {
+          code: 'PREVIOUS_YEAR_LINK',
+          errorCode: 'PREVIOUS_YEAR_ROW_ALREADY_LINKED',
+          actual: 1500,
+          expected: 2026,
+          previousYearRowId: '1500',
+          alreadyLinkedRowId: '1001',
+          location: expect.objectContaining({
+            sheet: 'Exported (sections 1, 2 and 3)',
+            table: 'RECEIVED_LOADS_FOR_EXPORT',
+            row: 9,
+            rowId: '1002',
+            header: 'PREVIOUS_YEAR_ROW_ID'
+          })
+        }
+      ])
+      expect(
+        await storedRow(env, ledgerIdOf(env), 'log-2027', '1002')
+      ).toBeUndefined()
+    })
+
+    it('rejects a new row linking a 2026 row a submitted 2027 row already links, even placed above it', async () => {
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+
+      const validated = await upload(
+        env,
+        YEAR,
+        'log-2027-resubmitted',
+        accredited2027Log([linkedRow({ rowId: 1002 }), linkedRow()])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(
+        validated.validation.failures.map(
+          ({ errorCode, location, alreadyLinkedRowId }) => [
+            errorCode,
+            location.rowId,
+            alreadyLinkedRowId
+          ]
+        )
+      ).toStrictEqual([['PREVIOUS_YEAR_ROW_ALREADY_LINKED', '1002', '1001']])
+    })
+
     it('rejects a link to a 2026 load received overseas, on its received date left blank', async () => {
       const env = await setup()
       await submitted(
@@ -1292,6 +1350,31 @@ describe('2027 rows linked to a 2026 row', () => {
           location: expect.objectContaining({
             table: 'LOADS_EXPORTED',
             rowId: '2002',
+            header: 'PREVIOUS_YEAR_ROW_ID'
+          })
+        })
+      ])
+    })
+
+    it('rejects a second row linking the same 2026 row, naming the first', async () => {
+      const env = await setupRegisteredOnlyWith2026Row()
+
+      const validated = await upload(
+        env,
+        YEAR,
+        'log-2027',
+        registeredOnly2027Log({}, { ROW_ID: 2003 })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_ALREADY_LINKED',
+          previousYearRowId: '2001',
+          alreadyLinkedRowId: '2002',
+          location: expect.objectContaining({
+            table: 'LOADS_EXPORTED',
+            rowId: '2003',
             header: 'PREVIOUS_YEAR_ROW_ID'
           })
         })

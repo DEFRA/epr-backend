@@ -13,14 +13,9 @@ import {
 } from '#domain/summary-logs/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 
-import {
-  REGISTERED_ONLY_PROCESSING_TYPES,
-  SUMMARY_LOG_META_FIELDS
-} from '#domain/summary-logs/meta-fields.js'
-import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
 import { summaryLogContextOf } from './classification-context.js'
-import { fillInLinkedRows } from './fill-in-linked-rows.js'
+import { summaryLogRowIssuesOf } from './summary-log-row-checks.js'
 import {
   classifyLoads,
   fetchPeriodicReport,
@@ -28,15 +23,11 @@ import {
 } from './classify-and-persist.js'
 import { withPeriodsRequiringResubmission } from './periods-requiring-resubmission.js'
 import { logValidationIssues } from './validate-issue-logging.js'
-import { checkCrossYearRules } from './validations/cross-year/index.js'
-import { createDataSyntaxValidator } from './validations/data-syntax.js'
 import { validateMetaBusiness } from './validations/meta-business.js'
 import { validateMetaSyntax } from './validations/meta-syntax.js'
 import { capIssuesForStorage } from './cap-issues-for-storage.js'
-import { transformAndValidateData } from './transform-and-validate-data.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
 import { recordValidationMetrics } from './validation-metrics.js'
-import { config } from '#root/config.js'
 import { stageSubmission } from './stage-submission.js'
 import { loadSubmittedRowStatesByKey } from './submitted-row-states-by-key.js'
 import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
@@ -60,9 +51,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {Loads} from '#domain/summary-logs/loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from '#domain/summary-logs/loads-by-period-status-schema.js' */
 /** @import {ReportsService} from '#reports/application/report-service.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {SummaryLogContext} from './classification-context.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
 /** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 
@@ -186,25 +175,6 @@ const handleValidationFailure = (error, issues, loggingContext, logger) => {
   }
 }
 
-const markIgnoredByDateRange = (
-  /** @type ValidatedWasteRecord[] */ wasteRecords,
-  /** @type {RowClassificationContext} */ { tableSchemas, ...context }
-) => {
-  for (const wasteRecord of wasteRecords) {
-    const schema = tableSchemas[wasteRecord.tableName]
-
-    /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').WasteBalanceClassificationResult | undefined} */
-    const result = schema?.classifyForWasteBalance?.(wasteRecord.record.data, {
-      ...context,
-      overseasSites: ORS_VALIDATION_DISABLED
-    })
-
-    if (result?.outcome === ROW_OUTCOME.IGNORED) {
-      wasteRecord.outcome = ROW_OUTCOME.IGNORED
-    }
-  }
-}
-
 /**
  * Performs all validation checks on a summary log
  *
@@ -264,18 +234,6 @@ const performValidationChecks = async (params) => {
  */
 
 /**
- * @param {SubmittedSummaryLog} summaryLog
- * @param {ExtractedMeta} meta
- * @returns {SummaryLogValidationOptions}
- */
-const validationOptionsOf = (summaryLog, meta) => ({
-  summaryLogYear: summaryLog.year,
-  createdAt: new Date(summaryLog.createdAt),
-  registeredOnly: REGISTERED_ONLY_PROCESSING_TYPES.has(meta.PROCESSING_TYPE),
-  rejectsFutureDates: config.get('featureFlags.rejectFutureDates')
-})
-
-/**
  * Runs the checks in order, recording each step's outcome on `result` as it
  * goes, and stops at the first fatal issue.
  *
@@ -326,7 +284,6 @@ const runValidationChecks = async (
       registration,
       processingType: meta.PROCESSING_TYPE
     })
-  const { tableSchemas } = classificationContext
   result.classificationContext = classificationContext
   issues.merge(validateMetaBusiness({ parsed, registration, loggingContext }))
 
@@ -334,39 +291,17 @@ const runValidationChecks = async (
     return
   }
 
-  const filledIn = await fillInLinkedRows({
-    parsed,
-    tableSchemas,
-    previousYearSubmission,
-    summaryLogRowStatesRepository
-  })
-
-  const options = validationOptionsOf(summaryLog, meta)
-  // Data syntax validation returns validated data with issues attached to rows
-  const { issues: dataSyntaxIssues, validatedData } = createDataSyntaxValidator(
-    tableSchemas,
-    options
-  )(filledIn)
-  issues.merge(dataSyntaxIssues)
-  issues.merge(checkCrossYearRules({ parsed: filledIn, tableSchemas, options }))
-
-  if (issues.isFatal()) {
-    return
-  }
-
-  const dataResult = await transformAndValidateData({
+  const rowChecks = await summaryLogRowIssuesOf({
     summaryLog,
-    validatedData,
-    tableSchemas,
+    meta,
+    parsed,
+    classificationContext,
+    previousYearSubmission,
     summaryLogRowStatesRepository,
     ledgerRepository
   })
-
-  result.wasteRecords = dataResult.wasteRecords
-
-  markIgnoredByDateRange(dataResult.wasteRecords, classificationContext)
-
-  issues.merge(dataResult.issues)
+  result.wasteRecords = rowChecks.wasteRecords
+  issues.merge(rowChecks.issues)
 }
 
 /**

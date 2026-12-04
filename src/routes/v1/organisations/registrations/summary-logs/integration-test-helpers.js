@@ -998,27 +998,29 @@ export const registeredOnly2026Log = (row = {}) => ({
 })
 
 /**
- * A registered-only exporter's 2027 log holding one row linked to the 2026
- * load.
+ * A registered-only exporter's 2027 log holding rows linked to the 2026 load,
+ * one unless more are given.
  *
  * @param {Record<string, unknown>} [row]
+ * @param {...Record<string, unknown>} moreRows
  */
-export const registeredOnly2027Log = (row = {}) => ({
+export const registeredOnly2027Log = (row = {}, ...moreRows) => ({
   meta: withTemplateYear(
     createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
     toYear(2027)
   ),
   data: {
-    LOADS_EXPORTED: tableOf('Exported', [
-      {
+    LOADS_EXPORTED: tableOf(
+      'Exported',
+      [row, ...moreRows].map((cells) => ({
         ...REGISTERED_ONLY_EXPORTED_ROW,
         ROW_ID: 2002,
         PREVIOUS_YEAR_ROW_ID: 2001,
         EXIT_PORT: null,
         DWT_EXPORT_ID: null,
-        ...row
-      }
-    ])
+        ...cells
+      }))
+    )
   }
 })
 
