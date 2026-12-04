@@ -17,7 +17,7 @@ export const RECORD_CHANGE = Object.freeze({
 
 /**
  * The change classified for a record. Every waste record classified in this
- * upload has an entry keyed `${type}:${rowId}`, so the lookup is total; a miss
+ * upload has an entry keyed by `recordKey`, so the lookup is total; a miss
  * is an invariant violation, not a reachable state.
  *
  * @param {Map<string, RecordChange>} recordChanges

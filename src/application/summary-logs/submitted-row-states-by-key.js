@@ -8,7 +8,7 @@ import { recordKey } from '#domain/waste-records/model.js'
 
 /**
  * Loads the registration's row state at its latest submitted summary log, keyed
- * by `${wasteRecordType}:${rowId}` — the baseline the check-page projections
+ * by `recordKey` — the baseline the check-page projections
  * classify this upload's rows against.
  *
  * @param {{

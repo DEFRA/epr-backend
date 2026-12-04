@@ -27,7 +27,7 @@ import { recordKey } from '#domain/waste-records/model.js'
  *   submittedRowStatesByKey: Map<string, WasteRecordState>,
  *   classificationContext: RowClassificationContext
  * }} params
- * @returns {Map<string, RecordChange>} record change keyed by `${type}:${rowId}`
+ * @returns {Map<string, RecordChange>} record change keyed by `recordKey`
  */
 export const classifyRecordChanges = ({
   wasteRecords,
