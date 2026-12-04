@@ -11,6 +11,7 @@ import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
 import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js'
 
 /** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
+/** @import { AccreditedOverseasSite } from '#organisation-read-model/domain/model.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { ExternalAccreditation, OnDrop } from './to-read-model.js' */
@@ -27,7 +28,19 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  *   latestStatus: { status: AccreditationStatus, recordedAt: Date }
  *   statusTimeline: { status: AccreditationStatus, effectiveFromDate: CalendarDate }[]
  *   tonnageBand: ExternalAccreditation['prnIssuance']['tonnageBand']
+ *   overseasSites?: unknown[]
  * }} RegAccredAccreditationSummary
+ */
+
+/**
+ * An overseas site on an exporter's accreditation, as `GET /v1/accreditations`
+ * serves it, once validated.
+ *
+ * @typedef {{
+ *   siteId: number
+ *   orsId: string
+ *   statusTimeline: { status: string, effectiveFromDate: CalendarDate }[]
+ * }} RegAccredOverseasSite
  */
 
 /** @typedef {ExternalAccreditation['status']['current']} AccreditationStatus */
@@ -67,7 +80,44 @@ const regAccredAccreditationSummarySchema = Joi.object({
       }).unknown(true)
     )
     .required(),
-  tonnageBand: tonnageBandSchema.required()
+  tonnageBand: tonnageBandSchema.required(),
+  // Each site is validated on its own, so a site the read model cannot
+  // represent drops only that site, not its accreditation.
+  overseasSites: Joi.array()
+}).unknown(true)
+
+/**
+ * The statuses Reg Accred gives an overseas site on an accreditation.
+ */
+const OVERSEAS_SITE_STATUSES = [
+  'approved',
+  'suspended',
+  'cancelled',
+  'withdrawn'
+]
+
+/**
+ * The fields of an accreditation's overseas site the read model uses. A
+ * summary log row names its site by a three-digit ORS ID, so a site without
+ * one cannot be classified against.
+ */
+const regAccredOverseasSiteSchema = Joi.object({
+  siteId: Joi.number().integer().required(),
+  orsId: Joi.string()
+    .pattern(/^\d{3}$/)
+    .required(),
+  statusTimeline: Joi.array()
+    .items(
+      Joi.object({
+        status: Joi.string()
+          .valid(...OVERSEAS_SITE_STATUSES)
+          .required(),
+        effectiveFromDate: isoDateString().required().messages({
+          'string.pattern.base': '{{#label}} must be in YYYY-MM-DD format'
+        })
+      }).unknown(true)
+    )
+    .required()
 }).unknown(true)
 
 /**
@@ -111,10 +161,67 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
+ * The site approved from the first day of its first approved period, the same
+ * way an accreditation's validity is read, or pending when it has none.
+ *
+ * @param {RegAccredOverseasSite} site
+ * @returns {AccreditedOverseasSite}
+ */
+const toAccreditedOverseasSite = ({ statusTimeline }) => {
+  const [firstApproved] = statusTimeline
+    .filter(({ status }) => status === 'approved')
+    .map(({ effectiveFromDate }) => effectiveFromDate)
+    .toSorted()
+  return firstApproved
+    ? { status: 'approved', approvedOn: firstApproved }
+    : { status: 'pending' }
+}
+
+/**
+ * The accreditation's overseas sites keyed by ORS ID. A site the read model
+ * cannot represent is dropped, and so is every site sharing an ORS ID, since
+ * a summary log row could not tell them apart. Each is reported through
+ * `onDrop`.
+ *
+ * @param {string} accreditationNumber
+ * @param {unknown[]} served
+ * @param {OnDrop} onDrop
+ * @returns {Record<string, AccreditedOverseasSite>}
+ */
+const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
+  const sites = served.flatMap((item) => {
+    const { value, error } = regAccredOverseasSiteSchema.validate(item)
+    if (error) {
+      const { siteId = 'with no id' } = /** @type {{ siteId?: unknown }} */ (
+        item ?? {}
+      )
+      onDrop(
+        `Reg Accred accreditation ${accreditationNumber} overseas site ${siteId} is invalid: ${error.message}`
+      )
+      return []
+    }
+    return [/** @type {RegAccredOverseasSite} */ (value)]
+  })
+  const byOrsId = Map.groupBy(sites, ({ orsId }) => orsId)
+  return Object.fromEntries(
+    [...byOrsId].flatMap(([orsId, sharing]) => {
+      if (sharing.length > 1) {
+        onDrop(
+          `Reg Accred accreditation ${accreditationNumber} ORS ID ${orsId} is shared by more than one overseas site`
+        )
+        return []
+      }
+      return [[orsId, toAccreditedOverseasSite(sharing[0])]]
+    })
+  )
+}
+
+/**
  * @param {RegAccredAccreditationSummary} summary
+ * @param {OnDrop} onDrop
  * @returns {ExternalAccreditation}
  */
-const toExternalAccreditation = (summary) =>
+const toExternalAccreditation = (summary, onDrop) =>
   /** @type {ExternalAccreditation} */ (
     /** @type {unknown} */ ({
       organisationNumber: String(summary.organisationNumber),
@@ -126,7 +233,14 @@ const toExternalAccreditation = (summary) =>
         current: summary.latestStatus.status,
         lastUpdatedAt: summary.latestStatus.recordedAt.toISOString(),
         timeline: toTimeline(summary.statusTimeline)
-      }
+      },
+      ...(summary.overseasSites && {
+        overseasSites: toAccreditedOverseasSites(
+          summary.accreditationNumber,
+          summary.overseasSites,
+          onDrop
+        )
+      })
     })
   )
 
@@ -180,10 +294,11 @@ const fetchEveryAccreditation = async (config, timeoutMs, year, filter) => {
 
 /**
  * Loads the year's accreditations from Reg Accred, every page of them: the
- * given organisation's, or every organisation's when none is given. An
- * accreditation the read model cannot represent, such as one with a status it
- * does not know, is dropped and reported through `onDrop`. A page request
- * that takes longer than `timeoutMs` fails the load.
+ * given organisation's, or every organisation's when none is given, each
+ * exporter's with the overseas sites Reg Accred holds on it. An accreditation
+ * or site the read model cannot represent, such as one with a status it does
+ * not know, is dropped and reported through `onDrop`. A page request that
+ * takes longer than `timeoutMs` fails the load.
  *
  * @param {RegAccredApiConfig} config
  * @param {{ onDrop: OnDrop, timeoutMs?: number }} options
@@ -201,5 +316,5 @@ export const createRegAccredAccreditationsLoader =
     return accreditations
       .map((item) => toValidSummary(item, year, onDrop))
       .filter((summary) => summary !== null)
-      .map(toExternalAccreditation)
+      .map((summary) => toExternalAccreditation(summary, onDrop))
   }

@@ -22,6 +22,9 @@ import {
 } from './contract/organisation-read-test-helpers.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditation-sources.js'
 import { createOrganisationReadRepository } from './mongodb-and-reg-accred-api.js'
+import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#domain/summary-logs/table-schemas/exporter/received-loads-for-export.js'
+import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
 
 /** @import { MongoClient } from 'mongodb' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */
@@ -49,6 +52,69 @@ const registrationSites = {
   '002': { status: 'pending' }
 }
 
+/**
+ * An overseas site on an accreditation as Reg Accred serves it, approved from
+ * `approvedFrom`.
+ *
+ * @param {string} orsId
+ * @param {string} approvedFrom
+ */
+const accreditedSite = (orsId, approvedFrom) => ({
+  siteId: Number(orsId),
+  orsId,
+  siteName: `Site ${orsId}`,
+  operationCodes: ['R3'],
+  isEu: true,
+  isOecd: true,
+  latestStatus: {
+    status: 'approved',
+    effectiveFromDate: approvedFrom,
+    effectiveToDate: null,
+    recordedAt: '2026-11-19T09:48:05.144Z'
+  },
+  statusHistory: [
+    {
+      status: 'approved',
+      effectiveFromDate: approvedFrom,
+      effectiveToDate: null,
+      recordedAt: '2026-11-19T09:48:05.144Z'
+    }
+  ],
+  statusTimeline: [
+    {
+      status: 'approved',
+      effectiveFromDate: approvedFrom,
+      effectiveToDate: null
+    }
+  ],
+  interimSites: []
+})
+
+/** A 2027 summary log row for a load exported straight to its overseas site. */
+const exportedLoad = {
+  ROW_ID: 1000,
+  DATE_RECEIVED_FOR_EXPORT: new Date('2027-02-03'),
+  EWC_CODE: '03 03 08',
+  DESCRIPTION_WASTE: 'Paper - other',
+  WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No',
+  GROSS_WEIGHT: 100,
+  TARE_WEIGHT: 5,
+  PALLET_WEIGHT: 5,
+  NET_WEIGHT: 90,
+  BAILING_WIRE_PROTOCOL: 'No',
+  HOW_DID_YOU_CALCULATE_RECYCLABLE_PROPORTION: 'AAIG percentage',
+  WEIGHT_OF_NON_TARGET_MATERIALS: 10,
+  RECYCLABLE_PROPORTION_PERCENTAGE: 0.8,
+  TONNAGE_RECEIVED_FOR_EXPORT: 72,
+  TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 60.5,
+  DATE_OF_EXPORT: new Date('2027-02-10'),
+  BASEL_EXPORT_CODE: 'B1010',
+  CUSTOMS_CODES: 'HS123',
+  CONTAINER_NUMBER: 'CONT001',
+  DATE_RECEIVED_BY_OSR: new Date('2027-02-20'),
+  DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE: 'No'
+}
+
 const mswServer = setupMsw()
 
 /**
@@ -63,7 +129,7 @@ const mswServer = setupMsw()
  *   registrationNumber?: string
  *   wasteProcessingType?: 'reprocessor' | 'exporter'
  *   organisationNumber?: string
- *   servedSites?: object
+ *   servedSites?: object[]
  * }} [registration] - `servedSites`, when given, are served as the accreditation's overseas sites
  * @returns {URL[]} the URLs requested
  */
@@ -263,14 +329,51 @@ describe('loading external accreditations', () => {
       }
     )
 
-    it("lists the registration's overseas sites on an exporter's accreditation from Reg Accred, ignoring any it serves", async ({
+    it("lists the overseas sites Reg Accred serves on an exporter's accreditation, including one the registration lacks, and a row naming that site counts towards the waste balance", async ({
       organisationReadRepositoryWith,
       mongoClient
     }) => {
       serveRegAccred({
         registrationNumber: EXPORTER_NUMBER,
         wasteProcessingType: 'exporter',
-        servedSites: { '003': { status: 'pending' } }
+        servedSites: [
+          accreditedSite('001', '2027-01-01'),
+          accreditedSite('003', '2027-02-01')
+        ]
+      })
+      const stored = buildOrganisation({ registrations: [exporter()] })
+      await organisationReadRepositoryWith({
+        organisations: [stored],
+        overseasSites
+      })
+      const repository = await repositoryWith(mongoClient, options)
+
+      const organisation = await findOrganisation(
+        repository,
+        stored.organisationNumber
+      )
+
+      const accreditation =
+        organisation.registrations[EXPORTER_NUMBER].accreditations[toYear(2027)]
+      expect(accreditation).toHaveProperty('overseasSites', {
+        '001': { status: 'approved', approvedOn: '2027-01-01' },
+        '003': { status: 'approved', approvedOn: '2027-02-01' }
+      })
+      expect(
+        RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(
+          { ...exportedLoad, OSR_ID: 3 },
+          classificationContextOf({ accreditation })
+        )
+      ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
+    })
+
+    it("lists the registration's overseas sites on an exporter's accreditation Reg Accred serves without any", async ({
+      organisationReadRepositoryWith,
+      mongoClient
+    }) => {
+      serveRegAccred({
+        registrationNumber: EXPORTER_NUMBER,
+        wasteProcessingType: 'exporter'
       })
       const stored = buildOrganisation({ registrations: [exporter()] })
       await organisationReadRepositoryWith({

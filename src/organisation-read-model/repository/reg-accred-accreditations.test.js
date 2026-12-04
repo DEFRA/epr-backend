@@ -47,6 +47,57 @@ const validItem = {
   tonnageBand: 'up_to_5000'
 }
 
+/** An exporter accreditation as Reg Accred serves it, before its sites. */
+const exporterItem = {
+  ...validItem,
+  registrationNumber: 'R26EX9900010002PA',
+  accreditationNumber: 'A27EX9900010002PA',
+  wasteProcessingType: 'exporter'
+}
+
+/**
+ * An overseas site on an accreditation as Reg Accred serves it, approved from
+ * the start of 2027.
+ *
+ * @param {{ siteId?: number, orsId?: string | null, statusTimeline?: object[] | null }} site
+ */
+const accreditedSite = ({
+  siteId = 1,
+  orsId = '001',
+  statusTimeline = [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null
+    }
+  ]
+}) => ({
+  siteId,
+  orsId,
+  siteName: 'Papeterie du Nord',
+  formattedAddress: '1 Rue du Port, Calais, France',
+  address: { line1: '1 Rue du Port', town: 'Calais', country: 'France' },
+  operationCodes: ['R3'],
+  isEu: true,
+  isOecd: true,
+  latestStatus: {
+    status: 'approved',
+    effectiveFromDate: '2027-01-01',
+    effectiveToDate: null,
+    recordedAt: '2026-11-19T09:48:05.144Z'
+  },
+  statusHistory: [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null,
+      recordedAt: '2026-11-19T09:48:05.144Z'
+    }
+  ],
+  statusTimeline,
+  interimSites: []
+})
+
 /** The query of the first page of a search for 2027 accreditations. */
 const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
 
@@ -363,6 +414,189 @@ describe('createRegAccredAccreditationsLoader', () => {
     expect(dropped).toStrictEqual([
       'Reg Accred accreditation with no number is invalid: "value" must be of type object'
     ])
+  })
+
+  describe("an exporter accreditation's overseas sites", () => {
+    it('serves each site by its ORS ID, approved on the first day of its first approved period', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({
+              orsId: '003',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-02-01' },
+                { status: 'suspended', effectiveFromDate: '2027-03-01' },
+                { status: 'approved', effectiveFromDate: '2027-04-01' }
+              ]
+            }),
+            accreditedSite({
+              orsId: '011',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-01-01' }
+              ]
+            })
+          ]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '003': { status: 'approved', approvedOn: '2027-02-01' },
+        '011': { status: 'approved', approvedOn: '2027-01-01' }
+      })
+    })
+
+    it('serves a site that has never been approved as pending', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({
+              orsId: '003',
+              statusTimeline: [
+                { status: 'withdrawn', effectiveFromDate: '2027-01-01' }
+              ]
+            })
+          ]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '003': { status: 'pending' }
+      })
+    })
+
+    it('serves no sites for an exporter Reg Accred serves with none', async () => {
+      serveAccreditations([{ ...exporterItem, overseasSites: [] }])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({})
+    })
+
+    it('serves no overseas sites property for an accreditation Reg Accred serves without one', async () => {
+      serveAccreditations([exporterItem, validItem])
+
+      const accreditations = await loadFor('990001')
+
+      expect(accreditations.map((a) => 'overseasSites' in a)).toStrictEqual([
+        false,
+        false
+      ])
+    })
+
+    it.for([
+      { field: 'orsId', site: { orsId: null } },
+      { field: 'orsId', site: { orsId: '3' } },
+      { field: 'orsId', site: { orsId: '0003' } },
+      { field: 'statusTimeline', site: { statusTimeline: null } },
+      {
+        field: 'statusTimeline[0].status',
+        site: {
+          statusTimeline: [
+            { status: 'paused', effectiveFromDate: '2027-01-01' }
+          ]
+        }
+      },
+      {
+        field: 'statusTimeline[0].effectiveFromDate',
+        site: {
+          statusTimeline: [
+            { status: 'approved', effectiveFromDate: '2027-02-30' }
+          ]
+        }
+      }
+    ])(
+      'drops and reports a site with an invalid $field, keeping the accreditation and its other sites',
+      async ({ field, site }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [
+              accreditedSite({ orsId: '001' }),
+              accreditedSite({ siteId: 7, ...site })
+            ]
+          }
+        ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+          '001'
+        ])
+        expect(dropped).toHaveLength(1)
+        expect(dropped[0]).toContain(
+          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 7 is invalid`
+        )
+        expect(dropped[0]).toContain(`"${field}"`)
+      }
+    )
+
+    it('reports a site that is not a site as one with no id', async () => {
+      serveAccreditations([
+        { ...exporterItem, overseasSites: [null, accreditedSite({})] }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+        '001'
+      ])
+      expect(dropped).toStrictEqual([
+        `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site with no id is invalid: "value" must be of type object`
+      ])
+    })
+
+    it('drops and reports every site sharing an ORS ID', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({ siteId: 1, orsId: '001' }),
+            accreditedSite({ siteId: 2, orsId: '002' }),
+            accreditedSite({ siteId: 3, orsId: '002' })
+          ]
+        }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+        '001'
+      ])
+      expect(dropped).toStrictEqual([
+        `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site`
+      ])
+    })
+
+    it('drops and reports an accreditation whose overseas sites are not a list', async () => {
+      serveAccreditations([{ ...exporterItem, overseasSites: {} }])
+      /** @type {string[]} */
+      const dropped = []
+
+      const accreditations = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(accreditations).toStrictEqual([])
+      expect(dropped[0]).toContain('"overseasSites"')
+    })
   })
 
   it("asks for the organisation's 2027 accreditations", async () => {

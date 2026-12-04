@@ -48,12 +48,20 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
  */
 
 /**
- * A registration's accreditation for a year, held outside the REEX database,
- * in the read model's shape, with the registration and year it is for. It
- * holds no overseas sites: an exporter's are lifted from its registration, as
- * a stored accreditation's are.
+ * An accreditation as its source holds it, with the overseas sites the source
+ * holds on it, if any. An exporter's accreditation whose source holds no
+ * sites lists its registration's.
  *
  * @typedef {AccreditationCommon & {
+ *   overseasSites?: Record<string, AccreditedOverseasSite>
+ * }} SourcedAccreditation
+ */
+
+/**
+ * A registration's accreditation for a year, held outside the REEX database,
+ * in the read model's shape, with the registration and year it is for.
+ *
+ * @typedef {SourcedAccreditation & {
  *   organisationNumber: OrganisationNumber
  *   registrationNumber: RegistrationNumber
  *   year: Year
@@ -61,7 +69,7 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
  */
 
 /**
- * @typedef {Map<RegistrationNumber, Record<Year, AccreditationCommon>>} ExternalAccreditationsByRegistration
+ * @typedef {Map<RegistrationNumber, Record<Year, SourcedAccreditation>>} ExternalAccreditationsByRegistration
  */
 
 /**
@@ -69,7 +77,7 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
  *
  * @param {ExternalAccreditation} externalAccreditation
  * @param {OnDrop} onDrop
- * @returns {[Year, AccreditationCommon] | null}
+ * @returns {[Year, SourcedAccreditation] | null}
  */
 const toAccreditationEntryOfYear = (
   {
@@ -233,10 +241,10 @@ function toOrganisation(stored, context, externalByRegistration) {
  *   registration: StoredRegistration
  *   organisation: StoredOrganisation
  *   context: Context
- *   externalAccreditations: Record<Year, AccreditationCommon>
+ *   externalAccreditations: Record<Year, SourcedAccreditation>
  *   registrationStatus: Status<RegistrationStatus>
  * }} options
- * @returns {Record<Year, AccreditationCommon>}
+ * @returns {Record<Year, SourcedAccreditation>}
  */
 function accreditationsOf({
   registration,
@@ -341,7 +349,7 @@ function toRegistrationEntry(
 /**
  * @param {StoredRegistration} registration
  * @param {RegistrationCommon} common
- * @param {Record<Year, AccreditationCommon>} accreditations
+ * @param {Record<Year, SourcedAccreditation>} accreditations
  * @param {Context} context
  * @returns {ExporterRegistration}
  */
@@ -351,12 +359,7 @@ function toExporterRegistration(registration, common, accreditations, context) {
     ...common,
     wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
     overseasSites: mapValues(overseasSites, toOverseasSite),
-    accreditations: withAccreditedSites(
-      accreditations,
-      overseasSites,
-      registration,
-      context.onDrop
-    )
+    accreditations: withAccreditedSites(accreditations, overseasSites)
   }
 }
 
@@ -394,64 +397,21 @@ function toReprocessorRegistration(
 }
 
 /**
- * Neither a stored nor an external accreditation holds overseas sites, so
- * until per-year approvals come from the registration service an exporter's
- * accreditation lists every registration site with the site's stored
- * approval.
+ * An accreditation whose source holds its overseas sites lists them, even a
+ * site the registration lacks. Any other lists every registration site with
+ * the site's stored approval.
  *
- * @param {Record<Year, AccreditationCommon>} accreditations
+ * @param {Record<Year, SourcedAccreditation>} accreditations
  * @param {Record<string, StoredOverseasSite>} overseasSites
- * @param {StoredRegistration} registration
- * @param {OnDrop} onDrop
  * @returns {Record<Year, ExporterAccreditation>}
  */
-function withAccreditedSites(
-  accreditations,
-  overseasSites,
-  registration,
-  onDrop
-) {
+function withAccreditedSites(accreditations, overseasSites) {
   const registrationSites = mapValues(overseasSites, toAccreditedOverseasSite)
-  return Object.fromEntries(
-    Object.entries(accreditations).map(([year, accreditation]) => [
-      year,
-      {
-        ...accreditation,
-        overseasSites: sitesHeldByRegistration(
-          registrationSites,
-          year,
-          registration,
-          onDrop
-        )
-      }
-    ])
-  )
-}
-
-/**
- * The accreditation's sites the registration holds. One it does not hold is
- * dropped. While every accreditation's sites are lifted from its registration
- * none is.
- *
- * @param {Record<string, AccreditedOverseasSite>} sites
- * @param {string} year
- * @param {StoredRegistration} registration
- * @param {OnDrop} onDrop
- * @returns {Record<string, AccreditedOverseasSite>}
- */
-function sitesHeldByRegistration(sites, year, registration, onDrop) {
-  const held = registration.overseasSites ?? {}
-  return Object.fromEntries(
-    Object.entries(sites).filter(([orsId]) => {
-      const isHeld = Object.hasOwn(held, orsId)
-      /* v8 ignore if -- unreachable while sites are lifted from the registration */
-      if (!isHeld) {
-        onDrop(
-          `Registration ${registration.registrationNumber} accreditation year ${year} lists overseas site ${orsId}, which the registration does not hold`
-        )
-      }
-      return isHeld
-    })
+  return /** @type {Record<Year, ExporterAccreditation>} */ (
+    mapValues(accreditations, (accreditation) => ({
+      ...accreditation,
+      overseasSites: accreditation.overseasSites ?? registrationSites
+    }))
   )
 }
 
