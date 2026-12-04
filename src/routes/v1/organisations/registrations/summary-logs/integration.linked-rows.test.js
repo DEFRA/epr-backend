@@ -1390,14 +1390,11 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('reports a load exported in December 2026 once, in Q4 2026, when a 2027 row links to it', async () => {
-      vi.useFakeTimers({
-        toFake: ['Date'],
-        now: new Date('2027-02-15T10:00:00.000Z')
+      uploadOn('2027-02-15T10:00:00.000Z')
+      const env = await setupRegisteredOnlyWith2026Row({
+        TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
+        DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z'
       })
-      onTestFinished(() => {
-        vi.useRealTimers()
-      })
-      const env = await setupRegisteredOnlyWith2026Row()
       await submitted(
         env,
         YEAR,
