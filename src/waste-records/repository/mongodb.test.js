@@ -419,20 +419,21 @@ describe('write-path reads', () => {
       monitorCommands: true,
       readPreference: 'secondaryPreferred'
     })
-    await client.connect()
-    const database = client.db(DATABASE_NAME)
-    await ensureSummaryLogRowStatesCollection(database)
-    const repository = (
-      await createMongoSummaryLogRowStatesRepository(database)
-    )()
     const readPreferences = []
-    client.on('commandStarted', ({ commandName, command }) => {
-      if (commandName === 'find') {
-        readPreferences.push(command.$readPreference)
-      }
-    })
 
     try {
+      await client.connect()
+      const database = client.db(DATABASE_NAME)
+      await ensureSummaryLogRowStatesCollection(database)
+      const repository = (
+        await createMongoSummaryLogRowStatesRepository(database)
+      )()
+      client.on('commandStarted', ({ commandName, command }) => {
+        if (commandName === 'find') {
+          readPreferences.push(command.$readPreference)
+        }
+      })
+
       await repository.upsertSummaryLogRowStates(
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry()],

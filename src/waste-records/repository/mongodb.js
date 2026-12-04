@@ -293,14 +293,14 @@ const assertOneStatePerRow = async (
  */
 const performUpsertSummaryLogRowStates =
   (collection) => async (ledgerId, summaryLogRowStates, summaryLogId) => {
-    if (summaryLogRowStates.length === 0) {
-      return []
-    }
-
     const prepared = summaryLogRowStates.map((entry) =>
       prepareRowState(ledgerId, entry, summaryLogId)
     )
     await assertOneStatePerRow(collection, ledgerId, prepared, summaryLogId)
+
+    if (prepared.length === 0) {
+      return []
+    }
 
     await collection.bulkWrite(
       prepared.map(({ candidate, contentHash }) =>

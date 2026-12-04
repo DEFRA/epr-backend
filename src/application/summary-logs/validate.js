@@ -578,8 +578,6 @@ const compareAndPersistResult = async ({
       logger
     })
 
-  // Last before the status update: a retry after the row write fails
-  // permanently, so nothing else that can fail belongs between the two.
   const commit = recordChanges
     ? await stageSubmission({
         summaryLog,

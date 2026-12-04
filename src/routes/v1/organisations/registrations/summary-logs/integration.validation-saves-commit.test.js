@@ -180,6 +180,29 @@ describe('Validation saves what submission will commit', () => {
     )
   }
 
+  /** @param {Env} env */
+  const suspendAccreditationFromBeforeTheLoads = (env) => {
+    const { organisationReadRepository, registrationNumber, year } = env
+    const served = organisationReadRepository.findByOrganisationNumber
+    vi.spyOn(
+      organisationReadRepository,
+      'findByOrganisationNumber'
+    ).mockImplementation(async (...args) => {
+      const organisation = await served(...args)
+      if (!organisation) {
+        return organisation
+      }
+      const { status } =
+        organisation.registrations[registrationNumber].accreditations[year]
+      status.current = 'suspended'
+      status.timeline.push({
+        status: 'suspended',
+        at: '2025-12-31T00:00:00.000Z'
+      })
+      return organisation
+    })
+  }
+
   it('validates on retry when an earlier attempt saved the same rows', async () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter'
@@ -219,19 +242,27 @@ describe('Validation saves what submission will commit', () => {
     ).rejects.toBe(lostConnection)
   })
 
-  it('fails permanently when a retry reads a row differently from the earlier attempt', async () => {
+  it('fails permanently when the context changes between an earlier attempt and its retry', async () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter'
     })
     await uploadFailingAfterRowWrite(env, 'sl-retried', [
       { rowId: 7001, exportTonnage: 100 }
     ])
-    env.fileDataMap[fileIdOf('sl-retried')].data = exportedLoads([
-      { rowId: 7001, exportTonnage: 90 }
-    ])
+    const heldRows = () =>
+      env.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+        ledgerIdOf(env),
+        toSummaryLogFileId(fileIdOf('sl-retried'))
+      )
+    const heldBeforeRetry = await heldRows()
+    suspendAccreditationFromBeforeTheLoads(env)
 
-    await expect(
-      env.validateSummaryLog(toSummaryLogId('sl-retried'))
-    ).rejects.toBeInstanceOf(PermanentError)
+    const retry = env.validateSummaryLog(toSummaryLogId('sl-retried'))
+
+    await expect(retry).rejects.toBeInstanceOf(PermanentError)
+    await expect(retry).rejects.toThrow(
+      /row 7001 that this write does not reproduce/
+    )
+    expect(await heldRows()).toEqual(heldBeforeRetry)
   })
 })

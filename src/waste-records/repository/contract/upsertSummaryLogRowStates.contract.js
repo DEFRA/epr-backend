@@ -430,6 +430,20 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         expect(await storedStates('log-1')).toEqual(held)
       })
 
+      it('refuses an empty write when the summary log already holds rows', async () => {
+        const held = await repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [buildSummaryLogRowStateEntry()],
+          'log-1'
+        )
+
+        await expect(
+          repository.upsertSummaryLogRowStates(DEFAULT_LEDGER_ID, [], 'log-1')
+        ).rejects.toBeInstanceOf(SummaryLogRowStateConflictError)
+
+        expect(await storedStates('log-1')).toEqual(held)
+      })
+
       it('accepts a different state for the same row under another ledger', async () => {
         await repository.upsertSummaryLogRowStates(
           DEFAULT_LEDGER_ID,
