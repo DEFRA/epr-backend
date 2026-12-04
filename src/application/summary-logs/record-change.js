@@ -1,3 +1,5 @@
+import { recordKey } from '#domain/waste-records/model.js'
+
 /**
  * How a waste record changed in the current summary-log upload, in the
  * user-facing reporting vocabulary. Derived by comparing the upload's row
@@ -12,15 +14,6 @@ export const RECORD_CHANGE = Object.freeze({
 })
 
 /** @typedef {typeof RECORD_CHANGE[keyof typeof RECORD_CHANGE]} RecordChange */
-
-/**
- * The key a record's change and submitted row state are held under.
- *
- * @param {string} wasteRecordType
- * @param {string | number} rowId
- */
-export const recordKey = (wasteRecordType, rowId) =>
-  `${wasteRecordType}:${rowId}`
 
 /**
  * The change classified for a record. Every waste record classified in this

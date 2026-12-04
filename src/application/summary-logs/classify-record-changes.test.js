@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 
 import { classifyRecordChanges } from './classify-record-changes.js'
-import { RECORD_CHANGE, recordKey } from './record-change.js'
+import { RECORD_CHANGE } from './record-change.js'
 import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE, recordKey } from '#domain/waste-records/model.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'

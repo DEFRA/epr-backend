@@ -10,7 +10,8 @@ import {
   buildSubmittedPeriods,
   isDateInSubmittedPeriod
 } from '#reports/domain/submitted-periods.js'
-import { RECORD_CHANGE, recordChangeFor, recordKey } from './record-change.js'
+import { recordKey } from '#domain/waste-records/model.js'
+import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
 /** Internal reporting-period status. Not serialised: mapped to output keys via PERIOD_TO_KEY. */
 const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })

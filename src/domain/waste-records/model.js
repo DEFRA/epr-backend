@@ -16,3 +16,12 @@ export const WASTE_RECORD_TYPE = Object.freeze({
  * @property {Object} data - Reporting fields only
  * @property {import('#waste-records/repository/schema.js').RowStateLink} [link] - Where a linked row was filled in from (ADR-0060)
  */
+
+/**
+ * The key a record's change and submitted row state are held under.
+ *
+ * @param {string} wasteRecordType
+ * @param {string | number} rowId
+ */
+export const recordKey = (wasteRecordType, rowId) =>
+  `${wasteRecordType}:${rowId}`
