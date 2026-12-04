@@ -1,6 +1,6 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 import {
-  isBeforeCorrectionDeadline,
+  isStillCorrectable,
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
 import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
@@ -31,7 +31,7 @@ const columnsGivenDifferently = ({ columnComparisons, issueLocation }) =>
 export const previousYearRowValueDiffers = (linkedRow) => {
   const { previousYearLink, options } = linkedRow
   const previousYear = previousYearLink.link.year
-  if (!isBeforeCorrectionDeadline(previousYear, options, options.createdAt)) {
+  if (!isStillCorrectable(previousYear, options, options.createdAt)) {
     return []
   }
   const deadline = lastCorrectionDay(previousYear, options)
@@ -42,7 +42,6 @@ export const previousYearRowValueDiffers = (linkedRow) => {
       linkedRow,
       // As typed: fill-in has put the previous year's value in a column the row may not supply
       enteredValue: previousYearLink.entered[index],
-      previousYearRowId: previousYearLink.link.rowId,
       deadline
     })
   )
