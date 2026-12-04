@@ -29,12 +29,12 @@ export const lastCorrectionDay = (year, { registeredOnly }) =>
     : formatDateISO(nextYear(year), FEBRUARY, LAST_ACCREDITED_CORRECTION_DAY)
 
 /**
- * Whether summary logs for `year` are still accepted at `at`. Both deadlines
+ * Whether summary logs for `year` can still be corrected at `at`. Both deadlines
  * fall in GMT, so the UTC day is the UK day.
  *
  * @param {Year} year
  * @param {CorrectionDeadlineFor} registration
  * @param {Date} at
  */
-export const isBeforeCorrectionDeadline = (year, registration, at) =>
+export const isStillCorrectable = (year, registration, at) =>
   utcCalendarDate(at).localeCompare(lastCorrectionDay(year, registration)) <= 0

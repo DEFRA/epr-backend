@@ -1,7 +1,10 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
+import {
+  isStillCorrectable,
+  lastCorrectionDay
+} from '#domain/summary-logs/correction-deadline.js'
 
 import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
-import { isStillCorrectable, lastCorrectionDayOf } from './correction-window.js'
 
 /** @import {LinkedRowCheck} from './index.js' */
 
@@ -12,12 +15,12 @@ import { isStillCorrectable, lastCorrectionDayOf } from './correction-window.js'
  * @type {LinkedRowCheck}
  */
 export const previousYearRowMissingData = (linkedRow) => {
-  if (!isStillCorrectable(linkedRow)) {
+  const { linking, options, previousYearLink } = linkedRow
+  const { link, previousYear } = previousYearLink
+  if (!isStillCorrectable(link.year, options, options.createdAt)) {
     return []
   }
-  const { linking, previousYearLink } = linkedRow
-  const { previousYear } = previousYearLink
-  const deadline = lastCorrectionDayOf(linkedRow)
+  const deadline = lastCorrectionDay(link.year, options)
   return linking.missingFieldsOf(previousYear).map((field) =>
     toPreviousYearLinkIssue({
       deadline,

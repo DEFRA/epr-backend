@@ -1,4 +1,5 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
+import { isStillCorrectable } from '#domain/summary-logs/correction-deadline.js'
 import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
 import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
@@ -6,13 +7,12 @@ import {
   enteredValueOf,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
-import { isStillCorrectable } from './correction-window.js'
 
 /** @import {LinkedRowCheck} from './index.js' */
 
 /** @type {LinkedRowCheck} */
 export const receivedButRefused = (linkedRow) => {
-  const { rowObject, previousYearLink, linking } = linkedRow
+  const { rowObject, previousYearLink, linking, options } = linkedRow
   if (!linking.receivedOverseas) {
     return []
   }
@@ -24,7 +24,11 @@ export const receivedButRefused = (linkedRow) => {
   ) {
     return []
   }
-  const errorCode = isStillCorrectable(linkedRow)
+  const errorCode = isStillCorrectable(
+    previousYearLink.link.year,
+    options,
+    options.createdAt
+  )
     ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED
     : VALIDATION_CODE.PREVIOUS_YEAR_ROW_REFUSED_CLOSED
   return [
