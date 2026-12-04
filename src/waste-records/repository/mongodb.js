@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto'
 /** @import { PeriodFilter } from './period-filter.js' */
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import {
   LEDGER_ID_FIELDS,
   pickLedgerId
@@ -95,10 +96,6 @@ export async function ensureSummaryLogRowStatesCollection(db) {
 
   return collection
 }
-
-// The configured read preference sends reads to a secondary, which may not
-// yet hold the rows this write path has just written.
-const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
 
 const toSummaryLogRowState = (doc) => {
   const { _id, contentHash: _contentHash, ...rest } = doc
