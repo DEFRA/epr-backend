@@ -7,7 +7,7 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import {
   classificationContextOf,
-  validityOf
+  previousYearClassificationContextOf
 } from '#waste-balances/application/read-model-accreditations.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
@@ -136,7 +136,7 @@ const latestSubmissionIn = async (ledgerRepository, ledgerId) => {
  * stream.
  *
  * @param {Omit<SummaryLogContextParams, 'processingType'>} params
- * @returns {Promise<{ previousYearKeys: Pick<SummaryLogContext, 'previousYearPosition' | 'previousYearAccreditation'>, previousYearSubmission: PreviousYearSubmission | null }>}
+ * @returns {Promise<{ previousYearKeys: Pick<SummaryLogContext, 'previousYearPosition' | 'previousYearAccreditation' | 'previousYearOverseasSites'>, previousYearSubmission: PreviousYearSubmission | null }>}
  */
 const previousYearOf = async ({
   ledgerRepository,
@@ -153,9 +153,8 @@ const previousYearOf = async ({
   return {
     previousYearKeys: {
       previousYearPosition: previousYearSubmission?.number ?? null,
-      ...(summaryLog.accreditationNumber !== null && {
-        previousYearAccreditation: accreditation && validityOf(accreditation)
-      })
+      ...(summaryLog.accreditationNumber !== null &&
+        previousYearClassificationContextOf(accreditation))
     },
     previousYearSubmission
   }

@@ -121,6 +121,22 @@ export const overseasSitesOf = (accreditation) =>
   )
 
 /**
+ * What classifying a row under a template that links years reads of the
+ * accreditation for the year before: its validity, and its overseas sites
+ * when there is one.
+ *
+ * @param {ReadModelAccreditation | null} accreditation
+ * @returns {Pick<ClassificationContext, 'previousYearAccreditation' | 'previousYearOverseasSites'>}
+ */
+export const previousYearClassificationContextOf = (accreditation) =>
+  accreditation === null
+    ? { previousYearAccreditation: null }
+    : {
+        previousYearAccreditation: validityOf(accreditation),
+        previousYearOverseasSites: overseasSitesOf(accreditation)
+      }
+
+/**
  * The registration's accreditation for the year before `year`, or null.
  *
  * @param {Pick<ReadModelRegistration, 'accreditations'>} registration
@@ -144,14 +160,12 @@ export const ledgerClassificationContextOf = ({
   accreditation
 }) => {
   const currentYear = classificationContextOf({ accreditation })
-  const lastYears = previousYearAccreditationOf(
-    registration,
-    accreditation.year
+  const previousYear = previousYearClassificationContextOf(
+    previousYearAccreditationOf(registration, accreditation.year)
   )
-  const previousYearAccreditation = lastYears && validityOf(lastYears)
   return (tableSchemas) =>
     linksYears(tableSchemas)
-      ? { tableSchemas, ...currentYear, previousYearAccreditation }
+      ? { tableSchemas, ...currentYear, ...previousYear }
       : { tableSchemas, ...currentYear }
 }
 

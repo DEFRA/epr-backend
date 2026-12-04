@@ -17,7 +17,8 @@ import {
  * @typedef {{
  *   accreditation: AccreditationValidity | null,
  *   overseasSites: OverseasSitesContext,
- *   previousYearAccreditation?: AccreditationValidity | null
+ *   previousYearAccreditation?: AccreditationValidity | null,
+ *   previousYearOverseasSites?: OverseasSitesContext
  * }} ClassificationContext
  */
 

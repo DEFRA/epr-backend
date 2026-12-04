@@ -80,6 +80,25 @@ const isOutsideItsAccreditations = (
   )
 
 /**
+ * The overseas sites of the accreditation the load was exported under: the
+ * previous year's when its export date is live under that one.
+ *
+ * @param {Record<string, any>} data
+ * @param {ClassificationContext} context
+ */
+const overseasSitesExportedUnder = (
+  data,
+  {
+    overseasSites,
+    previousYearAccreditation = null,
+    previousYearOverseasSites = overseasSites
+  }
+) =>
+  isLiveOn(data[FIELDS.DATE_OF_EXPORT], previousYearAccreditation)
+    ? previousYearOverseasSites
+    : overseasSites
+
+/**
  * Fields required for waste balance calculation (per PAE-984 business spec).
  *
  * These are the core fields needed for tonnage calculation. Does NOT include:
@@ -278,7 +297,6 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
     /** @type {Record<string, any>} */ data,
     /** @type {ClassificationContext} */ context
   ) => {
-    const { overseasSites } = context
     const missingResult = checkRequiredFields(
       data,
       WASTE_BALANCE_CONTENT_FIELDS,
@@ -318,6 +336,7 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
       }
     }
 
+    const overseasSites = overseasSitesExportedUnder(data, context)
     if (overseasSites !== ORS_VALIDATION_DISABLED) {
       const ors = overseasSites[toThreeDigitId(data[FIELDS.OSR_ID])]
       // VAL015: OSR_ID is not one of the registration's overseas sites.
