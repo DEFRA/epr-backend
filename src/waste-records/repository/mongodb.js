@@ -161,8 +161,9 @@ const buildIdentityFilter = (candidate, contentHash) => ({
 
 /**
  * The row states a ledger holds at one summary log — the filter behind both
- * the read model's query and the write path's one-state-per-row check. A row state belongs
- * to the ledger that wrote it, so the summary log alone does not identify it.
+ * the read model's query and the write path's one-state-per-row check. A row
+ * state belongs to the ledger that wrote it, so the summary log alone does not
+ * identify it.
  *
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {SummaryLogFileId} summaryLogId
@@ -254,9 +255,10 @@ const assertOneStatePerRow = async (
 }
 
 /**
- * Commits a whole submission's row states in one round trip: a single
- * `bulkWrite` of content-addressed upserts. Round-trip cost is independent of
- * the row count, unlike the per-row upsert it replaces.
+ * Commits a whole submission's row states in two round trips: one `find` for
+ * the one-state-per-row check, then one `bulkWrite` of content-addressed
+ * upserts. Round-trip cost is independent of the row count, unlike the per-row
+ * upsert it replaces.
  *
  * @param {Collection} collection
  * @returns {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<void>}

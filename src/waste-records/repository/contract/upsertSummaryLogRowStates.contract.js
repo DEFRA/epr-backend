@@ -517,6 +517,22 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         expect(stored.data.tonnage).toBe(10)
         expect(stored.summaryLogIds).toEqual(['log-1'])
       })
+
+      it('does not let a caller change stored data by mutating its entry after the write', async () => {
+        const entry = buildSummaryLogRowStateEntry({
+          data: { supplierName: 'Acme', tonnage: 10 }
+        })
+
+        await repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [entry],
+          'log-1'
+        )
+        entry.data.tonnage = 999
+
+        const [stored] = await storedStates('log-1')
+        expect(stored.data.tonnage).toBe(10)
+      })
     })
   })
 }

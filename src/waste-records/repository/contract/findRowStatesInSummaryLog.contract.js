@@ -40,15 +40,15 @@ export const testFindRowStatesInSummaryLogBehaviour = (it) => {
         DEFAULT_LEDGER_ID.registrationNumber,
         'log-1'
       )
-      const idOf = (rowId) => stored.find((state) => state.rowId === rowId).id
+      const named = stored
+        .filter(({ rowId }) => ['1500', '1501'].includes(rowId))
+        .map(({ id, rowId }) => ({ id, rowId }))
 
       const states = await find(['1500', '1501'])
 
+      expect(named).toHaveLength(2)
       expect(states.map(({ id, rowId }) => ({ id, rowId }))).toEqual(
-        expect.arrayContaining([
-          { id: idOf('1500'), rowId: '1500' },
-          { id: idOf('1501'), rowId: '1501' }
-        ])
+        expect.arrayContaining(named)
       )
       expect(states).toHaveLength(2)
     })

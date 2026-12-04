@@ -197,8 +197,10 @@ const upsertOne = (storage, candidate, summaryLogId) => {
   const match = storage.find((doc) => matchesCommittedState(doc, candidate))
 
   if (!match) {
-    storage.push({ id: randomUUID(), ...candidate })
-  } else if (!match.summaryLogIds.includes(summaryLogId)) {
+    storage.push({ id: randomUUID(), ...structuredClone(candidate) })
+    return
+  }
+  if (!match.summaryLogIds.includes(summaryLogId)) {
     match.summaryLogIds.push(summaryLogId)
   }
 }
