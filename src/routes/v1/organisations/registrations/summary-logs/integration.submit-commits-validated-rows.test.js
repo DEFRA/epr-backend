@@ -112,17 +112,17 @@ describe('Submitting commits what validation saved', () => {
     })
 
   /** @param {Env} env */
-  const exportedRecords = async (env) => {
+  const exportedRows = async (env) => {
     const response = await env.server.inject({
       method: 'GET',
       url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${env.year}`,
       ...asServiceMaintainer()
     })
     expect(response.statusCode).toBe(StatusCodes.OK)
-    const [header, ...rows] = response.payload
+    const [, ...rows] = response.payload
       .split('\n')
       .filter((line) => line !== '')
-    return { header, rows }
+    return rows
   }
 
   /** @param {Env} env */
@@ -225,9 +225,9 @@ describe('Submitting commits what validation saved', () => {
     ])
     expect(await submit(env, 'sl-submitted')).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
     const committedRows = await submittedRowStates(env)
-    const committedExport = await exportedRecords(env)
+    const committedExport = await exportedRows(env)
     const committedCredit = await creditedTonnage(env)
-    expect(committedExport.rows).toHaveLength(1)
+    expect(committedExport).toHaveLength(1)
     expect(committedCredit).toEqual([
       expect.objectContaining({
         tonnage: expect.objectContaining({ totalCredited: 100 })
@@ -241,7 +241,7 @@ describe('Submitting commits what validation saved', () => {
 
     expect((await getWasteBalance(env)).amount).toBe(100)
     expect(await submittedRowStates(env)).toEqual(committedRows)
-    expect(await exportedRecords(env)).toEqual(committedExport)
+    expect(await exportedRows(env)).toEqual(committedExport)
     expect(await creditedTonnage(env)).toEqual(committedCredit)
   })
 })
