@@ -99,14 +99,14 @@ const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
 ])
 
 /**
- * The fields of an accreditation's overseas site the read model uses. A
- * summary log row names its site by a three-digit ORS ID, so a site without
- * one cannot be classified against.
+ * The fields of an accreditation's overseas site the read model uses. Reg
+ * Accred serves a null ORS ID for a site that has not been given one yet.
  */
 const regAccredOverseasSiteSchema = Joi.object({
   siteId: Joi.number().integer().required(),
   orsId: Joi.string()
     .pattern(/^\d{3}$/)
+    .allow(null)
     .required(),
   statusTimeline: Joi.array()
     .items(
@@ -163,8 +163,8 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
- * The site approved from the first day of its first approved period, the same
- * way an accreditation's validity is read, or pending when it has none.
+ * The site approved from the first day of its first approved period, or
+ * pending when it has none. Any status after that first approval is ignored.
  *
  * @param {RegAccredOverseasSite} site
  * @returns {AccreditedOverseasSite}
@@ -173,16 +173,17 @@ const toAccreditedOverseasSite = ({ statusTimeline }) => {
   const [firstApproved] = statusTimeline
     .filter(({ status }) => status === 'approved')
     .map(({ effectiveFromDate }) => effectiveFromDate)
-    .toSorted()
+    .toSorted((one, other) => one.localeCompare(other))
   return firstApproved
     ? { status: 'approved', approvedOn: firstApproved }
     : { status: 'pending' }
 }
 
 /**
- * The accreditation's overseas sites keyed by ORS ID. A site the read model
- * cannot represent is dropped, and so is every site sharing an ORS ID, since
- * a summary log row could not tell them apart. Each is reported through
+ * The accreditation's overseas sites keyed by ORS ID. A summary log row names
+ * its site by ORS ID, so a site with none yet is left out. A site the read
+ * model cannot represent is dropped, and so is every site sharing an ORS ID,
+ * since a row could not tell them apart. Each drop is reported through
  * `onDrop`.
  *
  * @param {string} accreditationNumber
@@ -194,15 +195,16 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
   const sites = served.flatMap((item) => {
     const { value, error } = regAccredOverseasSiteSchema.validate(item)
     if (error) {
-      const { siteId = 'with no id' } = /** @type {{ siteId?: unknown }} */ (
-        item ?? {}
-      )
+      const { siteId } = /** @type {{ siteId?: unknown }} */ (item ?? {})
+      const site = siteId === undefined ? 'with no id' : JSON.stringify(siteId)
       onDrop(
-        `Reg Accred accreditation ${accreditationNumber} overseas site ${siteId} is invalid: ${error.message}`
+        `Reg Accred accreditation ${accreditationNumber} overseas site ${site} is invalid: ${error.message}`
       )
       return []
     }
-    return [/** @type {RegAccredOverseasSite} */ (value)]
+    return value.orsId === null
+      ? []
+      : [/** @type {RegAccredOverseasSite} */ (value)]
   })
   const byOrsId = Map.groupBy(sites, ({ orsId }) => orsId)
   return Object.fromEntries(

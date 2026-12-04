@@ -489,8 +489,30 @@ describe('createRegAccredAccreditationsLoader', () => {
       ])
     })
 
+    it('leaves out a site that has no ORS ID yet, without reporting it', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({ orsId: '001' }),
+            accreditedSite({ siteId: 7, orsId: null })
+          ]
+        }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+        '001'
+      ])
+      expect(dropped).toStrictEqual([])
+    })
+
     it.for([
-      { field: 'orsId', site: { orsId: null } },
       { field: 'orsId', site: { orsId: '3' } },
       { field: 'orsId', site: { orsId: '0003' } },
       { field: 'statusTimeline', site: { statusTimeline: null } },

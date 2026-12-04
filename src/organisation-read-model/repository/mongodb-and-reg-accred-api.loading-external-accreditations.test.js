@@ -329,10 +329,17 @@ describe('loading external accreditations', () => {
       }
     )
 
-    it("lists the overseas sites Reg Accred serves on an exporter's accreditation, including one the registration lacks, and a row naming that site counts towards the waste balance", async ({
-      organisationReadRepositoryWith,
-      mongoClient
-    }) => {
+    /**
+     * The 2027 accreditation of a stored exporter, with Reg Accred serving
+     * sites '001' and '003', the second of which the registration lacks.
+     *
+     * @param {MongoClient} mongoClient
+     * @param {import('#vite/fixtures/organisation-read-mongo.js').OrganisationReadRepositoryWith} organisationReadRepositoryWith
+     */
+    const accreditationServedWithSites = async (
+      mongoClient,
+      organisationReadRepositoryWith
+    ) => {
       serveRegAccred({
         registrationNumber: EXPORTER_NUMBER,
         wasteProcessingType: 'exporter',
@@ -347,18 +354,39 @@ describe('loading external accreditations', () => {
         overseasSites
       })
       const repository = await repositoryWith(mongoClient, options)
-
       const organisation = await findOrganisation(
         repository,
         stored.organisationNumber
       )
+      return organisation.registrations[EXPORTER_NUMBER].accreditations[
+        toYear(2027)
+      ]
+    }
 
-      const accreditation =
-        organisation.registrations[EXPORTER_NUMBER].accreditations[toYear(2027)]
+    it("lists the overseas sites Reg Accred serves on an exporter's accreditation, including one the registration lacks", async ({
+      organisationReadRepositoryWith,
+      mongoClient
+    }) => {
+      const accreditation = await accreditationServedWithSites(
+        mongoClient,
+        organisationReadRepositoryWith
+      )
+
       expect(accreditation).toHaveProperty('overseasSites', {
         '001': { status: 'approved', approvedOn: '2027-01-01' },
         '003': { status: 'approved', approvedOn: '2027-02-01' }
       })
+    })
+
+    it('counts a row naming a site the registration lacks towards the waste balance', async ({
+      organisationReadRepositoryWith,
+      mongoClient
+    }) => {
+      const accreditation = await accreditationServedWithSites(
+        mongoClient,
+        organisationReadRepositoryWith
+      )
+
       expect(
         RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(
           { ...exportedLoad, OSR_ID: 3 },
@@ -367,7 +395,7 @@ describe('loading external accreditations', () => {
       ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
     })
 
-    it("lists the registration's overseas sites on an exporter's accreditation Reg Accred serves without any", async ({
+    it("lists the registration's overseas sites on an exporter's accreditation Reg Accred serves with no overseasSites property", async ({
       organisationReadRepositoryWith,
       mongoClient
     }) => {
