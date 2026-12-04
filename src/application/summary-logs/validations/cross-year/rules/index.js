@@ -1,6 +1,8 @@
 import { earlierYearDates } from './earlier-year-dates.js'
+import { previousYearRowAlreadyLinked } from './previous-year-row-already-linked.js'
 import { previousYearRowComplete } from './previous-year-row-complete.js'
 import { previousYearRowValueDiffers } from './previous-year-row-value-differs.js'
+import { receivedButRefused } from './received-but-refused.js'
 
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {FoundLinkedRow} from '../index.js' */
@@ -16,8 +18,12 @@ import { previousYearRowValueDiffers } from './previous-year-row-value-differs.j
  * @type {readonly (readonly LinkedRowCheck[])[]}
  */
 const LINKED_ROW_RULE_TIERS = Object.freeze([
-  Object.freeze([previousYearRowComplete]),
-  Object.freeze([earlierYearDates, previousYearRowValueDiffers])
+  Object.freeze([previousYearRowComplete, previousYearRowAlreadyLinked]),
+  Object.freeze([
+    earlierYearDates,
+    previousYearRowValueDiffers,
+    receivedButRefused
+  ])
 ])
 
 /** @type {LinkedRowCheck} */

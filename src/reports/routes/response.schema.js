@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { tonnage } from '#common/validation/tonnage-schema.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
 import { PERIOD_STATUS } from '#reports/domain/period-status.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import {
@@ -57,13 +57,13 @@ export const reportsYearCalendarResponseSchema = Joi.object({
   year: Joi.number().integer().required(),
   registeredOnly: Joi.object({
     reportingPeriods: Joi.array()
-      .items(yearCalendarPeriodSchema(CADENCE.quarterly))
+      .items(yearCalendarPeriodSchema(CADENCE_BY_KIND.registeredOnly))
       .required()
   }),
   accredited: Joi.object({
     accreditationNumber: Joi.string().required(),
     reportingPeriods: Joi.array()
-      .items(yearCalendarPeriodSchema(CADENCE.monthly))
+      .items(yearCalendarPeriodSchema(CADENCE_BY_KIND.accredited))
       .required()
   })
 })

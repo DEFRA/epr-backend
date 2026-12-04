@@ -194,11 +194,15 @@ describe('MongoDB reports repository', () => {
   })
 
   it(
-    'keeps one report per slot by number, and drops the id indexes it replaces',
+    'keeps one report per slot by number, and drops the indexes it supersedes',
     /** @param {ReportsFixtures} fixture */ async ({ mongoClient }) => {
       const database = mongoClient.db(`${DATABASE_NAME}-${randomUUID()}`)
       const collection = database.collection('reports')
       await collection.createIndex({ organisationId: 1, registrationId: 1 })
+      await collection.createIndex({
+        organisationNumber: 1,
+        registrationNumber: 1
+      })
       await collection.createIndex(
         {
           organisationId: 1,
@@ -247,6 +251,10 @@ describe('MongoDB reports repository', () => {
       expect(indexes.map(({ key }) => key)).not.toContainEqual(
         expect.objectContaining({ organisationId: 1 })
       )
+      expect(indexes.map(({ key }) => key)).not.toContainEqual({
+        organisationNumber: 1,
+        registrationNumber: 1
+      })
       await database.dropDatabase()
     }
   )

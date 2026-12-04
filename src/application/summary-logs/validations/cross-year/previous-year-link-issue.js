@@ -10,7 +10,7 @@ import { buildCellLocation } from '../data-syntax.js'
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {LinkedRow} from './index.js' */
-/** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */
+/** @import {FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
 
 /**
  * @param {{
@@ -19,6 +19,7 @@ import { buildCellLocation } from '../data-syntax.js'
  *   linkedRow: Pick<LinkedRow<PreviousYearLink>, 'rowId' | 'options' | 'issueLocation'>,
  *   enteredValue: unknown,
  *   previousYearRowId?: string,
+ *   alreadyLinkedRowId?: string,
  *   deadline?: CalendarDate
  * }} params
  * @returns {ValidationIssue}
@@ -29,6 +30,7 @@ export const toPreviousYearLinkIssue = ({
   linkedRow,
   enteredValue,
   previousYearRowId,
+  alreadyLinkedRowId,
   deadline
 }) => {
   const { headerToIndexMap, tableName, rowNumber, location } =
@@ -51,7 +53,25 @@ export const toPreviousYearLinkIssue = ({
       expected: previousYear(linkedRow.options.summaryLogYear),
       errorCode,
       ...(previousYearRowId && { previousYearRowId }),
+      ...(alreadyLinkedRowId && { alreadyLinkedRowId }),
       ...(deadline && { deadline })
     }
   }
 }
+
+/**
+ * What the operator entered in the cell, not the previous year's value fill-in
+ * put there.
+ *
+ * @param {Pick<LinkedRow<FoundPreviousYearLink>, 'rowObject' | 'previousYearLink' | 'linking'>} linkedRow
+ * @param {string} field
+ * @returns {unknown}
+ */
+export const enteredValueOf = (
+  { rowObject, previousYearLink, linking },
+  field
+) =>
+  field === linking.previousYearRowIdField ||
+  previousYearLink.link.suppliedFields.includes(field)
+    ? rowObject[field]
+    : null

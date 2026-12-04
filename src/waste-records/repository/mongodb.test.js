@@ -1,8 +1,10 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
+import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
@@ -409,6 +411,46 @@ describe('write round-trip count', () => {
   })
 })
 
+describe('row-state write reads', () => {
+  // A standalone server ignores read preference, so only a replica set shows
+  // where each read was sent. The driver leaves primary, the default, unstated.
+  it('reads row states from the primary, where the write has already landed', async () => {
+    const replicaSet = await MongoMemoryReplSet.create({
+      replSet: { count: 1 }
+    })
+    const client = new MongoClient(replicaSet.getUri(), {
+      monitorCommands: true,
+      readPreference: 'secondaryPreferred'
+    })
+    const readPreferences = []
+    client.on('commandStarted', ({ commandName, command }) => {
+      if (commandName === 'find') {
+        readPreferences.push(command.$readPreference?.mode ?? 'primary')
+      }
+    })
+
+    try {
+      await client.connect()
+      const database = client.db(DATABASE_NAME)
+      await ensureSummaryLogRowStatesCollection(database)
+      const repository = (
+        await createMongoSummaryLogRowStatesRepository(database)
+      )()
+
+      await repository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [buildSummaryLogRowStateEntry()],
+        toSummaryLogFileId('log-1')
+      )
+    } finally {
+      await client.close()
+      await replicaSet.stop()
+    }
+
+    expect(readPreferences).toEqual(['primary', 'primary'])
+  }, 60_000)
+})
+
 describe('negative-zero classification survives the Mongo round-trip', () => {
   /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').OverseasSitesContext} */
   const overseasSites = {}
@@ -472,7 +514,7 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
       'log-1'
     )
     const submittedRowStatesByKey = new Map(
-      submitted.map((doc) => [`${doc.wasteRecordType}:${doc.rowId}`, doc])
+      submitted.map((doc) => [recordKey(doc.wasteRecordType, doc.rowId), doc])
     )
 
     const changes = classifyRecordChanges({
@@ -481,6 +523,8 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
       classificationContext: { tableSchemas, accreditation, overseasSites }
     })
 
-    expect(changes.get('sentOn:5000')).toBe(RECORD_CHANGE.UNCHANGED)
+    expect(changes.get(recordKey(WASTE_RECORD_TYPE.SENT_ON, '5000'))).toBe(
+      RECORD_CHANGE.UNCHANGED
+    )
   })
 })

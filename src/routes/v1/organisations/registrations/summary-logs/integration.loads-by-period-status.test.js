@@ -1,5 +1,4 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { http, HttpResponse } from 'msw'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { ObjectId } from 'mongodb'
@@ -29,11 +28,13 @@ import {
   exporter2027Loads,
   pollForValidation,
   pollWhileStatus,
+  PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   setupWasteBalanceIntegrationEnvironment,
   createRegisteredOnlyMeta,
   createRegisteredOnlyReceivedRow,
   tableOf,
   uploadOn,
+  withAccreditationNumber,
   withTemplateYear
 } from './integration-test-helpers.js'
 
@@ -700,7 +701,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter',
       year: toYear(2027),
-      previousYearAccreditationNumber: toAccreditationNumber('ACC-122')
+      previousYearAccreditationNumber: PREVIOUS_YEAR_ACCREDITATION_NUMBER
     })
     const env2026 = { ...env, year: toYear(2026) }
     await upload(
@@ -717,13 +718,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
           dateReceivedByOsr: null
         }
       ]),
-      {
-        ...sharedMeta,
-        ACCREDITATION_NUMBER: {
-          ...sharedMeta.ACCREDITATION_NUMBER,
-          value: 'ACC-122'
-        }
-      }
+      withAccreditationNumber(sharedMeta, PREVIOUS_YEAR_ACCREDITATION_NUMBER)
     )
     await submitAndPoll(env2026, 'sl-2026-received-december')
     const december2026ReportId = await createAndSubmitReport(
@@ -780,7 +775,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter',
       year: toYear(2027),
-      previousYearAccreditationNumber: toAccreditationNumber('ACC-122')
+      previousYearAccreditationNumber: PREVIOUS_YEAR_ACCREDITATION_NUMBER
     })
     const env2026 = { ...env, year: toYear(2026) }
     await upload(
@@ -797,13 +792,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
           dateReceivedByOsr: null
         }
       ]),
-      {
-        ...sharedMeta,
-        ACCREDITATION_NUMBER: {
-          ...sharedMeta.ACCREDITATION_NUMBER,
-          value: 'ACC-122'
-        }
-      }
+      withAccreditationNumber(sharedMeta, PREVIOUS_YEAR_ACCREDITATION_NUMBER)
     )
     await submitAndPoll(env2026, 'sl-2026-exported-december')
     const submitted2026ReportIds = [

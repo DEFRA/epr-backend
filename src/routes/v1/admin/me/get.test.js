@@ -72,6 +72,7 @@ describe('GET /v1/admin/me', () => {
           SCOPES.adminRead,
           SCOPES.adminWrite,
           SCOPES.adminDlqPurge,
+          SCOPES.adminOverseasSiteMatchDecisions,
           SCOPES.organisationSearch,
           SCOPES.organisationRead,
           SCOPES.wasteBalanceLedgerRead,
@@ -93,6 +94,7 @@ describe('GET /v1/admin/me', () => {
         scopes: [
           SCOPES.adminRead,
           SCOPES.adminDlqPurge,
+          SCOPES.adminOverseasSiteMatchDecisions,
           SCOPES.organisationSearch,
           SCOPES.organisationRead,
           SCOPES.wasteBalanceLedgerRead,

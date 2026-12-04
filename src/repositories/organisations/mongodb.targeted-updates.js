@@ -1,3 +1,4 @@
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import {
   mapDocumentWithCurrentStatuses,
   organisationNumberNotFound,
@@ -10,13 +11,6 @@ import { validateUsers } from './schema/index.js'
 /** @import { Collection } from 'mongodb' */
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
-
-/**
- * Updates read the organisation they change from the primary. The configured
- * read preference defaults to `secondary`, which can lag a write the caller
- * has already seen, and would then report a 409 or 404 that is not true.
- */
-const FROM_PRIMARY = /** @type {const} */ ({ readPreference: 'primary' })
 
 /**
  * Throws the reason no organisation matched `{ orgId, version }`: 404 when

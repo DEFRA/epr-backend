@@ -4,6 +4,7 @@ import {
   mergeLoads
 } from './load-counts.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { RECORD_CHANGE } from './record-change.js'
 
@@ -50,7 +51,7 @@ const build = (specs) => {
   )
   const recordChanges = new Map(
     specs.map((spec, i) => [
-      `${WASTE_RECORD_TYPE.RECEIVED}:row-${i + 1}`,
+      recordKey(WASTE_RECORD_TYPE.RECEIVED, `row-${i + 1}`),
       spec.change ?? RECORD_CHANGE.ADDED
     ])
   )
