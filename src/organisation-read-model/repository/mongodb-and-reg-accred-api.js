@@ -15,14 +15,14 @@ import { toReadModelOrganisations } from './to-read-model.js'
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
 /** @import { OverseasSitesRepository } from '#overseas-sites/repository/port.js' */
 /** @import { OrganisationReadRepository } from './port.js' */
-/** @import { ExternalAccreditation, SourcedExternalAccreditation } from './to-read-model.js' */
+/** @import { ExternalAccreditation } from './to-read-model.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 
 /**
  * Loads the external accreditations for a year of the given organisation, or
  * of every organisation when none is given.
  *
- * @typedef {(year: Year, organisationNumber?: OrganisationNumber) => Promise<SourcedExternalAccreditation[]>} ExternalAccreditationsLoader
+ * @typedef {(year: Year, organisationNumber?: OrganisationNumber) => Promise<ExternalAccreditation[]>} ExternalAccreditationsLoader
  */
 
 /**
@@ -59,29 +59,22 @@ const whileYearIsOpen = (load) => async (year, organisationNumber) =>
   year <= latestOpenYear() ? load(year, organisationNumber) : []
 
 /**
- * Loads external accreditations from the `external-accreditations` collection.
- * REEX holds an exporter's overseas sites on its registration, so overseas
- * sites an accreditation was stored with before they were lifted from its
- * registration are not read.
+ * Loads external accreditations from the `external-accreditations` collection,
+ * each with the overseas sites stored on it, as Reg Accred serves them.
  *
  * @param {Db} db
  * @returns {ExternalAccreditationsLoader}
  */
 const createMongoExternalAccreditationsLoader =
-  (db) => async (year, organisationNumber) => {
-    const held = await /** @type {Collection<ExternalAccreditation>} */ (
+  (db) => (year, organisationNumber) =>
+    /** @type {Collection<ExternalAccreditation>} */ (
       db.collection(EXTERNAL_ACCREDITATIONS_COLLECTION_NAME)
     )
       .find(
         { year, ...(organisationNumber && { organisationNumber }) },
-        { projection: { _id: 0, overseasSites: 0 } }
+        { projection: { _id: 0 } }
       )
       .toArray()
-    return held.map((accreditation) => ({
-      ...accreditation,
-      overseasSitesHeldOn: 'registration'
-    }))
-  }
 
 /**
  * Reads the organisations collection directly, adds the external
@@ -119,7 +112,7 @@ export const createOrganisationReadRepository =
     /**
      * @param {StoredOrganisation} stored
      * @param {Year} [year]
-     * @returns {Promise<SourcedExternalAccreditation[]>}
+     * @returns {Promise<ExternalAccreditation[]>}
      */
     const findExternalAccreditationsOf = async (stored, year) =>
       isAllYears(year) || isRegAccredYear(year)

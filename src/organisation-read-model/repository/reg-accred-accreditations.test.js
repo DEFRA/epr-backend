@@ -234,8 +234,7 @@ describe('createRegAccredAccreditationsLoader', () => {
           current: 'approved',
           lastUpdatedAt: '2026-11-19T09:48:05.144Z',
           timeline: [{ status: 'approved', at: '2027-01-01T00:00:00.000Z' }]
-        },
-        overseasSitesHeldOn: 'accreditation'
+        }
       }
     ])
   })
@@ -485,14 +484,8 @@ describe('createRegAccredAccreditationsLoader', () => {
       const accreditations = await loadFor('990001')
 
       expect(
-        accreditations.map((accreditation) => ({
-          heldOn: accreditation.overseasSitesHeldOn,
-          served: 'overseasSites' in accreditation
-        }))
-      ).toStrictEqual([
-        { heldOn: 'accreditation', served: false },
-        { heldOn: 'accreditation', served: false }
-      ])
+        accreditations.map((accreditation) => 'overseasSites' in accreditation)
+      ).toStrictEqual([false, false])
     })
 
     it('serves a site Reg Accred serves without a site id', async () => {

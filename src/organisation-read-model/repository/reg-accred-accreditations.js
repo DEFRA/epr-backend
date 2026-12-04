@@ -52,16 +52,6 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
 
 /** @typedef {(typeof OVERSEAS_SITE_STATUSES)[number]} OverseasSiteStatus */
 
-/**
- * An accreditation from Reg Accred, which holds its overseas sites on the
- * accreditation.
- *
- * @typedef {ExternalAccreditation & {
- *   overseasSitesHeldOn: 'accreditation'
- *   overseasSites?: Record<string, AccreditedOverseasSite>
- * }} RegAccredExternalAccreditation
- */
-
 /** @typedef {ExternalAccreditation['status']['current']} AccreditationStatus */
 
 const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
@@ -241,10 +231,10 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
 /**
  * @param {RegAccredAccreditationSummary} summary
  * @param {OnDrop} onDrop
- * @returns {RegAccredExternalAccreditation}
+ * @returns {ExternalAccreditation}
  */
 const toExternalAccreditation = (summary, onDrop) =>
-  /** @type {RegAccredExternalAccreditation} */ (
+  /** @type {ExternalAccreditation} */ (
     /** @type {unknown} */ ({
       organisationNumber: String(summary.organisationNumber),
       registrationNumber: summary.registrationNumber,
@@ -256,7 +246,6 @@ const toExternalAccreditation = (summary, onDrop) =>
         lastUpdatedAt: summary.latestStatus.recordedAt.toISOString(),
         timeline: toTimeline(summary.statusTimeline)
       },
-      overseasSitesHeldOn: 'accreditation',
       ...(summary.overseasSites && {
         overseasSites: toAccreditedOverseasSites(
           summary.accreditationNumber,
@@ -325,7 +314,7 @@ const fetchEveryAccreditation = async (config, timeoutMs, year, filter) => {
  *
  * @param {RegAccredApiConfig} config
  * @param {{ onDrop: OnDrop, timeoutMs?: number }} options
- * @returns {(year: Year, organisationNumber?: OrganisationNumber) => Promise<RegAccredExternalAccreditation[]>}
+ * @returns {(year: Year, organisationNumber?: OrganisationNumber) => Promise<ExternalAccreditation[]>}
  */
 export const createRegAccredAccreditationsLoader =
   (config, { onDrop, timeoutMs = REG_ACCRED_REQUEST_TIMEOUT_MS }) =>

@@ -184,8 +184,7 @@ describe('toReadModelOrganisations', () => {
               lastUpdatedAt: '2026-05-14T10:31:00.000Z',
               timeline: [{ status: 'approved', at: '2026-06-01T00:00:00.000Z' }]
             }
-          }),
-          overseasSitesHeldOn: 'registration'
+          })
         }
       ],
       {
