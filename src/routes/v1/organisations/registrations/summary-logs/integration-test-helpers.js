@@ -49,7 +49,9 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
-import { asOperator } from '#test/inject-auth.js'
+import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
+import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
+import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert/strict'
 import { expect, onTestFinished, vi } from 'vitest'
@@ -102,6 +104,44 @@ export const getWasteBalance = async (env) => {
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance
+}
+
+/** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} WasteBalanceIntegrationEnvironment */
+
+/**
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Year} [year]
+ */
+export const exportedWasteRecords = async (env, year = env.year) => {
+  const response = await env.server.inject({
+    method: 'GET',
+    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
+    ...asServiceMaintainer()
+  })
+  expect(response.statusCode).toBe(StatusCodes.OK)
+  const [header, ...rows] = response.payload
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split(','))
+  return { header, rows }
+}
+
+/**
+ * The credited tonnage report's rows that credit anything, so a test is not
+ * tied to how many zero-filled months the report spans.
+ *
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Date} now
+ */
+export const creditedMonths = async (env, now) => {
+  const report = await buildCreditedTonnageReport({
+    ledgerRepository: env.ledgerRepository,
+    summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+    organisationReadRepository: env.organisationReadRepository,
+    logger: env.logger,
+    now
+  })
+  return report.data.filter(({ tonnage }) => tonnage.totalCredited !== 0)
 }
 
 export const REPROCESSOR_RECEIVED_HEADERS = [
