@@ -1,8 +1,5 @@
-import { randomUUID } from 'node:crypto'
-
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
-import { onTestFinished } from 'vitest'
 
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
@@ -70,13 +67,11 @@ const beforeThe2026CorrectionDeadline = () => {
 
 /** Until then, a 2027 row may not carry a 2026 date it was not linked to. */
 const afterThe2026CorrectionDeadline = () => {
-  vi.useFakeTimers({
-    toFake: ['Date'],
-    now: new Date('2027-03-15T10:00:00.000Z')
-  })
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
+  uploadOn('2027-03-15T10:00:00.000Z')
+}
+
+const afterJanuary2027 = () => {
+  uploadOn('2027-02-15T10:00:00.000Z')
 }
 
 /**
@@ -146,15 +141,6 @@ const paperExportedInDecember = (report) =>
     )
     ?.months.find(({ month }) => month === 'Dec')
 
-/**
- * The environment's organisation and registration numbers are fixed, so each
- * test needs its own database to avoid reading another test's ledger.
- *
- * @param {import('mongodb').MongoClient} mongoClient
- */
-const freshDatabase = (mongoClient) =>
-  mongoClient.db(`${DATABASE_NAME}-${randomUUID()}`)
-
 /** @param {import('mongodb').Db} db */
 const mongoRepositories = async (db) => ({
   ledgerRepository: (await createMongoLedgerRepository(db))(),
@@ -218,53 +204,6 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     }
 
-    mongoIt(
-      'counts a load exported in December 2026 once in tonnage monitoring, in 2026, when a 2027 row is filled in from it',
-      async ({ mongoClient }) => {
-        vi.useFakeTimers({
-          toFake: ['Date'],
-          now: new Date('2027-01-20T10:00:00.000Z')
-        })
-        onTestFinished(() => {
-          vi.useRealTimers()
-        })
-        const db = freshDatabase(mongoClient)
-        const env = await setup(await mongoRepositories(db))
-        await submitted(
-          env,
-          PREVIOUS_YEAR,
-          'log-2026',
-          accredited2026Log(EXPORTED_IN_DECEMBER_2026)
-        )
-
-        await submitted(
-          env,
-          YEAR,
-          'log-2027',
-          accredited2027Log([
-            linkedRow({ exportTonnage: null, exportDate: null })
-          ])
-        )
-
-        expect(
-          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
-        ).toEqual(
-          expect.objectContaining({
-            DATE_OF_EXPORT: '2026-12-28',
-            TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 25
-          })
-        )
-
-        const report2026 = await tonnageMonitoring(db, env, PREVIOUS_YEAR)
-        expect(paperExportedInDecember(report2026)).toEqual({
-          month: 'Dec',
-          tonnage: 25
-        })
-        expect(report2026.total).toBe(25)
-        expect((await tonnageMonitoring(db, env, YEAR)).total).toBe(0)
-      }
-    )
-
     it('fills in the receipt from the 2026 row, keeps the supplied export and credits the 2027 balance', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
@@ -301,13 +240,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('reports a load received in December 2026 in that month and its January 2027 export in January 2027', async () => {
-      vi.useFakeTimers({
-        toFake: ['Date'],
-        now: new Date('2027-02-15T10:00:00.000Z')
-      })
-      onTestFinished(() => {
-        vi.useRealTimers()
-      })
+      afterJanuary2027()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
       await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
@@ -323,7 +256,7 @@ describe('2027 rows linked to a 2026 row', () => {
       expect((await getWasteBalance(env)).amount).toBe(100)
     })
 
-    it('credits a load exported in December 2026 and received overseas in 2027 to the 2027 balance only', async () => {
+    it('fills in a December 2026 export left blank on the 2027 row and credits it to the 2027 balance only', async () => {
       const env = await setup()
       await submitted(
         env,
@@ -339,10 +272,14 @@ describe('2027 rows linked to a 2026 row', () => {
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
 
-      expect(
-        (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))
-          ?.classification
-      ).toEqual(
+      const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      expect(row?.data).toEqual(
+        expect.objectContaining({
+          DATE_OF_EXPORT: '2026-12-28',
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 25
+        })
+      )
+      expect(row?.classification).toEqual(
         expect.objectContaining({ outcome: 'INCLUDED', transactionAmount: 25 })
       )
       expect((await getWasteBalance(env)).amount).toBe(25)
@@ -554,13 +491,7 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('the monthly report, as exported in December 2026 and not January 2027', async () => {
-        vi.useFakeTimers({
-          toFake: ['Date'],
-          now: new Date('2027-02-15T10:00:00.000Z')
-        })
-        onTestFinished(() => {
-          vi.useRealTimers()
-        })
+        afterJanuary2027()
         const env = await submittedAcrossTheYearEnd()
 
         expect(await monthlyReport(env, PREVIOUS_YEAR, 12)).toEqual({
@@ -576,7 +507,7 @@ describe('2027 rows linked to a 2026 row', () => {
       mongoIt(
         'tonnage monitoring, once, in December 2026',
         async ({ mongoClient }) => {
-          const db = freshDatabase(mongoClient)
+          const db = mongoClient.db(DATABASE_NAME)
           const env = await submittedAcrossTheYearEnd(
             await mongoRepositories(db)
           )
