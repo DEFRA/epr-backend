@@ -11,7 +11,10 @@ import {
 export const previousYearRowAlreadyLinked = (linkedRow) => {
   const { alreadyLinkedRow, issueLocation, linking, previousYearLink } =
     linkedRow
-  if (alreadyLinkedRow.rowNumber === issueLocation.rowNumber) {
+  if (
+    alreadyLinkedRow === undefined ||
+    alreadyLinkedRow.rowNumber === issueLocation.rowNumber
+  ) {
     return []
   }
   const field = linking.previousYearRowIdField

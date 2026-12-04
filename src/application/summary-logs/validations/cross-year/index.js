@@ -23,7 +23,7 @@ import { previousYearRowNotFound } from './previous-year-row-not-found.js'
 /** @import {TableSchema, YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow, FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
-/** @import {LinkingRow, PreviousSubmissionRows} from './already-linked-row.js' */
+/** @import {LinkedTableRow, LinkingRow, PreviousSubmissionRows} from './already-linked-row.js' */
 
 /** @typedef {Pick<TableSchema, 'rowIdField' | 'validationSchema' | 'linking' | 'wasteRecordType'>} CrossYearTableSchema */
 
@@ -56,7 +56,7 @@ import { previousYearRowNotFound } from './previous-year-row-not-found.js'
  * @typedef {LinkedRow<FoundPreviousYearLink> & {
  *   columnComparisons: ReadonlyMap<string, ColumnComparison>,
  *   completions: PreviousYearRowCompletionAt[],
- *   alreadyLinkedRow: LinkingRow
+ *   alreadyLinkedRow: LinkingRow | undefined
  * }} FoundLinkedRow
  */
 
@@ -76,7 +76,7 @@ const columnSchemasOf = (validationSchema) =>
  * @param {LinkedRow<FoundPreviousYearLink> & {
  *   table: ComparedTable,
  *   headers: Array<string | null>,
- *   alreadyLinkedRow: LinkingRow
+ *   alreadyLinkedRow: LinkingRow | undefined
  * }} params
  * @returns {FoundLinkedRow}
  */
@@ -124,14 +124,8 @@ const checkTable = ({
   const headerToIndexMap = buildHeaderToIndexMap(headers)
   const columnSchemas = columnSchemasOf(schema.validationSchema)
   const table = { rowIdField: schema.rowIdField, linking }
-  const alreadyLinkedRowOf = createAlreadyLinkedRowOf({
-    rows,
-    headers,
-    schema,
-    previousSubmission
-  })
-
-  return rows.flatMap(({ rowNumber, values, previousYearLink }) => {
+  /** @type {LinkedTableRow[]} */
+  const linkedRows = rows.flatMap(({ rowNumber, values, previousYearLink }) => {
     if (previousYearLink === undefined) {
       return []
     }
@@ -139,10 +133,18 @@ const checkTable = ({
     const rowObject = Object.fromEntries(
       [...headerToIndexMap].map(([header, index]) => [header, values[index]])
     )
+    return isHeaderDescriptionRow(rowObject[schema.rowIdField])
+      ? []
+      : [{ rowNumber, rowObject, previousYearLink }]
+  })
+  const alreadyLinkedRowOf = createAlreadyLinkedRowOf({
+    linkedRows,
+    schema,
+    previousSubmission
+  })
+
+  return linkedRows.flatMap(({ rowNumber, rowObject, previousYearLink }) => {
     const rowIdValue = rowObject[schema.rowIdField]
-    if (isHeaderDescriptionRow(rowIdValue)) {
-      return []
-    }
     const issueLocation = {
       headerToIndexMap,
       rowObject,

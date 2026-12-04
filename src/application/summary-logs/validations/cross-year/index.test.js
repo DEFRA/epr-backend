@@ -88,7 +88,7 @@ const tableSchemas = {
       }
     },
     validationSchema: Joi.object({
-      ROW_ID: Joi.number(),
+      ROW_ID: Joi.number().integer().min(1000),
       PREVIOUS_YEAR_ROW_ID: Joi.number().integer().min(1000),
       DATE_OF_EXPORT: createDateFieldSchema()
     }).unknown(true)
@@ -120,7 +120,7 @@ const rowOf = (cells) => HEADERS.map((header) => cells[header] ?? null)
 /**
  * @param {{
  *   rowNumber?: number,
- *   rowId?: number | null,
+ *   rowId?: number | string | null,
  *   previousYearRowId?: number,
  *   dateOfExport: unknown,
  *   previousYearDateOfExport?: unknown,
@@ -635,7 +635,7 @@ describe('checkCrossYearRules', () => {
 
   describe('a previous year row linked by more than one row', () => {
     /**
-     * @param {{ rowNumber: number, rowId: number, previousYearRowId?: number }} row
+     * @param {{ rowNumber: number, rowId: number | string, previousYearRowId?: number }} row
      */
     const rowLinking = ({ rowNumber, rowId, previousYearRowId = 1500 }) =>
       filledInRow({
@@ -810,6 +810,31 @@ describe('checkCrossYearRules', () => {
           rowLinking({ rowNumber: 9, rowId: 1002 })
         ]).map(({ code }) => code)
       ).toStrictEqual([VALIDATION_CODE.FIELD_REQUIRED])
+    })
+
+    it.each([
+      { rowId: 'abc', reason: 'not a number' },
+      { rowId: 999, reason: "below the table's first row ID" }
+    ])(
+      'does not count a row whose row ID is $reason as the first',
+      ({ rowId }) => {
+        expect(
+          alreadyLinkedErrorsOf(
+            check([
+              rowLinking({ rowNumber: 8, rowId }),
+              rowLinking({ rowNumber: 9, rowId: 1002 })
+            ])
+          )
+        ).toStrictEqual([{ rowId: String(rowId), alreadyLinkedRowId: '1002' }])
+      }
+    )
+
+    it('accepts a row with an invalid row ID that is the only one linking its previous year row', () => {
+      expect(
+        alreadyLinkedErrorsOf(
+          check([rowLinking({ rowNumber: 8, rowId: 'abc' })])
+        )
+      ).toStrictEqual([])
     })
 
     it('does not depend on the correction deadline', () => {
