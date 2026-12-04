@@ -47,10 +47,11 @@ const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
 const ONE_PER_SUBMISSION_INDEX_NAME = 'reports_one_per_submission_by_number'
 const ONE_ACTIVE_DRAFT_INDEX_NAME =
   'reports_one_active_draft_per_period_by_number'
-const RETIRED_ID_INDEX_NAMES = [
+const RETIRED_INDEX_NAMES = [
   'organisationId_1_registrationId_1',
   'organisationId_1_registrationId_1_year_1_cadence_1_period_1_submissionNumber_1',
-  'reports_one_active_draft_per_period'
+  'reports_one_active_draft_per_period',
+  'organisationNumber_1_registrationNumber_1'
 ]
 
 /**
@@ -108,7 +109,6 @@ async function ensureCollections(db) {
   const col = reportsCollection(db)
 
   await col.createIndex({ id: 1 }, { unique: true })
-  await col.createIndex({ organisationNumber: 1, registrationNumber: 1 })
   await col.createIndex(
     {
       organisationNumber: 1,
@@ -141,7 +141,7 @@ async function ensureCollections(db) {
 
   // Created first, so the slots are never left without a unique index.
   await Promise.all(
-    RETIRED_ID_INDEX_NAMES.map((name) => dropIndexIfPresent(col, name))
+    RETIRED_INDEX_NAMES.map((name) => dropIndexIfPresent(col, name))
   )
 }
 
