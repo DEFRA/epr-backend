@@ -72,7 +72,15 @@ const EXPECTED = {
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED'
     ],
-    prefilledOnLinkedRow: { WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No' }
+    prefilledOnLinkedRow: { WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No' },
+    belongsOnPreviousYearRow: [
+      'SUPPLIER_NAME',
+      'SUPPLIER_ADDRESS',
+      'SUPPLIER_POSTCODE',
+      'SUPPLIER_EMAIL',
+      'SUPPLIER_PHONE_NUMBER',
+      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
+    ]
   },
   'EXPORTER_REGISTERED_ONLY 2027 LOADS_EXPORTED': {
     suppliable: [
@@ -97,7 +105,8 @@ const EXPECTED = {
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED'
     ],
-    prefilledOnLinkedRow: {}
+    prefilledOnLinkedRow: {},
+    belongsOnPreviousYearRow: []
   }
 }
 
@@ -161,6 +170,12 @@ describe('tables that link years', () => {
           ].sort(),
           prefilledOnLinkedRow: EXPECTED[table].prefilledOnLinkedRow
         })
+      })
+
+      it('keeps only the decided columns for the previous year row to give', () => {
+        expect(linking.belongsOnPreviousYearRow).toStrictEqual(
+          EXPECTED[table].belongsOnPreviousYearRow
+        )
       })
     }
   )

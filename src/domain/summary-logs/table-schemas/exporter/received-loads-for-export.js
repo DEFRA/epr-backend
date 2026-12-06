@@ -96,6 +96,15 @@ const RECEIPT_COLUMNS = Object.freeze([
   FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
 ])
 
+const SUPPLIER_COLUMNS = Object.freeze([
+  FIELDS.SUPPLIER_NAME,
+  FIELDS.SUPPLIER_ADDRESS,
+  FIELDS.SUPPLIER_POSTCODE,
+  FIELDS.SUPPLIER_EMAIL,
+  FIELDS.SUPPLIER_PHONE_NUMBER,
+  FIELDS.ACTIVITIES_CARRIED_OUT_BY_SUPPLIER
+])
+
 /**
  * Fields required for waste balance calculation (per PAE-984 business spec).
  *
@@ -458,7 +467,9 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
     },
     completionsOf: receivedLoadCompletionsOf,
-    missingFieldsOf: receivedLoadMissingFieldsOf
+    missingFieldsOf: receivedLoadMissingFieldsOf,
+    // Reported by the receipt date, which a linked row takes from the previous year
+    belongsOnPreviousYearRow: SUPPLIER_COLUMNS
   },
   requiredHeaders: [
     ...RECEIVED_LOADS_FOR_EXPORT.requiredHeaders,

@@ -154,7 +154,8 @@ export const LOADS_EXPORTED_2027 = {
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
     prefilledOnLinkedRow: {},
     completionsOf: loadExportedCompletionsOf,
-    missingFieldsOf: loadExportedMissingFieldsOf
+    missingFieldsOf: loadExportedMissingFieldsOf,
+    belongsOnPreviousYearRow: []
   },
   requiredHeaders: [
     ...LOADS_EXPORTED.requiredHeaders,

@@ -76,7 +76,8 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
       : [])
   ],
   /** @param {Record<string, unknown>} row */
-  missingFieldsOf: (row) => (isAnswered(row.NET_WEIGHT) ? [] : ['NET_WEIGHT'])
+  missingFieldsOf: (row) => (isAnswered(row.NET_WEIGHT) ? [] : ['NET_WEIGHT']),
+  belongsOnPreviousYearRow: []
 }
 
 const tableSchemas = {
@@ -1208,6 +1209,148 @@ describe('checkCrossYearRules', () => {
         ['1001', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
         ['1002', VALIDATION_CODE.PREVIOUS_YEAR_ROW_ALREADY_LINKED]
       ])
+    })
+
+    describe('a column that belongs on the previous year row', () => {
+      const OSR_NAME_CELL = {
+        row: 8,
+        rowId: '1001',
+        column: 'E',
+        header: 'OSR_NAME'
+      }
+
+      /**
+       * @param {{ previousYearOsrName: string | null, osrName: string | null }} names
+       */
+      const linkedRowWithOsrNames = ({ previousYearOsrName, osrName }) =>
+        filledInRow({
+          dateOfExport: '2026-11-01',
+          osrName,
+          previousYearCompletion: { OSR_NAME: previousYearOsrName }
+        })
+
+      const schemas = {
+        LOADS: {
+          ...tableSchemas.LOADS,
+          linking: {
+            ...tableSchemas.LOADS.linking,
+            belongsOnPreviousYearRow: ['OSR_NAME']
+          }
+        }
+      }
+
+      /**
+       * @param {FilledInRow[]} rows
+       * @param {SummaryLogValidationOptions} [options]
+       */
+      const checkWithOsrNameOnPreviousYearRow = (
+        rows,
+        options = BEFORE_2026_CORRECTION_DEADLINE
+      ) => check(rows, options, schemas)
+
+      it('rejects a value the linked row gives where the previous year row left it blank, showing what was entered', () => {
+        expect(
+          checkWithOsrNameOnPreviousYearRow([
+            linkedRowWithOsrNames({
+              previousYearOsrName: null,
+              osrName: ' Overseas Ltd '
+            })
+          ])
+        ).toStrictEqual([
+          previousYearLinkIssue(OSR_NAME_CELL, {
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+            actual: 'Overseas Ltd',
+            previousYearRowId: '1500',
+            deadline: '2027-02-27'
+          })
+        ])
+      })
+
+      it('reports it after the columns the previous year row should already hold', () => {
+        expect(
+          checkWithOsrNameOnPreviousYearRow([
+            filledInRow({
+              dateOfExport: '2026-11-01',
+              osrName: 'Overseas Ltd',
+              previousYearCompletion: { OSR_NAME: null, NET_WEIGHT: null }
+            })
+          ]).map(({ context }) => context?.location?.header)
+        ).toStrictEqual(['NET_WEIGHT', 'OSR_NAME'])
+      })
+
+      it.for([
+        {
+          description: 'blank on both rows',
+          previousYearOsrName: null,
+          osrName: null
+        },
+        {
+          description: 'only spaces on the linked row',
+          previousYearOsrName: null,
+          osrName: '   '
+        },
+        {
+          description: 'the same on both rows',
+          previousYearOsrName: 'Overseas 2026 Ltd',
+          osrName: 'Overseas 2026 Ltd'
+        },
+        {
+          description: 'blank on the linked row only',
+          previousYearOsrName: 'Overseas 2026 Ltd',
+          osrName: null
+        }
+      ])(
+        'accepts it when it is $description',
+        ({ previousYearOsrName, osrName }) => {
+          expect(
+            checkWithOsrNameOnPreviousYearRow([
+              linkedRowWithOsrNames({ previousYearOsrName, osrName })
+            ])
+          ).toStrictEqual([])
+        }
+      )
+
+      it('reports a value the linked row gives differently as a different value, not missing data', () => {
+        expect(
+          checkWithOsrNameOnPreviousYearRow([
+            linkedRowWithOsrNames({
+              previousYearOsrName: 'Overseas 2026 Ltd',
+              osrName: 'Overseas Ltd'
+            })
+          ]).map(({ context }) => context?.errorCode)
+        ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS])
+      })
+
+      it.for([
+        {
+          description: 'on the last correction day',
+          createdAt: '2027-02-27T23:59:59.000Z',
+          errorCodes: [VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA]
+        },
+        {
+          description: 'after the last correction day',
+          createdAt: '2027-02-28T00:00:00.000Z',
+          errorCodes: []
+        }
+      ])(
+        'applies until the correction deadline: $description',
+        ({ createdAt, errorCodes }) => {
+          expect(
+            checkWithOsrNameOnPreviousYearRow(
+              [
+                linkedRowWithOsrNames({
+                  previousYearOsrName: null,
+                  osrName: 'Overseas Ltd'
+                })
+              ],
+              {
+                ...BEFORE_2026_CORRECTION_DEADLINE,
+                createdAt: new Date(createdAt)
+              }
+            ).map(({ context }) => context?.errorCode)
+          ).toStrictEqual(errorCodes)
+        }
+      )
     })
 
     it('reports only the missing data, not the values the linked row gives differently', () => {
