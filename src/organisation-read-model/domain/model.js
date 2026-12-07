@@ -122,12 +122,19 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
  */
 
 /**
- * A registration's accreditation for a year, held outside the REEX database,
- * in the read model's shape, with the registration and year it is for. It
- * holds no overseas sites: an exporter's are lifted from its registration, as
- * a stored accreditation's are.
+ * An accreditation as its source serves it: an exporter's with the overseas
+ * sites approved on it, unless the source served no list of them.
  *
  * @typedef {AccreditationCommon & {
+ *   overseasSites?: Record<string, AccreditedOverseasSite>
+ * }} ServedAccreditation
+ */
+
+/**
+ * A registration's accreditation for a year, held outside the REEX database,
+ * in the read model's shape, with the registration and year it is for.
+ *
+ * @typedef {ServedAccreditation & {
  *   organisationNumber: OrganisationNumber
  *   registrationNumber: RegistrationNumber
  *   year: Year

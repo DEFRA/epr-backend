@@ -9,6 +9,7 @@ import {
 import { buildExternalAccreditation } from '#organisation-read-model/domain/test-data.js'
 
 /** @import { TestAPI } from 'vitest' */
+/** @import { ExternalAccreditation } from '#organisation-read-model/index.js' */
 /** @import { ExternalAccreditationsRepository } from './port.js' */
 
 /**
@@ -118,6 +119,25 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
 
         expect(await held()).toStrictEqual([buildExternalAccreditation()])
       })
+
+      it("holds an exporter's accreditation with its overseas sites by ORS ID", async ({
+        externalAccreditationsRepository,
+        held
+      }) => {
+        const accreditation = {
+          ...buildExternalAccreditation(),
+          overseasSites: {
+            '001': { status: 'approved', approvedOn: '2027-01-01' },
+            '003': { status: 'pending' }
+          }
+        }
+
+        await externalAccreditationsRepository.upsert(
+          /** @type {ExternalAccreditation} */ (accreditation)
+        )
+
+        expect(await held()).toStrictEqual([accreditation])
+      })
     })
 
     describe('validation', () => {
@@ -211,10 +231,35 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
           })
         },
         {
-          description: 'overseas sites, which are lifted from the registration',
+          description:
+            'an overseas site keyed by something other than an ORS ID',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { '001': { status: 'pending' } }
+            overseasSites: { 1: { status: 'pending' } }
+          })
+        },
+        {
+          description: 'an approved overseas site with no approval date',
+          accreditation: /** @type {any} */ ({
+            ...buildExternalAccreditation(),
+            overseasSites: { '001': { status: 'approved' } }
+          })
+        },
+        {
+          description: 'a pending overseas site with an approval date',
+          accreditation: /** @type {any} */ ({
+            ...buildExternalAccreditation(),
+            overseasSites: {
+              '001': { status: 'pending', approvedOn: '2027-01-01' }
+            }
+          })
+        },
+        {
+          description:
+            'an overseas site with a status the read model does not know',
+          accreditation: /** @type {any} */ ({
+            ...buildExternalAccreditation(),
+            overseasSites: { '001': { status: 'suspended' } }
           })
         }
       ])(
