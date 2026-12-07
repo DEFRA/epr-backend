@@ -14,6 +14,7 @@ import { createDataSyntaxValidator } from './validations/data-syntax.js'
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
+/** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
@@ -26,14 +27,23 @@ const markIgnoredByDateRange = (
   /** @type ValidatedWasteRecord[] */ wasteRecords,
   /** @type {RowClassificationContext} */ { tableSchemas, ...context }
 ) => {
+  /** @type {ClassificationContext} */
+  const orsValidationDisabled = context.previousYearAccreditation
+    ? {
+        ...context,
+        overseasSites: ORS_VALIDATION_DISABLED,
+        previousYearOverseasSites: ORS_VALIDATION_DISABLED
+      }
+    : { ...context, overseasSites: ORS_VALIDATION_DISABLED }
+
   for (const wasteRecord of wasteRecords) {
     const schema = tableSchemas[wasteRecord.tableName]
 
     /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').WasteBalanceClassificationResult | undefined} */
-    const result = schema?.classifyForWasteBalance?.(wasteRecord.record.data, {
-      ...context,
-      overseasSites: ORS_VALIDATION_DISABLED
-    })
+    const result = schema?.classifyForWasteBalance?.(
+      wasteRecord.record.data,
+      orsValidationDisabled
+    )
 
     if (result?.outcome === ROW_OUTCOME.IGNORED) {
       wasteRecord.outcome = ROW_OUTCOME.IGNORED
