@@ -98,6 +98,7 @@ export const LINKED_COLUMN_CHECK = Object.freeze(
  *     | 'prefilledOnLinkedRow'
  *     | 'mayDifferBeforeCorrectionDeadline'
  *     | 'answeredLaterOnLinkedRow'
+ *     | 'dateOfExportField'
  *     | 'belongsOnPreviousYearRow'
  *   >
  * }} ComparedTable
@@ -218,6 +219,32 @@ const mayDifferOf = (linking, header, previousYear) =>
     previousYear === YES_NO_VALUES.NO)
 
 /**
+ * Refused and stopped tonnage is reported by the date of export, so a load the
+ * previous year's row has as exported is refused or stopped on that row.
+ *
+ * @param {{
+ *   linking: ComparedTable['linking'],
+ *   header: string,
+ *   previousYearRow: Record<string, unknown>,
+ *   entered: unknown,
+ *   previousYear: unknown
+ * }} column
+ * @returns {boolean}
+ */
+const isRefusedOrStoppedAfterPreviousYearExport = ({
+  linking,
+  header,
+  previousYearRow,
+  entered,
+  previousYear
+}) =>
+  linking.dateOfExportField !== undefined &&
+  isAnswered(previousYearRow[linking.dateOfExportField]) &&
+  linking.answeredLaterOnLinkedRow.includes(header) &&
+  entered === YES_NO_VALUES.YES &&
+  previousYear !== YES_NO_VALUES.YES
+
+/**
  * How each filled-in column of a linked row, as entered, compares with the
  * previous year's row, and which rule checks it. A value the template fills in
  * on a linked row reads as blank there; in the previous year's row it is an
@@ -258,11 +285,18 @@ export const columnComparisonsOf = ({
         previousYear: comparableValueOf(column, previousYearRow[header])
       }
       const comparison = comparisonOf(values)
-      const check = CHECK_BY_COMPARISON[comparison]({
-        mayDiffer: mayDifferOf(table.linking, header, values.previousYear),
-        belongsOnPreviousYearRow:
-          table.linking.belongsOnPreviousYearRow.includes(header)
+      const check = isRefusedOrStoppedAfterPreviousYearExport({
+        linking: table.linking,
+        header,
+        previousYearRow,
+        ...values
       })
+        ? LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW
+        : CHECK_BY_COMPARISON[comparison]({
+            mayDiffer: mayDifferOf(table.linking, header, values.previousYear),
+            belongsOnPreviousYearRow:
+              table.linking.belongsOnPreviousYearRow.includes(header)
+          })
       return [
         /** @type {[string, ColumnComparison]} */ ([
           header,

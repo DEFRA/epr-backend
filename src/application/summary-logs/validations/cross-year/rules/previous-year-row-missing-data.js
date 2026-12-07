@@ -57,6 +57,20 @@ const isTonnageInPreviousYearDatedOnLinkedRow = (
   isAnswered(columnComparisons.get(field)?.entered)
 
 /**
+ * @param {FoundLinkedRow} linkedRow
+ * @param {string} field
+ * @returns {string}
+ */
+const errorCodeOf = (linkedRow, field) => {
+  if (isTonnageInPreviousYearDatedOnLinkedRow(linkedRow, field)) {
+    return VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
+  }
+  return linkedRow.linking.answeredLaterOnLinkedRow.includes(field)
+    ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED
+    : VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA
+}
+
+/**
  * Until the previous year can no longer be corrected, every column its row
  * should already hold but leaves blank, and every column that belongs on it
  * but only the linked row gives, is rejected on that column's cell.
@@ -74,9 +88,7 @@ export const previousYearRowMissingData = (linkedRow) => {
     toPreviousYearLinkIssue({
       deadline,
       enteredValue,
-      errorCode: isTonnageInPreviousYearDatedOnLinkedRow(linkedRow, field)
-        ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
-        : VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+      errorCode: errorCodeOf(linkedRow, field),
       field,
       linkedRow
     })

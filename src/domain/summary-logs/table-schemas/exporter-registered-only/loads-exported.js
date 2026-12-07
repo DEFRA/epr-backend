@@ -152,6 +152,7 @@ export const LOADS_EXPORTED_2027 = {
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
+    dateOfExportField: FIELDS.DATE_OF_EXPORT,
     prefilledOnLinkedRow: {},
     completionsOf: loadExportedCompletionsOf,
     missingFieldsOf: loadExportedMissingFieldsOf,
