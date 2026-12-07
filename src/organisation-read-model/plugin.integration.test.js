@@ -13,7 +13,7 @@ import {
   findOrganisation,
   reprocessor
 } from './repository/contract/organisation-read-test-helpers.js'
-import { buildExternalAccreditation } from '#organisation-read-model/domain/test-data.js'
+import { buildExternalAccreditationPayload } from '#organisation-read-model/domain/test-data.js'
 
 /** @import { ServerApp, StartedServer } from '#common/hapi-types.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
@@ -161,19 +161,14 @@ describe('the production server with dev endpoints on', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-10') })
     const stored = buildOrganisation({ registrations: [reprocessor()] })
     await insertOrganisation(server, /** @type {StoredOrganisation} */ (stored))
-    const {
-      registrationNumber: _registrationNumber,
-      year,
-      status: { current: _current, ...status },
-      ...fields
-    } = buildExternalAccreditation({
+    const { year, payload } = buildExternalAccreditationPayload({
       organisationNumber: stored.organisationNumber
     })
 
     const response = await server.inject({
       method: 'PUT',
       url: `/v1/dev/external-accreditations/${REPROCESSOR_NUMBER}/${year}`,
-      payload: { ...fields, status }
+      payload
     })
 
     expect(response.statusCode).toBe(200)
@@ -185,6 +180,6 @@ describe('the production server with dev endpoints on', () => {
       organisation.registrations[REPROCESSOR_NUMBER]?.accreditations[
         toYear(2027)
       ]?.accreditationNumber
-    ).toBe(fields.accreditationNumber)
+    ).toBe(payload.accreditationNumber)
   })
 })

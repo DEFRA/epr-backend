@@ -39,10 +39,12 @@ export const externalAccreditationsRepositoryPlugin = portAdapter({
 
 /**
  * The read model's dev routes, which store external accreditations. Without
- * `devEndpoints` it adds no route and needs no repository.
+ * `devEndpoints` it adds no route and needs no external accreditations
+ * repository.
  */
 export const organisationReadModelDevRoutesPlugin = {
   name: 'organisation-read-model-dev-routes',
+  dependencies: ['organisationReadRepository'],
 
   /**
    * @param {HapiServer} server
@@ -50,10 +52,7 @@ export const organisationReadModelDevRoutesPlugin = {
    */
   register: (server, { devEndpoints }) => {
     if (devEndpoints) {
-      server.dependency([
-        'organisationReadRepository',
-        'externalAccreditationsRepository'
-      ])
+      server.dependency('externalAccreditationsRepository')
       server.route([devExternalAccreditationPut])
     }
   }

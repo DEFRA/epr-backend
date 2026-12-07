@@ -9,6 +9,7 @@ import {
   EXPORTER_NUMBER,
   REPROCESSOR_NUMBER,
   buildExternalAccreditation,
+  buildExternalAccreditationPayload,
   createInMemoryExternalAccreditationsRepository,
   createInMemoryOrganisationReadRepository,
   buildReadExporterRegistration,
@@ -20,13 +21,8 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 /** @import { ExternalAccreditation } from '#organisation-read-model/index.js' */
 
-const {
-  registrationNumber,
-  year,
-  status: { current: _current, ...status },
-  ...fields
-} = buildExternalAccreditation()
-const payload = { ...fields, status }
+const { registrationNumber, year, payload } =
+  buildExternalAccreditationPayload()
 const url = `/v1/dev/external-accreditations/${registrationNumber}/${year}`
 
 /** @param {string} number */
@@ -51,7 +47,7 @@ const serverWith = async (featureFlags) => {
         createInMemoryExternalAccreditationsRepository(held),
       organisationReadRepository: createInMemoryOrganisationReadRepository([
         buildReadOrganisation({
-          organisationNumber: fields.organisationNumber,
+          organisationNumber: payload.organisationNumber,
           registrations: {
             [registrationNumber]: buildReadReprocessorRegistration(),
             [REPROCESSOR_NUMBER]: buildReadReprocessorRegistration(),
@@ -185,12 +181,12 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
     {
       description: 'a registration only another organisation holds',
       number: OTHER_ORGANISATIONS_NUMBER,
-      organisationNumber: fields.organisationNumber
+      organisationNumber: payload.organisationNumber
     },
     {
       description: 'a registration no organisation holds',
       number: 'R26ER5009990002PL',
-      organisationNumber: fields.organisationNumber
+      organisationNumber: payload.organisationNumber
     },
     {
       description: 'an organisation that does not exist',
@@ -221,20 +217,20 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
   it.for([
     {
       description: 'an empty timeline',
-      status: { ...status, timeline: [] }
+      status: { ...payload.status, timeline: [] }
     },
     {
       description: 'a current status alongside the timeline',
-      status: { ...status, current: 'approved' }
+      status: { ...payload.status, current: 'approved' }
     },
     {
       description: 'no date its last change was recorded',
-      status: { timeline: status.timeline }
+      status: { timeline: payload.status.timeline }
     },
     {
       description: 'a status change that carries when it was recorded',
       status: {
-        ...status,
+        ...payload.status,
         timeline: [
           {
             status: 'approved',
@@ -344,7 +340,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: {
         ...payload,
         status: {
-          ...status,
+          ...payload.status,
           timeline: [{ status: 'approved', at: '2027' }]
         }
       }

@@ -30,6 +30,22 @@ export const buildExternalAccreditation = (overrides = {}) => ({
 })
 
 /**
+ * The dev route's request for an external accreditation: the registration
+ * number and year that go in its path, and the payload that carries the rest.
+ *
+ * @param {Partial<ExternalAccreditation>} [overrides]
+ */
+export const buildExternalAccreditationPayload = (overrides = {}) => {
+  const {
+    registrationNumber,
+    year,
+    status: { current: _current, ...status },
+    ...fields
+  } = buildExternalAccreditation(overrides)
+  return { registrationNumber, year, payload: { ...fields, status } }
+}
+
+/**
  * An external accreditation held by the given organisation, so the read model
  * serves it with that organisation rather than filtering it out.
  *

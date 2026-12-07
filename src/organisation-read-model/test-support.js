@@ -35,4 +35,7 @@ export {
   pendingOverseasSite,
   reprocessor
 } from './repository/contract/organisation-read-test-helpers.js'
-export { buildExternalAccreditation } from '#organisation-read-model/domain/test-data.js'
+export {
+  buildExternalAccreditation,
+  buildExternalAccreditationPayload
+} from '#organisation-read-model/domain/test-data.js'
