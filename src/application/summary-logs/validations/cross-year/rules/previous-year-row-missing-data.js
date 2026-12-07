@@ -4,84 +4,59 @@ import {
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
 import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
-import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 
 import {
   enteredValueOf,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
+import { isExportedWithoutDateOnPreviousYearRow } from './previous-year-row-exported-without-date.js'
 
-/** @import {ValidationCode} from '#common/enums/validation.js' */
-/** @import {LinkedColumnCheck} from '#domain/summary-logs/linked-row.js' */
 /** @import {FoundLinkedRow} from '../index.js' */
 /** @import {LinkedRowCheck} from './index.js' */
 
-/** @type {ReadonlyMap<LinkedColumnCheck, ValidationCode>} */
-const ERROR_CODE_BY_CHECK = new Map([
-  [
-    LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW,
-    VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA
-  ],
-  [
-    LINKED_COLUMN_CHECK.REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW,
-    VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED
-  ]
-])
-
 /**
- * That year's log refuses a later date of export, so the fix may be to remove
- * the tonnage there instead.
+ * The columns the previous year's row should hold by now but leaves blank,
+ * other than a date of export the exported-without-date rule reports.
  *
  * @param {FoundLinkedRow} linkedRow
- * @param {string} field
- * @returns {boolean}
+ * @returns {readonly { field: string, enteredValue: unknown }[]}
  */
-const isTonnageInPreviousYearDatedOnLinkedRow = (
-  { linking, previousYearLink, columnComparisons },
-  field
-) =>
-  linking.exported?.dateField === field &&
-  isAnswered(previousYearLink.previousYear[linking.exported.tonnageField]) &&
-  isAnswered(columnComparisons.get(field)?.entered)
+const blankOnPreviousYearRow = (linkedRow) =>
+  linkedRow.linking
+    .missingFieldsOf(linkedRow.previousYearLink.previousYear)
+    .filter(
+      (field) => !isExportedWithoutDateOnPreviousYearRow(linkedRow, field)
+    )
+    .map((field) => ({ field, enteredValue: enteredValueOf(linkedRow, field) }))
 
 /**
+ * The columns that belong on the previous year's row but only the linked row
+ * gives.
+ *
  * @param {FoundLinkedRow} linkedRow
- * @returns {readonly { field: string, enteredValue: unknown, errorCode: ValidationCode }[]}
+ * @returns {readonly { field: string, enteredValue: unknown }[]}
  */
-const blankOnPreviousYearRow = (linkedRow) => {
-  const { linking, previousYearLink, columnComparisons, issueLocation } =
-    linkedRow
-  return [
-    ...linking.missingFieldsOf(previousYearLink.previousYear).map((field) => ({
+const givenOnlyOnLinkedRow = ({
+  columnComparisons,
+  issueLocation,
+  previousYearLink
+}) =>
+  [...issueLocation.headerToIndexMap]
+    .filter(
+      ([field]) =>
+        columnComparisons.get(field)?.check ===
+        LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW
+    )
+    .map(([field, index]) => ({
       field,
-      enteredValue: enteredValueOf(linkedRow, field),
-      errorCode: isTonnageInPreviousYearDatedOnLinkedRow(linkedRow, field)
-        ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
-        : VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA
-    })),
-    ...[...issueLocation.headerToIndexMap].flatMap(([field, index]) => {
-      const check = columnComparisons.get(field)?.check
-      const errorCode =
-        check === undefined ? undefined : ERROR_CODE_BY_CHECK.get(check)
-      return errorCode === undefined
-        ? []
-        : [
-            {
-              field,
-              // As typed: fill-in has put the previous year's blank in this column
-              enteredValue: previousYearLink.entered[index],
-              errorCode
-            }
-          ]
-    })
-  ]
-}
+      // As typed: fill-in has put the previous year's blank in this column
+      enteredValue: previousYearLink.entered[index]
+    }))
 
 /**
  * Until the previous year can no longer be corrected, every column its row
- * should already hold but leaves blank, every column that belongs on it but
- * only the linked row gives, and every refusal or stop of a load it has as
- * exported, is rejected on that column's cell.
+ * should already hold but leaves blank, and every column that belongs on it
+ * but only the linked row gives, is rejected on that column's cell.
  *
  * @type {LinkedRowCheck}
  */
@@ -92,14 +67,16 @@ export const previousYearRowMissingData = (linkedRow) => {
     return []
   }
   const deadline = lastCorrectionDay(link.year, options)
-  return blankOnPreviousYearRow(linkedRow).map(
-    ({ field, enteredValue, errorCode }) =>
-      toPreviousYearLinkIssue({
-        deadline,
-        enteredValue,
-        errorCode,
-        field,
-        linkedRow
-      })
+  return [
+    ...blankOnPreviousYearRow(linkedRow),
+    ...givenOnlyOnLinkedRow(linkedRow)
+  ].map(({ field, enteredValue }) =>
+    toPreviousYearLinkIssue({
+      deadline,
+      enteredValue,
+      errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+      field,
+      linkedRow
+    })
   )
 }

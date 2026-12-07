@@ -1344,7 +1344,7 @@ describe('checkCrossYearRules', () => {
       )
     })
 
-    describe('a refusal or stop the linked row gives for a load the previous year row has as exported', () => {
+    describe('a refusal or stop recorded only on the linked row, for a load exported in the previous year', () => {
       const REFUSED_OR_STOPPED_CELLS = {
         WAS_THE_WASTE_REFUSED: { column: 'I', answer: 'wasteRefused' },
         WAS_THE_WASTE_STOPPED: { column: 'J', answer: 'wasteStopped' }
@@ -1611,11 +1611,11 @@ describe('checkCrossYearRules', () => {
             context?.errorCode
           ])
         ).toStrictEqual([
-          ['NET_WEIGHT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
           [
             'DATE_OF_EXPORT',
             VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
-          ]
+          ],
+          ['NET_WEIGHT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA]
         ])
       })
     })
