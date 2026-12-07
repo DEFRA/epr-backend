@@ -9,22 +9,21 @@ import {
   EXPORTER_NUMBER,
   REPROCESSOR_NUMBER,
   buildExternalAccreditation,
+  buildExternalAccreditationPayload,
+  createInMemoryExternalAccreditationsRepository,
   createInMemoryOrganisationReadRepository,
   buildReadExporterRegistration,
   buildReadOrganisation,
   buildReadReprocessorRegistration
 } from '#organisation-read-model/test-support.js'
+import { INVALID_EXTERNAL_ACCREDITATION } from '#organisation-read-model/external-accreditations/repository/validation.js'
 import { createTestServer } from '#test/create-test-server.js'
-import { createMockExternalAccreditationsRepository } from '#test/mock-repositories.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
-const {
-  registrationNumber,
-  year,
-  status: { current: _current, ...status },
-  ...fields
-} = buildExternalAccreditation()
-const payload = { ...fields, status }
+/** @import { ExternalAccreditation } from '#organisation-read-model/index.js' */
+
+const { registrationNumber, year, payload } =
+  buildExternalAccreditationPayload()
 const url = `/v1/dev/external-accreditations/${registrationNumber}/${year}`
 
 /** @param {string} number */
@@ -33,19 +32,23 @@ const urlFor = (number) => `/v1/dev/external-accreditations/${number}/${year}`
 /** A registration only another organisation holds. */
 const OTHER_ORGANISATIONS_NUMBER = toRegistrationNumber('R26ER5009990001PL')
 
-/** @param {{ devEndpoints: boolean }} featureFlags */
+/**
+ * A server whose external accreditations repository holds what it stores in
+ * `held`.
+ *
+ * @param {{ devEndpoints: boolean }} featureFlags
+ */
 const serverWith = async (featureFlags) => {
-  const externalAccreditationsRepository =
-    createMockExternalAccreditationsRepository({
-      upsert: vi.fn(async (accreditation) => accreditation)
-    })
+  /** @type {ExternalAccreditation[]} */
+  const held = []
   const server = await createTestServer({
     config: { featureFlags },
     repositories: {
-      externalAccreditationsRepository,
+      externalAccreditationsRepository:
+        createInMemoryExternalAccreditationsRepository(held),
       organisationReadRepository: createInMemoryOrganisationReadRepository([
         buildReadOrganisation({
-          organisationNumber: fields.organisationNumber,
+          organisationNumber: payload.organisationNumber,
           registrations: {
             [registrationNumber]: buildReadReprocessorRegistration(),
             [REPROCESSOR_NUMBER]: buildReadReprocessorRegistration(),
@@ -60,7 +63,20 @@ const serverWith = async (featureFlags) => {
       ])
     }
   })
-  return { server, externalAccreditationsRepository }
+  return { server, held }
+}
+
+/**
+ * The store refuses what the route's schema should already have refused, with
+ * a message of its own, so a refusal without that message came from the route.
+ *
+ * @param {import('@hapi/hapi').ServerInjectResponse} response
+ */
+const expectRefusedByTheRoute = (response) => {
+  expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+  expect(JSON.parse(response.payload).message).not.toMatch(
+    new RegExp(`^${INVALID_EXTERNAL_ACCREDITATION}`)
+  )
 }
 
 describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () => {
@@ -75,7 +91,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
   })
 
   it('stores the accreditation for the registration and year', async () => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
 
@@ -83,13 +99,11 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(response.result).toStrictEqual(buildExternalAccreditation())
-    expect(externalAccreditationsRepository.upsert).toHaveBeenCalledWith(
-      buildExternalAccreditation()
-    )
+    expect(held).toStrictEqual([buildExternalAccreditation()])
   })
 
   it('stores the timeline oldest first, with the latest change as the current status', async () => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
     const approved = {
@@ -111,7 +125,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       }
     })
 
-    expect(externalAccreditationsRepository.upsert).toHaveBeenCalledWith(
+    expect(held).toStrictEqual([
       buildExternalAccreditation({
         status: {
           current: 'suspended',
@@ -119,11 +133,11 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
           timeline: [approved, suspended]
         }
       })
-    )
+    ])
   })
 
   it("stores an exporter's accreditation with its overseas sites by ORS ID", async () => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
     const overseasSites = {
@@ -145,13 +159,11 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(response.result).toStrictEqual(exporterAccreditation)
-    expect(externalAccreditationsRepository.upsert).toHaveBeenCalledWith(
-      exporterAccreditation
-    )
+    expect(held).toStrictEqual([exporterAccreditation])
   })
 
   it('refuses an overseas site keyed by something other than an ORS ID', async () => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
 
@@ -170,19 +182,19 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
     expect(JSON.parse(response.payload).message).toBe(
       '"overseasSites.1" is not allowed'
     )
-    expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+    expect(held).toStrictEqual([])
   })
 
   it.for([
     {
       description: 'a registration only another organisation holds',
       number: OTHER_ORGANISATIONS_NUMBER,
-      organisationNumber: fields.organisationNumber
+      organisationNumber: payload.organisationNumber
     },
     {
       description: 'a registration no organisation holds',
       number: 'R26ER5009990002PL',
-      organisationNumber: fields.organisationNumber
+      organisationNumber: payload.organisationNumber
     },
     {
       description: 'an organisation that does not exist',
@@ -192,7 +204,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
   ])(
     'refuses an accreditation for $description',
     async ({ number, organisationNumber }) => {
-      const { server, externalAccreditationsRepository } = await serverWith({
+      const { server, held } = await serverWith({
         devEndpoints: true
       })
 
@@ -206,27 +218,27 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       expect(JSON.parse(response.payload).message).toBe(
         `Organisation ${organisationNumber} holds no registration ${number}`
       )
-      expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+      expect(held).toStrictEqual([])
     }
   )
 
   it.for([
     {
       description: 'an empty timeline',
-      status: { ...status, timeline: [] }
+      status: { ...payload.status, timeline: [] }
     },
     {
       description: 'a current status alongside the timeline',
-      status: { ...status, current: 'approved' }
+      status: { ...payload.status, current: 'approved' }
     },
     {
       description: 'no date its last change was recorded',
-      status: { timeline: status.timeline }
+      status: { timeline: payload.status.timeline }
     },
     {
       description: 'a status change that carries when it was recorded',
       status: {
-        ...status,
+        ...payload.status,
         timeline: [
           {
             status: 'approved',
@@ -237,7 +249,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       }
     }
   ])('refuses $description', async ({ status }) => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
 
@@ -247,8 +259,8 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, status }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+    expectRefusedByTheRoute(response)
+    expect(held).toStrictEqual([])
   })
 
   it.for([
@@ -261,7 +273,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       organisationNumber: 'ABC123'
     }
   ])('refuses $description', async ({ organisationNumber }) => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
 
@@ -271,8 +283,8 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, organisationNumber }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+    expectRefusedByTheRoute(response)
+    expect(held).toStrictEqual([])
   })
 
   it('refuses a year that is not a number', async () => {
@@ -284,13 +296,13 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it.for([2026, 2028])(
     'refuses %i, as the read model loads external accreditations for 2027 only',
     async (otherYear) => {
-      const { server, externalAccreditationsRepository } = await serverWith({
+      const { server, held } = await serverWith({
         devEndpoints: true
       })
 
@@ -300,8 +312,8 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
         payload
       })
 
-      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-      expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+      expectRefusedByTheRoute(response)
+      expect(held).toStrictEqual([])
     }
   )
 
@@ -310,7 +322,7 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
 
     const response = await server.inject({ method: 'PUT', url })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it('refuses a tonnage band the scheme does not have', async () => {
@@ -322,11 +334,11 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: { ...payload, prnIssuance: { tonnageBand: 'lots' } }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expectRefusedByTheRoute(response)
   })
 
   it('refuses a status change not timed as a UTC date-time', async () => {
-    const { server, externalAccreditationsRepository } = await serverWith({
+    const { server, held } = await serverWith({
       devEndpoints: true
     })
 
@@ -336,13 +348,13 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: {
         ...payload,
         status: {
-          ...status,
+          ...payload.status,
           timeline: [{ status: 'approved', at: '2027' }]
         }
       }
     })
 
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(externalAccreditationsRepository.upsert).not.toHaveBeenCalled()
+    expectRefusedByTheRoute(response)
+    expect(held).toStrictEqual([])
   })
 })

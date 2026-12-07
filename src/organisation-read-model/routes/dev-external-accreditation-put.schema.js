@@ -2,8 +2,8 @@ import Joi from 'joi'
 
 import { isoDateTimeString } from '#common/validation/iso-date-time-schema.js'
 import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
-import { accreditedOverseasSitesSchema } from '#external-accreditations/repository/schema.js'
-import { ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
+import { accreditedOverseasSitesSchema } from '#organisation-read-model/external-accreditations/repository/schema.js'
+import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js'
 import { organisationParams } from '#routes/organisations/natural-keys.js'
 
 export const externalAccreditationPayloadSchema = Joi.object({

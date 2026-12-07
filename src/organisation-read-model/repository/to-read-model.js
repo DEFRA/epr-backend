@@ -29,10 +29,10 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
 /** @import { Address, Organisation as StoredOrganisation, User } from '#domain/organisations/model.js' */
 /** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
+/** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { Registration as StoredRegistration } from '#domain/organisations/registration.js' */
 /** @import { RegistrationStatus, Status } from '#organisation-read-model/domain/model.js' */
-/** @import { AccreditationCommon, AccreditedOverseasSite, Contact, ExporterAccreditation, ExporterRegistration, Organisation, OrganisationAddress, OverseasSite, Registration, RegistrationCommon, ReprocessorRegistration, UkAddress } from '#organisation-read-model/domain/model.js' */
+/** @import { AccreditationCommon, AccreditedOverseasSite, Contact, ExporterAccreditation, ExternalAccreditation, ExporterRegistration, Organisation, OrganisationAddress, OverseasSite, Registration, RegistrationCommon, ReprocessorRegistration, ServedAccreditation, UkAddress } from '#organisation-read-model/domain/model.js' */
 /** @import { OverseasSite as StoredOverseasSite, OverseasSitesRepository } from '#overseas-sites/repository/port.js' */
 
 /**
@@ -45,26 +45,6 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
  *   overseasSitesById: Map<string, StoredOverseasSite>
  *   today: CalendarDate
  * }} Context
- */
-
-/**
- * An accreditation as its source serves it: an exporter's with the overseas
- * sites approved on it, unless the source served no list of them.
- *
- * @typedef {AccreditationCommon & {
- *   overseasSites?: Record<string, AccreditedOverseasSite>
- * }} ServedAccreditation
- */
-
-/**
- * A registration's accreditation for a year, held outside the REEX database,
- * in the read model's shape, with the registration and year it is for.
- *
- * @typedef {ServedAccreditation & {
- *   organisationNumber: OrganisationNumber
- *   registrationNumber: RegistrationNumber
- *   year: Year
- * }} ExternalAccreditation
  */
 
 /**
