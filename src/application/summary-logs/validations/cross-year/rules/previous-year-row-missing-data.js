@@ -4,6 +4,7 @@ import {
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
 import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
+import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
 
 import {
   enteredValueOf,
@@ -40,6 +41,22 @@ const blankOnPreviousYearRow = (linkedRow) => {
 }
 
 /**
+ * That year's log refuses a later date of export, so the fix may be to remove
+ * the tonnage there instead.
+ *
+ * @param {FoundLinkedRow} linkedRow
+ * @param {string} field
+ * @returns {boolean}
+ */
+const isTonnageInPreviousYearDatedOnLinkedRow = (
+  { linking, previousYearLink, columnComparisons },
+  field
+) =>
+  linking.exported?.dateField === field &&
+  isAnswered(previousYearLink.previousYear[linking.exported.tonnageField]) &&
+  isAnswered(columnComparisons.get(field)?.entered)
+
+/**
  * Until the previous year can no longer be corrected, every column its row
  * should already hold but leaves blank, and every column that belongs on it
  * but only the linked row gives, is rejected on that column's cell.
@@ -57,7 +74,9 @@ export const previousYearRowMissingData = (linkedRow) => {
     toPreviousYearLinkIssue({
       deadline,
       enteredValue,
-      errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+      errorCode: isTonnageInPreviousYearDatedOnLinkedRow(linkedRow, field)
+        ? VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
+        : VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
       field,
       linkedRow
     })

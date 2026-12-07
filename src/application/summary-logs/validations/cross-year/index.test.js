@@ -35,7 +35,8 @@ const HEADERS = [
   'DATE_REPATRIATED',
   'NET_WEIGHT',
   'WAS_THE_WASTE_REFUSED',
-  'WAS_THE_WASTE_STOPPED'
+  'WAS_THE_WASTE_STOPPED',
+  'TONNAGE_EXPORTED'
 ]
 
 /** @type {YearLinking} */
@@ -98,6 +99,14 @@ const tableSchemas = {
     }).unknown(true)
   }
 }
+
+/** @param {Partial<YearLinking>} linking */
+const schemasWithLinking = (linking) => ({
+  LOADS: {
+    ...tableSchemas.LOADS,
+    linking: { ...tableSchemas.LOADS.linking, ...linking }
+  }
+})
 
 /** @type {SummaryLogValidationOptions} */
 const BEFORE_2026_CORRECTION_DEADLINE = {
@@ -340,15 +349,9 @@ describe('checkCrossYearRules', () => {
   )
 
   it('rejects a supplied date in an earlier year that can still be corrected, in a column that may differ from the previous year row', () => {
-    const dateOfExportMayDiffer = {
-      LOADS: {
-        ...tableSchemas.LOADS,
-        linking: {
-          ...tableSchemas.LOADS.linking,
-          mayDifferBeforeCorrectionDeadline: ['DATE_OF_EXPORT']
-        }
-      }
-    }
+    const dateOfExportMayDiffer = schemasWithLinking({
+      mayDifferBeforeCorrectionDeadline: ['DATE_OF_EXPORT']
+    })
 
     expect(
       check(
@@ -1083,19 +1086,11 @@ describe('checkCrossYearRules', () => {
       })
 
     it('rejects each blank column on its own cell, with the previous year Row ID and the last day it can be added', () => {
-      const schemas = {
-        LOADS: {
-          ...tableSchemas.LOADS,
-          linking: {
-            ...tableSchemas.LOADS.linking,
-            /** @param {Record<string, unknown>} row */
-            missingFieldsOf: (row) =>
-              ['OSR_NAME', 'NET_WEIGHT'].filter(
-                (field) => !isAnswered(row[field])
-              )
-          }
-        }
-      }
+      const schemas = schemasWithLinking({
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          ['OSR_NAME', 'NET_WEIGHT'].filter((field) => !isAnswered(row[field]))
+      })
       const missingDataIssue = {
         errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
         actual: null,
@@ -1229,15 +1224,9 @@ describe('checkCrossYearRules', () => {
           previousYearCompletion: { OSR_NAME: previousYearOsrName }
         })
 
-      const schemas = {
-        LOADS: {
-          ...tableSchemas.LOADS,
-          linking: {
-            ...tableSchemas.LOADS.linking,
-            belongsOnPreviousYearRow: ['OSR_NAME']
-          }
-        }
-      }
+      const schemas = schemasWithLinking({
+        belongsOnPreviousYearRow: ['OSR_NAME']
+      })
 
       /**
        * @param {FilledInRow[]} rows
@@ -1363,6 +1352,137 @@ describe('checkCrossYearRules', () => {
           })
         ]).map(({ context }) => context?.errorCode)
       ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA])
+    })
+
+    describe('a previous year row with a tonnage exported but no date of export', () => {
+      const DATE_OF_EXPORT_CELL = {
+        row: 8,
+        rowId: '1001',
+        column: 'D',
+        header: 'DATE_OF_EXPORT'
+      }
+
+      const exported = {
+        tonnageField: 'TONNAGE_EXPORTED',
+        dateField: 'DATE_OF_EXPORT'
+      }
+
+      const schemas = schemasWithLinking({
+        exported,
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          (isAnswered(row.TONNAGE_EXPORTED)
+            ? ['NET_WEIGHT', 'DATE_OF_EXPORT']
+            : ['NET_WEIGHT']
+          ).filter((field) => !isAnswered(row[field]))
+      })
+
+      const dateOfExportAlwaysRequired = schemasWithLinking({
+        exported,
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          isAnswered(row.DATE_OF_EXPORT) ? [] : ['DATE_OF_EXPORT']
+      })
+
+      /**
+       * @param {{
+       *   dateOfExport: string | null,
+       *   tonnageExported?: number | null,
+       *   netWeight?: number | null
+       * }} row
+       */
+      const linkedToRowWithNoDateOfExport = ({
+        dateOfExport,
+        tonnageExported = 10,
+        netWeight = 850
+      }) =>
+        filledInRow({
+          dateOfExport,
+          previousYearDateOfExport: null,
+          suppliedFields: dateOfExport === null ? [] : ['DATE_OF_EXPORT'],
+          previousYearCompletion: {
+            TONNAGE_EXPORTED: tonnageExported,
+            NET_WEIGHT: netWeight
+          }
+        })
+
+      it('rejects the date of export as exported without a date when the linked row enters one', () => {
+        expect(
+          check(
+            [linkedToRowWithNoDateOfExport({ dateOfExport: '2027-01-14' })],
+            BEFORE_2026_CORRECTION_DEADLINE,
+            schemas
+          )
+        ).toStrictEqual([
+          previousYearLinkIssue(DATE_OF_EXPORT_CELL, {
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE,
+            actual: '2027-01-14',
+            previousYearRowId: '1500',
+            deadline: '2027-02-27'
+          })
+        ])
+      })
+
+      it('keeps the missing data error on the date of export when the linked row enters no date', () => {
+        expect(
+          check(
+            [linkedToRowWithNoDateOfExport({ dateOfExport: null })],
+            BEFORE_2026_CORRECTION_DEADLINE,
+            schemas
+          )
+        ).toStrictEqual([
+          previousYearLinkIssue(DATE_OF_EXPORT_CELL, {
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
+            actual: null,
+            previousYearRowId: '1500',
+            deadline: '2027-02-27'
+          })
+        ])
+      })
+
+      it('keeps the missing data error on the date of export when the previous year row has no tonnage exported', () => {
+        expect(
+          check(
+            [
+              linkedToRowWithNoDateOfExport({
+                dateOfExport: '2027-01-14',
+                tonnageExported: null
+              })
+            ],
+            BEFORE_2026_CORRECTION_DEADLINE,
+            dateOfExportAlwaysRequired
+          ).map(({ context }) => [
+            context?.location?.header,
+            context?.errorCode
+          ])
+        ).toStrictEqual([
+          ['DATE_OF_EXPORT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA]
+        ])
+      })
+
+      it('keeps the missing data error on the other blank columns', () => {
+        expect(
+          check(
+            [
+              linkedToRowWithNoDateOfExport({
+                dateOfExport: '2027-01-14',
+                netWeight: null
+              })
+            ],
+            BEFORE_2026_CORRECTION_DEADLINE,
+            schemas
+          ).map(({ context }) => [
+            context?.location?.header,
+            context?.errorCode
+          ])
+        ).toStrictEqual([
+          ['NET_WEIGHT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
+          [
+            'DATE_OF_EXPORT',
+            VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
+          ]
+        ])
+      })
     })
   })
 
