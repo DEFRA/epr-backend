@@ -18,6 +18,7 @@ import { uploadCallbackAuthPlugin } from '#plugins/auth/upload-callback-auth-plu
 import { boomErrorLogger } from '#plugins/boom-error-logger.js'
 import { cacheControl } from '#plugins/cache-control.js'
 import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter.js'
+import { overseasSitesRoutesPlugin } from '#overseas-sites/plugin.js'
 import { router } from '#plugins/router.js'
 import { organisationReadModelDevRoutesPlugin } from '#organisation-read-model/plugin.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
@@ -67,6 +68,13 @@ export const moduleRoutePlugins = (config) => [
     options: { devEndpoints: config.get('featureFlags.devEndpoints') }
   },
   overseasSiteMatchDecisionsRoutesPlugin,
+  {
+    plugin: overseasSitesRoutesPlugin,
+    options: {
+      orsBucket: config.get('cdpUploader.orsBucket'),
+      regAccredApi: config.get('regAccredApi')
+    }
+  },
   registrationAccreditationAdminRoutesPlugin,
   systemLogsRoutesPlugin,
   wasteRecordsExport
