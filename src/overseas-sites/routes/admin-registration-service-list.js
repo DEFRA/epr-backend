@@ -108,7 +108,6 @@ const nullable = (value) => value ?? null
  *   year: number
  *   applicationReference: string | null
  *   applicationStatus: string
- *   applicationCreatedAt: string | null
  *   accreditationNumber: string | null
  *   siteId: number
  *   orsId: string | null
@@ -140,7 +139,6 @@ const toRow = (
   year: application.year,
   applicationReference: nullable(application.applicationReference),
   applicationStatus: application.applicationStatus,
-  applicationCreatedAt: nullable(application.createdAt),
   accreditationNumber: nullable(application.accreditationNumber),
   siteId: site.siteId,
   orsId: site.orsId,
