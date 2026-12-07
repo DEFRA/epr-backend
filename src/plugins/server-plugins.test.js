@@ -36,6 +36,18 @@ describe('serverPlugins', () => {
     expect(registeredModuleRoutes()).toEqual(MODULE_ROUTE_PLUGINS)
   })
 
+  it("registers the same route plugins whether the modules' dev endpoints are on or off", () => {
+    /** @param {boolean} devEndpoints */
+    const routePluginsWithDevEndpoints = (devEndpoints) =>
+      moduleRoutePlugins(getConfig({ featureFlags: { devEndpoints } })).map(
+        pluginOf
+      )
+
+    expect(routePluginsWithDevEndpoints(false)).toEqual(
+      routePluginsWithDevEndpoints(true)
+    )
+  })
+
   it("leaves the modules' route plugins out when asked for none", () => {
     expect(registeredModuleRoutes({ modules: false })).toEqual([])
   })
