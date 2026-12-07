@@ -21,8 +21,8 @@ Lint refuses any other import into the module, but it cannot see a JSDoc type im
 
 ## Gaps from the guide
 
+- **The external accreditations store writes accreditations,** and the guide puts code that changes only accreditations in a module of its own. The store sits here because it stands in for Reg Accred, and only the read model reads it.
 - **The dev routes plugin** declares the external accreditations repository by calling `server.dependency` with dev endpoints on, rather than in Hapi's `dependencies` field. Production registers that adapter only with dev endpoints on, so a static dependency would stop the server starting with them off.
-- **The reader goes round the external accreditations port.** The read repository queries the collection by name, because the port offers only `upsert`. In production the two meet in the collection. On the test server they are separate in-memory stores, so an accreditation stored through the dev route never reaches the read model. The fix is for the port to offer the read the reader needs, which registers the adapter on every server.
-
+- **The reader goes round the external accreditations port.** The read repository queries the collection by name, because the port offers only `upsert`. In production the two meet in the collection. On the test server they are separate in-memory stores, so an accreditation stored through the dev route never reaches the read model. In production, the collection's indexes exist only with dev endpoints on, because only then does the adapter's plugin start. The fix is for the port to offer the read the reader needs, which registers the adapter on every server.
 - **`test-support.js`** exports the MongoDB factories `createMongoOrganisationReadRepository` and `createMongoExternalAccreditationsRepository`, for the tests outside the module that build a repository over a real database.
 - **`index.js`** exports the external accreditations collection's name, because the non-prod data reset and the real-database tests empty the collection by name rather than through the port.

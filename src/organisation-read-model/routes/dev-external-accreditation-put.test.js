@@ -16,6 +16,7 @@ import {
   buildReadOrganisation,
   buildReadReprocessorRegistration
 } from '#organisation-read-model/test-support.js'
+import { INVALID_EXTERNAL_ACCREDITATION } from '#organisation-read-model/external-accreditations/repository/validation.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
@@ -74,7 +75,7 @@ const serverWith = async (featureFlags) => {
 const expectRefusedByTheRoute = (response) => {
   expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
   expect(JSON.parse(response.payload).message).not.toMatch(
-    /^Invalid external accreditation/
+    new RegExp(`^${INVALID_EXTERNAL_ACCREDITATION}`)
   )
 }
 
