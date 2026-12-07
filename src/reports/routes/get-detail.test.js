@@ -773,8 +773,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             '002': pendingOverseasSite
           },
           accreditedSites: {
-            '001': { status: 'approved', approvedOn: '2026-02-15' },
-            '002': { status: 'pending' }
+            '001': {
+              name: 'Beta Reprocessor',
+              country: 'Germany',
+              status: 'approved',
+              approvedOn: calendarDate('2026-02-15')
+            },
+            '002': {
+              name: 'Alpha Reprocessor',
+              country: 'France',
+              status: 'pending'
+            }
           }
         }),
         wasteRecords: [
@@ -809,6 +818,76 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             country: 'France',
             tonnageExported: 4,
             approved: false
+          }
+        ])
+      )
+    })
+
+    it("names each site by its accreditation's name and country, and the registration's for a site only the registration holds", async () => {
+      const exportTo = (orsId, tonnage) => ({
+        type: WASTE_RECORD_TYPE.EXPORTED,
+        data: {
+          DATE_RECEIVED_FOR_EXPORT: '2026-02-01',
+          DATE_OF_EXPORT: '2026-02-20',
+          TONNAGE_RECEIVED_FOR_EXPORT: tonnage,
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: tonnage,
+          OSR_ID: orsId
+        }
+      })
+      const { server, monthly } = await createServer({
+        ...accreditedExporter({
+          overseasSites: {
+            '001': approvedOverseasSite,
+            '002': pendingOverseasSite
+          },
+          accreditedSites: {
+            '001': {
+              name: 'Beta Recycling GmbH',
+              country: 'Austria',
+              status: 'approved',
+              approvedOn: calendarDate('2026-02-01')
+            },
+            '003': {
+              name: 'Gamma Reprocessor',
+              country: 'Spain',
+              status: 'approved',
+              approvedOn: calendarDate('2026-02-01')
+            }
+          }
+        }),
+        wasteRecords: [
+          exportTo('001', 5),
+          exportTo('002', 4),
+          exportTo('003', 3)
+        ]
+      })
+
+      const { payload } = await read(server, monthly(2))
+
+      expect(payload.exportActivity.unapprovedOverseasSites).toStrictEqual([])
+      expect(payload.exportActivity.overseasSites).toHaveLength(3)
+      expect(payload.exportActivity.overseasSites).toEqual(
+        expect.arrayContaining([
+          {
+            orsId: '001',
+            siteName: 'Beta Recycling GmbH',
+            country: 'Austria',
+            tonnageExported: 5,
+            approved: true
+          },
+          {
+            orsId: '002',
+            siteName: 'Alpha Reprocessor',
+            country: 'France',
+            tonnageExported: 4,
+            approved: false
+          },
+          {
+            orsId: '003',
+            siteName: 'Gamma Reprocessor',
+            country: 'Spain',
+            tonnageExported: 3,
+            approved: true
           }
         ])
       )

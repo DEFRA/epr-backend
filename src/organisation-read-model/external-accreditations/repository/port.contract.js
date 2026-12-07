@@ -127,8 +127,17 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
         const accreditation = {
           ...buildExternalAccreditation(),
           overseasSites: {
-            '001': { status: 'approved', approvedOn: '2027-01-01' },
-            '003': { status: 'pending' }
+            '001': {
+              name: 'Papeterie du Nord',
+              country: 'France',
+              status: 'approved',
+              approvedOn: '2027-01-01'
+            },
+            '003': {
+              name: 'Papierfabrik Süd',
+              country: 'Germany',
+              status: 'pending'
+            }
           }
         }
 
@@ -141,6 +150,8 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
     })
 
     describe('validation', () => {
+      const namedSite = { name: 'Papeterie du Nord', country: 'France' }
+
       it.for([
         {
           description: 'a year the service holds no data for',
@@ -235,14 +246,14 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
             'an overseas site keyed by something other than an ORS ID',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { 1: { status: 'pending' } }
+            overseasSites: { 1: { ...namedSite, status: 'pending' } }
           })
         },
         {
           description: 'an approved overseas site with no approval date',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { '001': { status: 'approved' } }
+            overseasSites: { '001': { ...namedSite, status: 'approved' } }
           })
         },
         {
@@ -250,7 +261,11 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
             overseasSites: {
-              '001': { status: 'pending', approvedOn: '2027-01-01' }
+              '001': {
+                ...namedSite,
+                status: 'pending',
+                approvedOn: '2027-01-01'
+              }
             }
           })
         },
@@ -259,7 +274,23 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
             'an overseas site with a status the read model does not know',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { '001': { status: 'suspended' } }
+            overseasSites: { '001': { ...namedSite, status: 'suspended' } }
+          })
+        },
+        {
+          description: 'an overseas site with no name',
+          accreditation: /** @type {any} */ ({
+            ...buildExternalAccreditation(),
+            overseasSites: { '001': { country: 'France', status: 'pending' } }
+          })
+        },
+        {
+          description: 'an overseas site with no country',
+          accreditation: /** @type {any} */ ({
+            ...buildExternalAccreditation(),
+            overseasSites: {
+              '001': { name: 'Papeterie du Nord', status: 'pending' }
+            }
           })
         }
       ])(

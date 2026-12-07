@@ -541,12 +541,14 @@ function toOverseasSite(site) {
  * @returns {AccreditedOverseasSite}
  */
 function toAccreditedOverseasSite(site) {
+  const named = { name: site.name, country: site.country }
   return site.validFrom
     ? {
+        ...named,
         status: 'approved',
         approvedOn: utcCalendarDate(new Date(site.validFrom))
       }
-    : { status: 'pending' }
+    : { ...named, status: 'pending' }
 }
 
 /**

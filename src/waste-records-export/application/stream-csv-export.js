@@ -10,6 +10,7 @@ import {
 } from '#domain/summary-logs/table-schemas/index.js'
 import { coerceRowData } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
+import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
   indexByLedger,
@@ -196,6 +197,10 @@ async function* streamPartitionRows({
     ledgerIndex,
     ledgerId
   )
+  const orsDetailsMap = orsDetailsOf({
+    registration,
+    accreditation: ledgerIndex.get(ledgerKey(ledgerId))?.accreditation ?? null
+  })
 
   for (const rowState of [...rowStates].sort(sortRowStates)) {
     recordLeftOutKeys(leftOutKeys, rowState.data, registrationNumber)
@@ -204,6 +209,7 @@ async function* streamPartitionRows({
         org,
         registrationNumber,
         registration,
+        orsDetailsMap,
         accreditationNumber,
         data: coerceForExport(rowState, ledgerId.year),
         wasteRecordType: rowState.wasteRecordType,

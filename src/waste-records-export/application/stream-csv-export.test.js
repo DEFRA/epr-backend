@@ -191,7 +191,14 @@ const exporterWithSite = (approvedOn) =>
     overseasSites: { '001': overseasSite('Acme Recycling', 'Germany') },
     accreditations: {
       [DEFAULT_YEAR]: readModelAccreditation({
-        overseasSites: { '001': { status: 'approved', approvedOn } }
+        overseasSites: {
+          '001': {
+            name: 'Acme Recycling',
+            country: 'Germany',
+            status: 'approved',
+            approvedOn
+          }
+        }
       })
     }
   })
@@ -643,6 +650,121 @@ describe('streamCsvExport', () => {
     const cells = cellsOf(out[1])
     expect(cells[header.indexOf(OSR_COUNTRY_REVISED)]).toBe('Germany')
     expect(cells[header.indexOf(OSR_NAME_REVISED)]).toBe('Acme Recycling')
+  })
+
+  it.for([
+    {
+      holder: 'only the accreditation holds',
+      orsId: '003',
+      country: 'Spain',
+      name: 'Gamma Reprocessor'
+    },
+    {
+      holder: 'the accreditation and the registration both hold',
+      orsId: '001',
+      country: 'Austria',
+      name: 'Acme Recycling GmbH'
+    },
+    {
+      holder: 'only the registration holds',
+      orsId: '002',
+      country: 'France',
+      name: 'Alpha Reprocessor'
+    }
+  ])(
+    "populates the derived OSR columns with the accreditation's name and country, or the registration's, for a site $holder",
+    async ({ orsId, country, name }) => {
+      const deps = await buildDeps({
+        orgs: [
+          readModelOrg({
+            registrations: {
+              [REGISTRATION_NUMBER]: exporterRegistration({
+                overseasSites: {
+                  '001': overseasSite('Acme Recycling', 'Germany'),
+                  '002': overseasSite('Alpha Reprocessor', 'France')
+                },
+                accreditations: {
+                  [DEFAULT_YEAR]: readModelAccreditation({
+                    overseasSites: {
+                      '001': {
+                        name: 'Acme Recycling GmbH',
+                        country: 'Austria',
+                        status: 'approved',
+                        approvedOn: '2026-01-01'
+                      },
+                      '003': {
+                        name: 'Gamma Reprocessor',
+                        country: 'Spain',
+                        status: 'approved',
+                        approvedOn: '2026-01-01'
+                      }
+                    }
+                  })
+                }
+              })
+            }
+          })
+        ],
+        seeds: [
+          {
+            accreditationNumber: 'ACC-777',
+            rows: [
+              exportedRowState({
+                data: { ...completeExportedData(), OSR_ID: orsId }
+              })
+            ]
+          }
+        ]
+      })
+
+      const out = await collect(streamCsvExport(deps))
+      const cells = cellsOf(out[1])
+      expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe(country)
+      expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(name)
+    }
+  )
+
+  it("names a site only a cancelled accreditation holds by the accreditation's name and country", async () => {
+    const deps = await buildDeps({
+      orgs: [
+        readModelOrg({
+          registrations: {
+            [REGISTRATION_NUMBER]: exporterRegistration({
+              accreditations: {
+                [DEFAULT_YEAR]: readModelAccreditation({
+                  status: 'cancelled',
+                  overseasSites: {
+                    '003': {
+                      name: 'Gamma Reprocessor',
+                      country: 'Spain',
+                      status: 'approved',
+                      approvedOn: '2026-01-01'
+                    }
+                  }
+                })
+              }
+            })
+          }
+        })
+      ],
+      seeds: [
+        {
+          accreditationNumber: 'ACC-777',
+          rows: [
+            exportedRowState({
+              data: { ...completeExportedData(), OSR_ID: '003' }
+            })
+          ]
+        }
+      ]
+    })
+
+    const out = await collect(streamCsvExport(deps))
+    const cells = cellsOf(out[1])
+    expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe('Spain')
+    expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(
+      'Gamma Reprocessor'
+    )
   })
 
   it('leaves the derived OSR columns blank for a reprocessor row with no OSR_ID', async () => {

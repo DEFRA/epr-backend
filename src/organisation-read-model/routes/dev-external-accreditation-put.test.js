@@ -141,8 +141,13 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       devEndpoints: true
     })
     const overseasSites = {
-      '001': { status: 'approved', approvedOn: '2027-01-01' },
-      '003': { status: 'pending' }
+      '001': {
+        name: 'Papeterie du Nord',
+        country: 'France',
+        status: 'approved',
+        approvedOn: '2027-01-01'
+      },
+      '003': { name: 'Papierfabrik Süd', country: 'Germany', status: 'pending' }
     }
     const exporterAccreditation = {
       ...buildExternalAccreditation({
@@ -173,7 +178,12 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: {
         ...payload,
         overseasSites: {
-          1: { status: 'approved', approvedOn: '2027-01-01' }
+          1: {
+            name: 'Papeterie du Nord',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
         }
       }
     })

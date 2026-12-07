@@ -1,5 +1,4 @@
 import { uppercaseString } from '#common/helpers/formatters.js'
-import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import {
   materialFromSpreadsheet,
   metaText
@@ -12,6 +11,7 @@ import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-clas
 /** @import {SummaryLogMeta} from '#domain/summary-logs/model.js' */
 /** @import {WasteRecordType} from '#domain/waste-records/model.js' */
 /** @import {RowClassification} from '#waste-records/repository/schema.js' */
+/** @import {OrsDetails} from '#reports/domain/ors-details.js' */
 
 const FORMULA_INJECTION_PREFIX = /^[=+\-@]/
 
@@ -161,19 +161,11 @@ const buildDataCells = (data, dataFieldColumns) =>
   })
 
 /**
- * @param {ReadModelRegistration} registration
- * @param {string | number | undefined} orsId
- */
-const overseasSiteOf = (registration, orsId) =>
-  orsId && registration.wasteProcessingType === WASTE_PROCESSING_TYPE.EXPORTER
-    ? registration.overseasSites[zeroPadOrsId(orsId)]
-    : undefined
-
-/**
  * @typedef {Object} BuildDataRowInput
  * @property {Pick<ReadModelOrganisation, 'name'>} org
  * @property {RegistrationNumber} registrationNumber
  * @property {ReadModelRegistration} registration
+ * @property {Map<string, OrsDetails>} orsDetailsMap - The registration's overseas sites, with those of the partition's accreditation, by ORS key.
  * @property {AccreditationNumber | null} accreditationNumber - The partition's held accreditation, if any.
  * @property {Record<string, any>} data - Coerced committed row data, carrying `processingType`.
  * @property {WasteRecordType} wasteRecordType
@@ -194,8 +186,8 @@ const overseasSiteOf = (registration, orsId) =>
  * derived against current context — is the caller's decision.
  *
  * The derived OSR columns (OSR_COUNTRY_REVISED / OSR_NAME_REVISED) sit at the
- * end of the metadata prefix and are the exporter registration's overseas site
- * named by the row's OSR_ID; blank when there is none.
+ * end of the metadata prefix and are the overseas site named by the row's
+ * OSR_ID; blank when there is none.
  *
  * @param {BuildDataRowInput} input
  * @returns {(string | number)[]}
@@ -204,6 +196,7 @@ export const buildDataRow = ({
   org,
   registrationNumber,
   registration,
+  orsDetailsMap,
   accreditationNumber,
   data,
   wasteRecordType,
@@ -212,7 +205,9 @@ export const buildDataRow = ({
   summaryLogEntry,
   dataFieldColumns
 }) => {
-  const site = overseasSiteOf(registration, data.OSR_ID)
+  const site = data.OSR_ID
+    ? orsDetailsMap.get(zeroPadOrsId(data.OSR_ID))
+    : undefined
 
   const metadata = [
     uppercaseString(registration.submittedToRegulator.code),
@@ -226,8 +221,8 @@ export const buildDataRow = ({
     summaryLogEntry?.submittedAt ?? '',
     ...buildWasteBalanceCells(classification),
     String(rowId),
-    site?.address.country ?? '',
-    site?.name ?? ''
+    site?.country ?? '',
+    site?.siteName ?? ''
   ]
 
   return [...metadata, ...buildDataCells(data, dataFieldColumns)].map(

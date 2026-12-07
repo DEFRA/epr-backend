@@ -49,6 +49,16 @@ const REG_ACCRED_ACCREDITATION_NUMBER = 'A27ER5000560001AL'
 const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
 
 /**
+ * The name each source serves for a site, which differs from the name the
+ * registration holds for it.
+ *
+ * @param {string} orsId
+ */
+const siteNameOf = (orsId) => `Accredited site ${orsId}`
+
+const SITE_COUNTRY = 'France'
+
+/**
  * An overseas site on an accreditation as Reg Accred serves it, with the
  * status from `effectiveFrom`.
  *
@@ -60,7 +70,9 @@ const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
 const accreditedSite = (siteId, orsId, effectiveFrom, status = 'approved') => ({
   siteId,
   orsId,
-  siteName: `Site ${orsId}`,
+  siteName: siteNameOf(orsId),
+  formattedAddress: `1 Rue du Port, Calais, ${SITE_COUNTRY}`,
+  address: { line1: '1 Rue du Port', town: 'Calais', country: SITE_COUNTRY },
   operationCodes: ['R3'],
   isEu: true,
   isOecd: true,
@@ -285,9 +297,13 @@ describe('loading external accreditations', () => {
               overseasSites: Object.fromEntries(
                 sites.map(({ orsId, approvedOn }) => [
                   orsId,
-                  approvedOn
-                    ? { status: 'approved', approvedOn }
-                    : { status: 'pending' }
+                  {
+                    name: siteNameOf(orsId),
+                    country: SITE_COUNTRY,
+                    ...(approvedOn
+                      ? { status: 'approved', approvedOn }
+                      : { status: 'pending' })
+                  }
                 ])
               )
             })
@@ -381,9 +397,23 @@ describe('loading external accreditations', () => {
         )
 
         expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
-          '001': { status: 'approved', approvedOn: '2027-01-01' },
-          '003': { status: 'approved', approvedOn: '2027-02-01' },
-          '004': { status: 'pending' }
+          '001': {
+            name: 'Accredited site 001',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          },
+          '003': {
+            name: 'Accredited site 003',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-02-01'
+          },
+          '004': {
+            name: 'Accredited site 004',
+            country: 'France',
+            status: 'pending'
+          }
         })
       })
 

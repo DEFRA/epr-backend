@@ -417,6 +417,9 @@ describe('createRegAccredAccreditationsLoader', () => {
   })
 
   describe("an exporter accreditation's overseas sites", () => {
+    /** The name and country every site `accreditedSite` builds is served with. */
+    const servedName = { name: 'Papeterie du Nord', country: 'France' }
+
     it('serves each site by its ORS ID, approved on the first day of its first approved period', async () => {
       serveAccreditations([
         {
@@ -443,8 +446,8 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '003': { status: 'approved', approvedOn: '2027-02-01' },
-        '011': { status: 'approved', approvedOn: '2027-01-01' }
+        '003': { ...servedName, status: 'approved', approvedOn: '2027-02-01' },
+        '011': { ...servedName, status: 'approved', approvedOn: '2027-01-01' }
       })
     })
 
@@ -466,7 +469,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '003': { status: 'pending' }
+        '003': { ...servedName, status: 'pending' }
       })
     })
 
@@ -499,7 +502,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '001': { status: 'approved', approvedOn: '2027-01-01' }
+        '001': { ...servedName, status: 'approved', approvedOn: '2027-01-01' }
       })
     })
 
@@ -529,6 +532,14 @@ describe('createRegAccredAccreditationsLoader', () => {
     it.for([
       { field: 'orsId', site: { orsId: '3' } },
       { field: 'orsId', site: { orsId: '0003' } },
+      { field: 'siteName', site: { siteName: undefined } },
+      { field: 'siteName', site: { siteName: '' } },
+      { field: 'address', site: { address: undefined } },
+      {
+        field: 'address.country',
+        site: { address: { line1: '1 Rue du Port' } }
+      },
+      { field: 'address.country', site: { address: { country: '' } } },
       { field: 'statusTimeline', site: { statusTimeline: null } },
       { field: 'statusTimeline', site: { statusTimeline: [] } },
       {
@@ -555,7 +566,7 @@ describe('createRegAccredAccreditationsLoader', () => {
             ...exporterItem,
             overseasSites: [
               accreditedSite({ orsId: '001' }),
-              accreditedSite({ siteId: 5203, ...site })
+              { ...accreditedSite({ siteId: 5203, orsId: '002' }), ...site }
             ]
           }
         ])
@@ -620,7 +631,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       })
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '002': { status: 'approved', approvedOn: '2027-03-01' }
+        '002': { ...servedName, status: 'approved', approvedOn: '2027-03-01' }
       })
       expect(dropped).toStrictEqual([
         `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site, so only the last is kept`

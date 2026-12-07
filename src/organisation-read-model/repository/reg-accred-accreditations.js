@@ -41,6 +41,8 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  * @typedef {{
  *   siteId?: number
  *   orsId: string | null
+ *   siteName: string
+ *   address: { country: string }
  *   statusTimeline: { status: OverseasSiteStatus, effectiveFromDate: CalendarDate }[]
  * }} RegAccredServedSite
  */
@@ -115,6 +117,10 @@ const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
 const regAccredOverseasSiteSchema = Joi.object({
   siteId: Joi.number().integer(),
   orsId: orsIdKey.allow(null).required(),
+  siteName: Joi.string().required(),
+  address: Joi.object({ country: Joi.string().required() })
+    .unknown(true)
+    .required(),
   statusTimeline: Joi.array()
     .items(
       Joi.object({
@@ -169,20 +175,22 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
- * The site approved from the first day of its first approved period, or
- * pending when it has none. Any status after that first approval is ignored.
+ * The site by its name and country, approved from the first day of its first
+ * approved period, or pending when it has none. Any status after that first
+ * approval is ignored.
  *
  * @param {RegAccredOverseasSite} site
  * @returns {AccreditedOverseasSite}
  */
-const toAccreditedOverseasSite = ({ statusTimeline }) => {
+const toAccreditedOverseasSite = ({ siteName, address, statusTimeline }) => {
   const [firstApproved] = statusTimeline
     .filter(({ status }) => status === 'approved')
     .map(({ effectiveFromDate }) => effectiveFromDate)
     .toSorted((one, other) => one.localeCompare(other))
+  const site = { name: siteName, country: address.country }
   return firstApproved
-    ? { status: 'approved', approvedOn: firstApproved }
-    : { status: 'pending' }
+    ? { ...site, status: 'approved', approvedOn: firstApproved }
+    : { ...site, status: 'pending' }
 }
 
 /**
