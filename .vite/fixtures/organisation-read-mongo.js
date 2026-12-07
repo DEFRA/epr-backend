@@ -1,6 +1,6 @@
 import { MongoClient, ObjectId } from 'mongodb'
 
-import { createOverseasSitesRepository } from '#overseas-sites/index.js'
+import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { toStoredOrganisation } from '#repositories/organisations/helpers.js'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
@@ -99,7 +99,7 @@ export const it = /** @type {TestAPI<MongoFixtures>} */ (
 
         return createMongoOrganisationReadRepository(database)({
           overseasSitesRepository: (
-            await createOverseasSitesRepository(database)
+            await createMongoOverseasSitesRepository(database)
           )(),
           logger: /** @type {TypedLogger} */ (/** @type {unknown} */ (logger))
         })

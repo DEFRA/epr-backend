@@ -11,8 +11,10 @@ import { getConfig } from '#root/config.js'
 import { createInMemoryPublicRegisterRepositoryPlugin } from '#public-register/test-support.js'
 import { createInMemoryUploadsRepositoryPlugin } from '#adapters/repositories/uploads/inmemory.plugin.js'
 import { createInMemoryNonProdDataResetPlugin } from '#non-prod-data-reset/inmemory.plugin.js'
-import { createInMemoryOverseasSitesRepositoryPlugin } from '#overseas-sites/index.js'
-import { createInMemoryOrsImportsRepositoryPlugin } from '#overseas-sites/imports/repository/inmemory.js'
+import {
+  createInMemoryOrsImportsRepositoryPlugin,
+  createInMemoryOverseasSitesRepositoryPlugin
+} from '#overseas-sites/test-support.js'
 import { createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/test-support.js'
 import {
   createInMemoryExternalAccreditationsRepositoryPlugin,
