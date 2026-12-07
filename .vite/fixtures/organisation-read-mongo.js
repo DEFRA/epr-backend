@@ -1,11 +1,13 @@
 import { MongoClient, ObjectId } from 'mongodb'
 
-import { createMongoExternalAccreditationsRepository } from '#external-accreditations/repository/mongodb.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { toStoredOrganisation } from '#repositories/organisations/helpers.js'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
-import { createOrganisationReadRepository } from '#organisation-read-model/test-support.js'
+import {
+  createMongoExternalAccreditationsRepository,
+  createMongoOrganisationReadRepository
+} from '#organisation-read-model/test-support.js'
 
 /** @import { TestAPI } from 'vitest' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */
@@ -95,7 +97,7 @@ export const it = /** @type {TestAPI<MongoFixtures>} */ (
           await externalAccreditationsRepository.upsert(externalAccreditation)
         }
 
-        return createOrganisationReadRepository(database)({
+        return createMongoOrganisationReadRepository(database)({
           overseasSitesRepository: (
             await createMongoOverseasSitesRepository(database)
           )(),

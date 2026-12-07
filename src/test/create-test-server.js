@@ -7,7 +7,6 @@ import { failAction } from '#common/helpers/fail-action.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { getConfig } from '#root/config.js'
-import { createMockExternalAccreditationsRepository } from '#test/mock-repositories.js'
 
 import { createInMemoryPublicRegisterRepositoryPlugin } from '#public-register/test-support.js'
 import { createInMemoryUploadsRepositoryPlugin } from '#adapters/repositories/uploads/inmemory.plugin.js'
@@ -16,7 +15,11 @@ import {
   createInMemoryOrsImportsRepositoryPlugin,
   createInMemoryOverseasSitesRepositoryPlugin
 } from '#overseas-sites/test-support.js'
-import { createInMemoryOrganisationReadRepositoryPlugin } from '#organisation-read-model/test-support.js'
+import { createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/test-support.js'
+import {
+  createInMemoryExternalAccreditationsRepositoryPlugin,
+  createInMemoryOrganisationReadRepositoryPlugin
+} from '#organisation-read-model/test-support.js'
 import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
 import { createInMemoryReportsRepositoryPlugin } from '#reports/repository/inmemory.plugin.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
@@ -192,6 +195,10 @@ const repositoryConfigs = [
     createDefault: createInMemoryOrsImportsRepositoryPlugin
   },
   {
+    name: 'overseasSiteMatchDecisionsRepository',
+    createDefault: createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin
+  },
+  {
     name: 'organisationReadRepository',
     createDefault: createInMemoryOrganisationReadRepositoryPlugin
   }
@@ -205,11 +212,7 @@ const devEndpointsRepositoryConfigs = [
   },
   {
     name: 'externalAccreditationsRepository',
-    createDefault: () =>
-      createRepositoryPlugin(
-        'externalAccreditationsRepository',
-        createMockExternalAccreditationsRepository()
-      )
+    createDefault: createInMemoryExternalAccreditationsRepositoryPlugin
   }
 ]
 

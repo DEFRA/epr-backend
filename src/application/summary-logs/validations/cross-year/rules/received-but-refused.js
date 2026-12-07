@@ -1,5 +1,5 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { isBeforeCorrectionDeadline } from '#domain/summary-logs/correction-deadline.js'
+import { isStillCorrectable } from '#domain/summary-logs/correction-deadline.js'
 import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
 import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
@@ -24,7 +24,7 @@ export const receivedButRefused = (linkedRow) => {
   ) {
     return []
   }
-  const errorCode = isBeforeCorrectionDeadline(
+  const errorCode = isStillCorrectable(
     previousYearLink.link.year,
     options,
     options.createdAt
@@ -36,8 +36,7 @@ export const receivedButRefused = (linkedRow) => {
       errorCode,
       field: dateField,
       linkedRow,
-      enteredValue: enteredValueOf(linkedRow, dateField),
-      previousYearRowId: previousYearLink.link.rowId
+      enteredValue: enteredValueOf(linkedRow, dateField)
     })
   ]
 }

@@ -49,7 +49,9 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
-import { asOperator } from '#test/inject-auth.js'
+import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
+import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
+import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert/strict'
 import { expect, onTestFinished, vi } from 'vitest'
@@ -102,6 +104,44 @@ export const getWasteBalance = async (env) => {
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance
+}
+
+/** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} WasteBalanceIntegrationEnvironment */
+
+/**
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Year} [year]
+ */
+export const exportedWasteRecords = async (env, year = env.year) => {
+  const response = await env.server.inject({
+    method: 'GET',
+    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
+    ...asServiceMaintainer()
+  })
+  expect(response.statusCode).toBe(StatusCodes.OK)
+  const [header, ...rows] = response.payload
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split(','))
+  return { header, rows }
+}
+
+/**
+ * The credited tonnage report's rows that credit anything, so a test is not
+ * tied to how many zero-filled months the report spans.
+ *
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Date} now
+ */
+export const creditedMonths = async (env, now) => {
+  const report = await buildCreditedTonnageReport({
+    ledgerRepository: env.ledgerRepository,
+    summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+    organisationReadRepository: env.organisationReadRepository,
+    logger: env.logger,
+    now
+  })
+  return report.data.filter(({ tonnage }) => tonnage.totalCredited !== 0)
 }
 
 export const REPROCESSOR_RECEIVED_HEADERS = [
@@ -892,12 +932,13 @@ export const EXPORTED_IN_JANUARY_2027 = {
 }
 
 /**
- * An accredited exporter's 2026 log holding one load received for export in
- * December 2026 and not yet exported.
+ * An accredited exporter's 2026 log holding, for each row, a load received for
+ * export in December 2026 and not yet exported, alongside any further tables.
  *
- * @param {Record<string, unknown>} [row]
+ * @param {Record<string, unknown>[]} rows
+ * @param {Record<string, unknown>} [tables]
  */
-export const accredited2026Log = (row = {}) => ({
+export const accredited2026LogOf = (rows, tables = {}) => ({
   meta: withAccreditationNumber(
     createWasteBalanceMeta('EXPORTER'),
     PREVIOUS_YEAR_ACCREDITATION_NUMBER
@@ -910,20 +951,27 @@ export const accredited2026Log = (row = {}) => ({
         column: 'A'
       },
       headers: EXPORTER_HEADERS,
-      rows: [
-        {
-          rowNumber: 8,
-          values: createExporterRowValues({
-            rowId: PREVIOUS_YEAR_ROW_ID,
-            dateReceived: '2026-12-10T00:00:00.000Z',
-            ...EXPORT_COLUMNS_BLANK,
-            ...row
-          })
-        }
-      ]
-    }
+      rows: rows.map((row, index) => ({
+        rowNumber: 8 + index,
+        values: createExporterRowValues({
+          rowId: PREVIOUS_YEAR_ROW_ID,
+          dateReceived: '2026-12-10T00:00:00.000Z',
+          ...EXPORT_COLUMNS_BLANK,
+          ...row
+        })
+      }))
+    },
+    ...tables
   }
 })
+
+/**
+ * An accredited exporter's 2026 log holding one load received for export in
+ * December 2026 and not yet exported.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const accredited2026Log = (row = {}) => accredited2026LogOf([row])
 
 /** @param {Record<string, unknown>[]} rows */
 export const accredited2027Log = (rows) => ({
@@ -990,27 +1038,29 @@ export const registeredOnly2026Log = (row = {}) => ({
 })
 
 /**
- * A registered-only exporter's 2027 log holding one row linked to the 2026
- * load.
+ * A registered-only exporter's 2027 log holding rows linked to the 2026 load,
+ * one unless more are given.
  *
  * @param {Record<string, unknown>} [row]
+ * @param {...Record<string, unknown>} moreRows
  */
-export const registeredOnly2027Log = (row = {}) => ({
+export const registeredOnly2027Log = (row = {}, ...moreRows) => ({
   meta: withTemplateYear(
     createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
     toYear(2027)
   ),
   data: {
-    LOADS_EXPORTED: tableOf('Exported', [
-      {
+    LOADS_EXPORTED: tableOf(
+      'Exported',
+      [row, ...moreRows].map((cells) => ({
         ...REGISTERED_ONLY_EXPORTED_ROW,
         ROW_ID: 2002,
         PREVIOUS_YEAR_ROW_ID: 2001,
         EXIT_PORT: null,
         DWT_EXPORT_ID: null,
-        ...row
-      }
-    ])
+        ...cells
+      }))
+    )
   }
 })
 

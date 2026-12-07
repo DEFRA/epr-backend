@@ -24,7 +24,8 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline
  * @property {Readonly<Record<string, string>>} prefilledOnLinkedRow - The value the template fills in for a column; a linked row that keeps it has left the column blank
  * @property {{ dateField: string, refusedField: string }} [receivedOverseas] - The overseas site's received date and refused answer, on a table that records them; a load the previous year's row has as refused cannot be received on a linked row
- * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => PreviousYearRowCompletionAt[]} completionsOf - How the previous year's row shows its load finished, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly PreviousYearRowCompletionAt[]} completionsOf - How the previous year's row shows its load finished, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {(previousYearRow: Record<string, unknown>) => readonly string[]} missingFieldsOf - The columns the previous year's row should have by now but leaves blank, in template order; no row can link to it until they are filled in or the correction deadline passes
  */
 
 /**

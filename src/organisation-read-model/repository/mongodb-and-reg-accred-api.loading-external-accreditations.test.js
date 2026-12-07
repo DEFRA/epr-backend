@@ -11,7 +11,7 @@ import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { it } from '#vite/fixtures/organisation-read-mongo.js'
 import { setupMsw } from '#vite/setup-msw.js'
-import { buildExternalAccreditationFor } from './contract/test-data.js'
+import { buildExternalAccreditationFor } from '#organisation-read-model/domain/test-data.js'
 import {
   EXPORTER_NUMBER,
   REPROCESSOR_NUMBER,
@@ -20,8 +20,8 @@ import {
   overseasSites,
   reprocessor
 } from './contract/organisation-read-test-helpers.js'
-import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditation-sources.js'
-import { createOrganisationReadRepository } from './mongodb-and-reg-accred-api.js'
+import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '../external-accreditations/collection.js'
+import { createMongoOrganisationReadRepository } from './mongodb-and-reg-accred-api.js'
 
 /** @import { MongoClient } from 'mongodb' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */
@@ -33,7 +33,8 @@ const { buildOrganisation } = createOrganisationBuilders()
 const regAccredApi = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageSize: 100
 }
 
 const STORED_ACCREDITATION_NUMBER = 'A27ER5000560000AL'
@@ -92,7 +93,19 @@ const serveRegAccred = ({
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType,
-            status: 'approved',
+            latestStatus: {
+              status: 'approved',
+              effectiveFromDate: '2027-01-01',
+              effectiveToDate: null,
+              recordedAt: '2026-11-19T09:48:05.144Z'
+            },
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01',
+                effectiveToDate: null
+              }
+            ],
             tonnageBand: 'up_to_500',
             ...(servedSites && { overseasSites: servedSites })
           }
@@ -114,7 +127,7 @@ const repositoryWith = async (
   logger = { warn: () => {} }
 ) => {
   const database = mongoClient.db('epr-backend')
-  return createOrganisationReadRepository(
+  return createMongoOrganisationReadRepository(
     database,
     options
   )({
@@ -295,7 +308,13 @@ describe('loading external accreditations', () => {
                 accreditationNumber: REG_ACCRED_ACCREDITATION_NUMBER,
                 accreditationYear: 2027,
                 wasteProcessingType: 'reprocessor',
-                status: 'withdrawn',
+                latestStatus: {
+                  status: 'withdrawn',
+                  recordedAt: '2026-11-19T09:48:05.144Z'
+                },
+                statusTimeline: [
+                  { status: 'withdrawn', effectiveFromDate: '2027-01-01' }
+                ],
                 tonnageBand: 'up_to_500'
               }
             ]

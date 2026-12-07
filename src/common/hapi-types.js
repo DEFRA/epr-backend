@@ -5,9 +5,10 @@
  * @import {LockManager} from 'mongo-locks'
  * @import {PublicRegisterRepository} from '#public-register/repository/port.js'
  * @import {UploadsRepository} from '#domain/uploads/repository/port.js'
- * @import {ExternalAccreditationsRepository} from '#external-accreditations/repository/port.js'
+ * @import {ExternalAccreditationsRepository} from '#organisation-read-model/index.js'
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
+ * @import {OverseasSiteMatchDecisionsRepository} from '#overseas-site-match-decisions/index.js'
  * @import {OrsImportsRepository} from '#overseas-sites/index.js'
  * @import {OverseasSitesRepository} from '#overseas-sites/index.js'
  * @import {PrnEvents} from '#packaging-recycling-notes/application/prn-events.plugin.js'
@@ -145,6 +146,7 @@
  *   organisationLinkingRepository: OrganisationLinkingRepository,
  *   organisationReadRepository: OrganisationReadRepository,
  *   orsImportsRepository: OrsImportsRepository,
+ *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository,
  *   overseasSitesRepository: OverseasSitesRepository,
  *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,
  *   prnEvents: PrnEvents,

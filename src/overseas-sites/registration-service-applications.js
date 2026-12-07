@@ -35,9 +35,19 @@ import { regAccredRequestOptions } from '#common/helpers/reg-accred-api.js'
  *   year: number
  *   applicationReference?: string
  *   applicationStatus: string
+ *   createdAt?: CreatedAt
  *   accreditationNumber?: string
  *   overseasSites: RegistrationServiceOverseasSite[]
  * }} RegistrationServiceApplication
+ */
+
+/**
+ * When the application was started, which is when the registration service
+ * copied its overseas sites from us, as a UTC date-time such as
+ * `2026-08-14T09:30:00.000Z`. An application lacks it where a registration
+ * service release older than the field serves it.
+ *
+ * @typedef {string} CreatedAt
  */
 
 /**
@@ -47,6 +57,23 @@ import { regAccredRequestOptions } from '#common/helpers/reg-accred-api.js'
 const SERVABLE_REGISTRATION_NUMBER = /^[A-Za-z0-9_-]{1,40}$/
 
 const nullableString = Joi.string().allow(null)
+
+/**
+ * An RFC 3339 date-time, which always says its offset, so it never reads as a
+ * local time or as midnight on a bare date. It checks the form only, and a day
+ * past the end of its month rolls into the next.
+ */
+const RFC_3339_DATE_TIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i
+
+/**
+ * Converted to UTC, in the form `Date.prototype.toISOString` writes. Joi's own
+ * `isoDate` converts before any pattern is checked, so it would let through
+ * the very values the pattern refuses.
+ */
+const utcDateTime = Joi.string()
+  .pattern(RFC_3339_DATE_TIME)
+  .custom((value) => new Date(value).toISOString())
 
 const overseasSiteSchema = Joi.object({
   siteId: Joi.number().integer().required(),
@@ -83,6 +110,7 @@ const registrationSchema = Joi.object({
         year: Joi.number().integer().required(),
         applicationReference: Joi.string(),
         applicationStatus: Joi.string().required(),
+        createdAt: utcDateTime,
         accreditationNumber: Joi.string(),
         overseasSites: Joi.array().items(overseasSiteSchema).required()
       }).unknown(true)
