@@ -1792,7 +1792,7 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     })
 
-    it('rejects a link to a 2026 load with a tonnage exported but no date, on its date of export, when the 2027 row gives the date', async () => {
+    it('rejects a link to a 2026 load with a tonnage exported but no date as missing data, even when the 2027 row gives the date it cannot supply', async () => {
       beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row({ DATE_OF_EXPORT: null })
 
@@ -1806,7 +1806,7 @@ describe('2027 rows linked to a 2026 row', () => {
       expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
       expect(validated.validation.failures).toStrictEqual([
         expect.objectContaining({
-          errorCode: 'PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE',
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
           previousYearRowId: '2001',
           deadline: '2027-03-20',
           location: expect.objectContaining({
