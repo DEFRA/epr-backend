@@ -373,7 +373,11 @@ export const compareEachColumn = ({
         isExported && isRefusedOrStoppedOnLinkedRowOnly(linking, header, values)
           ? LINKED_COLUMN_CHECK.REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW
           : CHECK_BY_COMPARISON[values.comparison]({
-              mayDiffer: mayLinkedRowDiffer(linking, header, values.previousYear),
+              mayDiffer: mayLinkedRowDiffer(
+                linking,
+                header,
+                values.previousYear
+              ),
               belongsOnPreviousYearRow:
                 linking.belongsOnPreviousYearRow.includes(header)
             })
