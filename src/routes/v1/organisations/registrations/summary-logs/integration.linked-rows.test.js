@@ -1354,6 +1354,52 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
     })
 
+    it('rejects a link to a 2026 load with a tonnage exported but no date, on its date of export, when the 2027 row gives the date', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ exportTonnage: 25 })
+      )
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(
+        validated.validation.failures.map(
+          ({ errorCode, previousYearRowId, deadline, location }) => ({
+            errorCode,
+            previousYearRowId,
+            deadline,
+            header: location.header
+          })
+        )
+      ).toStrictEqual([
+        {
+          errorCode: 'PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          header: 'DATE_OF_EXPORT'
+        },
+        {
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          header: 'BASEL_EXPORT_CODE'
+        }
+      ])
+      expect(
+        await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      ).toBeUndefined()
+    })
+
     it('rejects a row that names a 2026 row but has no row ID', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
@@ -1744,6 +1790,40 @@ describe('2027 rows linked to a 2026 row', () => {
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
       })
+    })
+
+    it('rejects a link to a 2026 load with a tonnage exported but no date, on its date of export, when the 2027 row gives the date', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({ DATE_OF_EXPORT: null })
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ DATE_OF_EXPORT: '2027-01-05T00:00:00.000Z' })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          location: expect.objectContaining({
+            table: 'LOADS_EXPORTED',
+            rowId: '2002',
+            header: 'DATE_OF_EXPORT'
+          })
+        })
+      ])
+      expect(
+        await storedRow(
+          env,
+          ledgerIdOf({ ...env, accreditationNumber: null }),
+          'log-2027',
+          '2002'
+        )
+      ).toBeUndefined()
     })
   })
 })
