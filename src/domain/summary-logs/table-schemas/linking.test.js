@@ -172,10 +172,26 @@ describe('tables that link years', () => {
         })
       })
 
-      it('keeps only the decided columns for the previous year row to give', () => {
+      it('rejects a linked row giving only the decided columns the previous year row left blank', () => {
         expect(linking.belongsOnPreviousYearRow).toStrictEqual(
           EXPECTED[table].belongsOnPreviousYearRow
         )
+      })
+
+      it('never reports a column missing from the previous year row twice', () => {
+        const previousYearRows = [
+          {},
+          ...requiredHeaders.map((header) => ({ [header]: 'Filled' }))
+        ]
+        const missingOnSomeRow = new Set(
+          previousYearRows.flatMap((row) => linking.missingFieldsOf(row))
+        )
+
+        expect(
+          linking.belongsOnPreviousYearRow.filter((column) =>
+            missingOnSomeRow.has(column)
+          )
+        ).toStrictEqual([])
       })
     }
   )

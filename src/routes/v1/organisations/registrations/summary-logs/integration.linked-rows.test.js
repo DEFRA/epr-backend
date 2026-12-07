@@ -1172,56 +1172,119 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     })
 
-    describe('a supplier name the 2027 row gives where the 2026 row has none', () => {
-      /** @param {string} uploadedAt */
-      const uploadLinkedOn = async (uploadedAt) => {
+    describe('supplier details the 2027 row gives where the 2026 row has none', () => {
+      /**
+       * @param {string} uploadedAt
+       * @param {Record<string, string | null>} previousYearSupplier
+       * @param {Record<string, string>} supplier
+       */
+      const uploadLinkedOn = async (
+        uploadedAt,
+        previousYearSupplier,
+        supplier
+      ) => {
         uploadOn(uploadedAt)
         const env = await setup()
         await submitted(
           env,
-          PREVIOUS_YEAR,
+          toYear(2026),
           'log-2026',
-          accredited2026Log({ supplierName: null })
+          accredited2026Log(previousYearSupplier)
         )
         const validated = await upload(
           env,
-          YEAR,
+          toYear(2027),
           'log-2027',
-          accredited2027Log([linkedRow({ supplierName: 'Supplier Co' })])
+          accredited2027Log([linkedRow(supplier)])
         )
         return { env, validated }
       }
 
-      it('is rejected on its supplier name until 27 February 2027, with nothing stored', async () => {
-        const { env, validated } = await uploadLinkedOn(
-          '2027-02-27T23:59:59.000Z'
-        )
-
-        expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-        expect(validated.validation.failures).toStrictEqual([
-          {
-            code: 'PREVIOUS_YEAR_LINK',
-            errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
-            actual: 'Supplier Co',
-            expected: 2026,
-            previousYearRowId: '1500',
-            deadline: '2027-02-27',
-            location: expect.objectContaining({
-              sheet: 'Exported (sections 1, 2 and 3)',
-              table: 'RECEIVED_LOADS_FOR_EXPORT',
-              row: 8,
-              rowId: '1001',
-              header: 'SUPPLIER_NAME'
-            })
-          }
-        ])
-        expect(
-          await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
-        ).toBeUndefined()
+      /**
+       * @param {string} header
+       * @param {string} actual
+       */
+      const missingDataOn = (header, actual) => ({
+        code: 'PREVIOUS_YEAR_LINK',
+        errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+        actual,
+        expected: 2026,
+        previousYearRowId: '1500',
+        deadline: '2027-02-27',
+        location: expect.objectContaining({
+          sheet: 'Exported (sections 1, 2 and 3)',
+          table: 'RECEIVED_LOADS_FOR_EXPORT',
+          row: 8,
+          rowId: '1001',
+          header
+        })
       })
 
-      it('is accepted from 28 February 2027', async () => {
-        const { validated } = await uploadLinkedOn('2027-02-28T00:00:00.000Z')
+      it.each([
+        { key: 'supplierName', header: 'SUPPLIER_NAME', value: 'Supplier Co' },
+        {
+          key: 'supplierAddress',
+          header: 'SUPPLIER_ADDRESS',
+          value: '1 Supplier Street'
+        },
+        {
+          key: 'supplierPostcode',
+          header: 'SUPPLIER_POSTCODE',
+          value: 'SU1 2PP'
+        },
+        {
+          key: 'supplierEmail',
+          header: 'SUPPLIER_EMAIL',
+          value: 'supplier@example.com'
+        },
+        {
+          key: 'supplierPhone',
+          header: 'SUPPLIER_PHONE_NUMBER',
+          value: '0123456789'
+        },
+        {
+          key: 'activitiesCarriedOutBySupplier',
+          header: 'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER',
+          value: 'Baling'
+        }
+      ])(
+        'rejects $header until 27 February 2027, with nothing stored',
+        async ({ key, header, value }) => {
+          const { env, validated } = await uploadLinkedOn(
+            '2027-02-27T23:59:59.000Z',
+            { [key]: null },
+            { [key]: value }
+          )
+
+          expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+          expect(validated.validation.failures).toStrictEqual([
+            missingDataOn(header, value)
+          ])
+          expect(
+            await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+          ).toBeUndefined()
+        }
+      )
+
+      it('rejects each supplier detail the 2027 row gives on its own cell', async () => {
+        const { validated } = await uploadLinkedOn(
+          '2027-02-27T23:59:59.000Z',
+          { supplierName: null, supplierPostcode: null },
+          { supplierName: 'Supplier Co', supplierPostcode: 'SU1 2PP' }
+        )
+
+        expect(validated.validation.failures).toStrictEqual([
+          missingDataOn('SUPPLIER_NAME', 'Supplier Co'),
+          missingDataOn('SUPPLIER_POSTCODE', 'SU1 2PP')
+        ])
+      })
+
+      it('accepts a supplier name the 2027 row gives from 28 February 2027', async () => {
+        const { validated } = await uploadLinkedOn(
+          '2027-02-28T00:00:00.000Z',
+          { supplierName: null },
+          { supplierName: 'Supplier Co' }
+        )
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
       })

@@ -18,18 +18,25 @@ import {
  * @returns {readonly { field: string, enteredValue: unknown }[]}
  */
 const blankOnPreviousYearRow = (linkedRow) => {
-  const { linking, previousYearLink, columnComparisons } = linkedRow
+  const { linking, previousYearLink, columnComparisons, issueLocation } =
+    linkedRow
   return [
     ...linking.missingFieldsOf(previousYearLink.previousYear).map((field) => ({
       field,
       enteredValue: enteredValueOf(linkedRow, field)
     })),
-    ...linking.belongsOnPreviousYearRow.flatMap((field) => {
-      const comparison = columnComparisons.get(field)
-      return comparison?.comparison === PREVIOUS_YEAR_COMPARISON.ADDED
-        ? [{ field, enteredValue: comparison.entered }]
-        : []
-    })
+    ...[...issueLocation.headerToIndexMap]
+      .filter(
+        ([field]) =>
+          linking.belongsOnPreviousYearRow.includes(field) &&
+          columnComparisons.get(field)?.comparison ===
+            PREVIOUS_YEAR_COMPARISON.ADDED
+      )
+      .map(([field, index]) => ({
+        field,
+        // As typed: fill-in has put the previous year's blank in this column
+        enteredValue: previousYearLink.entered[index]
+      }))
   ]
 }
 

@@ -1259,7 +1259,7 @@ describe('checkCrossYearRules', () => {
         ).toStrictEqual([
           previousYearLinkIssue(OSR_NAME_CELL, {
             errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
-            actual: 'Overseas Ltd',
+            actual: ' Overseas Ltd ',
             previousYearRowId: '1500',
             deadline: '2027-02-27'
           })
