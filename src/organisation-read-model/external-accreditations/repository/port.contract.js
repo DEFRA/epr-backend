@@ -147,6 +147,27 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
 
         expect(await held()).toStrictEqual([accreditation])
       })
+      it("holds an exporter's accreditation with an overseas site that has no country", async ({
+        externalAccreditationsRepository,
+        held
+      }) => {
+        const accreditation = {
+          ...buildExternalAccreditation(),
+          overseasSites: {
+            '001': {
+              name: 'Papeterie du Nord',
+              status: 'approved',
+              approvedOn: '2027-01-01'
+            }
+          }
+        }
+
+        await externalAccreditationsRepository.upsert(
+          /** @type {ExternalAccreditation} */ (accreditation)
+        )
+
+        expect(await held()).toStrictEqual([accreditation])
+      })
     })
 
     describe('validation', () => {
@@ -282,15 +303,6 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
             overseasSites: { '001': { country: 'France', status: 'pending' } }
-          })
-        },
-        {
-          description: 'an overseas site with no country',
-          accreditation: /** @type {any} */ ({
-            ...buildExternalAccreditation(),
-            overseasSites: {
-              '001': { name: 'Papeterie du Nord', status: 'pending' }
-            }
           })
         }
       ])(

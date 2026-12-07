@@ -534,12 +534,6 @@ describe('createRegAccredAccreditationsLoader', () => {
       { field: 'orsId', site: { orsId: '0003' } },
       { field: 'siteName', site: { siteName: undefined } },
       { field: 'siteName', site: { siteName: '' } },
-      { field: 'address', site: { address: undefined } },
-      {
-        field: 'address.country',
-        site: { address: { line1: '1 Rue du Port' } }
-      },
-      { field: 'address.country', site: { address: { country: '' } } },
       { field: 'statusTimeline', site: { statusTimeline: null } },
       { field: 'statusTimeline', site: { statusTimeline: [] } },
       {
@@ -606,6 +600,44 @@ describe('createRegAccredAccreditationsLoader', () => {
         `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site with no id is invalid: "value" must be of type object`
       ])
     })
+
+    it.for([
+      { served: 'no address', address: undefined },
+      { served: 'a null address', address: null },
+      {
+        served: 'an address with no country',
+        address: { line1: '1 Rue du Port' }
+      },
+      { served: 'a null country', address: { country: null } },
+      { served: 'an empty country', address: { country: '' } }
+    ])(
+      'serves a site served with $served by its name and approval, with no country, and reports it',
+      async ({ address }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [{ ...accreditedSite({ siteId: 5203 }), address }]
+          }
+        ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(accreditation.overseasSites).toStrictEqual({
+          '001': {
+            name: 'Papeterie du Nord',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
+        })
+        expect(dropped).toStrictEqual([
+          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 5203 has no country`
+        ])
+      }
+    )
 
     it('keeps the last of the sites sharing an ORS ID, and reports the ORS ID', async () => {
       serveAccreditations([

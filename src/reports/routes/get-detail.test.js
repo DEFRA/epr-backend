@@ -897,6 +897,64 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
     })
 
+    it('files an export to an accredited site with no country as approved, with no country, whether or not the registration holds the site', async () => {
+      /**
+       * @param {string} orsId
+       * @param {number} tonnage
+       */
+      const exportTo = (orsId, tonnage) => ({
+        type: WASTE_RECORD_TYPE.EXPORTED,
+        data: {
+          DATE_RECEIVED_FOR_EXPORT: '2026-02-01',
+          DATE_OF_EXPORT: '2026-02-20',
+          TONNAGE_RECEIVED_FOR_EXPORT: tonnage,
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: tonnage,
+          OSR_ID: orsId
+        }
+      })
+      const { server, monthly } = await createServer({
+        ...accreditedExporter({
+          overseasSites: { '001': approvedOverseasSite },
+          accreditedSites: {
+            '001': {
+              name: 'Beta Reprocessor',
+              status: 'approved',
+              approvedOn: calendarDate('2026-02-01')
+            },
+            '003': {
+              name: 'Gamma Reprocessor',
+              status: 'approved',
+              approvedOn: calendarDate('2026-02-01')
+            }
+          }
+        }),
+        wasteRecords: [exportTo('001', 5), exportTo('003', 3)]
+      })
+
+      const { payload } = await read(server, monthly(2))
+
+      expect(payload.exportActivity.unapprovedOverseasSites).toStrictEqual([])
+      expect(payload.exportActivity.overseasSites).toHaveLength(2)
+      expect(payload.exportActivity.overseasSites).toEqual(
+        expect.arrayContaining([
+          {
+            orsId: '001',
+            siteName: 'Beta Reprocessor',
+            country: null,
+            tonnageExported: 5,
+            approved: true
+          },
+          {
+            orsId: '003',
+            siteName: 'Gamma Reprocessor',
+            country: null,
+            tonnageExported: 3,
+            approved: true
+          }
+        ])
+      )
+    })
+
     it('filters waste received and exported by different date fields', async () => {
       const { server, monthly } = await createServer({
         ...accreditedExporter(),

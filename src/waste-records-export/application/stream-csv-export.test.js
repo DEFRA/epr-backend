@@ -769,6 +769,51 @@ describe('streamCsvExport', () => {
     )
   })
 
+  it("leaves the OSR country blank for a site the accreditation holds with no country, rather than take the registration's", async () => {
+    const deps = await buildDeps({
+      orgs: [
+        readModelOrg({
+          registrations: {
+            [REGISTRATION_NUMBER]: exporterRegistration({
+              overseasSites: {
+                '001': overseasSite('Acme Recycling', 'Germany')
+              },
+              accreditations: {
+                [DEFAULT_YEAR]: readModelAccreditation({
+                  overseasSites: {
+                    '001': {
+                      name: 'Acme Recycling GmbH',
+                      status: 'approved',
+                      approvedOn: calendarDate('2026-01-01')
+                    }
+                  }
+                })
+              }
+            })
+          }
+        })
+      ],
+      seeds: [
+        {
+          accreditationNumber: 'ACC-777',
+          rows: [
+            exportedRowState({
+              data: { ...completeExportedData(), OSR_ID: '001' }
+            })
+          ]
+        }
+      ]
+    })
+
+    const out = await collect(streamCsvExport(deps))
+    const cells = cellsOf(out[1])
+    expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe('')
+    expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(
+      'Acme Recycling GmbH'
+    )
+    expect(cells[METADATA_COL_INDEX['Included in Waste Balance']]).toBe('true')
+  })
+
   it('leaves the derived OSR columns blank for a reprocessor row with no OSR_ID', async () => {
     const deps = await buildDeps({
       orgs: [readModelOrg()],

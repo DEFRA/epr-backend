@@ -2,14 +2,15 @@
 /** @import { ReportRegistration } from './operator-category.js' */
 
 /**
- * @typedef {{ siteName: string, country: string, validFrom: Date|null }} OrsDetails
+ * @typedef {{ siteName: string, country: string|null, validFrom: Date|null }} OrsDetails
  */
 
 /**
  * Each of an exporter's overseas sites by ORS key: the registration's, and
  * those of the accreditation reported under, whose name and country win for a
- * site on both. A site is approved only from the day that accreditation
- * approved it. A reprocessor has none.
+ * site on both, even where the accreditation has no country for it. A site is
+ * approved only from the day that accreditation approved it. A reprocessor has
+ * none.
  *
  * @param {ReportRegistration} reportRegistration
  * @returns {Map<string, OrsDetails>}
@@ -50,7 +51,7 @@ const accreditedSiteDetails = (accreditation) =>
     orsKey,
     {
       siteName: site.name,
-      country: site.country,
+      country: site.country ?? null,
       validFrom: site.status === 'approved' ? new Date(site.approvedOn) : null
     }
   ])

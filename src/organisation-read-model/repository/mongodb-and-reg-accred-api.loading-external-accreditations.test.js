@@ -261,7 +261,7 @@ describe('loading external accreditations', () => {
   ]
 
   /**
-   * @typedef {{ orsId: string, approvedOn?: string }} ServedSite
+   * @typedef {{ orsId: string, approvedOn?: string, withoutCountry?: boolean }} ServedSite
    *
    * @typedef {{
    *   source: string
@@ -295,11 +295,11 @@ describe('loading external accreditations', () => {
             }),
             ...(sites && {
               overseasSites: Object.fromEntries(
-                sites.map(({ orsId, approvedOn }) => [
+                sites.map(({ orsId, approvedOn, withoutCountry }) => [
                   orsId,
                   {
                     name: siteNameOf(orsId),
-                    country: SITE_COUNTRY,
+                    ...(!withoutCountry && { country: SITE_COUNTRY }),
                     ...(approvedOn
                       ? { status: 'approved', approvedOn }
                       : { status: 'pending' })
@@ -318,10 +318,13 @@ describe('loading external accreditations', () => {
           registrationNumber,
           wasteProcessingType:
             registrationNumber === EXPORTER_NUMBER ? 'exporter' : 'reprocessor',
-          servedSites: sites?.map(({ orsId, approvedOn }, index) =>
-            approvedOn
-              ? accreditedSite(4817 + index, orsId, approvedOn)
-              : accreditedSite(4817 + index, orsId, '2027-01-01', 'withdrawn')
+          servedSites: sites?.map(
+            ({ orsId, approvedOn, withoutCountry }, index) => {
+              const site = approvedOn
+                ? accreditedSite(4817 + index, orsId, approvedOn)
+                : accreditedSite(4817 + index, orsId, '2027-01-01', 'withdrawn')
+              return withoutCountry ? { ...site, address: null } : site
+            }
           )
         })
       }
@@ -427,6 +430,34 @@ describe('loading external accreditations', () => {
           SERVED_SITES
         )
 
+        expect(
+          RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(
+            { ...exportedLoad, OSR_ID: 3 },
+            classificationContextOf({
+              accreditation: accreditations[toYear(2027)]
+            })
+          )
+        ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
+      })
+
+      it('lists a site served with no country, still approved, and counts a row naming it towards the waste balance', async ({
+        mongoClient,
+        organisationReadRepositoryWith
+      }) => {
+        const accreditations = await accreditationsServedWith(
+          { mongoClient, organisationReadRepositoryWith },
+          EXPORTER_NUMBER,
+          [{ orsId: '003', approvedOn: '2027-02-01', withoutCountry: true }],
+          { warn: vi.fn() }
+        )
+
+        expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
+          '003': {
+            name: 'Accredited site 003',
+            status: 'approved',
+            approvedOn: '2027-02-01'
+          }
+        })
         expect(
           RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(
             { ...exportedLoad, OSR_ID: 3 },

@@ -53,7 +53,7 @@ const zeroPadOrsId = (orsId) => String(orsId).padStart(ORS_ID_DIGITS, ZERO)
  * @param {OrsEntry} entry
  * @returns {entry is OrsEntry & { details: OrsDetails }}
  */
-const isResolvedSite = (entry) => entry.details !== undefined
+const isKnownSite = (entry) => entry.details !== undefined
 
 /**
  * @template {{ tonnageDecimal: RoundedTonnage }} G
@@ -97,7 +97,7 @@ const generateOverseasSiteSummaries = (
 
   const overseasSites = summariseTonnage(
     groupAndSum(
-      entries.filter(isResolvedSite),
+      entries.filter(isKnownSite),
       (entry) => `${entry.orsId}:${isApproved(entry)}`,
       (entry) => ({
         orsId: entry.orsId,
@@ -111,7 +111,7 @@ const generateOverseasSiteSummaries = (
 
   const unapprovedOverseasSites = summariseTonnage(
     groupAndSum(
-      entries.filter((entry) => !isResolvedSite(entry)),
+      entries.filter((entry) => !isKnownSite(entry)),
       (entry) => entry.orsId,
       (entry) => ({ orsId: entry.orsId }),
       getTonnage

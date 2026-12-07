@@ -15,7 +15,7 @@ const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
 
 const namedSite = {
   name: Joi.string().required(),
-  country: Joi.string().required()
+  country: Joi.string()
 }
 
 /**
