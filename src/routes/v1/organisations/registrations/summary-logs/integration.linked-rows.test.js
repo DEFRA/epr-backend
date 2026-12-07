@@ -1,6 +1,5 @@
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
-import { onTestFinished } from 'vitest'
 
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
@@ -10,10 +9,9 @@ import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { aggregateWasteBalanceTable } from '#market-insights/application/waste-balance-table.js'
-import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
+import { asOperator } from '#test/inject-auth.js'
 import { DATABASE_NAME, it as mongoIt } from '#vite/fixtures/mongo-client.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
 import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
 import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
@@ -23,7 +21,9 @@ import {
   accredited2027Log,
   allowFutureDates,
   createWasteBalanceMeta,
+  creditedMonths,
   EXPORTED_IN_JANUARY_2027,
+  exportedWasteRecords,
   fileIdOf,
   getWasteBalance,
   ledgerIdOf,
@@ -68,13 +68,11 @@ const beforeThe2026CorrectionDeadline = () => {
 
 /** Until then, a 2027 row may not carry a 2026 date it was not linked to. */
 const afterThe2026CorrectionDeadline = () => {
-  vi.useFakeTimers({
-    toFake: ['Date'],
-    now: new Date('2027-03-15T10:00:00.000Z')
-  })
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
+  uploadOn('2027-03-15T10:00:00.000Z')
+}
+
+const afterJanuary2027 = () => {
+  uploadOn('2027-02-15T10:00:00.000Z')
 }
 
 /**
@@ -85,16 +83,7 @@ const afterThe2026CorrectionDeadline = () => {
  * @param {import('#common/helpers/dates/year.js').Year} year
  */
 const exportedBalanceCells = async (env, year) => {
-  const response = await env.server.inject({
-    method: 'GET',
-    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
-    ...asServiceMaintainer()
-  })
-  expect(response.statusCode).toBe(StatusCodes.OK)
-  const [header, ...rows] = response.payload
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => line.split(','))
+  const { header, rows } = await exportedWasteRecords(env, year)
   const columns = [
     'Row ID',
     'Included in Waste Balance',
@@ -103,6 +92,54 @@ const exportedBalanceCells = async (env, year) => {
   ].map((name) => header.indexOf(name))
   return rows.map((cells) => columns.map((column) => cells[column]))
 }
+
+/**
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {import('#common/helpers/dates/year.js').Year} year
+ * @param {number} month
+ */
+const monthlyReport = async (env, year, month) => {
+  const response = await env.server.inject({
+    method: 'GET',
+    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/accreditations/${year}/reports/monthly/${month}/submissions/1`,
+    ...asOperator()
+  })
+  expect(response.statusCode).toBe(StatusCodes.OK)
+  const { recyclingActivity, exportActivity } = JSON.parse(response.payload)
+  return {
+    received: recyclingActivity.totalTonnageReceived,
+    exported: exportActivity.totalTonnageExported
+  }
+}
+
+/**
+ * @param {import('mongodb').Db} db
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {import('#common/helpers/dates/year.js').Year} year
+ */
+const tonnageMonitoring = (db, env, year) =>
+  aggregateTonnageByMaterial(
+    createTonnageQuery(db),
+    env.ledgerRepository,
+    env.organisationReadRepository,
+    year
+  )
+
+/** @param {Awaited<ReturnType<typeof tonnageMonitoring>>} report */
+const paperExportedInDecember = (report) =>
+  report.materials
+    .find(
+      ({ material, type }) => material === MATERIAL.PAPER && type === 'Exporter'
+    )
+    ?.months.find(({ month }) => month === 'Dec')
+
+/** @param {import('mongodb').Db} db */
+const mongoRepositories = async (db) => ({
+  ledgerRepository: (await createMongoLedgerRepository(db))(),
+  summaryLogRowStatesRepository: (
+    await createMongoSummaryLogRowStatesRepository(db)
+  )()
+})
 
 const storedRow = async (env, ledgerId, summaryLogId, rowId) => {
   const rows =
@@ -159,70 +196,6 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     }
 
-    mongoIt(
-      'counts a load exported in December 2026 once in tonnage monitoring, in 2026, when a 2027 row is filled in from it',
-      async ({ mongoClient }) => {
-        vi.useFakeTimers({
-          toFake: ['Date'],
-          now: new Date('2027-01-20T10:00:00.000Z')
-        })
-        onTestFinished(() => {
-          vi.useRealTimers()
-        })
-        const db = mongoClient.db(DATABASE_NAME)
-        const env = await setup({
-          ledgerRepository: (await createMongoLedgerRepository(db))(),
-          summaryLogRowStatesRepository: (
-            await createMongoSummaryLogRowStatesRepository(db)
-          )()
-        })
-        await submitted(
-          env,
-          PREVIOUS_YEAR,
-          'log-2026',
-          accredited2026Log(EXPORTED_IN_DECEMBER_2026)
-        )
-
-        await submitted(
-          env,
-          YEAR,
-          'log-2027',
-          accredited2027Log([
-            linkedRow({ exportTonnage: null, exportDate: null })
-          ])
-        )
-
-        expect(
-          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
-        ).toEqual(
-          expect.objectContaining({
-            DATE_OF_EXPORT: '2026-12-28',
-            TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 25
-          })
-        )
-
-        /** @param {import('#common/helpers/dates/year.js').Year} year */
-        const tonnageMonitoring = (year) =>
-          aggregateTonnageByMaterial(
-            createTonnageQuery(db),
-            env.ledgerRepository,
-            env.organisationReadRepository,
-            year
-          )
-        const report2026 = await tonnageMonitoring(PREVIOUS_YEAR)
-        expect(
-          report2026.materials
-            .find(
-              ({ material, type }) =>
-                material === MATERIAL.PAPER && type === 'Exporter'
-            )
-            ?.months.find(({ month }) => month === 'Dec')
-        ).toEqual({ month: 'Dec', tonnage: 25 })
-        expect(report2026.total).toBe(25)
-        expect((await tonnageMonitoring(YEAR)).total).toBe(0)
-      }
-    )
-
     it('fills in the receipt from the 2026 row, keeps the supplied export and credits the 2027 balance', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
@@ -259,49 +232,23 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('reports a load received in December 2026 in that month and its January 2027 export in January 2027', async () => {
-      vi.useFakeTimers({
-        toFake: ['Date'],
-        now: new Date('2027-02-15T10:00:00.000Z')
-      })
-      onTestFinished(() => {
-        vi.useRealTimers()
-      })
+      afterJanuary2027()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
       await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
 
-      /**
-       * @param {import('#common/helpers/dates/year.js').Year} year
-       * @param {number} month
-       */
-      const monthlyReport = async (year, month) => {
-        const response = await env.server.inject({
-          method: 'GET',
-          url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/accreditations/${year}/reports/monthly/${month}/submissions/1`,
-          ...asOperator()
-        })
-        expect(response.statusCode).toBe(StatusCodes.OK)
-        const { recyclingActivity, exportActivity } = JSON.parse(
-          response.payload
-        )
-        return {
-          received: recyclingActivity.totalTonnageReceived,
-          exported: exportActivity.totalTonnageExported
-        }
-      }
-
-      expect(await monthlyReport(PREVIOUS_YEAR, 12)).toEqual({
+      expect(await monthlyReport(env, PREVIOUS_YEAR, 12)).toEqual({
         received: 850,
         exported: 0
       })
-      expect(await monthlyReport(YEAR, 1)).toEqual({
+      expect(await monthlyReport(env, YEAR, 1)).toEqual({
         received: 0,
         exported: 100
       })
       expect((await getWasteBalance(env)).amount).toBe(100)
     })
 
-    it('credits a load exported in December 2026 and received overseas in 2027 to the 2027 balance only', async () => {
+    it('fills in a December 2026 export left blank on the 2027 row and credits it to the 2027 balance only', async () => {
       const env = await setup()
       await submitted(
         env,
@@ -317,10 +264,14 @@ describe('2027 rows linked to a 2026 row', () => {
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
 
-      expect(
-        (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))
-          ?.classification
-      ).toEqual(
+      const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      expect(row?.data).toEqual(
+        expect.objectContaining({
+          DATE_OF_EXPORT: '2026-12-28',
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 25
+        })
+      )
+      expect(row?.classification).toEqual(
         expect.objectContaining({ outcome: 'INCLUDED', transactionAmount: 25 })
       )
       expect((await getWasteBalance(env)).amount).toBe(25)
@@ -442,8 +393,9 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     describe('a load exported in December 2026 and received overseas in 2027, read again by', () => {
-      const submittedAcrossTheYearEnd = async () => {
-        const env = await setup()
+      /** @param {Parameters<typeof setup>[0]} [repositories] */
+      const submittedAcrossTheYearEnd = async (repositories) => {
+        const env = await setup(repositories)
         await submitted(
           env,
           PREVIOUS_YEAR,
@@ -503,23 +455,18 @@ describe('2027 rows linked to a 2026 row', () => {
       it('the credited tonnage report, once', async () => {
         const env = await submittedAcrossTheYearEnd()
 
-        const report = await buildCreditedTonnageReport({
-          ledgerRepository: env.ledgerRepository,
-          summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
-          organisationReadRepository: env.organisationReadRepository,
-          logger: env.logger,
-          now: new Date('2027-02-01T00:00:00.000Z')
-        })
+        const credited = await creditedMonths(
+          env,
+          new Date('2027-02-01T00:00:00.000Z')
+        )
 
         expect(
-          report.data
-            .filter(({ tonnage }) => tonnage.totalCredited !== 0)
-            .map(({ month, accreditation, tonnage }) => ({
-              month,
-              accreditationNumber: accreditation.accreditationNumber,
-              totalCredited: tonnage.totalCredited,
-              eligibleForWasteBalance: tonnage.eligibleForWasteBalance
-            }))
+          credited.map(({ month, accreditation, tonnage }) => ({
+            month,
+            accreditationNumber: accreditation.accreditationNumber,
+            totalCredited: tonnage.totalCredited,
+            eligibleForWasteBalance: tonnage.eligibleForWasteBalance
+          }))
         ).toEqual([
           {
             month: '2027-01',
@@ -529,6 +476,38 @@ describe('2027 rows linked to a 2026 row', () => {
           }
         ])
       })
+
+      it('the monthly report, as exported in December 2026 and not January 2027', async () => {
+        afterJanuary2027()
+        const env = await submittedAcrossTheYearEnd()
+
+        expect(await monthlyReport(env, PREVIOUS_YEAR, 12)).toEqual({
+          received: 850,
+          exported: 25
+        })
+        expect(await monthlyReport(env, YEAR, 1)).toEqual({
+          received: 0,
+          exported: 0
+        })
+      })
+
+      mongoIt(
+        'tonnage monitoring, once, in December 2026',
+        async ({ mongoClient }) => {
+          const db = mongoClient.db(DATABASE_NAME)
+          const env = await submittedAcrossTheYearEnd(
+            await mongoRepositories(db)
+          )
+
+          const report2026 = await tonnageMonitoring(db, env, PREVIOUS_YEAR)
+          expect(paperExportedInDecember(report2026)).toEqual({
+            month: 'Dec',
+            tonnage: 25
+          })
+          expect(report2026.total).toBe(25)
+          expect((await tonnageMonitoring(db, env, YEAR)).total).toBe(0)
+        }
+      )
     })
 
     it('fills in from the submitted 2026 log, not a later 2026 upload that was never submitted', async () => {
