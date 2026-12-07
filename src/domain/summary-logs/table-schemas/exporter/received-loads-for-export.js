@@ -462,6 +462,10 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     prefilledOnLinkedRow: {
       [FIELDS.WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE]: YES_NO_VALUES.NO
     },
+    exported: {
+      tonnageField: FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+      dateField: FIELDS.DATE_OF_EXPORT
+    },
     receivedOverseas: {
       dateField: FIELDS.DATE_RECEIVED_BY_OSR,
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
