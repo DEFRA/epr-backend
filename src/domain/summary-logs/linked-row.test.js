@@ -9,7 +9,8 @@ import {
 import { createDateFieldSchema } from './table-schemas/shared/field-schemas.js'
 
 const { SAME, INHERITED, ADDED, CHANGED } = PREVIOUS_YEAR_COMPARISON
-const { NONE, EARLIER_YEAR_DATE, VALUE_DIFFERS } = LINKED_COLUMN_CHECK
+const { NONE, EARLIER_YEAR_DATE, VALUE_DIFFERS, MISSING_ON_PREVIOUS_YEAR_ROW } =
+  LINKED_COLUMN_CHECK
 
 const table = {
   rowIdField: 'ROW_ID',
@@ -17,7 +18,8 @@ const table = {
     previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
     prefilledOnLinkedRow: { WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No' },
     mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
-    answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED']
+    answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
+    belongsOnPreviousYearRow: ['SUPPLIER_NAME']
   }
 }
 
@@ -282,6 +284,22 @@ describe('linked-row', () => {
         header: 'WAS_THE_WASTE_REFUSED',
         entered: 'No',
         previousYear: 'Yes',
+        check: VALUE_DIFFERS
+      },
+      {
+        description:
+          'a column only the linked row fills that belongs on the previous year row as missing there',
+        header: 'SUPPLIER_NAME',
+        entered: 'Supplier Co',
+        previousYear: null,
+        check: MISSING_ON_PREVIOUS_YEAR_ROW
+      },
+      {
+        description:
+          'a column that belongs on the previous year row, given differently, as a different value',
+        header: 'SUPPLIER_NAME',
+        entered: 'Supplier Co',
+        previousYear: 'Supplier 2026 Co',
         check: VALUE_DIFFERS
       }
     ])('checks $description', ({ header, entered, previousYear, check }) => {

@@ -3,31 +3,60 @@ import {
   isStillCorrectable,
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
+import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
 
 import {
   enteredValueOf,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
+/** @import {FoundLinkedRow} from '../index.js' */
 /** @import {LinkedRowCheck} from './index.js' */
 
 /**
+ * @param {FoundLinkedRow} linkedRow
+ * @returns {readonly { field: string, enteredValue: unknown }[]}
+ */
+const blankOnPreviousYearRow = (linkedRow) => {
+  const { linking, previousYearLink, columnComparisons, issueLocation } =
+    linkedRow
+  return [
+    ...linking.missingFieldsOf(previousYearLink.previousYear).map((field) => ({
+      field,
+      enteredValue: enteredValueOf(linkedRow, field)
+    })),
+    ...[...issueLocation.headerToIndexMap]
+      .filter(
+        ([field]) =>
+          columnComparisons.get(field)?.check ===
+          LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW
+      )
+      .map(([field, index]) => ({
+        field,
+        // As typed: fill-in has put the previous year's blank in this column
+        enteredValue: previousYearLink.entered[index]
+      }))
+  ]
+}
+
+/**
  * Until the previous year can no longer be corrected, every column its row
- * should already hold but leaves blank is rejected on that column's cell.
+ * should already hold but leaves blank, and every column that belongs on it
+ * but only the linked row gives, is rejected on that column's cell.
  *
  * @type {LinkedRowCheck}
  */
 export const previousYearRowMissingData = (linkedRow) => {
-  const { linking, options, previousYearLink } = linkedRow
-  const { link, previousYear } = previousYearLink
+  const { options, previousYearLink } = linkedRow
+  const { link } = previousYearLink
   if (!isStillCorrectable(link.year, options, options.createdAt)) {
     return []
   }
   const deadline = lastCorrectionDay(link.year, options)
-  return linking.missingFieldsOf(previousYear).map((field) =>
+  return blankOnPreviousYearRow(linkedRow).map(({ field, enteredValue }) =>
     toPreviousYearLinkIssue({
       deadline,
-      enteredValue: enteredValueOf(linkedRow, field),
+      enteredValue,
       errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
       field,
       linkedRow
