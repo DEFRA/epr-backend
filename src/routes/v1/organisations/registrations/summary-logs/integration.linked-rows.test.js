@@ -288,7 +288,8 @@ describe('2027 rows linked to a 2026 row', () => {
       expect((await getWasteBalance(previousYearOf(env))).amount).toBe(0)
     })
 
-    it('does not credit a load exported in December 2026 and refused on a linked 2027 row', async () => {
+    it('does not credit a load exported in December 2026 and refused on a linked 2027 row, uploaded once 2026 has closed', async () => {
+      afterThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -657,7 +658,7 @@ describe('2027 rows linked to a 2026 row', () => {
       expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     })
 
-    it('accepts a linked row that records a 2026 load as refused in 2027', async () => {
+    it('rejects a linked row that records a load exported in December 2026 as refused, on that cell, while 2026 can still be corrected', async () => {
       beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
@@ -680,7 +681,22 @@ describe('2027 rows linked to a 2026 row', () => {
         ])
       )
 
-      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED',
+          actual: 'Yes',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          location: expect.objectContaining({
+            header: 'WAS_THE_WASTE_REFUSED',
+            rowId: '1001'
+          })
+        })
+      ])
+      expect(
+        await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      ).toBeUndefined()
     })
 
     it('rejects a 2026 refused load given as not refused on the linked row, on that cell, while 2026 can still be corrected', async () => {
@@ -1529,7 +1545,8 @@ describe('2027 rows linked to a 2026 row', () => {
   })
 
   describe('a registered-only exporter', () => {
-    it('fills in the export from the 2026 row and keeps the supplied refusal', async () => {
+    it('fills in the export from the 2026 row and keeps the supplied refusal, once 2026 has closed', async () => {
+      uploadOn('2027-03-21T00:00:00.000Z')
       const env = await setupRegisteredOnlyWith2026Row()
 
       await submitted(
@@ -1567,6 +1584,38 @@ describe('2027 rows linked to a 2026 row', () => {
           suppliedFields: ['WAS_THE_WASTE_REFUSED']
         })
       )
+    })
+
+    it('rejects a stop the 2027 row gives for a load exported in December 2026, on that cell, until 20 March 2027', async () => {
+      uploadOn('2027-03-20T23:59:59.000Z')
+      const env = await setupRegisteredOnlyWith2026Row()
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({
+          ROW_ID: 2002,
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: null,
+          DATE_OF_EXPORT: null,
+          OSR_ID: null,
+          WAS_THE_WASTE_STOPPED: 'Yes'
+        })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED',
+          actual: 'Yes',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          location: expect.objectContaining({
+            header: 'WAS_THE_WASTE_STOPPED',
+            rowId: '2002'
+          })
+        })
+      ])
     })
 
     it('reports a load exported in December 2026 once, in Q4 2026, when a 2027 row links to it', async () => {
