@@ -100,6 +100,14 @@ const tableSchemas = {
   }
 }
 
+/** @param {Partial<YearLinking>} linking */
+const schemasWithLinking = (linking) => ({
+  LOADS: {
+    ...tableSchemas.LOADS,
+    linking: { ...tableSchemas.LOADS.linking, ...linking }
+  }
+})
+
 /** @type {SummaryLogValidationOptions} */
 const BEFORE_2026_CORRECTION_DEADLINE = {
   summaryLogYear: toYear(2027),
@@ -341,15 +349,9 @@ describe('checkCrossYearRules', () => {
   )
 
   it('rejects a supplied date in an earlier year that can still be corrected, in a column that may differ from the previous year row', () => {
-    const dateOfExportMayDiffer = {
-      LOADS: {
-        ...tableSchemas.LOADS,
-        linking: {
-          ...tableSchemas.LOADS.linking,
-          mayDifferBeforeCorrectionDeadline: ['DATE_OF_EXPORT']
-        }
-      }
-    }
+    const dateOfExportMayDiffer = schemasWithLinking({
+      mayDifferBeforeCorrectionDeadline: ['DATE_OF_EXPORT']
+    })
 
     expect(
       check(
@@ -1084,19 +1086,11 @@ describe('checkCrossYearRules', () => {
       })
 
     it('rejects each blank column on its own cell, with the previous year Row ID and the last day it can be added', () => {
-      const schemas = {
-        LOADS: {
-          ...tableSchemas.LOADS,
-          linking: {
-            ...tableSchemas.LOADS.linking,
-            /** @param {Record<string, unknown>} row */
-            missingFieldsOf: (row) =>
-              ['OSR_NAME', 'NET_WEIGHT'].filter(
-                (field) => !isAnswered(row[field])
-              )
-          }
-        }
-      }
+      const schemas = schemasWithLinking({
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          ['OSR_NAME', 'NET_WEIGHT'].filter((field) => !isAnswered(row[field]))
+      })
       const missingDataIssue = {
         errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA,
         actual: null,
@@ -1230,15 +1224,9 @@ describe('checkCrossYearRules', () => {
           previousYearCompletion: { OSR_NAME: previousYearOsrName }
         })
 
-      const schemas = {
-        LOADS: {
-          ...tableSchemas.LOADS,
-          linking: {
-            ...tableSchemas.LOADS.linking,
-            belongsOnPreviousYearRow: ['OSR_NAME']
-          }
-        }
-      }
+      const schemas = schemasWithLinking({
+        belongsOnPreviousYearRow: ['OSR_NAME']
+      })
 
       /**
        * @param {FilledInRow[]} rows
@@ -1374,26 +1362,27 @@ describe('checkCrossYearRules', () => {
         header: 'DATE_OF_EXPORT'
       }
 
-      const schemas = {
-        LOADS: {
-          ...tableSchemas.LOADS,
-          linking: {
-            ...tableSchemas.LOADS.linking,
-            exported: {
-              tonnageField: 'TONNAGE_EXPORTED',
-              dateField: 'DATE_OF_EXPORT'
-            },
-            /** @param {Record<string, unknown>} row */
-            missingFieldsOf: (row) =>
-              [
-                'NET_WEIGHT',
-                ...(isAnswered(row.TONNAGE_EXPORTED) || isAnswered(row.OSR_NAME)
-                  ? ['DATE_OF_EXPORT']
-                  : [])
-              ].filter((field) => !isAnswered(row[field]))
-          }
-        }
+      const exported = {
+        tonnageField: 'TONNAGE_EXPORTED',
+        dateField: 'DATE_OF_EXPORT'
       }
+
+      const schemas = schemasWithLinking({
+        exported,
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          (isAnswered(row.TONNAGE_EXPORTED)
+            ? ['NET_WEIGHT', 'DATE_OF_EXPORT']
+            : ['NET_WEIGHT']
+          ).filter((field) => !isAnswered(row[field]))
+      })
+
+      const dateOfExportAlwaysRequired = schemasWithLinking({
+        exported,
+        /** @param {Record<string, unknown>} row */
+        missingFieldsOf: (row) =>
+          isAnswered(row.DATE_OF_EXPORT) ? [] : ['DATE_OF_EXPORT']
+      })
 
       /**
        * @param {{
@@ -1461,7 +1450,7 @@ describe('checkCrossYearRules', () => {
               })
             ],
             BEFORE_2026_CORRECTION_DEADLINE,
-            schemas
+            dateOfExportAlwaysRequired
           ).map(({ context }) => [
             context?.location?.header,
             context?.errorCode
