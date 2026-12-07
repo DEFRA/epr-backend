@@ -90,9 +90,23 @@ const RECEIVED_LOAD_CASES = [
   },
   {
     description:
-      'a date of export but no Basel export code or overseas reprocessor',
+      'a date of export but no tonnage exported, Basel export code or overseas reprocessor',
     row: { DATE_OF_EXPORT: '2026-12-18' },
-    missing: ['BASEL_EXPORT_CODE', 'OSR_ID']
+    missing: [
+      'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
+      'BASEL_EXPORT_CODE',
+      'OSR_ID'
+    ]
+  },
+  {
+    description: 'a date of export and a tonnage exported of 0',
+    row: {
+      TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 0,
+      DATE_OF_EXPORT: '2026-12-18',
+      BASEL_EXPORT_CODE: 'B3020',
+      OSR_ID: 101
+    },
+    missing: []
   },
   {
     description: 'an overseas reprocessor but no date of export',
@@ -102,6 +116,7 @@ const RECEIVED_LOAD_CASES = [
   {
     description: 'the Basel export code left on its placeholder',
     row: {
+      TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 8,
       DATE_OF_EXPORT: '2026-12-18',
       BASEL_EXPORT_CODE: 'Choose option',
       OSR_ID: 101
