@@ -4,31 +4,29 @@ import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline
 
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
-/** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */
+/** @import {RowWithPreviousYearRowId} from './index.js' */
 
 /** @typedef {{ wasteRecordStates: Pick<WasteRecordState, 'wasteRecordType' | 'rowId' | 'link'>[] }} PreviousSubmissionRows */
 
-/** @typedef {{ rowNumber: number, rowObject: Record<string, unknown>, previousYearLink: PreviousYearLink }} LinkedTableRow */
-
-/** @typedef {{ previousYearRowId: string, rowNumber: number, rowId: string }} LinkingRow */
+/** @typedef {{ previousYearRowId: string, rowNumber: number, rowId: string }} RowThatCanHoldTheLink */
 
 /**
- * @param {LinkedTableRow[]} linkedRows
+ * @param {readonly RowWithPreviousYearRowId[]} linkedRows
  * @param {Pick<TableSchema, 'rowIdField' | 'validationSchema'>} schema
- * @returns {LinkingRow[]}
+ * @returns {RowThatCanHoldTheLink[]}
  */
-const rowsThatCanKeepTheLink = (
+const rowsThatCanHoldTheLink = (
   linkedRows,
   { rowIdField, validationSchema }
 ) => {
   const rowIdSchema = validationSchema.extract(rowIdField)
   return linkedRows.flatMap(({ rowNumber, rowObject, previousYearLink }) => {
     const rowIdValue = rowObject[rowIdField]
-    const canKeepTheLink =
+    const canHoldTheLink =
       previousYearLink.status === PREVIOUS_YEAR_LINK_STATUS.FOUND &&
       isFilled(rowIdValue) &&
       rowIdSchema.validate(rowIdValue).error === undefined
-    if (!canKeepTheLink) {
+    if (!canHoldTheLink) {
       return []
     }
     return [
@@ -42,22 +40,22 @@ const rowsThatCanKeepTheLink = (
 }
 
 /**
+ * For each previous year's row the upload links, the row that holds the link:
+ * the row that linked it at the last submission, if the upload still has it,
+ * else the first row in the upload that links it.
+ *
  * @param {{
- *   linkedRows: LinkedTableRow[],
+ *   linkedRows: readonly RowWithPreviousYearRowId[],
  *   schema: Pick<TableSchema, 'rowIdField' | 'validationSchema' | 'wasteRecordType'>,
  *   previousSubmission: PreviousSubmissionRows | null
  * }} table
- * @returns {(previousYearRowId: string) => LinkingRow | undefined}
+ * @returns {ReadonlyMap<string, RowThatCanHoldTheLink>}
  */
-export const createAlreadyLinkedRowOf = ({
+export const rowHoldingEachLink = ({
   linkedRows,
   schema,
   previousSubmission
 }) => {
-  const rowsLinkingTo = Map.groupBy(
-    rowsThatCanKeepTheLink(linkedRows, schema),
-    ({ previousYearRowId }) => previousYearRowId
-  )
   const rowIdLinkedAtLastSubmission = new Map(
     (previousSubmission?.wasteRecordStates ?? [])
       .filter(
@@ -65,13 +63,18 @@ export const createAlreadyLinkedRowOf = ({
       )
       .flatMap(({ link, rowId }) => (link ? [[link.rowId, rowId]] : []))
   )
-
-  return (previousYearRowId) => {
-    const rowsLinking = rowsLinkingTo.get(previousYearRowId) ?? []
-    const lastLinkedRowId = rowIdLinkedAtLastSubmission.get(previousYearRowId)
-    return (
-      rowsLinking.find(({ rowId }) => rowId === lastLinkedRowId) ??
-      rowsLinking[0]
-    )
-  }
+  const rowsLinkingTo = Map.groupBy(
+    rowsThatCanHoldTheLink(linkedRows, schema),
+    ({ previousYearRowId }) => previousYearRowId
+  )
+  return new Map(
+    [...rowsLinkingTo].map(([previousYearRowId, rowsLinking]) => {
+      const lastLinkedRowId = rowIdLinkedAtLastSubmission.get(previousYearRowId)
+      return [
+        previousYearRowId,
+        rowsLinking.find(({ rowId }) => rowId === lastLinkedRowId) ??
+          rowsLinking[0]
+      ]
+    })
+  )
 }

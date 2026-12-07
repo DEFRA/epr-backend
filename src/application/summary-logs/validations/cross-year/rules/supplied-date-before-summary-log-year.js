@@ -7,19 +7,19 @@ import {
 
 import { toApplicationIssue } from '../../data-syntax.js'
 
-/** @import {FoundLinkedRow} from '../index.js' */
-/** @import {LinkedRowCheck} from './index.js' */
+/** @import {ComparedLinkedRow} from '../index.js' */
+/** @import {LinkedRowRule} from './index.js' */
 
 /**
- * @param {FoundLinkedRow} linkedRow
+ * @param {ComparedLinkedRow} linkedRow
  * @returns {readonly string[]}
  */
 const suppliedColumnsCheckedAsDates = ({
-  columnComparisons,
+  comparisonByColumn,
   previousYearLink
 }) => {
   const supplied = new Set(previousYearLink.link.suppliedFields)
-  return [...columnComparisons]
+  return [...comparisonByColumn]
     .filter(
       ([column, { check }]) =>
         supplied.has(column) && check === LINKED_COLUMN_CHECK.EARLIER_YEAR_DATE
@@ -27,8 +27,8 @@ const suppliedColumnsCheckedAsDates = ({
     .map(([column]) => column)
 }
 
-/** @type {LinkedRowCheck} */
-export const earlierYearDates = (linkedRow) =>
+/** @type {LinkedRowRule} */
+export const suppliedDateBeforeSummaryLogYear = (linkedRow) =>
   suppliedColumnsCheckedAsDates(linkedRow).flatMap((field) => {
     const columnSchema = linkedRow.columnSchemas.get(field)
     if (columnSchema === undefined) {
