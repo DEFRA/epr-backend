@@ -120,6 +120,12 @@ const completeConditionsMetBy = (row, year) => {
     : []
 }
 
+const EXPORT_DETAIL_COLUMNS = Object.freeze([
+  FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+  FIELDS.DATE_OF_EXPORT,
+  FIELDS.OSR_ID
+])
+
 export const LOADS_EXPORTED_2027 = {
   ...LOADS_EXPORTED,
   linking: {
@@ -136,17 +142,8 @@ export const LOADS_EXPORTED_2027 = {
     completeConditionsMetBy,
     requiredOnPreviousYearRow: [
       {
-        whenAnyOf: [
-          FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
-          FIELDS.DATE_OF_EXPORT,
-          FIELDS.OSR_ID
-        ],
-        require: [
-          FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
-          FIELDS.DATE_OF_EXPORT,
-          FIELDS.OSR_ID,
-          FIELDS.BASEL_EXPORT_CODE
-        ]
+        whenAnyOf: EXPORT_DETAIL_COLUMNS,
+        require: [...EXPORT_DETAIL_COLUMNS, FIELDS.BASEL_EXPORT_CODE]
       }
     ],
     belongsOnPreviousYearRow: []

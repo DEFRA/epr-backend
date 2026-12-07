@@ -4,8 +4,10 @@ import {
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { previousYear } from '#common/helpers/dates/year.js'
-import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
-import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
+import {
+  enteredOnLinkedRow,
+  PREVIOUS_YEAR_LINK_STATUS
+} from '#domain/summary-logs/linked-row.js'
 
 import { buildCellLocation } from '../data-syntax.js'
 
@@ -63,16 +65,11 @@ export const toPreviousYearLinkIssue = ({
 }
 
 /**
- * What the operator entered in the cell, not the previous year's value fill-in
- * put there; null when they left it blank or as the template filled it in.
+ * What the linked row's cell holds as uploaded, before fill-in.
  *
  * @param {Pick<ComparedLinkedRow, 'enteredValues' | 'linking'>} linkedRow
  * @param {string} field
  * @returns {unknown}
  */
-export const valueEnteredOnLinkedRow = ({ enteredValues, linking }, field) => {
-  const entered = enteredValues[field]
-  return isAnswered(entered) && entered !== linking.prefilledOnLinkedRow[field]
-    ? entered
-    : null
-}
+export const valueEnteredOnLinkedRow = ({ enteredValues, linking }, field) =>
+  enteredOnLinkedRow(linking, field, enteredValues[field])

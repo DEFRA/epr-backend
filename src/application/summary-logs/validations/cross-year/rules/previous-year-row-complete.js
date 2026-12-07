@@ -6,8 +6,11 @@ import {
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
+/** @import {ValidationCode} from '#common/enums/validation.js' */
+/** @import {CompleteCondition} from '#domain/summary-logs/linked-row.js' */
 /** @import {LinkedRowRule} from './index.js' */
 
+/** @type {Readonly<Record<CompleteCondition, ValidationCode>>} */
 const ERROR_CODE_BY_CONDITION = Object.freeze({
   [COMPLETE_CONDITION.RECEIVED_BY_OSR]:
     VALIDATION_CODE.PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR,

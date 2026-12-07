@@ -185,6 +185,20 @@ const yesNoOf = (answer) => {
 }
 
 /**
+ * What a linked row's cell holds, as uploaded; null when it is blank or still
+ * holds the template's prefill. A formula's result counts as entered.
+ *
+ * @param {Pick<YearLinking, 'prefilledOnLinkedRow'>} linking
+ * @param {string} header
+ * @param {unknown} cellValue
+ * @returns {unknown}
+ */
+export const enteredOnLinkedRow = (linking, header, cellValue) =>
+  isAnswered(cellValue) && cellValue !== linking.prefilledOnLinkedRow[header]
+    ? cellValue
+    : null
+
+/**
  * @param {ComparedColumn} column
  * @param {unknown} cellValue
  * @returns {unknown}
@@ -337,12 +351,11 @@ export const compareEachColumn = ({
         isRounded: STORED_TONNAGE_COLUMNS.has(header),
         isYesNo: linking.answeredLaterOnLinkedRow.includes(header)
       }
-      const enteredValue = enteredRow[index]
       const values = {
-        entered:
-          enteredValue === linking.prefilledOnLinkedRow[header]
-            ? null
-            : comparableValueOf(column, enteredValue),
+        entered: comparableValueOf(
+          column,
+          enteredOnLinkedRow(linking, header, enteredRow[index])
+        ),
         previousYear: comparableValueOf(column, previousYearRow[header])
       }
       return [

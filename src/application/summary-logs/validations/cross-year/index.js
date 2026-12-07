@@ -11,7 +11,7 @@ import { isHeaderDescriptionRow } from '#domain/summary-logs/markers.js'
 import { toRowId } from '#domain/summary-logs/table-schemas/shared/row-id.schema.js'
 import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
-import { buildHeaderToIndexMap } from '../data-syntax.js'
+import { buildHeaderToIndexMap, toRowObject } from '../data-syntax.js'
 import { checkAgainstPreviousYearRow } from './rules/index.js'
 import { linkedRowMissingRowId } from './linked-row-missing-row-id.js'
 import { previousYearRowNotFound } from './previous-year-row-not-found.js'
@@ -111,10 +111,7 @@ const rowsWithPreviousYearRowId = ({ rows, headerToIndexMap, rowIdField }) =>
     if (previousYearLink === undefined) {
       return []
     }
-    /** @type {Record<string, unknown>} */
-    const rowObject = Object.fromEntries(
-      [...headerToIndexMap].map(([header, index]) => [header, values[index]])
-    )
+    const rowObject = toRowObject(headerToIndexMap, values)
     return isHeaderDescriptionRow(rowObject[rowIdField])
       ? []
       : [{ rowNumber, rowObject, previousYearLink }]
@@ -125,17 +122,12 @@ const rowsWithPreviousYearRowId = ({ rows, headerToIndexMap, rowIdField }) =>
  * @param {TableBeingChecked} table
  * @returns {ComparedLinkedRow}
  */
-const compareWithPreviousYearRow = (linkedRow, table) => {
-  const { previousYearLink, linking, columnSchemas, options } = linkedRow
-  const { link, entered, previousYear } = previousYearLink
+const comparedLinkedRow = (linkedRow, table) => {
+  const { linking, columnSchemas, options } = table
+  const { link, entered, previousYear } = linkedRow.previousYearLink
   return {
     ...linkedRow,
-    enteredValues: Object.fromEntries(
-      [...table.headerToIndexMap].map(([header, index]) => [
-        header,
-        entered[index]
-      ])
-    ),
+    enteredValues: toRowObject(table.headerToIndexMap, entered),
     comparisonByColumn: compareEachColumn({
       table,
       headers: table.headers,
@@ -192,7 +184,7 @@ const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
   }
   return previousYearLink.status === PREVIOUS_YEAR_LINK_STATUS.FOUND
     ? checkAgainstPreviousYearRow(
-        compareWithPreviousYearRow({ ...linkedRow, previousYearLink }, table)
+        comparedLinkedRow({ ...linkedRow, previousYearLink }, table)
       )
     : previousYearRowNotFound({ ...linkedRow, previousYearLink })
 }
