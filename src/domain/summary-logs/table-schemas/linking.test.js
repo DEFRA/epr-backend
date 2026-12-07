@@ -172,7 +172,7 @@ describe('tables that link years', () => {
         })
       })
 
-      it('rejects a linked row giving only the decided columns the previous year row left blank', () => {
+      it('keeps only the decided columns as belonging on the previous year row', () => {
         expect(linking.belongsOnPreviousYearRow).toStrictEqual(
           EXPECTED[table].belongsOnPreviousYearRow
         )

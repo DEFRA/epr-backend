@@ -25,7 +25,8 @@ import {
 import {
   RECEIVED_LOADS_FIELDS as FIELDS,
   RECEIVED_LOADS_FIELDS_2027,
-  ROW_ID_MINIMUMS
+  ROW_ID_MINIMUMS,
+  SUPPLIER_FIELDS
 } from './fields.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
@@ -96,15 +97,6 @@ const RECEIPT_COLUMNS = Object.freeze([
   FIELDS.TONNAGE_RECEIVED_FOR_EXPORT
 ])
 
-const SUPPLIER_COLUMNS = Object.freeze([
-  FIELDS.SUPPLIER_NAME,
-  FIELDS.SUPPLIER_ADDRESS,
-  FIELDS.SUPPLIER_POSTCODE,
-  FIELDS.SUPPLIER_EMAIL,
-  FIELDS.SUPPLIER_PHONE_NUMBER,
-  FIELDS.ACTIVITIES_CARRIED_OUT_BY_SUPPLIER
-])
-
 /**
  * Fields required for waste balance calculation (per PAE-984 business spec).
  *
@@ -154,7 +146,7 @@ const VALIDATED_SUPPLEMENTARY_FIELDS = [
  * WAS_THE_WASTE_STOPPED are read by classifyForWasteBalance below.
  */
 const NON_VALIDATED_SUPPLEMENTARY_FIELDS = [
-  ...SUPPLIER_COLUMNS,
+  ...SUPPLIER_FIELDS,
   FIELDS.WAS_THE_WASTE_REFUSED,
   FIELDS.WAS_THE_WASTE_STOPPED,
   FIELDS.YOUR_REFERENCE,
@@ -464,7 +456,7 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     completionsOf: receivedLoadCompletionsOf,
     missingFieldsOf: receivedLoadMissingFieldsOf,
     // Reported by the receipt date, which a linked row takes from the previous year
-    belongsOnPreviousYearRow: SUPPLIER_COLUMNS
+    belongsOnPreviousYearRow: SUPPLIER_FIELDS
   },
   requiredHeaders: [
     ...RECEIVED_LOADS_FOR_EXPORT.requiredHeaders,

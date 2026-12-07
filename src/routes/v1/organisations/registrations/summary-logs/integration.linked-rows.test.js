@@ -1299,14 +1299,26 @@ describe('2027 rows linked to a 2026 row', () => {
         ])
       })
 
-      it('accepts a supplier name the 2027 row gives from 28 February 2027', async () => {
-        const { validated } = await uploadLinkedOn(
-          '2027-02-28T00:00:00.000Z',
-          { supplierName: null },
-          { supplierName: 'Supplier Co' }
+      it('accepts a supplier name the 2027 row gives from 28 February 2027, keeping the 2026 blank', async () => {
+        uploadOn('2027-02-28T00:00:00.000Z')
+        const env = await setup()
+        await submitted(
+          env,
+          PREVIOUS_YEAR,
+          'log-2026',
+          accredited2026Log({ supplierName: null })
         )
 
-        expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([linkedRow({ supplierName: 'Supplier Co' })])
+        )
+
+        expect(
+          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
+        ).toEqual(expect.objectContaining({ SUPPLIER_NAME: null }))
       })
     })
 

@@ -3,7 +3,7 @@ import {
   isStillCorrectable,
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
-import { PREVIOUS_YEAR_COMPARISON } from '#domain/summary-logs/linked-row.js'
+import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
 
 import {
   enteredValueOf,
@@ -28,9 +28,8 @@ const blankOnPreviousYearRow = (linkedRow) => {
     ...[...issueLocation.headerToIndexMap]
       .filter(
         ([field]) =>
-          linking.belongsOnPreviousYearRow.includes(field) &&
-          columnComparisons.get(field)?.comparison ===
-            PREVIOUS_YEAR_COMPARISON.ADDED
+          columnComparisons.get(field)?.check ===
+          LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW
       )
       .map(([field, index]) => ({
         field,

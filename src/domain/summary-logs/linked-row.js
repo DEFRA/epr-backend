@@ -58,13 +58,15 @@ export const PREVIOUS_YEAR_COMPARISON = Object.freeze(
 /**
  * Which rule checks a linked row's column: a value only the linked row has, or
  * one it may give differently, must not be in an earlier year that is still
- * open; any other change is a different value.
+ * open; a value only the linked row has in a column that belongs on the
+ * previous year's row is missing there; any other change is a different value.
  */
 export const LINKED_COLUMN_CHECK = Object.freeze(
   /** @type {const} */ ({
     NONE: 'NONE',
     EARLIER_YEAR_DATE: 'EARLIER_YEAR_DATE',
-    VALUE_DIFFERS: 'VALUE_DIFFERS'
+    VALUE_DIFFERS: 'VALUE_DIFFERS',
+    MISSING_ON_PREVIOUS_YEAR_ROW: 'MISSING_ON_PREVIOUS_YEAR_ROW'
   })
 )
 
@@ -96,6 +98,7 @@ export const LINKED_COLUMN_CHECK = Object.freeze(
  *     | 'prefilledOnLinkedRow'
  *     | 'mayDifferBeforeCorrectionDeadline'
  *     | 'answeredLaterOnLinkedRow'
+ *     | 'belongsOnPreviousYearRow'
  *   >
  * }} ComparedTable
  */
@@ -182,12 +185,19 @@ const comparisonOf = ({ entered, previousYear }) => {
     : PREVIOUS_YEAR_COMPARISON.CHANGED
 }
 
-/** @type {Readonly<Record<PreviousYearComparison, (mayDiffer: boolean) => LinkedColumnCheck>>} */
+/**
+ * @typedef {{ mayDiffer: boolean, belongsOnPreviousYearRow: boolean }} CheckedColumn
+ */
+
+/** @type {Readonly<Record<PreviousYearComparison, (column: CheckedColumn) => LinkedColumnCheck>>} */
 const CHECK_BY_COMPARISON = Object.freeze({
   [PREVIOUS_YEAR_COMPARISON.SAME]: () => LINKED_COLUMN_CHECK.NONE,
   [PREVIOUS_YEAR_COMPARISON.INHERITED]: () => LINKED_COLUMN_CHECK.NONE,
-  [PREVIOUS_YEAR_COMPARISON.ADDED]: () => LINKED_COLUMN_CHECK.EARLIER_YEAR_DATE,
-  [PREVIOUS_YEAR_COMPARISON.CHANGED]: (mayDiffer) =>
+  [PREVIOUS_YEAR_COMPARISON.ADDED]: ({ belongsOnPreviousYearRow }) =>
+    belongsOnPreviousYearRow
+      ? LINKED_COLUMN_CHECK.MISSING_ON_PREVIOUS_YEAR_ROW
+      : LINKED_COLUMN_CHECK.EARLIER_YEAR_DATE,
+  [PREVIOUS_YEAR_COMPARISON.CHANGED]: ({ mayDiffer }) =>
     mayDiffer
       ? LINKED_COLUMN_CHECK.EARLIER_YEAR_DATE
       : LINKED_COLUMN_CHECK.VALUE_DIFFERS
@@ -248,9 +258,11 @@ export const columnComparisonsOf = ({
         previousYear: comparableValueOf(column, previousYearRow[header])
       }
       const comparison = comparisonOf(values)
-      const check = CHECK_BY_COMPARISON[comparison](
-        mayDifferOf(table.linking, header, values.previousYear)
-      )
+      const check = CHECK_BY_COMPARISON[comparison]({
+        mayDiffer: mayDifferOf(table.linking, header, values.previousYear),
+        belongsOnPreviousYearRow:
+          table.linking.belongsOnPreviousYearRow.includes(header)
+      })
       return [
         /** @type {[string, ColumnComparison]} */ ([
           header,
