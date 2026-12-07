@@ -32,7 +32,7 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
 import { isFutureOverseasReceipt } from '#domain/summary-logs/future-dates.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 import {
   NET_WEIGHT_MESSAGES,
   validateNetWeight
@@ -374,20 +374,20 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
   }
 }
 
-/** @import {PreviousYearRowCompletionAt} from '#domain/summary-logs/linked-row.js' */
+/** @import {CompleteConditionMet} from '#domain/summary-logs/linked-row.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
 /**
  * @param {Record<string, unknown>} row
  * @param {Year} year
- * @returns {readonly PreviousYearRowCompletionAt[]}
+ * @returns {readonly CompleteConditionMet<ReceivedLoadsField>[]}
  */
-const receivedLoadCompletionsOf = (row, year) => [
+const completeConditionsMetBy = (row, year) => [
   ...(isDateNoLaterThan(row[FIELDS.DATE_RECEIVED_BY_OSR], year)
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-          field: FIELDS.DATE_RECEIVED_BY_OSR
+          condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+          reportedOn: FIELDS.DATE_RECEIVED_BY_OSR
         }
       ]
     : []),
@@ -399,30 +399,12 @@ const receivedLoadCompletionsOf = (row, year) => [
     isAnswered(row[FIELDS.WAS_THE_WASTE_STOPPED]))
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-          field: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+          condition: COMPLETE_CONDITION.REPATRIATED,
+          reportedOn: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
         }
       ]
     : [])
 ]
-
-/**
- * @param {Record<string, unknown>} row
- * @returns {readonly ReceivedLoadsField[]}
- */
-const receivedLoadMissingFieldsOf = (row) => {
-  const isTonnageExported = isAnswered(
-    row[FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED]
-  )
-  const isExported = isAnswered(row[FIELDS.DATE_OF_EXPORT])
-  return [
-    ...RECEIPT_COLUMNS,
-    ...(isExported ? [FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED] : []),
-    ...(isTonnageExported ? [FIELDS.DATE_OF_EXPORT] : []),
-    ...(isTonnageExported || isExported ? [FIELDS.BASEL_EXPORT_CODE] : []),
-    ...(isExported ? [FIELDS.OSR_ID] : [])
-  ].filter((field) => !isAnswered(row[field]))
-}
 
 const CALCULATED_COLUMNS = Object.freeze([
   FIELDS.NET_WEIGHT,
@@ -472,8 +454,22 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       dateField: FIELDS.DATE_RECEIVED_BY_OSR,
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
     },
-    completionsOf: receivedLoadCompletionsOf,
-    missingFieldsOf: receivedLoadMissingFieldsOf,
+    completeConditionsMetBy,
+    requiredOnPreviousYearRow: [
+      { require: RECEIPT_COLUMNS },
+      {
+        whenAnyOf: [FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED],
+        require: [FIELDS.DATE_OF_EXPORT, FIELDS.BASEL_EXPORT_CODE]
+      },
+      {
+        whenAnyOf: [FIELDS.DATE_OF_EXPORT],
+        require: [
+          FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+          FIELDS.BASEL_EXPORT_CODE,
+          FIELDS.OSR_ID
+        ]
+      }
+    ],
     // Reported by the receipt date, which a linked row takes from the previous year
     belongsOnPreviousYearRow: SUPPLIER_FIELDS
   },
