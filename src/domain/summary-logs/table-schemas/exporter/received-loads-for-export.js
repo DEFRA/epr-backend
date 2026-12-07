@@ -417,6 +417,7 @@ const receivedLoadMissingFieldsOf = (row) => {
   const isExported = isAnswered(row[FIELDS.DATE_OF_EXPORT])
   return [
     ...RECEIPT_COLUMNS,
+    ...(isExported ? [FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED] : []),
     ...(isTonnageExported ? [FIELDS.DATE_OF_EXPORT] : []),
     ...(isTonnageExported || isExported ? [FIELDS.BASEL_EXPORT_CODE] : []),
     ...(isExported ? [FIELDS.OSR_ID] : [])
