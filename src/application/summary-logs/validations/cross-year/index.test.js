@@ -1443,6 +1443,24 @@ describe('checkCrossYearRules', () => {
         }
       )
 
+      it('leaves a linked row that exports on another date to the different-value rule', () => {
+        expect(
+          check([
+            filledInRow({
+              dateOfExport: '2027-01-05',
+              suppliedFields: ['DATE_OF_EXPORT', 'WAS_THE_WASTE_REFUSED'],
+              wasteRefused: 'Yes',
+              previousYearCompletion: { WAS_THE_WASTE_REFUSED: 'No' }
+            })
+          ]).map(({ context }) => [
+            context?.errorCode,
+            context?.location?.header
+          ])
+        ).toStrictEqual([
+          [VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS, 'DATE_OF_EXPORT']
+        ])
+      })
+
       it('accepts it once 2026 can no longer be corrected', () => {
         expect(
           check(

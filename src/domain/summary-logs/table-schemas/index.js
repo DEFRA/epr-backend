@@ -21,7 +21,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {string} previousYearRowIdField - Field naming the previous year's row a row is linked to
  * @property {readonly string[]} suppliableOnLinkedRow - The columns a linked row may supply; it takes every other column from the previous year's row
  * @property {readonly string[]} mayDifferBeforeCorrectionDeadline - The columns a linked row may give differently from the previous year's row while that year can still be corrected
- * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline
+ * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline, unless the previous year's row has a date of export (`dateOfExportField`)
  * @property {Readonly<Record<string, string>>} prefilledOnLinkedRow - The value the template fills in for a column; a linked row that keeps it has left the column blank
  * @property {string} [dateOfExportField] - The date of export, on a table that records refused and stopped loads; once the previous year's row has one, a refusal or stop belongs on that row until that year's correction deadline passes
  * @property {{ tonnageField: string, dateField: string }} [exported] - The tonnage exported and date of export, on a table whose linked row may supply them; a previous year's row with a tonnage but no date may have been exported in the later year
