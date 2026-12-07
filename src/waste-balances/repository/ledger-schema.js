@@ -205,7 +205,7 @@ export const ledgerIdKeys = Object.freeze({
  *
  * @type {ReadonlyArray<keyof WasteBalanceLedgerId>}
  */
-export const LEDGER_ID_FIELDS = Object.freeze(
+const LEDGER_ID_FIELDS = Object.freeze(
   /** @type {(keyof WasteBalanceLedgerId)[]} */ (Object.keys(ledgerIdKeys))
 )
 

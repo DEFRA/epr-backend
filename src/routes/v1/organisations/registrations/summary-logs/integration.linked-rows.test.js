@@ -10,10 +10,9 @@ import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { aggregateWasteBalanceTable } from '#market-insights/application/waste-balance-table.js'
-import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
+import { asOperator } from '#test/inject-auth.js'
 import { DATABASE_NAME, it as mongoIt } from '#vite/fixtures/mongo-client.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
 import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
 import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
@@ -23,7 +22,9 @@ import {
   accredited2027Log,
   allowFutureDates,
   createWasteBalanceMeta,
+  creditedMonths,
   EXPORTED_IN_JANUARY_2027,
+  exportedWasteRecords,
   fileIdOf,
   getWasteBalance,
   ledgerIdOf,
@@ -85,16 +86,7 @@ const afterThe2026CorrectionDeadline = () => {
  * @param {import('#common/helpers/dates/year.js').Year} year
  */
 const exportedBalanceCells = async (env, year) => {
-  const response = await env.server.inject({
-    method: 'GET',
-    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
-    ...asServiceMaintainer()
-  })
-  expect(response.statusCode).toBe(StatusCodes.OK)
-  const [header, ...rows] = response.payload
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => line.split(','))
+  const { header, rows } = await exportedWasteRecords(env, year)
   const columns = [
     'Row ID',
     'Included in Waste Balance',
@@ -503,23 +495,18 @@ describe('2027 rows linked to a 2026 row', () => {
       it('the credited tonnage report, once', async () => {
         const env = await submittedAcrossTheYearEnd()
 
-        const report = await buildCreditedTonnageReport({
-          ledgerRepository: env.ledgerRepository,
-          summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
-          organisationReadRepository: env.organisationReadRepository,
-          logger: env.logger,
-          now: new Date('2027-02-01T00:00:00.000Z')
-        })
+        const credited = await creditedMonths(
+          env,
+          new Date('2027-02-01T00:00:00.000Z')
+        )
 
         expect(
-          report.data
-            .filter(({ tonnage }) => tonnage.totalCredited !== 0)
-            .map(({ month, accreditation, tonnage }) => ({
-              month,
-              accreditationNumber: accreditation.accreditationNumber,
-              totalCredited: tonnage.totalCredited,
-              eligibleForWasteBalance: tonnage.eligibleForWasteBalance
-            }))
+          credited.map(({ month, accreditation, tonnage }) => ({
+            month,
+            accreditationNumber: accreditation.accreditationNumber,
+            totalCredited: tonnage.totalCredited,
+            eligibleForWasteBalance: tonnage.eligibleForWasteBalance
+          }))
         ).toEqual([
           {
             month: '2027-01',
