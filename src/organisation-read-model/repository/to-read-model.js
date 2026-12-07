@@ -334,15 +334,11 @@ function toRegistrationEntry(
     registrationSites: overseasSites
   })
 
-  /** @type {RegistrationCommon} */
+  /** @type {Omit<RegistrationCommon, 'standingByDate'>} */
   const common = {
     applicationContactDetails: toContact(applicationContactDetails),
     approvedPersons: registration.approvedPersons.map(toContact),
     material: resolveMaterial(registration),
-    standingByDate: standingByYear(
-      { status: registrationStatus, accreditations },
-      openYear
-    ),
     status: registrationStatus,
     submittedToRegulator: { code: registration.submittedToRegulator },
     submitterContactDetails: toContact(registration.submitterContactDetails)
@@ -358,7 +354,15 @@ function toRegistrationEntry(
       )
     : toReprocessorRegistration(registration, common, accreditations, onDrop)
 
-  return converted && [registrationNumber, converted]
+  return (
+    converted && [
+      registrationNumber,
+      {
+        ...converted,
+        standingByDate: standingByYear(converted, openYear)
+      }
+    ]
+  )
 }
 
 /**
@@ -377,11 +381,11 @@ function exporterOverseasSitesOf(registration, context) {
 
 /**
  * @param {RegistrationNumber} registrationNumber
- * @param {RegistrationCommon} common
+ * @param {Omit<RegistrationCommon, 'standingByDate'>} common
  * @param {Record<string, StoredOverseasSite>} overseasSites
  * @param {Record<Year, ServedAccreditation>} accreditations
  * @param {OnDrop} onDrop
- * @returns {ExporterRegistration}
+ * @returns {Omit<ExporterRegistration, 'standingByDate'>}
  */
 function toExporterRegistration(
   registrationNumber,
@@ -404,10 +408,10 @@ function toExporterRegistration(
 
 /**
  * @param {StoredRegistration} registration
- * @param {RegistrationCommon} common
+ * @param {Omit<RegistrationCommon, 'standingByDate'>} common
  * @param {Record<Year, ServedAccreditation>} accreditations
  * @param {OnDrop} onDrop
- * @returns {ReprocessorRegistration | null}
+ * @returns {Omit<ReprocessorRegistration, 'standingByDate'> | null}
  */
 function toReprocessorRegistration(
   registration,

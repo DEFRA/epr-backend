@@ -23,6 +23,7 @@ import {
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditation-sources.js'
 import { createOrganisationReadRepository } from './mongodb-and-reg-accred-api.js'
 import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#domain/summary-logs/table-schemas/exporter/received-loads-for-export.js'
+import { STANDING } from '#organisation-read-model/domain/model.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
 
@@ -326,7 +327,7 @@ describe('loading external accreditations', () => {
        * @param {ServedSite[] | undefined} sites
        * @param {Pick<TypedLogger, 'warn'>} [logger]
        */
-      const accreditationsServedWith = async (
+      const registrationServedWith = async (
         { mongoClient, organisationReadRepositoryWith },
         registrationNumber,
         sites,
@@ -351,7 +352,22 @@ describe('loading external accreditations', () => {
           repository,
           stored.organisationNumber
         )
-        return organisation.registrations[registrationNumber].accreditations
+        return organisation.registrations[registrationNumber]
+      }
+
+      const accreditationsServedWith = async (
+        fixtures,
+        registrationNumber,
+        sites,
+        logger
+      ) => {
+        const registration = await registrationServedWith(
+          fixtures,
+          registrationNumber,
+          sites,
+          logger
+        )
+        return registration.accreditations
       }
 
       it("lists the sites served on an exporter's accreditation, including one the registration lacks, and none it does not serve", async ({
@@ -407,6 +423,22 @@ describe('loading external accreditations', () => {
         expect(accreditations).not.toHaveProperty('2027')
         expect(warn).toHaveBeenCalledWith({
           message: `Registration ${EXPORTER_NUMBER} accreditation year 2027 was served with no overseas sites`
+        })
+      })
+
+      it("works out an exporter's standing without an accreditation served with no list of overseas sites", async ({
+        mongoClient,
+        organisationReadRepositoryWith
+      }) => {
+        const registration = await registrationServedWith(
+          { mongoClient, organisationReadRepositoryWith },
+          EXPORTER_NUMBER,
+          undefined,
+          { warn: vi.fn() }
+        )
+
+        expect(registration.standingByDate[toYear(2027)]).toStrictEqual({
+          '2027-01-01': { standing: STANDING.REGISTERED_ONLY }
         })
       })
 
