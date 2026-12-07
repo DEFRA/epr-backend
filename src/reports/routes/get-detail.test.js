@@ -824,6 +824,10 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     })
 
     it("names each site by its accreditation's name and country, and the registration's for a site only the registration holds", async () => {
+      /**
+       * @param {string} orsId
+       * @param {number} tonnage
+       */
       const exportTo = (orsId, tonnage) => ({
         type: WASTE_RECORD_TYPE.EXPORTED,
         data: {

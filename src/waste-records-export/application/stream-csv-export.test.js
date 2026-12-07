@@ -16,11 +16,13 @@ import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledge
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { accreditationsByYear } from '#organisation-read-model/test-support.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
+/** @import { ExporterAccreditation } from '#organisation-read-model/index.js' */
 /** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
 
@@ -38,7 +40,7 @@ const REGISTRATION_NUMBER = 'REG-1'
 /**
  * An accreditation as the read model serves it, approved from `approvedOn`.
  *
- * @param {{ accreditationNumber?: string, status?: string, approvedOn?: string, overseasSites?: Record<string, any>, year?: Year }} [options]
+ * @param {{ accreditationNumber?: string, status?: string, approvedOn?: string, overseasSites?: ExporterAccreditation['overseasSites'], year?: Year }} [options]
  */
 const readModelAccreditation = ({
   accreditationNumber = 'ACC-777',
@@ -196,7 +198,7 @@ const exporterWithSite = (approvedOn) =>
             name: 'Acme Recycling',
             country: 'Germany',
             status: 'approved',
-            approvedOn
+            approvedOn: calendarDate(approvedOn)
           }
         }
       })
@@ -690,13 +692,13 @@ describe('streamCsvExport', () => {
                         name: 'Acme Recycling GmbH',
                         country: 'Austria',
                         status: 'approved',
-                        approvedOn: '2026-01-01'
+                        approvedOn: calendarDate('2026-01-01')
                       },
                       '003': {
                         name: 'Gamma Reprocessor',
                         country: 'Spain',
                         status: 'approved',
-                        approvedOn: '2026-01-01'
+                        approvedOn: calendarDate('2026-01-01')
                       }
                     }
                   })
@@ -738,7 +740,7 @@ describe('streamCsvExport', () => {
                       name: 'Gamma Reprocessor',
                       country: 'Spain',
                       status: 'approved',
-                      approvedOn: '2026-01-01'
+                      approvedOn: calendarDate('2026-01-01')
                     }
                   }
                 })

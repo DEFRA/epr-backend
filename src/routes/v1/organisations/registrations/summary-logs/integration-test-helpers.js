@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -1590,10 +1591,17 @@ const buildComplexTestReadOrg = ({
                 buildReadExporterAccreditation({
                   ...accreditation,
                   overseasSites: {
-                    100: { status: 'approved', approvedOn: VALID_FROM },
-                    200: {
+                    100: {
+                      name: 'Site 100',
+                      country: 'Germany',
                       status: 'approved',
-                      approvedOn: UNAPPROVED_VALID_FROM
+                      approvedOn: calendarDate(VALID_FROM)
+                    },
+                    200: {
+                      name: 'Site 200',
+                      country: 'Germany',
+                      status: 'approved',
+                      approvedOn: calendarDate(UNAPPROVED_VALID_FROM)
                     }
                   }
                 })

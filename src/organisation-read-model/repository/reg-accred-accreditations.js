@@ -187,10 +187,10 @@ const toAccreditedOverseasSite = ({ siteName, address, statusTimeline }) => {
     .filter(({ status }) => status === 'approved')
     .map(({ effectiveFromDate }) => effectiveFromDate)
     .toSorted((one, other) => one.localeCompare(other))
-  const site = { name: siteName, country: address.country }
+  const named = { name: siteName, country: address.country }
   return firstApproved
-    ? { ...site, status: 'approved', approvedOn: firstApproved }
-    : { ...site, status: 'pending' }
+    ? { ...named, status: 'approved', approvedOn: firstApproved }
+    : { ...named, status: 'pending' }
 }
 
 /**

@@ -47,12 +47,13 @@ const zeroPadOrsId = (orsId) => String(orsId).padStart(ORS_ID_DIGITS, ZERO)
  */
 
 /**
- * A site the ORS import resolved to a name, so its details can be reported.
+ * A site the registration or the accreditation holds, so its details can be
+ * reported.
  *
  * @param {OrsEntry} entry
- * @returns {entry is OrsEntry & { details: OrsDetails & { siteName: string } }}
+ * @returns {entry is OrsEntry & { details: OrsDetails }}
  */
-const isResolvedSite = (entry) => Boolean(entry.details?.siteName)
+const isResolvedSite = (entry) => entry.details !== undefined
 
 /**
  * @template {{ tonnageDecimal: RoundedTonnage }} G
