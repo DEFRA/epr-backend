@@ -78,7 +78,7 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
  *   overseasSites: Record<string, AccreditedOverseasSite>
  * }} ExporterAccreditation
  *
- * @typedef {{ country?: string, name: string } & (
+ * @typedef {{ country?: string, name?: string } & (
  *   | { status: 'pending' }
  *   | { approvedOn: CalendarDate, status: 'approved' }
  * )} AccreditedOverseasSite

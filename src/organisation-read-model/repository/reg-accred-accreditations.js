@@ -41,8 +41,8 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  * @typedef {{
  *   siteId?: number
  *   orsId: string | null
- *   siteName: string
- *   address?: { country?: string | null } | null
+ *   siteName?: unknown
+ *   address?: unknown
  *   statusTimeline: { status: OverseasSiteStatus, effectiveFromDate: CalendarDate }[]
  * }} RegAccredServedSite
  */
@@ -111,16 +111,14 @@ const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
 ])
 
 /**
- * The fields of an accreditation's overseas site the read model uses. Reg
- * Accred serves a null ORS ID for a site that has not been given one yet.
+ * The fields of an accreditation's overseas site the read model needs to
+ * credit it. Reg Accred serves a null ORS ID for a site that has not been
+ * given one yet. Its name and country are taken as served, so are not
+ * validated here.
  */
 const regAccredOverseasSiteSchema = Joi.object({
   siteId: Joi.number().integer(),
   orsId: orsIdKey.allow(null).required(),
-  siteName: Joi.string().required(),
-  address: Joi.object({ country: Joi.string().allow(null).empty('') })
-    .unknown(true)
-    .allow(null),
   statusTimeline: Joi.array()
     .items(
       Joi.object({
@@ -175,9 +173,29 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
- * The site by its name, and its country where it has one, approved from the
- * first day of its first approved period, or pending when it has none. Any
- * status after that first approval is ignored.
+ * A served value as text, or nothing where it is not a non-empty string.
+ *
+ * @param {unknown} value
+ * @returns {string | undefined}
+ */
+const servedText = (value) =>
+  typeof value === 'string' && value !== '' ? value : undefined
+
+/**
+ * The country of a served address, if it has one.
+ *
+ * @param {unknown} address
+ * @returns {string | undefined}
+ */
+const servedCountry = (address) =>
+  typeof address === 'object' && address !== null && 'country' in address
+    ? servedText(address.country)
+    : undefined
+
+/**
+ * The site by the name and country Reg Accred serves for it, if any, approved
+ * from the first day of its first approved period, or pending when it has
+ * none. Any status after that first approval is ignored.
  *
  * @param {RegAccredOverseasSite} site
  * @returns {AccreditedOverseasSite}
@@ -187,9 +205,11 @@ const toAccreditedOverseasSite = ({ siteName, address, statusTimeline }) => {
     .filter(({ status }) => status === 'approved')
     .map(({ effectiveFromDate }) => effectiveFromDate)
     .toSorted((one, other) => one.localeCompare(other))
+  const name = servedText(siteName)
+  const country = servedCountry(address)
   const named = {
-    name: siteName,
-    ...(address?.country && { country: address.country })
+    ...(name && { name }),
+    ...(country && { country })
   }
   return firstApproved
     ? { ...named, status: 'approved', approvedOn: firstApproved }
@@ -197,18 +217,9 @@ const toAccreditedOverseasSite = ({ siteName, address, statusTimeline }) => {
 }
 
 /**
- * How a report names a served site: by its id, or as having none.
- *
- * @param {unknown} siteId
- */
-const siteLabel = (siteId) =>
-  siteId === undefined ? 'with no id' : JSON.stringify(siteId)
-
-/**
  * The accreditation's overseas sites keyed by ORS ID. A summary log row names
  * its site by ORS ID, so a site with none yet is left out. A site the read
- * model cannot represent is dropped and reported through `onDrop`. A site with
- * no country is kept, still approved, and reported through `onDrop`. Of the
+ * model cannot represent is dropped and reported through `onDrop`. Of the
  * sites sharing an ORS ID, only the last is kept, and the ORS ID is reported
  * through `onDrop` too.
  *
@@ -222,21 +233,16 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
     const { value, error } = regAccredOverseasSiteSchema.validate(item)
     if (error) {
       const { siteId } = /** @type {{ siteId?: unknown }} */ (item ?? {})
+      const named = siteId === undefined ? 'with no id' : JSON.stringify(siteId)
       onDrop(
-        `Reg Accred accreditation ${accreditationNumber} overseas site ${siteLabel(siteId)} is invalid: ${error.message}`
+        `Reg Accred accreditation ${accreditationNumber} overseas site ${named} is invalid: ${error.message}`
       )
       return []
     }
     const site = /** @type {RegAccredServedSite} */ (value)
-    if (site.orsId === null) {
-      return []
-    }
-    if (!site.address?.country) {
-      onDrop(
-        `Reg Accred accreditation ${accreditationNumber} overseas site ${siteLabel(site.siteId)} has no country`
-      )
-    }
-    return [/** @type {RegAccredOverseasSite} */ (site)]
+    return site.orsId === null
+      ? []
+      : [/** @type {RegAccredOverseasSite} */ (site)]
   })
   const lastByOrsId = new Map(sites.map((site) => [site.orsId, site]))
   for (const orsId of lastByOrsId.keys()) {

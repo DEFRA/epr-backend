@@ -165,9 +165,10 @@ const heldAccreditation = (ledgerAccreditation) => {
 }
 
 /**
- * The overseas sites the partition's rows are named from: the registration's,
- * and those of the partition's accreditation whether it is held or not, since
- * a site's name and country do not depend on its accreditation's status.
+ * The overseas sites the partition's rows are named from: those of the
+ * partition's accreditation whether it is held or not, since a site's name and
+ * country do not depend on its accreditation's status, or the registration's
+ * where the partition has no accreditation.
  *
  * @param {Registration} registration
  * @param {LedgerAccreditation | undefined} ledgerAccreditation

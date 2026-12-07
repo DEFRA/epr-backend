@@ -147,27 +147,27 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
 
         expect(await held()).toStrictEqual([accreditation])
       })
-      it("holds an exporter's accreditation with an overseas site that has no country", async ({
-        externalAccreditationsRepository,
-        held
-      }) => {
-        const accreditation = {
-          ...buildExternalAccreditation(),
-          overseasSites: {
-            '001': {
-              name: 'Papeterie du Nord',
-              status: 'approved',
-              approvedOn: '2027-01-01'
+      it.for([
+        { lacking: 'no name', site: { country: 'France' } },
+        { lacking: 'no country', site: { name: 'Papeterie du Nord' } },
+        { lacking: 'neither name nor country', site: {} }
+      ])(
+        "holds an exporter's accreditation with an overseas site that has $lacking",
+        async ({ site }, { externalAccreditationsRepository, held }) => {
+          const accreditation = {
+            ...buildExternalAccreditation(),
+            overseasSites: {
+              '001': { ...site, status: 'approved', approvedOn: '2027-01-01' }
             }
           }
+
+          await externalAccreditationsRepository.upsert(
+            /** @type {ExternalAccreditation} */ (accreditation)
+          )
+
+          expect(await held()).toStrictEqual([accreditation])
         }
-
-        await externalAccreditationsRepository.upsert(
-          /** @type {ExternalAccreditation} */ (accreditation)
-        )
-
-        expect(await held()).toStrictEqual([accreditation])
-      })
+      )
     })
 
     describe('validation', () => {
@@ -296,13 +296,6 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
             overseasSites: { '001': { ...namedSite, status: 'suspended' } }
-          })
-        },
-        {
-          description: 'an overseas site with no name',
-          accreditation: /** @type {any} */ ({
-            ...buildExternalAccreditation(),
-            overseasSites: { '001': { country: 'France', status: 'pending' } }
           })
         }
       ])(

@@ -532,8 +532,6 @@ describe('createRegAccredAccreditationsLoader', () => {
     it.for([
       { field: 'orsId', site: { orsId: '3' } },
       { field: 'orsId', site: { orsId: '0003' } },
-      { field: 'siteName', site: { siteName: undefined } },
-      { field: 'siteName', site: { siteName: '' } },
       { field: 'statusTimeline', site: { statusTimeline: null } },
       { field: 'statusTimeline', site: { statusTimeline: [] } },
       {
@@ -604,19 +602,21 @@ describe('createRegAccredAccreditationsLoader', () => {
     it.for([
       { served: 'no address', address: undefined },
       { served: 'a null address', address: null },
+      { served: 'an address that is not an object', address: 'France' },
       {
         served: 'an address with no country',
         address: { line1: '1 Rue du Port' }
       },
       { served: 'a null country', address: { country: null } },
-      { served: 'an empty country', address: { country: '' } }
+      { served: 'an empty country', address: { country: '' } },
+      { served: 'a country that is not text', address: { country: 250 } }
     ])(
-      'serves a site served with $served by its name and approval, with no country, and reports it',
+      'serves a site served with $served by its name and approval, with no country, reporting nothing',
       async ({ address }) => {
         serveAccreditations([
           {
             ...exporterItem,
-            overseasSites: [{ ...accreditedSite({ siteId: 5203 }), address }]
+            overseasSites: [{ ...accreditedSite({}), address }]
           }
         ])
         /** @type {string[]} */
@@ -633,9 +633,39 @@ describe('createRegAccredAccreditationsLoader', () => {
             approvedOn: '2027-01-01'
           }
         })
-        expect(dropped).toStrictEqual([
-          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 5203 has no country`
+        expect(dropped).toStrictEqual([])
+      }
+    )
+
+    it.for([
+      { served: 'no name', siteName: undefined },
+      { served: 'a null name', siteName: null },
+      { served: 'an empty name', siteName: '' },
+      { served: 'a name that is not text', siteName: 42 }
+    ])(
+      'serves a site served with $served by its country and approval, with no name, reporting nothing',
+      async ({ siteName }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [{ ...accreditedSite({}), siteName }]
+          }
         ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(accreditation.overseasSites).toStrictEqual({
+          '001': {
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
+        })
+        expect(dropped).toStrictEqual([])
       }
     )
 

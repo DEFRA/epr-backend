@@ -2,13 +2,12 @@
 /** @import { ReportRegistration } from './operator-category.js' */
 
 /**
- * @typedef {{ siteName: string, country: string|null, validFrom: Date|null }} OrsDetails
+ * @typedef {{ siteName: string|null, country: string|null, validFrom: Date|null }} OrsDetails
  */
 
 /**
- * Each of an exporter's overseas sites by ORS key: the registration's, and
- * those of the accreditation reported under, whose name and country win for a
- * site on both, even where the accreditation has no country for it. A site is
+ * Each of an exporter's overseas sites by ORS key, from the accreditation
+ * reported under, or from the registration where there is none. A site is
  * approved only from the day that accreditation approved it. A reprocessor has
  * none.
  *
@@ -19,12 +18,12 @@ export function orsDetailsOf({ registration, accreditation }) {
   if (!('overseasSites' in registration)) {
     return new Map()
   }
-  return new Map([
-    ...registeredSiteDetails(registration),
-    ...accreditedSiteDetails(
-      /** @type {ExporterAccreditation | null} */ (accreditation)
-    )
-  ])
+  if (accreditation === null) {
+    return new Map(registeredSiteDetails(registration))
+  }
+  return new Map(
+    accreditedSiteDetails(/** @type {ExporterAccreditation} */ (accreditation))
+  )
 }
 
 /**
@@ -40,17 +39,17 @@ const registeredSiteDetails = (registration) =>
   ])
 
 /**
- * The accreditation's overseas sites, each approved from the day it approved
- * it.
+ * The accreditation's overseas sites, by the name and country it holds for
+ * each, if any, each approved from the day it approved it.
  *
- * @param {ExporterAccreditation | null} accreditation
+ * @param {ExporterAccreditation} accreditation
  * @returns {[string, OrsDetails][]}
  */
 const accreditedSiteDetails = (accreditation) =>
-  Object.entries(accreditation?.overseasSites ?? {}).map(([orsKey, site]) => [
+  Object.entries(accreditation.overseasSites).map(([orsKey, site]) => [
     orsKey,
     {
-      siteName: site.name,
+      siteName: site.name ?? null,
       country: site.country ?? null,
       validFrom: site.status === 'approved' ? new Date(site.approvedOn) : null
     }

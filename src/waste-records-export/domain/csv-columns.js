@@ -165,7 +165,7 @@ const buildDataCells = (data, dataFieldColumns) =>
  * @property {Pick<ReadModelOrganisation, 'name'>} org
  * @property {RegistrationNumber} registrationNumber
  * @property {ReadModelRegistration} registration
- * @property {Map<string, OrsDetails>} orsDetailsMap - The registration's overseas sites, with those of the partition's accreditation, by ORS key.
+ * @property {Map<string, OrsDetails>} orsDetailsMap - The overseas sites of the partition's accreditation, or of the registration where it has none, by ORS key.
  * @property {AccreditationNumber | null} accreditationNumber - The partition's held accreditation, if any.
  * @property {Record<string, any>} data - Coerced committed row data, carrying `processingType`.
  * @property {WasteRecordType} wasteRecordType

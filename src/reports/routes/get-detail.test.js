@@ -561,6 +561,39 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
     })
 
+    it("names each site by the registration's name and country, as not approved", async () => {
+      const { server, quarterly } = await createServer({
+        registration: exporter(),
+        readRegistration: buildReadExporterRegistration({
+          ...approvedFrom('2026-02-01'),
+          overseasSites: { '001': approvedOverseasSite }
+        }),
+        wasteRecords: [
+          {
+            type: WASTE_RECORD_TYPE.EXPORTED,
+            data: {
+              DATE_OF_EXPORT: '2026-02-15',
+              TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 5,
+              OSR_ID: '001'
+            }
+          }
+        ]
+      })
+
+      const { payload } = await read(server, quarterly())
+
+      expect(payload.exportActivity.unapprovedOverseasSites).toStrictEqual([])
+      expect(payload.exportActivity.overseasSites).toStrictEqual([
+        {
+          orsId: '001',
+          siteName: 'Beta Reprocessor',
+          country: 'Germany',
+          tonnageExported: 5,
+          approved: false
+        }
+      ])
+    })
+
     it('routes exported records to unapprovedOverseasSites when overseas-sites repo is unavailable', async () => {
       const { server, quarterly } = await createServer({
         ...registeredOnlyExporter(),
@@ -823,7 +856,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
     })
 
-    it("names each site by its accreditation's name and country, and the registration's for a site only the registration holds", async () => {
+    it("names each site only by its accreditation's name and country, and files an export to a site only the registration holds as unapproved, unnamed", async () => {
       /**
        * @param {string} orsId
        * @param {number} tonnage
@@ -868,8 +901,10 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
       const { payload } = await read(server, monthly(2))
 
-      expect(payload.exportActivity.unapprovedOverseasSites).toStrictEqual([])
-      expect(payload.exportActivity.overseasSites).toHaveLength(3)
+      expect(payload.exportActivity.unapprovedOverseasSites).toStrictEqual([
+        { orsId: '002', tonnageExported: 4 }
+      ])
+      expect(payload.exportActivity.overseasSites).toHaveLength(2)
       expect(payload.exportActivity.overseasSites).toEqual(
         expect.arrayContaining([
           {
@@ -878,13 +913,6 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             country: 'Austria',
             tonnageExported: 5,
             approved: true
-          },
-          {
-            orsId: '002',
-            siteName: 'Alpha Reprocessor',
-            country: 'France',
-            tonnageExported: 4,
-            approved: false
           },
           {
             orsId: '003',
@@ -897,7 +925,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
     })
 
-    it('files an export to an accredited site with no country as approved, with no country, whether or not the registration holds the site', async () => {
+    it('files an export to an accredited site with no name or no country as approved, with none, even where the registration has one', async () => {
       /**
        * @param {string} orsId
        * @param {number} tonnage
@@ -922,7 +950,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
               approvedOn: calendarDate('2026-02-01')
             },
             '003': {
-              name: 'Gamma Reprocessor',
+              country: 'Spain',
               status: 'approved',
               approvedOn: calendarDate('2026-02-01')
             }
@@ -946,8 +974,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           },
           {
             orsId: '003',
-            siteName: 'Gamma Reprocessor',
-            country: null,
+            siteName: null,
+            country: 'Spain',
             tonnageExported: 3,
             approved: true
           }

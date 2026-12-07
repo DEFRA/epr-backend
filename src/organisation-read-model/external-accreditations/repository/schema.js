@@ -13,8 +13,8 @@ import {
 
 const accreditationStatusSchema = Joi.string().valid(...ACCREDITATION_STATUSES)
 
-const namedSite = {
-  name: Joi.string().required(),
+const siteNameAndCountry = {
+  name: Joi.string(),
   country: Joi.string()
 }
 
@@ -26,11 +26,11 @@ export const accreditedOverseasSitesSchema = Joi.object().pattern(
   Joi.string().pattern(/^\d{3}$/),
   Joi.alternatives().try(
     Joi.object({
-      ...namedSite,
+      ...siteNameAndCountry,
       status: Joi.string().valid('pending').required()
     }),
     Joi.object({
-      ...namedSite,
+      ...siteNameAndCountry,
       status: Joi.string().valid('approved').required(),
       approvedOn: isoDateString().required()
     })
