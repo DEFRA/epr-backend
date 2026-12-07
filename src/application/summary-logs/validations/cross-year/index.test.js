@@ -44,7 +44,8 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
   previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
   suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
   mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
-  answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED'],
+  answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED', 'WAS_THE_WASTE_STOPPED'],
+  dateOfExportField: 'DATE_OF_EXPORT',
   prefilledOnLinkedRow: {},
   /**
    * @param {Record<string, unknown>} row
@@ -955,7 +956,8 @@ describe('checkCrossYearRules', () => {
       expect(
         check([
           filledInRow({
-            dateOfExport: '2026-11-01',
+            dateOfExport: '2027-01-05',
+            previousYearDateOfExport: null,
             wasteRefused: entered,
             previousYearCompletion: { WAS_THE_WASTE_REFUSED: previousYear }
           })
@@ -1342,6 +1344,139 @@ describe('checkCrossYearRules', () => {
       )
     })
 
+    describe('a refusal or stop recorded only on the linked row, for a load exported in the previous year', () => {
+      const REFUSED_OR_STOPPED_CELLS = {
+        WAS_THE_WASTE_REFUSED: { column: 'I', answer: 'wasteRefused' },
+        WAS_THE_WASTE_STOPPED: { column: 'J', answer: 'wasteStopped' }
+      }
+
+      /**
+       * @param {{
+       *   header: keyof typeof REFUSED_OR_STOPPED_CELLS,
+       *   previousYear: string | null,
+       *   entered: string,
+       *   previousYearDateOfExport?: string | null
+       * }} answers
+       */
+      const linkedRowAnswering = ({
+        header,
+        previousYear,
+        entered,
+        previousYearDateOfExport = '2026-11-01'
+      }) =>
+        filledInRow({
+          dateOfExport: previousYearDateOfExport ?? '2027-01-05',
+          previousYearDateOfExport,
+          suppliedFields: ['DATE_OF_EXPORT', header],
+          [REFUSED_OR_STOPPED_CELLS[header].answer]: entered,
+          previousYearCompletion: { [header]: previousYear }
+        })
+
+      it.for([
+        { header: 'WAS_THE_WASTE_REFUSED', previousYear: null },
+        { header: 'WAS_THE_WASTE_REFUSED', previousYear: 'No' },
+        { header: 'WAS_THE_WASTE_REFUSED', previousYear: 'no' },
+        { header: 'WAS_THE_WASTE_STOPPED', previousYear: null }
+      ])(
+        'rejects a "Yes" for $header where the previous year row has $previousYear, on that cell, while 2026 can still be corrected',
+        ({ header, previousYear }) => {
+          expect(
+            check([
+              linkedRowAnswering({
+                header: /** @type {keyof typeof REFUSED_OR_STOPPED_CELLS} */ (
+                  header
+                ),
+                previousYear,
+                entered: 'Yes'
+              })
+            ])
+          ).toStrictEqual([
+            previousYearLinkIssue(
+              {
+                row: 8,
+                rowId: '1001',
+                column:
+                  REFUSED_OR_STOPPED_CELLS[
+                    /** @type {keyof typeof REFUSED_OR_STOPPED_CELLS} */ (
+                      header
+                    )
+                  ].column,
+                header
+              },
+              {
+                errorCode:
+                  VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED,
+                actual: 'Yes',
+                previousYearRowId: '1500',
+                deadline: '2027-02-27'
+              }
+            )
+          ])
+        }
+      )
+
+      it('accepts it when the previous year row has no date of export', () => {
+        expect(
+          check([
+            linkedRowAnswering({
+              header: 'WAS_THE_WASTE_REFUSED',
+              previousYear: 'No',
+              entered: 'Yes',
+              previousYearDateOfExport: null
+            })
+          ])
+        ).toStrictEqual([])
+      })
+
+      it.for([{ previousYear: null }, { previousYear: 'No' }])(
+        'accepts a linked "No" where the previous year row has $previousYear',
+        ({ previousYear }) => {
+          expect(
+            check([
+              linkedRowAnswering({
+                header: 'WAS_THE_WASTE_REFUSED',
+                previousYear,
+                entered: 'No'
+              })
+            ])
+          ).toStrictEqual([])
+        }
+      )
+
+      it('leaves a linked row that exports on another date to the different-value rule', () => {
+        expect(
+          check([
+            filledInRow({
+              dateOfExport: '2027-01-05',
+              suppliedFields: ['DATE_OF_EXPORT', 'WAS_THE_WASTE_REFUSED'],
+              wasteRefused: 'Yes',
+              previousYearCompletion: { WAS_THE_WASTE_REFUSED: 'No' }
+            })
+          ]).map(({ context }) => [
+            context?.errorCode,
+            context?.location?.header
+          ])
+        ).toStrictEqual([
+          [VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS, 'DATE_OF_EXPORT']
+        ])
+      })
+
+      it('accepts it once 2026 can no longer be corrected', () => {
+        expect(
+          check(
+            [
+              linkedRowAnswering({
+                header: 'WAS_THE_WASTE_STOPPED',
+                previousYear: null,
+                entered: 'Yes'
+              })
+            ],
+            AFTER_2026_CORRECTION_DEADLINE
+          )
+        ).toStrictEqual([])
+      })
+    })
+
     it('reports only the missing data, not the values the linked row gives differently', () => {
       expect(
         check([
@@ -1476,11 +1611,11 @@ describe('checkCrossYearRules', () => {
             context?.errorCode
           ])
         ).toStrictEqual([
-          ['NET_WEIGHT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA],
           [
             'DATE_OF_EXPORT',
             VALIDATION_CODE.PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE
-          ]
+          ],
+          ['NET_WEIGHT', VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA]
         ])
       })
     })
@@ -1631,7 +1766,7 @@ describe('checkCrossYearRules', () => {
       ).toStrictEqual([VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS])
     })
 
-    it('accepts a refusal only the linked row records', () => {
+    it('leaves a refusal only the linked row records to the missing refusal rule', () => {
       expect(
         check([
           receivedRow({
@@ -1639,8 +1774,10 @@ describe('checkCrossYearRules', () => {
             suppliedFields: ['WAS_THE_WASTE_REFUSED'],
             wasteRefused: 'Yes'
           })
-        ])
-      ).toStrictEqual([])
+        ]).map(({ context }) => context?.errorCode)
+      ).toStrictEqual([
+        VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED
+      ])
     })
 
     it('accepts a linked row with no received date', () => {

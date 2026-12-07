@@ -59,14 +59,18 @@ export const PREVIOUS_YEAR_COMPARISON = Object.freeze(
  * Which rule checks a linked row's column: a value only the linked row has, or
  * one it may give differently, must not be in an earlier year that is still
  * open; a value only the linked row has in a column that belongs on the
- * previous year's row is missing there; any other change is a different value.
+ * previous year's row is missing there; a refusal or stop of a load the
+ * previous year's row has as exported is recorded on that row; any other change
+ * is a different value.
  */
 export const LINKED_COLUMN_CHECK = Object.freeze(
   /** @type {const} */ ({
     NONE: 'NONE',
     EARLIER_YEAR_DATE: 'EARLIER_YEAR_DATE',
     VALUE_DIFFERS: 'VALUE_DIFFERS',
-    MISSING_ON_PREVIOUS_YEAR_ROW: 'MISSING_ON_PREVIOUS_YEAR_ROW'
+    MISSING_ON_PREVIOUS_YEAR_ROW: 'MISSING_ON_PREVIOUS_YEAR_ROW',
+    REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW:
+      'REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW'
   })
 )
 
@@ -98,6 +102,7 @@ export const LINKED_COLUMN_CHECK = Object.freeze(
  *     | 'prefilledOnLinkedRow'
  *     | 'mayDifferBeforeCorrectionDeadline'
  *     | 'answeredLaterOnLinkedRow'
+ *     | 'dateOfExportField'
  *     | 'belongsOnPreviousYearRow'
  *   >
  * }} ComparedTable
@@ -218,6 +223,53 @@ const mayDifferOf = (linking, header, previousYear) =>
     previousYear === YES_NO_VALUES.NO)
 
 /**
+ * @typedef {{
+ *   comparison: PreviousYearComparison,
+ *   entered: unknown,
+ *   previousYear: unknown
+ * }} ComparedValues
+ */
+
+/**
+ * Whether the previous year's row has the load as exported on a date the
+ * linked row keeps. A linked row that gives another date is checked as a
+ * different value first.
+ *
+ * @param {ComparedTable['linking']} linking
+ * @param {ReadonlyMap<string, ComparedValues>} compared
+ * @returns {boolean}
+ */
+const isExportedOnPreviousYearRow = ({ dateOfExportField }, compared) => {
+  const dateOfExport =
+    dateOfExportField === undefined
+      ? undefined
+      : compared.get(dateOfExportField)
+  return (
+    dateOfExport?.previousYear !== null &&
+    (dateOfExport?.comparison === PREVIOUS_YEAR_COMPARISON.SAME ||
+      dateOfExport?.comparison === PREVIOUS_YEAR_COMPARISON.INHERITED)
+  )
+}
+
+/**
+ * Refused and stopped tonnage is reported by the date of export, so a load the
+ * previous year's row has as exported is refused or stopped on that row.
+ *
+ * @param {ComparedTable['linking']} linking
+ * @param {string} header
+ * @param {ComparedValues} values
+ * @returns {boolean}
+ */
+const isRefusedOrStoppedOnLinkedRowOnly = (
+  linking,
+  header,
+  { entered, previousYear }
+) =>
+  linking.answeredLaterOnLinkedRow.includes(header) &&
+  entered === YES_NO_VALUES.YES &&
+  previousYear !== YES_NO_VALUES.YES
+
+/**
  * How each filled-in column of a linked row, as entered, compares with the
  * previous year's row, and which rule checks it. A value the template fills in
  * on a linked row reads as blank there; in the previous year's row it is an
@@ -238,8 +290,10 @@ export const columnComparisonsOf = ({
   columnSchemas,
   enteredRow,
   previousYearRow
-}) =>
-  new Map(
+}) => {
+  const { linking } = table
+  /** @type {ReadonlyMap<string, ComparedValues>} */
+  const compared = new Map(
     headers.flatMap((header, index) => {
       if (!isFilledInColumn(header, table)) {
         return []
@@ -247,27 +301,36 @@ export const columnComparisonsOf = ({
       const column = {
         columnSchema: columnSchemas.get(header),
         isRounded: STORED_TONNAGE_COLUMNS.has(header),
-        isYesNo: table.linking.answeredLaterOnLinkedRow.includes(header)
+        isYesNo: linking.answeredLaterOnLinkedRow.includes(header)
       }
       const enteredValue = enteredRow[index]
       const values = {
         entered:
-          enteredValue === table.linking.prefilledOnLinkedRow[header]
+          enteredValue === linking.prefilledOnLinkedRow[header]
             ? null
             : comparableValueOf(column, enteredValue),
         previousYear: comparableValueOf(column, previousYearRow[header])
       }
-      const comparison = comparisonOf(values)
-      const check = CHECK_BY_COMPARISON[comparison]({
-        mayDiffer: mayDifferOf(table.linking, header, values.previousYear),
-        belongsOnPreviousYearRow:
-          table.linking.belongsOnPreviousYearRow.includes(header)
-      })
       return [
-        /** @type {[string, ColumnComparison]} */ ([
+        /** @type {[string, ComparedValues]} */ ([
           header,
-          { comparison, check, ...values }
+          { comparison: comparisonOf(values), ...values }
         ])
       ]
     })
   )
+  const isExported = isExportedOnPreviousYearRow(linking, compared)
+  return new Map(
+    [...compared].map(([header, values]) => {
+      const check =
+        isExported && isRefusedOrStoppedOnLinkedRowOnly(linking, header, values)
+          ? LINKED_COLUMN_CHECK.REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW
+          : CHECK_BY_COMPARISON[values.comparison]({
+              mayDiffer: mayDifferOf(linking, header, values.previousYear),
+              belongsOnPreviousYearRow:
+                linking.belongsOnPreviousYearRow.includes(header)
+            })
+      return [header, { ...values, check }]
+    })
+  )
+}

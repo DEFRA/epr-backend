@@ -460,6 +460,7 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     ],
     mayDifferBeforeCorrectionDeadline: CALCULATED_COLUMNS,
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
+    dateOfExportField: FIELDS.DATE_OF_EXPORT,
     prefilledOnLinkedRow: {
       [FIELDS.WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE]: YES_NO_VALUES.NO
     },
