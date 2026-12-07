@@ -25,8 +25,8 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /**
  * Everything outside the workbook a summary log's reading depends on
- * (ADR-0058, ADR-0060). The previous year's keys are absent, not null, for a
- * template that does not link years, so its hash is unchanged.
+ * (ADR-0058, ADR-0060). `previousYearPosition` is absent when the previous
+ * year's classification keys are.
  *
  * @typedef {RowClassificationContext & {
  *   previousYearPosition?: number | null

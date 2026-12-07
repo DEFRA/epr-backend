@@ -13,9 +13,14 @@ import {
  */
 
 /**
- * What classifying a row reads of the previous year's accreditation, if any.
- * A load exported under it is checked against its overseas sites, so the two
- * come together.
+ * What classifying a row reads of the previous year's accreditation. A load
+ * exported under it is checked against its overseas sites, so the two come
+ * together.
+ *
+ * The keys are absent for a template that does not link years, so the hash of
+ * its summary log's context is unchanged (ADR-0058, ADR-0060). A null
+ * `previousYearAccreditation` means the template links years and there is no
+ * previous-year accreditation.
  * @typedef {{
  *   previousYearAccreditation?: null,
  *   previousYearOverseasSites?: undefined
