@@ -158,3 +158,25 @@ describe('readAtMinimumVersion', () => {
     await expect(readAtMinimumVersion(read, undefined)).resolves.toBeNull()
   })
 })
+
+describe('readAtMinimumVersion while a test holds the date still', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('still gives up after the budget', async () => {
+    const { read } = readAnswering([{ version: 1 }])
+
+    await expect(
+      readAtMinimumVersion(read, 2, { budgetMs: 30, firstWaitMs: 1 })
+    ).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 500 },
+      message: 'Consistency timeout waiting for minimum version'
+    })
+  })
+})

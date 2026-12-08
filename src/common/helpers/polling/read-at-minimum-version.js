@@ -45,7 +45,7 @@ export const readAtMinimumVersion = async (
     return read()
   }
 
-  const deadline = Date.now() + budgetMs
+  const deadline = performance.now() + budgetMs
   let waitMs = firstWaitMs
 
   while (true) {
@@ -54,7 +54,7 @@ export const readAtMinimumVersion = async (
       return found
     }
 
-    const remainingMs = deadline - Date.now()
+    const remainingMs = deadline - performance.now()
     if (remainingMs <= 0) {
       throw Boom.internal('Consistency timeout waiting for minimum version')
     }
