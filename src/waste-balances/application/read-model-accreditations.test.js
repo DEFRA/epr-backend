@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
@@ -27,7 +28,14 @@ const accreditationOf = (year, siteApprovedOn) =>
     accreditationNumber: toAccreditationNumber(`ACC-${year}`),
     year: toYear(year),
     status: approvedStatusFrom(`${year}-01-01`),
-    overseasSites: { '001': { status: 'approved', approvedOn: siteApprovedOn } }
+    overseasSites: {
+      '001': {
+        name: 'Site 001',
+        country: 'Germany',
+        status: 'approved',
+        approvedOn: calendarDate(siteApprovedOn)
+      }
+    }
   })
 
 /** A 2027 row for a load exported in 2026 and received overseas in 2027. */

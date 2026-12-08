@@ -127,8 +127,17 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
         const accreditation = {
           ...buildExternalAccreditation(),
           overseasSites: {
-            '001': { status: 'approved', approvedOn: '2027-01-01' },
-            '003': { status: 'pending' }
+            '001': {
+              name: 'Papeterie du Nord',
+              country: 'France',
+              status: 'approved',
+              approvedOn: '2027-01-01'
+            },
+            '003': {
+              name: 'Papierfabrik Süd',
+              country: 'Germany',
+              status: 'pending'
+            }
           }
         }
 
@@ -138,9 +147,32 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
 
         expect(await held()).toStrictEqual([accreditation])
       })
+      it.for([
+        { lacking: 'no name', site: { country: 'France' } },
+        { lacking: 'no country', site: { name: 'Papeterie du Nord' } },
+        { lacking: 'neither name nor country', site: {} }
+      ])(
+        "holds an exporter's accreditation with an overseas site that has $lacking",
+        async ({ site }, { externalAccreditationsRepository, held }) => {
+          const accreditation = {
+            ...buildExternalAccreditation(),
+            overseasSites: {
+              '001': { ...site, status: 'approved', approvedOn: '2027-01-01' }
+            }
+          }
+
+          await externalAccreditationsRepository.upsert(
+            /** @type {ExternalAccreditation} */ (accreditation)
+          )
+
+          expect(await held()).toStrictEqual([accreditation])
+        }
+      )
     })
 
     describe('validation', () => {
+      const namedSite = { name: 'Papeterie du Nord', country: 'France' }
+
       it.for([
         {
           description: 'a year the service holds no data for',
@@ -235,14 +267,14 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
             'an overseas site keyed by something other than an ORS ID',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { 1: { status: 'pending' } }
+            overseasSites: { 1: { ...namedSite, status: 'pending' } }
           })
         },
         {
           description: 'an approved overseas site with no approval date',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { '001': { status: 'approved' } }
+            overseasSites: { '001': { ...namedSite, status: 'approved' } }
           })
         },
         {
@@ -250,7 +282,11 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
             overseasSites: {
-              '001': { status: 'pending', approvedOn: '2027-01-01' }
+              '001': {
+                ...namedSite,
+                status: 'pending',
+                approvedOn: '2027-01-01'
+              }
             }
           })
         },
@@ -259,7 +295,7 @@ export const testExternalAccreditationsRepositoryContract = (it) => {
             'an overseas site with a status the read model does not know',
           accreditation: /** @type {any} */ ({
             ...buildExternalAccreditation(),
-            overseasSites: { '001': { status: 'suspended' } }
+            overseasSites: { '001': { ...namedSite, status: 'suspended' } }
           })
         }
       ])(
