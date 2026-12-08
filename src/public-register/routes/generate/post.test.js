@@ -1,4 +1,5 @@
-import { vi, beforeEach, describe, it, expect } from 'vitest'
+import { vi, beforeEach, describe, it, expect, onTestFinished } from 'vitest'
+import { config } from '#root/config.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { StatusCodes } from 'http-status-codes'
@@ -8,7 +9,7 @@ import {
   createInMemoryOrganisationReadRepository,
   buildReadApprovedOrganisation
 } from '#organisation-read-model/test-support.js'
-import { currentUtcYear } from '#common/helpers/dates/year.js'
+import { currentUtcYear, nextYear } from '#common/helpers/dates/year.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { createInMemoryPublicRegisterRepository } from '#public-register/repository/inmemory.js'
 import { publicRegisterGeneratePath } from '#public-register/routes/generate/post.js'
@@ -113,6 +114,21 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    })
+
+    it('returns 201 for next year when the environment opens it early', async () => {
+      config.set('openNextYear', true)
+      onTestFinished(() => config.reset('openNextYear'))
+
+      const response = await server.inject({
+        method: 'POST',
+        url: `${publicRegisterGeneratePath}?year=${nextYear(currentUtcYear())}`,
+        headers: {
+          Authorization: `Bearer ${validToken}`
+        }
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CREATED)
     })
   })
 
