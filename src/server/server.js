@@ -91,6 +91,23 @@ function regAccredApiOf(config) {
     : undefined
 }
 
+/**
+ * The forms file uploads adapter's options, read from the config.
+ *
+ * @param {ReturnType<typeof getConfig>} config
+ */
+export function formsFileUploadsOptions(config) {
+  return {
+    s3: {
+      region: config.get('awsRegion'),
+      endpoint: config.get('s3Endpoint'),
+      forcePathStyle: config.get('isDevelopment')
+    },
+    formsSubmissionApi: config.get('formsSubmissionApi'),
+    regulators: config.get('regulator')
+  }
+}
+
 function getProductionPlugins(config) {
   const eventualConsistency = config.get('mongo.eventualConsistency')
 
@@ -112,15 +129,7 @@ function getProductionPlugins(config) {
     formSubmissionsRepositoryPlugin,
     {
       plugin: formsFileUploadsRepositoryPlugin,
-      options: {
-        s3: {
-          region: config.get('awsRegion'),
-          endpoint: config.get('s3Endpoint'),
-          forcePathStyle: config.get('isDevelopment')
-        },
-        formsSubmissionApi: config.get('formsSubmissionApi'),
-        regulators: config.get('regulator')
-      }
+      options: formsFileUploadsOptions(config)
     },
     mongoLedgerRepositoryPlugin,
     mongoWasteBalanceServicePlugin,
