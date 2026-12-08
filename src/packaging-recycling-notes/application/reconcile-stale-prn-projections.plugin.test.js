@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { reconcileStalePrnProjectionsPlugin } from './reconcile-stale-prn-projections.plugin.js'
 
+/** @import { Plugin, Server } from '@hapi/hapi' */
+
+const sweepPlugin = /** @type {Plugin<void>} */ (
+  /** @type {unknown} */ (reconcileStalePrnProjectionsPlugin)
+)
+
 /** @param {string} name */
 const providing = (name) => ({ name, register: () => {} })
 
@@ -13,7 +19,7 @@ const ALL_PROVIDERS = [
 ]
 
 describe('reconcileStalePrnProjectionsPlugin', () => {
-  /** @type {*} */
+  /** @type {Server | undefined} */
   let server
 
   afterEach(async () => {
@@ -24,7 +30,7 @@ describe('reconcileStalePrnProjectionsPlugin', () => {
   const serverWith = async (providers) => {
     server = Hapi.server()
     await server.register(providers.map(providing))
-    await server.register(reconcileStalePrnProjectionsPlugin)
+    await server.register(sweepPlugin)
     return server
   }
 

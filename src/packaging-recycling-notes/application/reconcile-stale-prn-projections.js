@@ -20,7 +20,7 @@ import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 
 /**
  * @typedef {Object} Deps
- * @property {() => Promise<{ total: number, driftingIds: import('mongodb').ObjectId[] }>} findDrifting
+ * @property {() => Promise<import('#packaging-recycling-notes/repository/drift-query.mongodb.js').DriftResult>} findDrifting
  * @property {PackagingRecyclingNotesRepository} prnRepository
  * @property {WasteBalanceService} service
  */

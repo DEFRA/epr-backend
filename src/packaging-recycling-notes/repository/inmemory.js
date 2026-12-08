@@ -16,7 +16,7 @@ import {
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { PackagingRecyclingNote } from '../domain/model.js' */
-/** @import { AccreditationTonnage, FindByStatusParams, PaginatedResult, SumTonnageByAccreditationParams, PersistProjectionParams, UpdateStatusParams, UpdateWatermarkParams } from './port.js' */
+/** @import { AccreditationNumbers, AccreditationTonnage, FindByIdsParams, FindByStatusParams, PackagingRecyclingNotesRepositoryFactory, PaginatedResult, SumTonnageByAccreditationParams, PersistProjectionParams, UpdateStatusParams, UpdateWatermarkParams } from './port.js' */
 
 /** @typedef {Map<string, PackagingRecyclingNote>} Storage */
 
@@ -54,6 +54,11 @@ const performCreate = (storage) => async (prn) => {
   return structuredClone(prnWithId)
 }
 
+/**
+ * @param {string} id
+ * @param {number} expected
+ * @param {number} actual
+ */
 const buildVersionConflictError = (id, expected, actual) =>
   new Error(
     `Version conflict: attempted to update PRN ${id} with version ${expected} but current version is ${actual}`
@@ -132,48 +137,41 @@ const performSumTonnageByAccreditation =
   }
 
 /**
- * @param {Storage} storage
- * @returns {(accreditation: import('./port.js').AccreditationNumbers) => Promise<PackagingRecyclingNote[]>}
+ * @param {PackagingRecyclingNote} prn
+ * @param {AccreditationNumbers} accreditation
  */
-const performFindByAccreditation =
-  (storage) =>
-  async ({ organisationNumber, registrationNumber, accreditationNumber }) => {
-    const results = []
-    for (const prn of storage.values()) {
-      if (
-        prn.organisation.organisationNumber === organisationNumber &&
-        prn.registration.registrationNumber === registrationNumber &&
-        prn.accreditation.accreditationNumber === accreditationNumber &&
-        prn.status?.currentStatus !== PRN_STATUS.DELETED
-      ) {
-        results.push(structuredClone(prn))
-      }
-    }
-    return results
-  }
+const isLiveUnderAccreditation = (
+  prn,
+  { organisationNumber, registrationNumber, accreditationNumber }
+) =>
+  prn.organisation.organisationNumber === organisationNumber &&
+  prn.registration.registrationNumber === registrationNumber &&
+  prn.accreditation.accreditationNumber === accreditationNumber &&
+  prn.status?.currentStatus !== PRN_STATUS.DELETED
 
+/**
+ * @param {Storage} storage
+ * @returns {(accreditation: AccreditationNumbers) => Promise<PackagingRecyclingNote[]>}
+ */
+const performFindByAccreditation = (storage) => async (accreditation) =>
+  [...storage.values()]
+    .filter((prn) => isLiveUnderAccreditation(prn, accreditation))
+    .map((prn) => structuredClone(prn))
+
+/**
+ * @param {Storage} storage
+ * @returns {(params: FindByIdsParams) => Promise<PackagingRecyclingNote[]>}
+ */
 const performFindByIds =
   (storage) =>
-  async ({
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber,
-    ids
-  }) => {
+  async ({ ids, ...accreditation }) => {
     const wanted = new Set(ids)
-    const results = []
-    for (const prn of storage.values()) {
-      if (
-        wanted.has(prn.id) &&
-        prn.organisation.organisationNumber === organisationNumber &&
-        prn.registration.registrationNumber === registrationNumber &&
-        prn.accreditation.accreditationNumber === accreditationNumber &&
-        prn.status?.currentStatus !== PRN_STATUS.DELETED
-      ) {
-        results.push(structuredClone(prn))
-      }
-    }
-    return results
+    return [...storage.values()]
+      .filter(
+        (prn) =>
+          wanted.has(prn.id) && isLiveUnderAccreditation(prn, accreditation)
+      )
+      .map((prn) => structuredClone(prn))
   }
 
 /**
@@ -390,6 +388,7 @@ const performPersistProjection =
 /**
  * @param {PackagingRecyclingNote[]} [initialData]
  * @param {Iterable<OrganisationNumber>} [excludeOrganisationNumbers]
+ * @returns {PackagingRecyclingNotesRepositoryFactory}
  */
 export function createInMemoryPackagingRecyclingNotesRepository(
   initialData = [],

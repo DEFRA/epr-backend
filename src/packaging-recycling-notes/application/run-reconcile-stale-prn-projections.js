@@ -2,7 +2,7 @@ import { createDriftQuery } from '#packaging-recycling-notes/repository/drift-qu
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
 
 /** @import { StartedServer } from '#common/hapi-types.js' */
-/** @import { DriftReport } from './reconcile-stale-prn-projections.js' */
+/** @import { Deps, DriftReport } from './reconcile-stale-prn-projections.js' */
 
 const LOCK_NAME = 'reconcile-stale-prn-projections'
 
@@ -26,6 +26,7 @@ const formatReport = (report) =>
  * server's waste balance service.
  *
  * @param {StartedServer} server
+ * @returns {Deps}
  */
 const buildDependencies = (server) => ({
   findDrifting: createDriftQuery(server.db),

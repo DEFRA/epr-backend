@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto'
 
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
+/** @import { Server } from '@hapi/hapi' */
+/** @import { Db } from 'mongodb' */
+
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',
   async () => import('#adapters/sqs-command-executor/mock.plugin.js')
@@ -16,6 +19,7 @@ vi.mock(
 describe('packaging recycling notes registration', () => {
   setupAuthContext()
 
+  /** @type {Server & { db: Db }} */
   let server
 
   beforeAll(async () => {
@@ -23,7 +27,7 @@ describe('packaging recycling notes registration', () => {
     process.env.MONGO_URI = globalThis.__MONGO_URI__
     process.env.MONGO_DATABASE = `epr-backend-test-${randomUUID()}`
     const { createServer } = await import('#server/server.js')
-    server = await createServer()
+    server = /** @type {Server & { db: Db }} */ (await createServer())
     await server.initialize()
   })
 

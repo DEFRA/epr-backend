@@ -25,6 +25,9 @@ import { buildPrnRejectedEvent } from '#waste-balances/repository/ledger-test-da
 
 import { reconcileStalePrnProjectionsPlugin } from './reconcile-stale-prn-projections.plugin.js'
 
+/** @import { Plugin, Server } from '@hapi/hapi' */
+/** @import { Db } from 'mongodb' */
+
 // The shell's control flow (lock held, errors) is unit-tested with mocks in
 // run-reconcile-stale-prn-projections.test.js. This starts a server with the
 // production PRN and ledger repository plugins and the sweep's plugin over a
@@ -36,26 +39,38 @@ vi.mock('#common/helpers/logging/logger.js', () => ({
 
 const DATABASE_NAME = 'epr-backend'
 
+const sweepPlugin = /** @type {Plugin<void>} */ (
+  /** @type {unknown} */ (reconcileStalePrnProjectionsPlugin)
+)
+
 const grantingLocker = () => ({
   lock: async () => ({ free: async () => {} })
 })
 
-const it = mongoIt.extend({
-  mongoClient: async (/** @type {*} */ { db }, use) => {
-    const client = await MongoClient.connect(db)
-    await use(client)
-    await client.close()
-  },
-  database: async (/** @type {*} */ { mongoClient }, use) => {
-    await use(mongoClient.db(DATABASE_NAME))
-  }
-})
+/**
+ * @typedef {object} SweepFixtures
+ * @property {MongoClient} mongoClient
+ * @property {Db} database
+ */
+
+const it = /** @type {import('vitest').TestAPI<SweepFixtures>} */ (
+  mongoIt.extend({
+    mongoClient: async ({ db }, use) => {
+      const client = await MongoClient.connect(db)
+      await use(client)
+      await client.close()
+    },
+    database: async ({ mongoClient }, use) => {
+      await use(mongoClient.db(DATABASE_NAME))
+    }
+  })
+)
 
 /**
  * Seeds a PRN stored at `awaiting_acceptance` with watermark 2 and a rejection
  * at slot 3 it has never applied, so its stored status lags its ledger.
  *
- * @param {import('mongodb').Db} database
+ * @param {Db} database
  */
 const seedDriftingPrn = async (database) => {
   const ids = buildAccreditationKeys()
@@ -78,20 +93,21 @@ const seedDriftingPrn = async (database) => {
   return created.id
 }
 
-/** @param {import('mongodb').Db} database */
+/** @param {Db} database */
 const databaseProvider = (database) => ({
   name: 'mongodb',
-  register: (/** @type {*} */ server) => {
+  /** @param {Server} server */
+  register: (server) => {
     server.decorate('server', 'db', database)
     server.decorate('server', 'locker', grantingLocker())
   }
 })
 
 describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
-  /** @type {*} */
+  /** @type {Server | undefined} */
   let server
 
-  beforeEach(async (/** @type {*} */ { database }) => {
+  beforeEach(async (/** @type {SweepFixtures} */ { database }) => {
     vi.clearAllMocks()
     await database
       .collection(PACKAGING_RECYCLING_NOTES_COLLECTION_NAME)
@@ -106,21 +122,21 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
     await server?.stop()
   })
 
-  it('repairs a drifting PRN once a server with the production repositories starts', async (/** @type {*} */ {
+  it('repairs a drifting PRN once a server with the production repositories starts', async ({
     database
   }) => {
     const id = await seedDriftingPrn(database)
     server = Hapi.server()
     server.decorate('server', 'logger', logger)
     await server.register(databaseProvider(database))
+    await server.register({
+      plugin: packagingRecyclingNotesRepositoryPlugin,
+      options: { excludeOrganisationNumbers: [] }
+    })
     await server.register([
-      {
-        plugin: packagingRecyclingNotesRepositoryPlugin,
-        options: { excludeOrganisationNumbers: [] }
-      },
       mongoLedgerRepositoryPlugin,
       mongoWasteBalanceServicePlugin,
-      reconcileStalePrnProjectionsPlugin
+      sweepPlugin
     ])
 
     await server.start()
@@ -136,8 +152,10 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
     const stored = await database
       .collection(PACKAGING_RECYCLING_NOTES_COLLECTION_NAME)
       .findOne({ _id: ObjectId.createFromHexString(id) })
-    expect(stored.status.currentStatus).toBe(PRN_STATUS.AWAITING_CANCELLATION)
-    expect(stored.version).toBe(2)
-    expect(stored.lastAppliedEventNumber).toBe(3)
+    expect(stored).toMatchObject({
+      status: { currentStatus: PRN_STATUS.AWAITING_CANCELLATION },
+      version: 2,
+      lastAppliedEventNumber: 3
+    })
   })
 })
