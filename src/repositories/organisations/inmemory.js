@@ -1,4 +1,3 @@
-/** @import { ObjectId } from 'mongodb' */
 /** @import {Organisation} from '#domain/organisations/model.js' */
 /** @import { OrganisationsRepositoryFactory } from './port.js' */
 /** @import { NumberHolder, WriteOperation } from './helpers.js' */
@@ -342,10 +341,11 @@ const performFindAllIds = (store) => async () => {
 }
 
 /**
- * @param {Array<{ _id: ObjectId | string, orgId: number }>} storage
+ * @param {OrganisationStore} store
  * @returns {import('./port.js').OrganisationsRepository['findHighestOrganisationNumber']}
  */
-const performFindHighestOrganisationNumber = (storage) => async () => {
+const performFindHighestOrganisationNumber = (store) => async () => {
+  const storage = store.secondary()
   if (storage.length === 0) {
     return null
   }
@@ -444,7 +444,7 @@ export const createInMemoryOrganisationsRepository = (
       findAllLinkableForUser: performFindAllLinkableForUser(store),
       findByOrganisationNumber: performFindByOrganisationNumber(store),
       findHighestOrganisationNumber:
-        performFindHighestOrganisationNumber(storage),
+        performFindHighestOrganisationNumber(store),
       deleteByOrganisationNumber: performDeleteByOrganisationNumber(store),
       replaceRegistrationOverseasSites:
         performReplaceRegistrationOverseasSites(store),

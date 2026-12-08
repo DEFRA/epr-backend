@@ -150,7 +150,6 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: firstSuccessfulAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -161,7 +160,6 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: latestSuccessfulAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -172,7 +170,6 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: firstFailedAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -183,7 +180,6 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: latestFailedAt
       })
     )
-    await settled()
 
     // Org 2 uploads (same pattern)
     await summaryLogsRepo.insert(
@@ -195,7 +191,6 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: firstSuccessfulAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -206,7 +201,6 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: latestSuccessfulAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -217,7 +211,6 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: firstFailedAt
       })
     )
-    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -272,7 +265,6 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt
       })
     )
-    await settled()
 
     // Insert summary log for non-existent org/registration
     await summaryLogsRepo.insert(

@@ -91,9 +91,7 @@ export const testInsertBehaviour = (it) => {
 
         await insertReadable(repository, id, summaryLog)
 
-        await expect(
-          insertReadable(repository, id, summaryLog)
-        ).rejects.toMatchObject({
+        await expect(repository.insert(id, summaryLog)).rejects.toMatchObject({
           isBoom: true,
           output: { statusCode: 409 }
         })
@@ -138,8 +136,7 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing file.id', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               summaryLogFactory.validating({ file: { id: null } })
             )
@@ -149,8 +146,7 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing file.name', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               summaryLogFactory.validating({ file: { name: null } })
             )
@@ -161,9 +157,9 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
           const { year: _year, ...withoutYear } = summaryLogFactory.validating()
 
-          await expect(
-            insertReadable(repository, id, withoutYear)
-          ).rejects.toThrow(/Invalid summary log data.*year/)
+          await expect(repository.insert(id, withoutYear)).rejects.toThrow(
+            /Invalid summary log data.*year/
+          )
         })
 
         it('rejects insert without the organisation and registration numbers', async () => {
@@ -174,9 +170,7 @@ export const testInsertBehaviour = (it) => {
             ...withoutNumbers
           } = summaryLogFactory.validating()
 
-          await expect(
-            insertReadable(repository, id, withoutNumbers)
-          ).rejects.toThrow(
+          await expect(repository.insert(id, withoutNumbers)).rejects.toThrow(
             /Invalid summary log data.*"organisationNumber" is required.*"registrationNumber" is required/
           )
         })
@@ -185,8 +179,7 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
 
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               summaryLogFactory.validating({ accreditationNumber: '' })
             )
@@ -199,8 +192,7 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
 
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               withoutAccreditationId(summaryLogFactory.validating())
             )
@@ -212,8 +204,7 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing URI when file status is complete', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               summaryLogFactory.validating({ file: { uri: undefined } })
             )
@@ -225,8 +216,7 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with invalid file.status', async () => {
           const id = `contract-invalid-status-${randomUUID()}`
           await expect(
-            insertReadable(
-              repository,
+            repository.insert(
               id,
               summaryLogFactory.validating({
                 file: { status: 'invalid-status' }
@@ -334,7 +324,7 @@ export const testInsertBehaviour = (it) => {
           }
 
           await expect(
-            insertReadable(repository, id, validatingLogWithoutFile)
+            repository.insert(id, validatingLogWithoutFile)
           ).rejects.toThrow(/Invalid summary log data.*file/)
         })
       })
@@ -365,7 +355,7 @@ export const testInsertBehaviour = (it) => {
           }
 
           await expect(
-            insertReadable(repository, id, completeLogWithoutUri)
+            repository.insert(id, completeLogWithoutUri)
           ).rejects.toThrow(/Invalid summary log data.*uri/)
         })
 

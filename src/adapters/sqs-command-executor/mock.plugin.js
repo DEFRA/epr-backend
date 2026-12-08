@@ -19,7 +19,8 @@ const createNoOpOrsImportsExecutor = () => ({
 
 /**
  * Runs a command once the writes made before it was sent have reached the
- * in-memory secondaries, as a command delivered through SQS usually runs.
+ * in-memory secondaries. This assumes SQS delivers a command after the
+ * secondary has caught up with its sender's writes, which nothing guarantees.
  *
  * @template {unknown[]} Args
  * @template Result
