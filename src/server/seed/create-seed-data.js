@@ -6,7 +6,7 @@ import {
   extractOrgName,
   organisationFactory,
   registrationFactory
-} from '#forms-submission-data/index.js'
+} from '#forms-submission-data/plugin.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
 import { createEprOrganisationScenarios } from './seed-scenarios.js'

@@ -4,8 +4,8 @@ This module holds the organisation, registration and accreditation submissions m
 
 Code outside the module imports from three entry points, and each lists its exports by name:
 
-- **`index.js`** is the public interface: the types of the form submissions and file uploads ports, the rules that read a submission's answers and keys, and the factories that build a submission document. It loads no route, adapter or Hapi code.
-- **`plugin.js`** holds the module's production plugins: the MongoDB adapter for the form submissions port, the S3 adapter for the file uploads port, the plugin that adds the module's routes, and the plugin that adds the apply routes. It also holds the module's other server-side wiring: the function that creates the form collections, and the forms data migrator, which the migration runner runs. Only code in `src/server`, `src/plugins` and `src/test` may import it.
+- **`index.js`** is the public interface: the types of the form submissions and file uploads ports, and the keys that match an accreditation to its registration. It loads no route, adapter or Hapi code.
+- **`plugin.js`** holds the module's production plugins: the MongoDB adapter for the form submissions port, the S3 adapter for the file uploads port, the plugin that adds the module's routes, and the plugin that adds the apply routes. It also holds the module's other server-side wiring: the function that creates the form collections, the forms data migrator, which the migration runner runs, and the factories and answer readers the seed data builds submissions with. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 - **`test-support.js`** holds the in-memory adapters for both ports and their plugins, and only a test may import it. The test server registers both plugins.
 
 [`src/modules.md`](../modules.md) describes the shape every module takes.

@@ -2,7 +2,17 @@ import { apply } from './apply/routes/index.js'
 import { devFormSubmissionsMigratePost } from './routes/dev/migrate-post.js'
 import { formSubmissionsDataGet } from './routes/get-by-id.js'
 
+export {
+  accreditationFactory,
+  organisationFactory,
+  registrationFactory
+} from './apply/collections/factories/index.js'
 export { createFormCollections } from './apply/collections/create-update.js'
+export {
+  extractAnswers,
+  extractEmail,
+  extractOrgName
+} from './apply/extract-answers.js'
 export { formsFileUploadsRepositoryPlugin } from './file-uploads/s3.plugin.js'
 export { createFormDataMigrator } from './migration/migration-orchestrator.js'
 export { formSubmissionsRepositoryPlugin } from './repository/mongodb.plugin.js'

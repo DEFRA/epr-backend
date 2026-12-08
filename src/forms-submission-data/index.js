@@ -9,16 +9,6 @@
  */
 
 export {
-  accreditationFactory,
-  organisationFactory,
-  registrationFactory
-} from './apply/collections/factories/index.js'
-export {
-  extractAnswers,
-  extractEmail,
-  extractOrgName
-} from './apply/extract-answers.js'
-export {
   getRegAccKey,
   isAccreditationForRegistration
 } from './submission-keys.js'
