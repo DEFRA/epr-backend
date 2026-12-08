@@ -86,7 +86,7 @@ function getServerConfig(config) {
  * @returns {RegAccredApiConfig | undefined}
  */
 function regAccredApiOf(config) {
-  return config.get('featureFlags.regAccredExternalAccreditations')
+  return config.get('externalAccreditationSource') === 'REG_ACCRED'
     ? /** @type {RegAccredApiConfig} */ (config.get('regAccredApi'))
     : undefined
 }

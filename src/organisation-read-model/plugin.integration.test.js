@@ -74,7 +74,7 @@ const insertOrganisation = async (server, stored) => {
     .insertOne({ _id: ObjectId.createFromHexString(id), ...document })
 }
 
-describe('the production server with Reg Accred external accreditations on', () => {
+describe('the production server loading external accreditations from Reg Accred', () => {
   const { getServer } = setupAuthContext()
 
   /** @type {StartedServer} */
@@ -82,7 +82,7 @@ describe('the production server with Reg Accred external accreditations on', () 
 
   beforeAll(async () => {
     server = await startProductionServer({
-      FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS: 'true',
+      EXTERNAL_ACCREDITATION_SOURCE: 'REG_ACCRED',
       REG_ACCRED_API_BASE_URL: REG_ACCRED_BASE_URL,
       REG_ACCRED_API_SHARED_SECRET: 'secret'
     })
@@ -151,7 +151,7 @@ describe('the production server with dev endpoints on', () => {
   beforeAll(async () => {
     server = await startProductionServer({
       FEATURE_FLAG_DEV_ENDPOINTS: 'true',
-      FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS: 'false'
+      EXTERNAL_ACCREDITATION_SOURCE: 'MONGO_STUB_COLLECTION'
     })
   })
 
