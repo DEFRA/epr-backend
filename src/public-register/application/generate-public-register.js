@@ -36,6 +36,7 @@ export async function generatePublicRegister(
   year
 ) {
   logger.info({ message: 'Public register generation started' })
+  const now = new Date()
 
   const organisations = await organisationReadRepository.findAll({ year })
   logger.info({
@@ -44,7 +45,8 @@ export async function generatePublicRegister(
   const complianceData = await generateReportCompliance(
     organisations,
     reportsRepository,
-    year
+    year,
+    now
   )
 
   logger.info({
@@ -68,7 +70,7 @@ export async function generatePublicRegister(
     message: `CSV generation complete: ${publicRegisterCsv.length} characters`
   })
 
-  const generationDate = formatDateYYYYMMDD(new Date())
+  const generationDate = formatDateYYYYMMDD(now)
   const fileName = `public-register-${year}-${generationDate}-${randomUUID()}.csv`
 
   logger.info({ message: `Saving public register to storage: ${fileName}` })

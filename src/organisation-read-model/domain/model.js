@@ -212,6 +212,17 @@ export const STANDING = Object.freeze({
 export const HELD_ACCREDITATION_STATUSES = new Set(['approved', 'suspended'])
 
 /**
+ * The last change on or before `date`.
+ *
+ * @template {string} S
+ * @param {StatusTimeline<S>} timeline
+ * @param {CalendarDate} date - ISO 8601 date
+ * @returns {StatusTimeline<S>[number] | undefined}
+ */
+export const changeOn = (timeline, date) =>
+  timeline.findLast(({ at }) => calendarDate(at).localeCompare(date) <= 0)
+
+/**
  * The status at the end of the latest day on or before `date`.
  *
  * @template {string} S
@@ -219,6 +230,4 @@ export const HELD_ACCREDITATION_STATUSES = new Set(['approved', 'suspended'])
  * @param {CalendarDate} date - ISO 8601 date
  * @returns {S | undefined}
  */
-export const statusOn = (timeline, date) =>
-  timeline.findLast(({ at }) => calendarDate(at).localeCompare(date) <= 0)
-    ?.status
+export const statusOn = (timeline, date) => changeOn(timeline, date)?.status

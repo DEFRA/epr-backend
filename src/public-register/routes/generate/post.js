@@ -18,7 +18,7 @@ import { auditPublicRegisterGenerate } from '#public-register/auditing.js'
  */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
-export const publicRegisterGeneratePath = '/v1/public-register/generate'
+export const publicRegisterGeneratePath = '/v1/public-register/{year}/generate'
 
 export const generateLatestPublicRegister = {
   method: 'POST',
@@ -29,11 +29,11 @@ export const generateLatestPublicRegister = {
     },
     tags: ['api', 'admin'],
     validate: {
-      query: Joi.object({ year: openYearSchema().required() })
+      params: Joi.object({ year: openYearSchema().required() })
     }
   },
   /**
-   * @param {import('#common/hapi-types.js').HapiRequest & {organisationReadRepository: OrganisationReadRepository, publicRegisterRepository: PublicRegisterRepository, systemLogsRepository: SystemLogsRepository, reportsRepository: ReportsRepository, query: { year: Year }}} request
+   * @param {import('#common/hapi-types.js').HapiRequest & {organisationReadRepository: OrganisationReadRepository, publicRegisterRepository: PublicRegisterRepository, systemLogsRepository: SystemLogsRepository, reportsRepository: ReportsRepository, params: { year: Year }}} request
    * @param {Object} h - Hapi response toolkit
    */
   handler: async (request, h) => {
@@ -42,7 +42,7 @@ export const generateLatestPublicRegister = {
       publicRegisterRepository,
       reportsRepository,
       logger,
-      query: { year }
+      params: { year }
     } = request
     try {
       const result = await generatePublicRegister(

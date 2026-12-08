@@ -331,6 +331,51 @@ describe('transform', () => {
     expect(row.dateLastChanged).toBe('20/03/2026')
   })
 
+  it('gives the status as it stood at the end of the year, dated when it took effect', async () => {
+    const row = await rowFor(
+      reprocessor({
+        accreditations: accreditationsByYear(
+          accreditation({
+            status: {
+              current: 'cancelled',
+              lastUpdatedAt: '2027-01-15T09:00:00.000Z',
+              timeline: [
+                change('approved', '2026-01-01T00:00:00.000Z'),
+                change('suspended', '2026-11-02T09:00:00.000Z'),
+                change('cancelled', '2027-01-15T09:00:00.000Z')
+              ]
+            }
+          })
+        )
+      }),
+      toYear(2026)
+    )
+
+    expect([row.accreditationStatus, row.dateLastChanged]).toEqual([
+      'Suspended',
+      '02/11/2026'
+    ])
+  })
+
+  it('leaves the status blank for an accreditation that took effect only after the year', async () => {
+    const row = await rowFor(
+      reprocessor({
+        accreditations: accreditationsByYear(
+          accreditation({
+            status: {
+              current: 'approved',
+              lastUpdatedAt: '2026-12-20T09:00:00.000Z',
+              timeline: [change('approved', '2027-01-01T00:00:00.000Z')]
+            }
+          })
+        )
+      }),
+      toYear(2026)
+    )
+
+    expect([row.accreditationStatus, row.dateLastChanged]).toEqual(['', ''])
+  })
+
   it('falls back to the organisation address when there is no registered office', async () => {
     const [row] = await rowsFor([
       organisation({

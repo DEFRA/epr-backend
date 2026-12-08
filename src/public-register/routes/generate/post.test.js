@@ -25,7 +25,11 @@ vi.mock('#public-register/auditing.js', () => ({
 
 const { validToken, readOnlyMaintainerToken } = entraIdMockAuthTokens
 
-const generateUrl = `${publicRegisterGeneratePath}?year=${currentUtcYear()}`
+/** @param {number | string} year */
+const generateUrlFor = (year) =>
+  publicRegisterGeneratePath.replace('{year}', String(year))
+
+const generateUrl = generateUrlFor(currentUtcYear())
 
 describe(`POST ${publicRegisterGeneratePath}`, () => {
   setupAuthContext()
@@ -99,10 +103,10 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
 
   describe('year validation', () => {
     it.each([
-      { name: 'missing', url: publicRegisterGeneratePath },
+      { name: 'not a year', url: generateUrlFor('latest') },
       {
         name: 'after the latest open year',
-        url: `${publicRegisterGeneratePath}?year=${latestOpenYear() + 1}`
+        url: generateUrlFor(latestOpenYear() + 1)
       }
     ])('returns 422 when the year is $name', async ({ url }) => {
       const response = await server.inject({
@@ -122,7 +126,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
 
       const response = await server.inject({
         method: 'POST',
-        url: `${publicRegisterGeneratePath}?year=${nextYear(currentUtcYear())}`,
+        url: generateUrlFor(nextYear(currentUtcYear())),
         headers: {
           Authorization: `Bearer ${validToken}`
         }

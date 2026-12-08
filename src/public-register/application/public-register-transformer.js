@@ -3,16 +3,18 @@
  */
 
 /** @import {AppliedForMaterial, Material, TonnageBand} from '#domain/organisations/model.js' */
-/** @import {Organisation, Registration} from '#organisation-read-model/index.js' */
+/** @import {AccreditationCommon, AccreditationStatus, Organisation, Registration} from '#organisation-read-model/index.js' */
 /** @import {PublicRegisterRow} from './types.js' */
 /** @import {ReportComplianceData, ReportComplianceEntry} from '#reports/application/report-compliance.js' */
 /** @import {RegistrationNumber} from '#domain/organisations/numbers.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
 import {
+  changeOn,
   firstApprovedAt,
   accreditationForYear
 } from '#organisation-read-model/index.js'
+import { lastDayOfYear } from '#common/helpers/dates/year.js'
 import {
   GLASS_RECYCLING_PROCESS,
   MATERIAL,
@@ -65,6 +67,21 @@ function buildReportComplianceFields(periods, submittedDates) {
 }
 
 /**
+ * The status at the end of `year`. Unchanged since then, it is the current one;
+ * otherwise the year's last change, dated when it took effect.
+ *
+ * @param {AccreditationCommon} accreditation
+ * @param {Year} year
+ * @returns {{ status: AccreditationStatus | undefined, changedAt: string | undefined }}
+ */
+const statusAtYearEnd = ({ status }, year) => {
+  const change = changeOn(status.timeline, lastDayOfYear(year))
+  return change === status.timeline.at(-1)
+    ? { status: status.current, changedAt: status.lastUpdatedAt }
+    : { status: change?.status, changedAt: change?.at }
+}
+
+/**
  * @param {Organisation} organisation
  * @param {RegistrationNumber} registrationNumber
  * @param {Registration} registration
@@ -80,6 +97,7 @@ function transformRegAcc(
   year
 ) {
   const accreditation = accreditationForYear(registration, year)
+  const yearEnd = accreditation && statusAtYearEnd(accreditation, year)
   return {
     type: capitalize(registration.wasteProcessingType),
     businessName: organisation.name,
@@ -99,9 +117,7 @@ function transformRegAcc(
     annexIIProcess: getAnnexIIProcess(
       appliedForMaterial(registration.material)
     ),
-    accreditationStatus: accreditation
-      ? capitalize(accreditation.status.current)
-      : '',
+    accreditationStatus: yearEnd?.status ? capitalize(yearEnd.status) : '',
     accreditationNo: accreditation?.accreditationNumber ?? '',
     tonnageBand: formatTonnageBand(
       /** @type {TonnageBand} */ (accreditation?.prnIssuance.tonnageBand)
@@ -109,7 +125,7 @@ function transformRegAcc(
     activeDate: formatDate(
       firstApprovedAt(accreditation?.status.timeline ?? [])
     ),
-    dateLastChanged: formatDate(accreditation?.status.lastUpdatedAt),
+    dateLastChanged: formatDate(yearEnd?.changedAt),
     ...reportComplianceFields
   }
 }
