@@ -12,11 +12,6 @@ export {
   pinClockWithinPrnYear,
   underAccreditation
 } from './repository/contract/test-data.js'
-export {
-  createMockIssuedPrn,
-  generateExternalApiToken,
-  generateExternalApiTokenWithoutClientId,
-  testPublicKey
-} from './routes/test-helpers.js'
+export { createMockIssuedPrn } from './routes/test-helpers.js'
 
 /** @typedef {import('./repository/contract/test-data.js').AccreditationKeys} AccreditationKeys */

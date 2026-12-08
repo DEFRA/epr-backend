@@ -29,7 +29,7 @@ import {
   setupAuthContext,
   cognitoJwksUrl
 } from '#vite/helpers/setup-auth-mocking.js'
-import { generateExternalApiToken } from './test-helpers.js'
+import { generateExternalApiToken } from '#vite/helpers/create-cognito-test-tokens.js'
 import { mapTransitionError } from './external-transition-handler.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 

@@ -19,8 +19,14 @@ import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
  */
 
 /**
+ * @typedef {Object} DriftResult
+ * @property {number} total - every PRN document, drifting or not
+ * @property {string[]} driftingIds - the ids of documents behind their ledger
+ */
+
+/**
  * @typedef {Object} Deps
- * @property {() => Promise<import('#packaging-recycling-notes/repository/drift-query.mongodb.js').DriftResult>} findDrifting
+ * @property {() => Promise<DriftResult>} findDrifting
  * @property {PackagingRecyclingNotesRepository} prnRepository
  * @property {WasteBalanceService} service
  */
@@ -124,12 +130,12 @@ const stampWatermark = (prnRepository, prn, projection) =>
  * watermark, and persists the correction. A PRN deleted since the id snapshot
  * reads as `vanished`; one with nothing unapplied as `current`.
  *
- * @param {import('mongodb').ObjectId} id
+ * @param {string} id
  * @param {Deps} deps
  * @returns {Promise<{ outcome: string, report?: DriftReport, repairKind?: 'fold' | 'watermark' }>}
  */
 const reconcileOne = async (id, { prnRepository, service }) => {
-  const prn = await prnRepository.findById(id.toHexString())
+  const prn = await prnRepository.findById(id)
   if (!prn) {
     return { outcome: 'vanished' }
   }
@@ -206,7 +212,7 @@ export const reconcileStalePrnProjections = async (deps) => {
         // 'current' maps to no repair outcome.
       }
     } catch (err) {
-      failures.push({ prnId: String(id), error: String(err) })
+      failures.push({ prnId: id, error: String(err) })
       tally.failed += 1
     }
   }

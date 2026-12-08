@@ -116,10 +116,9 @@ describe('createDriftQuery', () => {
 
     const { total, driftingIds } = await findDrifting()
 
-    const flagged = driftingIds.map((id) => id.toHexString())
     expect(total).toBe(2)
-    expect(flagged).toEqual([drifter.id])
-    expect(flagged).not.toContain(level.id)
+    expect(driftingIds).toEqual([drifter.id])
+    expect(driftingIds).not.toContain(level.id)
   })
 
   it('finds a PRN behind its ledger by the numbers, whatever ids the events carry', async (/** @type {*} */ {
@@ -146,6 +145,6 @@ describe('createDriftQuery', () => {
 
     const { driftingIds } = await findDrifting()
 
-    expect(driftingIds.map((id) => id.toHexString())).toEqual([drifter.id])
+    expect(driftingIds).toEqual([drifter.id])
   })
 })

@@ -2,7 +2,7 @@ import { invalidArg } from '#test/type-helpers.js'
 import {
   generateExternalApiToken,
   generateExternalApiTokenWithoutClientId
-} from '#packaging-recycling-notes/test-support.js'
+} from '#vite/helpers/create-cognito-test-tokens.js'
 import { getConfig } from '#root/config.js'
 import {
   cognitoJwksUrl,

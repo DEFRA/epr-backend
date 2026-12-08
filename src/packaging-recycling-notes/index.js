@@ -14,6 +14,5 @@ export { getIssuedTonnage } from './application/get-issued-tonnage.js'
 
 /** @typedef {import('./application/prn-events.plugin.js').PrnEvents} PrnEvents */
 /** @typedef {import('./domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote */
-/** @typedef {import('./domain/model.js').PrnStatus} PrnStatus */
 /** @typedef {import('./repository/port.js').FindByIdsParams} FindByIdsParams */
 /** @typedef {import('./repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository */

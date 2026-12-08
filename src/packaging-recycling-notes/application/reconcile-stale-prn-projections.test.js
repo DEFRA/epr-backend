@@ -161,7 +161,7 @@ describe('reconcileStalePrnProjections', () => {
     prnRepository,
     service
   }) => {
-    const missingId = new ObjectId()
+    const missingId = new ObjectId().toHexString()
     // Detection flags an id; by the point read the document is gone. Benign, not
     // a failure: it is skipped and counts towards nothing. `findDrifting` is
     // stubbed here because a delete landing in that window cannot be produced
@@ -210,7 +210,7 @@ describe('reconcileStalePrnProjections', () => {
     )
     const findDrifting = async () => ({
       total: 1,
-      driftingIds: [ObjectId.createFromHexString(created.id)]
+      driftingIds: [created.id]
     })
 
     const result = await reconcileStalePrnProjections({

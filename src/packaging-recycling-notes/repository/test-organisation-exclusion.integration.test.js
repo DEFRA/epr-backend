@@ -13,7 +13,7 @@ import {
   cognitoJwksUrl,
   setupAuthContext
 } from '#vite/helpers/setup-auth-mocking.js'
-import { generateExternalApiToken } from '#packaging-recycling-notes/routes/test-helpers.js'
+import { generateExternalApiToken } from '#vite/helpers/create-cognito-test-tokens.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
