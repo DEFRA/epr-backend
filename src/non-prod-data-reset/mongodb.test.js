@@ -6,12 +6,16 @@ import Hapi from '@hapi/hapi'
 import { describe, expect, vi } from 'vitest'
 
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
-import { createMongoExternalAccreditationsRepository } from '#external-accreditations/repository/mongodb.js'
-import { buildExternalAccreditation } from '#organisation-read-model/test-support.js'
+import {
+  buildExternalAccreditation,
+  createMongoExternalAccreditationsRepository
+} from '#organisation-read-model/test-support.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
-import { buildOverseasSite } from '#overseas-sites/repository/contract/test-data.js'
-import { createOverseasSitesRepository } from '#overseas-sites/repository/mongodb.js'
+import {
+  buildOverseasSite,
+  createMongoOverseasSitesRepository
+} from '#overseas-sites/test-support.js'
 import {
   buildDraftPrn,
   createMongoPackagingRecyclingNotesRepository
@@ -30,8 +34,10 @@ import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
 import { createSummaryLogsRepository } from '#repositories/summary-logs/mongodb.js'
-import { buildSystemLog } from '#repositories/system-logs/contract/test-data.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/mongodb.js'
+import {
+  buildSystemLog,
+  createMongoSystemLogsRepository
+} from '#system-logs/test-support.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import {
   buildSummaryLogRowStateEntry,
@@ -94,7 +100,7 @@ const mockLogger = {
  * @typedef {object} ResetTestFixtures
  * @property {import('mongodb').MongoClient} mongoClient
  * @property {import('mongodb').Db} database
- * @property {object & { organisations: import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository, prns: { create: Function }, summaryLogs: { insert: Function }, systemLogs: { insert: Function }, externalAccreditations: import('#external-accreditations/repository/port.js').ExternalAccreditationsRepository, [k: string]: object | Function }} repositories
+ * @property {object & { organisations: import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository, prns: { create: Function }, summaryLogs: { insert: Function }, systemLogs: { insert: Function }, externalAccreditations: import('#organisation-read-model/index.js').ExternalAccreditationsRepository, [k: string]: object | Function }} repositories
  * @property {import('./mongodb.js').NonProdDataReset} reset
  * @property {(value: string) => void} setCdpEnvironment
  */
@@ -128,8 +134,9 @@ const it = /** @type {import('vitest').TestAPI<ResetTestFixtures>} */ (
         // @ts-expect-error -- partial S3 config sufficient for test
         mockS3Config
       )
-      const overseasSitesFactory = await createOverseasSitesRepository(database)
-      const systemLogsFactory = await createSystemLogsRepository(database)
+      const overseasSitesFactory =
+        await createMongoOverseasSitesRepository(database)
+      const systemLogsFactory = await createMongoSystemLogsRepository(database)
       const summaryLogRowStatesFactory =
         await createMongoSummaryLogRowStatesRepository(database)
       const externalAccreditationsFactory =

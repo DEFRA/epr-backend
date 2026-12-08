@@ -23,7 +23,7 @@ import {
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 const ALL_FIELDS = Object.values(FIELDS)
 
 /**
@@ -82,8 +82,9 @@ export const LOADS_EXPORTED = {
     .prefs({ abortEarly: false })
 }
 
-/** @import {PreviousYearRowCompletionAt} from '#domain/summary-logs/linked-row.js' */
+/** @import {CompleteConditionMet} from '#domain/summary-logs/linked-row.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
+/** @import {LoadsExportedField} from './fields.js' */
 
 /**
  * Neither refused nor stopped, so received; or refused or stopped and
@@ -92,16 +93,16 @@ export const LOADS_EXPORTED = {
  *
  * @param {Record<string, unknown>} row
  * @param {Year} year
- * @returns {PreviousYearRowCompletionAt[]}
+ * @returns {readonly CompleteConditionMet<LoadsExportedField | typeof LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID>[]}
  */
-const loadExportedCompletionsOf = (row, year) => {
+const completeConditionsMetBy = (row, year) => {
   const refused = row[FIELDS.WAS_THE_WASTE_REFUSED]
   const stopped = row[FIELDS.WAS_THE_WASTE_STOPPED]
   if (isNo(refused) && isNo(stopped)) {
     return [
       {
-        completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-        field: LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID
+        condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+        reportedOn: LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID
       }
     ]
   }
@@ -112,12 +113,18 @@ const loadExportedCompletionsOf = (row, year) => {
     )
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-          field: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+          condition: COMPLETE_CONDITION.REPATRIATED,
+          reportedOn: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
         }
       ]
     : []
 }
+
+const EXPORT_DETAIL_COLUMNS = Object.freeze([
+  FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+  FIELDS.DATE_OF_EXPORT,
+  FIELDS.OSR_ID
+])
 
 export const LOADS_EXPORTED_2027 = {
   ...LOADS_EXPORTED,
@@ -130,8 +137,16 @@ export const LOADS_EXPORTED_2027 = {
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
+    dateOfExportField: FIELDS.DATE_OF_EXPORT,
     prefilledOnLinkedRow: {},
-    completionsOf: loadExportedCompletionsOf
+    completeConditionsMetBy,
+    requiredOnPreviousYearRow: [
+      {
+        whenAnyOf: EXPORT_DETAIL_COLUMNS,
+        require: [...EXPORT_DETAIL_COLUMNS, FIELDS.BASEL_EXPORT_CODE]
+      }
+    ],
+    belongsOnPreviousYearRow: []
   },
   requiredHeaders: [
     ...LOADS_EXPORTED.requiredHeaders,

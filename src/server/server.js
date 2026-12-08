@@ -8,12 +8,11 @@ import { failAction } from '#common/helpers/fail-action.js'
 import { TEST_ORGANISATION_NUMBERS } from '#common/helpers/parse-test-organisations.js'
 import { mongoDbPlugin } from '#common/helpers/plugins/mongo-db-plugin.js'
 import { setupProxy } from '#common/helpers/proxy/setup-proxy.js'
-import { mongoExternalAccreditationsRepositoryPlugin } from '#external-accreditations/repository/mongodb.plugin.js'
 import { nonProdDataResetPlugin } from '#non-prod-data-reset/mongodb.plugin.js'
 import {
   orsImportsRepositoryPlugin,
   overseasSitesRepositoryPlugin
-} from '#overseas-sites/index.js'
+} from '#overseas-sites/plugin.js'
 import {
   packagingRecyclingNotesRepositoryPlugin,
   prnEventsPlugin,
@@ -22,10 +21,14 @@ import {
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { mongoFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/mongodb.plugin.js'
 import { mongoOrganisationsRepositoryPlugin } from '#repositories/organisations/mongodb.plugin.js'
-import { organisationReadRepositoryPlugin } from '#organisation-read-model/plugin.js'
+import {
+  externalAccreditationsRepositoryPlugin,
+  organisationReadRepositoryPlugin
+} from '#organisation-read-model/plugin.js'
+import { overseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { registrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/plugin.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#repositories/summary-logs/mongodb.plugin.js'
-import { mongoSystemLogsRepositoryPlugin } from '#repositories/system-logs/mongodb.plugin.js'
+import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
 import { mongoSummaryLogRowStatesRepositoryPlugin } from '#waste-records/repository/mongodb.plugin.js'
@@ -101,12 +104,13 @@ function getProductionPlugins(config) {
     mongoFormSubmissionsRepositoryPlugin,
     mongoLedgerRepositoryPlugin,
     mongoWasteBalanceServicePlugin,
-    mongoSystemLogsRepositoryPlugin,
+    systemLogsRepositoryPlugin,
     s3UploadsRepositoryPlugin,
     s3PublicRegisterRepositoryPlugin,
     { plugin: sqsCommandExecutorPlugin, options: { config } },
     { plugin: dlqAdminPlugin, options: { config } },
     overseasSitesRepositoryPlugin,
+    overseasSiteMatchDecisionsRepositoryPlugin,
     {
       plugin: organisationReadRepositoryPlugin,
       options: { regAccredApi: regAccredApiOf(config) }
@@ -122,20 +126,22 @@ function getProductionPlugins(config) {
 
   plugins.push(mongoReportsRepositoryPlugin, prnEventsPlugin)
 
-  /* istanbul ignore next -- gated by feature flag, only loaded in non-prod envs */
-  if (config.get('featureFlags.devEndpoints')) {
-    plugins.push(
-      nonProdDataResetPlugin,
-      mongoExternalAccreditationsRepositoryPlugin
-    )
-  }
+  return [
+    ...plugins,
+    ...devEndpointsPlugins(config),
+    { plugin: commandQueueConsumerPlugin, options: { config } }
+  ]
+}
 
-  plugins.push({
-    plugin: commandQueueConsumerPlugin,
-    options: { config }
-  })
-
-  return plugins
+/**
+ * The plugins only a server with dev endpoints on registers.
+ *
+ * @param {ReturnType<typeof getConfig>} config
+ */
+function devEndpointsPlugins(config) {
+  return config.get('featureFlags.devEndpoints')
+    ? [nonProdDataResetPlugin, externalAccreditationsRepositoryPlugin]
+    : []
 }
 
 async function createServer(options = {}) {

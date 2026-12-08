@@ -3,9 +3,8 @@ import { describe, it, expect } from 'vitest'
 
 import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
 import { getConfig } from '#root/config.js'
-import { wasteRecordsExport } from '#waste-records-export/plugin.js'
 
-import { serverPlugins } from './server-plugins.js'
+import { moduleRoutePlugins, serverPlugins } from './server-plugins.js'
 
 /** @param {boolean} isSwaggerEnabled */
 const registersSwagger = (isSwaggerEnabled) =>
@@ -13,16 +12,20 @@ const registersSwagger = (isSwaggerEnabled) =>
     (entry) => entry.plugin === HapiSwagger
   )
 
-/** @param {{ modules?: boolean }} [options] */
-const registersModuleRoutes = (options) =>
-  serverPlugins(getConfig(), [], options).includes(wasteRecordsExport)
+/** @param {any} entry - a bare plugin, or one wrapped with its options */
+const pluginOf = (entry) => entry.plugin ?? entry
 
-/**
- * @param {object} [configOverrides]
- * @param {{ modules?: boolean }} [options]
- */
-const prnRoutesEntry = (configOverrides, options) =>
-  serverPlugins(getConfig(configOverrides), [], options).find(
+const MODULE_ROUTE_PLUGINS = moduleRoutePlugins(getConfig()).map(pluginOf)
+
+/** @param {{ modules?: boolean }} [options] */
+const registeredModuleRoutes = (options) => {
+  const registered = serverPlugins(getConfig(), [], options).map(pluginOf)
+  return MODULE_ROUTE_PLUGINS.filter((plugin) => registered.includes(plugin))
+}
+
+/** @param {object} [configOverrides] */
+const prnRoutesEntry = (configOverrides) =>
+  serverPlugins(getConfig(configOverrides), []).find(
     (entry) => entry.plugin === packagingRecyclingNotesRoutesPlugin
   )
 
@@ -36,7 +39,20 @@ describe('serverPlugins', () => {
   })
 
   it("registers the modules' route plugins", () => {
-    expect(registersModuleRoutes()).toBe(true)
+    expect(MODULE_ROUTE_PLUGINS).not.toHaveLength(0)
+    expect(registeredModuleRoutes()).toEqual(MODULE_ROUTE_PLUGINS)
+  })
+
+  it("registers the same route plugins whether the modules' dev endpoints are on or off", () => {
+    /** @param {boolean} devEndpoints */
+    const routePluginsWithDevEndpoints = (devEndpoints) =>
+      moduleRoutePlugins(getConfig({ featureFlags: { devEndpoints } })).map(
+        pluginOf
+      )
+
+    expect(routePluginsWithDevEndpoints(false)).toEqual(
+      routePluginsWithDevEndpoints(true)
+    )
   })
 
   it('registers the PRN routes without admin cancellation when its flag is off', () => {
@@ -58,7 +74,6 @@ describe('serverPlugins', () => {
   })
 
   it("leaves the modules' route plugins out when asked for none", () => {
-    expect(registersModuleRoutes({ modules: false })).toBe(false)
-    expect(prnRoutesEntry({}, { modules: false })).toBeUndefined()
+    expect(registeredModuleRoutes({ modules: false })).toEqual([])
   })
 })

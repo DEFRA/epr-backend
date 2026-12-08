@@ -15,7 +15,8 @@ import { createRegAccredAccreditationsLoader } from './reg-accred-accreditations
 const config = {
   baseUrl: 'https://reg-accred.test',
   clientId: 'epr-ReEx-Client',
-  sharedSecret: 'secret'
+  sharedSecret: 'secret',
+  accreditationsPageSize: 100
 }
 
 const ACCREDITATIONS_URL = `${config.baseUrl}/v1/accreditations`
@@ -30,9 +31,72 @@ const validItem = {
   accreditationYear: 2027,
   material: 'Paper',
   wasteProcessingType: 'reprocessor',
-  status: 'approved',
+  latestStatus: {
+    status: 'approved',
+    effectiveFromDate: '2027-01-01',
+    effectiveToDate: null,
+    recordedAt: '2026-11-19T09:48:05.144Z'
+  },
+  statusTimeline: [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null
+    }
+  ],
   tonnageBand: 'up_to_5000'
 }
+
+/** An exporter accreditation as Reg Accred serves it, before its sites. */
+const exporterItem = {
+  ...validItem,
+  registrationNumber: 'R26EX9900010002PA',
+  accreditationNumber: 'A27EX9900010002PA',
+  wasteProcessingType: 'exporter'
+}
+
+/**
+ * An overseas site on an accreditation as Reg Accred serves it, approved from
+ * the start of 2027.
+ *
+ * @param {{ siteId?: number, orsId?: string | null, statusTimeline?: object[] | null }} site
+ */
+const accreditedSite = ({
+  siteId = 4817,
+  orsId = '001',
+  statusTimeline = [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null
+    }
+  ]
+}) => ({
+  siteId,
+  orsId,
+  siteName: 'Papeterie du Nord',
+  formattedAddress: '1 Rue du Port, Calais, France',
+  address: { line1: '1 Rue du Port', town: 'Calais', country: 'France' },
+  operationCodes: ['R3'],
+  isEu: true,
+  isOecd: true,
+  latestStatus: {
+    status: 'approved',
+    effectiveFromDate: '2027-01-01',
+    effectiveToDate: null,
+    recordedAt: '2026-11-19T09:48:05.144Z'
+  },
+  statusHistory: [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01',
+      effectiveToDate: null,
+      recordedAt: '2026-11-19T09:48:05.144Z'
+    }
+  ],
+  statusTimeline,
+  interimSites: []
+})
 
 /** The query of the first page of a search for 2027 accreditations. */
 const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
@@ -94,7 +158,19 @@ const servePagedAccreditations = (total) => {
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType: 'reprocessor',
-            status: 'approved',
+            latestStatus: {
+              status: 'approved',
+              effectiveFromDate: '2027-01-01',
+              effectiveToDate: null,
+              recordedAt: '2026-11-19T09:48:05.144Z'
+            },
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01',
+                effectiveToDate: null
+              }
+            ],
             tonnageBand: 'up_to_500'
           })
         )
@@ -108,13 +184,10 @@ const servePagedAccreditations = (total) => {
  * Loads 2027 accreditations.
  *
  * @param {string} [organisationNumber]
- * @param {{ now?: () => Date, onDrop?: (message: string) => void, timeoutMs?: number }} [options]
+ * @param {{ onDrop?: (message: string) => void, timeoutMs?: number }} [options]
  */
-const loadFor = (
-  organisationNumber,
-  { now, onDrop = () => {}, timeoutMs } = {}
-) =>
-  createRegAccredAccreditationsLoader(config, { now, onDrop, timeoutMs })(
+const loadFor = (organisationNumber, { onDrop = () => {}, timeoutMs } = {}) =>
+  createRegAccredAccreditationsLoader(config, { onDrop, timeoutMs })(
     toYear(2027),
     organisationNumber === undefined
       ? undefined
@@ -131,14 +204,24 @@ describe('createRegAccredAccreditationsLoader', () => {
         accreditationYear: 2027,
         material: 'Paper',
         wasteProcessingType: 'exporter',
-        status: 'approved',
+        latestStatus: {
+          status: 'approved',
+          effectiveFromDate: '2027-01-01',
+          effectiveToDate: null,
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        },
+        statusTimeline: [
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-01-01',
+            effectiveToDate: null
+          }
+        ],
         tonnageBand: 'up_to_5000'
       }
     ])
 
-    const accreditations = await loadFor('990001', {
-      now: () => new Date('2027-03-10T09:15:00Z')
-    })
+    const accreditations = await loadFor('990001')
 
     expect(accreditations).toStrictEqual([
       {
@@ -149,12 +232,71 @@ describe('createRegAccredAccreditationsLoader', () => {
         prnIssuance: { tonnageBand: 'up_to_5000' },
         status: {
           current: 'approved',
-          lastUpdatedAt: '2027-03-10T09:15:00.000Z',
+          lastUpdatedAt: '2026-11-19T09:48:05.144Z',
           timeline: [{ status: 'approved', at: '2027-01-01T00:00:00.000Z' }]
         }
       }
     ])
   })
+
+  it("builds the timeline oldest first from Reg Accred's status timeline, each status from the start of the day it takes effect", async () => {
+    serveAccreditations([
+      {
+        ...validItem,
+        latestStatus: {
+          status: 'approved',
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        },
+        statusTimeline: [
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-04-01',
+            effectiveToDate: null
+          },
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-01-01',
+            effectiveToDate: '2027-02-28'
+          },
+          {
+            status: 'suspended',
+            effectiveFromDate: '2027-03-01',
+            effectiveToDate: '2027-03-31'
+          }
+        ]
+      }
+    ])
+
+    const [accreditation] = await loadFor('990001')
+
+    expect(accreditation.status.timeline).toStrictEqual([
+      { status: 'approved', at: '2027-01-01T00:00:00.000Z' },
+      { status: 'suspended', at: '2027-03-01T00:00:00.000Z' },
+      { status: 'approved', at: '2027-04-01T00:00:00.000Z' }
+    ])
+  })
+
+  it.for([
+    {
+      recordedAt: '2026-10-01T00:00:00Z',
+      lastUpdatedAt: '2026-10-01T00:00:00.000Z'
+    },
+    {
+      recordedAt: '2026-10-13T12:24:41.11Z',
+      lastUpdatedAt: '2026-10-13T12:24:41.110Z'
+    }
+  ])(
+    'serves $recordedAt, when the latest status was recorded, as last updated at $lastUpdatedAt',
+    async ({ recordedAt, lastUpdatedAt }) => {
+      serveAccreditations([
+        { ...validItem, latestStatus: { status: 'approved', recordedAt } }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.status.lastUpdatedAt).toBe(lastUpdatedAt)
+    }
+  )
 
   it('trims and upper-cases the registration and accreditation numbers', async () => {
     serveAccreditations([
@@ -174,7 +316,37 @@ describe('createRegAccredAccreditationsLoader', () => {
   })
 
   it.for([
-    { field: 'status', item: { status: 'withdrawn' } },
+    {
+      field: 'latestStatus.status',
+      item: {
+        latestStatus: {
+          status: 'withdrawn',
+          recordedAt: '2026-11-19T09:48:05.144Z'
+        }
+      }
+    },
+    {
+      field: 'statusTimeline[1].status',
+      item: {
+        statusTimeline: [
+          { status: 'approved', effectiveFromDate: '2027-01-01' },
+          { status: 'withdrawn', effectiveFromDate: '2027-02-01' }
+        ]
+      }
+    },
+    {
+      field: 'statusTimeline[0].effectiveFromDate',
+      item: {
+        statusTimeline: [
+          { status: 'approved', effectiveFromDate: '2027-02-30' }
+        ]
+      }
+    },
+    { field: 'statusTimeline', item: { statusTimeline: undefined } },
+    {
+      field: 'latestStatus.recordedAt',
+      item: { latestStatus: { status: 'approved', recordedAt: 'yesterday' } }
+    },
     { field: 'tonnageBand', item: { tonnageBand: 'up_to_a_lot' } },
     { field: 'registrationNumber', item: { registrationNumber: null } },
     { field: 'accreditationNumber', item: { accreditationNumber: null } },
@@ -244,6 +416,231 @@ describe('createRegAccredAccreditationsLoader', () => {
     ])
   })
 
+  describe("an exporter accreditation's overseas sites", () => {
+    it('serves each site by its ORS ID, approved on the first day of its first approved period', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({
+              orsId: '003',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-02-01' },
+                { status: 'suspended', effectiveFromDate: '2027-03-01' },
+                { status: 'approved', effectiveFromDate: '2027-04-01' }
+              ]
+            }),
+            accreditedSite({
+              orsId: '011',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-01-01' }
+              ]
+            })
+          ]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '003': { status: 'approved', approvedOn: '2027-02-01' },
+        '011': { status: 'approved', approvedOn: '2027-01-01' }
+      })
+    })
+
+    it('serves a site that has never been approved as pending', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({
+              orsId: '003',
+              statusTimeline: [
+                { status: 'withdrawn', effectiveFromDate: '2027-01-01' }
+              ]
+            })
+          ]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '003': { status: 'pending' }
+      })
+    })
+
+    it('serves no sites for an exporter Reg Accred serves with none', async () => {
+      serveAccreditations([{ ...exporterItem, overseasSites: [] }])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({})
+    })
+
+    it('serves no overseas sites property for an accreditation Reg Accred serves without one', async () => {
+      serveAccreditations([exporterItem, validItem])
+
+      const accreditations = await loadFor('990001')
+
+      expect(
+        accreditations.map((accreditation) => 'overseasSites' in accreditation)
+      ).toStrictEqual([false, false])
+    })
+
+    it('serves a site Reg Accred serves without a site id', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [{ ...accreditedSite({}), siteId: undefined }]
+        }
+      ])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '001': { status: 'approved', approvedOn: '2027-01-01' }
+      })
+    })
+
+    it('leaves out a site that has no ORS ID yet, without reporting it', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({ orsId: '001' }),
+            accreditedSite({ siteId: 5203, orsId: null })
+          ]
+        }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+        '001'
+      ])
+      expect(dropped).toStrictEqual([])
+    })
+
+    it.for([
+      { field: 'orsId', site: { orsId: '3' } },
+      { field: 'orsId', site: { orsId: '0003' } },
+      { field: 'statusTimeline', site: { statusTimeline: null } },
+      { field: 'statusTimeline', site: { statusTimeline: [] } },
+      {
+        field: 'statusTimeline[0].status',
+        site: {
+          statusTimeline: [
+            { status: 'paused', effectiveFromDate: '2027-01-01' }
+          ]
+        }
+      },
+      {
+        field: 'statusTimeline[0].effectiveFromDate',
+        site: {
+          statusTimeline: [
+            { status: 'approved', effectiveFromDate: '2027-02-30' }
+          ]
+        }
+      }
+    ])(
+      'drops and reports a site with an invalid $field, keeping the accreditation and its other sites',
+      async ({ field, site }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [
+              accreditedSite({ orsId: '001' }),
+              accreditedSite({ siteId: 5203, ...site })
+            ]
+          }
+        ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+          '001'
+        ])
+        expect(dropped).toHaveLength(1)
+        expect(dropped[0]).toContain(
+          `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site 5203 is invalid`
+        )
+        expect(dropped[0]).toContain(`"${field}"`)
+      }
+    )
+
+    it('reports a site that is not a site as one with no id', async () => {
+      serveAccreditations([
+        { ...exporterItem, overseasSites: [null, accreditedSite({})] }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(Object.keys(accreditation.overseasSites ?? {})).toStrictEqual([
+        '001'
+      ])
+      expect(dropped).toStrictEqual([
+        `Reg Accred accreditation ${exporterItem.accreditationNumber} overseas site with no id is invalid: "value" must be of type object`
+      ])
+    })
+
+    it('keeps the last of the sites sharing an ORS ID, and reports the ORS ID', async () => {
+      serveAccreditations([
+        {
+          ...exporterItem,
+          overseasSites: [
+            accreditedSite({ siteId: 4817, orsId: '002' }),
+            accreditedSite({
+              siteId: 5203,
+              orsId: '002',
+              statusTimeline: [
+                { status: 'approved', effectiveFromDate: '2027-03-01' }
+              ]
+            })
+          ]
+        }
+      ])
+      /** @type {string[]} */
+      const dropped = []
+
+      const [accreditation] = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(accreditation.overseasSites).toStrictEqual({
+        '002': { status: 'approved', approvedOn: '2027-03-01' }
+      })
+      expect(dropped).toStrictEqual([
+        `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site, so only the last is kept`
+      ])
+    })
+
+    it('drops and reports an accreditation whose overseas sites are not a list', async () => {
+      serveAccreditations([{ ...exporterItem, overseasSites: {} }])
+      /** @type {string[]} */
+      const dropped = []
+
+      const accreditations = await loadFor('990001', {
+        onDrop: (message) => dropped.push(message)
+      })
+
+      expect(accreditations).toStrictEqual([])
+      expect(dropped[0]).toContain('"overseasSites"')
+    })
+  })
+
   it("asks for the organisation's 2027 accreditations", async () => {
     const received = serveAccreditations()
 
@@ -268,7 +665,7 @@ describe('createRegAccredAccreditationsLoader', () => {
     { description: "an organisation's", organisationNumber: '990001' },
     { description: "every organisation's", organisationNumber: undefined }
   ])(
-    'reads every page of $description accreditations, 100 at a time',
+    'reads every page of $description accreditations, as many at a time as configured',
     async ({ organisationNumber }) => {
       const received = servePagedAccreditations(250)
 

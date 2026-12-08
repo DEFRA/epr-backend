@@ -6,8 +6,8 @@ import { createTestServer } from '#test/create-test-server.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/test-support.js'
-import { createOrganisationReadRepository } from '#organisation-read-model/test-support.js'
-import { createOverseasSitesRepository } from '#overseas-sites/repository/mongodb.js'
+import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
+import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createRegistrationAccreditationAdminRepository } from '#registration-accreditation-admin/test-support.js'
 
 /**
@@ -54,14 +54,13 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
           )()
           const packagingRecyclingNotesRepository =
             await createMongoPackagingRecyclingNotesRepository(mongoDb, [])
-          const organisationReadRepository = createOrganisationReadRepository(
-            mongoDb
-          )({
-            overseasSitesRepository: (
-              await createOverseasSitesRepository(mongoDb)
-            )(),
-            logger: { warn: () => {} }
-          })
+          const organisationReadRepository =
+            createMongoOrganisationReadRepository(mongoDb)({
+              overseasSitesRepository: (
+                await createMongoOverseasSitesRepository(mongoDb)
+              )(),
+              logger: { warn: () => {} }
+            })
           const server = await createTestServer({
             db: mongoDb,
             repositories: {

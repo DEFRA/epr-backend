@@ -7,7 +7,8 @@
  * @module packaging-recycling-notes
  */
 
-export { PRN_STATUS } from './domain/model.js'
+export { ISSUED_PRN_STATUSES, PRN_STATUS } from './domain/model.js'
+export { LEDGER_EVENT_KIND_TO_PRN_STATUS } from './domain/prn-transition.js'
 export { isRelevantYearOpen } from './domain/closed-year.js'
 export { getIssuedTonnage } from './application/get-issued-tonnage.js'
 

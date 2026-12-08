@@ -4,13 +4,11 @@ import * as organisationViewRoutes from '#routes/organisations/index.js'
 import * as meRoutes from '#routes/v1/me/index.js'
 import * as devRoutes from '#routes/v1/dev/index.js'
 import { formSubmissionsRoutes } from '#routes/v1/form-submissions/index.js'
-import * as systemLogsRoutes from '#routes/v1/system-logs/index.js'
 import * as wasteBalanceRoutes from '#waste-balances/routes/index.js'
 import { wasteBalanceRoutesByNaturalKey } from '#waste-balances/routes/by-natural-key.js'
 import { generateLatestPublicRegister } from '#public-register/index.js'
 import * as tonnageMonitoringRoutes from '#routes/v1/tonnage-monitoring/index.js'
 import * as wasteBalanceAvailabilityRoutes from '#routes/v1/waste-balance-availability/index.js'
-import * as overseasSitesRoutes from '#overseas-sites/routes/index.js'
 import * as marketInsightsRoutes from '#market-insights/routes/index.js'
 import * as linkedOrganisationsRoutes from '#routes/v1/linked-organisations/index.js'
 import { summaryLogRoutesByNaturalKey } from '#routes/v1/organisations/registrations/summary-logs/by-natural-key.js'
@@ -39,7 +37,6 @@ const router = {
         ...devRoutesBehindFeatureFlag,
         ...Object.values(organisationViewRoutes),
         ...formSubmissionsRoutes,
-        ...Object.values(systemLogsRoutes),
         ...Object.values(wasteBalanceRoutes),
         ...wasteBalanceRoutesByNaturalKey,
         generateLatestPublicRegister,
@@ -47,7 +44,6 @@ const router = {
         ...Object.values(wasteBalanceAvailabilityRoutes),
         ...Object.values(linkedOrganisationsRoutes),
         ...summaryLogUploadsReportRoutes,
-        ...Object.values(overseasSitesRoutes),
         ...Object.values(marketInsightsRoutes),
         ...Object.values(reportsRoutes),
         ...reportRoutesByNaturalKey,

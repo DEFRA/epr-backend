@@ -1,4 +1,7 @@
-import { RECEIVED_LOADS_FIELDS } from '#domain/summary-logs/table-schemas/exporter/fields.js'
+import {
+  RECEIVED_LOADS_FIELDS,
+  SUPPLIER_FIELDS
+} from '#domain/summary-logs/table-schemas/exporter/fields.js'
 import { SENT_ON_LOADS_FIELDS } from '#domain/summary-logs/table-schemas/shared/fields.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { REQUIRED_BY } from '../reason-codes.js'
@@ -34,14 +37,7 @@ export const EXPORTER_POLICY = Object.freeze({
     {
       requiredBy: REQUIRED_BY.SUPPLIER_DETAILS,
       trigger: tonnageOverZero(RECEIVED.TONNAGE_RECEIVED_FOR_EXPORT),
-      requiredFields: [
-        RECEIVED.SUPPLIER_NAME,
-        RECEIVED.SUPPLIER_ADDRESS,
-        RECEIVED.SUPPLIER_POSTCODE,
-        RECEIVED.SUPPLIER_EMAIL,
-        RECEIVED.SUPPLIER_PHONE_NUMBER,
-        RECEIVED.ACTIVITIES_CARRIED_OUT_BY_SUPPLIER
-      ]
+      requiredFields: [...SUPPLIER_FIELDS]
     },
     {
       requiredBy: REQUIRED_BY.OVERSEAS_SITE,
