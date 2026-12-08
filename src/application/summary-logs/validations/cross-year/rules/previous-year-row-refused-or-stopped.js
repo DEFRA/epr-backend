@@ -1,7 +1,6 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
-import { STANDING } from '#organisation-read-model/index.js'
-import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
+import { cadenceFor } from '#reports/domain/cadence.js'
 import { reportedPeriodForDate } from '#reports/domain/period-for-date.js'
 
 import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
@@ -47,13 +46,8 @@ const refusedOrStoppedOnlyOnLinkedRow = ({
  * @param {Pick<SummaryLogValidationOptions, 'registeredOnly'>} options
  * @returns {PeriodRef | undefined}
  */
-const affectedReportOf = (dateOfExport, previousYear, { registeredOnly }) => {
-  const report = reportedPeriodForDate(
-    dateOfExport,
-    CADENCE_BY_KIND[
-      registeredOnly ? STANDING.REGISTERED_ONLY : STANDING.ACCREDITED
-    ]
-  )
+const affectedReportOf = (dateOfExport, previousYear, options) => {
+  const report = reportedPeriodForDate(dateOfExport, cadenceFor(options))
   return report?.year === previousYear ? report : undefined
 }
 
