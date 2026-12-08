@@ -4,6 +4,8 @@ import { generateReportCompliance } from '#reports/application/report-compliance
 import { randomUUID } from 'node:crypto'
 import { logger } from '#common/helpers/logging/logger.js'
 
+/** @import { Year } from '#common/helpers/dates/year.js' */
+
 /**
  * Format date as YYYYMMDD
  * @param {Date} date
@@ -24,28 +26,37 @@ function formatDateYYYYMMDD(date) {
  * @param {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository - Organisation read model
  * @param {import('#public-register/repository/port.js').PublicRegisterRepository} publicRegisterRepo - Public register repository
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository - Reports repository
+ * @param {Year} year - The year the register is for
  * @returns {Promise<import('#public-register/repository/port.js').PresignedUrlResult>} Pre-signed URL with expiry info for the generated public register file
  */
 export async function generatePublicRegister(
   organisationReadRepository,
   publicRegisterRepo,
-  reportsRepository
+  reportsRepository,
+  year
 ) {
   logger.info({ message: 'Public register generation started' })
+  const now = new Date()
 
-  const organisations = await organisationReadRepository.findAll()
+  const organisations = await organisationReadRepository.findAll({ year })
   logger.info({
     message: `Retrieved ${organisations.length} organisations from the read model`
   })
   const complianceData = await generateReportCompliance(
     organisations,
-    reportsRepository
+    reportsRepository,
+    year,
+    now
   )
 
   logger.info({
     message: 'Starting transformation of organisations to public register rows'
   })
-  const publicRegisterRows = await transform(organisations, complianceData)
+  const publicRegisterRows = await transform(
+    organisations,
+    complianceData,
+    year
+  )
   logger.info({
     message: `Transformation complete: ${publicRegisterRows.length} rows generated`
   })
@@ -59,8 +70,8 @@ export async function generatePublicRegister(
     message: `CSV generation complete: ${publicRegisterCsv.length} characters`
   })
 
-  const generationDate = formatDateYYYYMMDD(new Date())
-  const fileName = `public-register-${generationDate}-${randomUUID()}.csv`
+  const generationDate = formatDateYYYYMMDD(now)
+  const fileName = `public-register-${year}-${generationDate}-${randomUUID()}.csv`
 
   logger.info({ message: `Saving public register to storage: ${fileName}` })
   await publicRegisterRepo.save(fileName, publicRegisterCsv)
