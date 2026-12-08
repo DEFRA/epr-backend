@@ -141,8 +141,13 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       devEndpoints: true
     })
     const overseasSites = {
-      '001': { status: 'approved', approvedOn: '2027-01-01' },
-      '003': { status: 'pending' }
+      '001': {
+        name: 'Papeterie du Nord',
+        country: 'France',
+        status: 'approved',
+        approvedOn: '2027-01-01'
+      },
+      '003': { name: 'Papierfabrik Süd', country: 'Germany', status: 'pending' }
     }
     const exporterAccreditation = {
       ...buildExternalAccreditation({
@@ -162,6 +167,30 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
     expect(held).toStrictEqual([exporterAccreditation])
   })
 
+  it("stores an exporter's accreditation with overseas sites that have no name or country", async () => {
+    const { server, held } = await serverWith({
+      devEndpoints: true
+    })
+    const overseasSites = {
+      100: { status: 'approved', approvedOn: '2027-01-01' }
+    }
+    const exporterAccreditation = {
+      ...buildExternalAccreditation({
+        registrationNumber: toRegistrationNumber(EXPORTER_NUMBER)
+      }),
+      overseasSites
+    }
+
+    const response = await server.inject({
+      method: 'PUT',
+      url: urlFor(EXPORTER_NUMBER),
+      payload: { ...payload, overseasSites }
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(held).toStrictEqual([exporterAccreditation])
+  })
+
   it('refuses an overseas site keyed by something other than an ORS ID', async () => {
     const { server, held } = await serverWith({
       devEndpoints: true
@@ -173,7 +202,12 @@ describe('PUT /v1/dev/external-accreditations/{registrationNumber}/{year}', () =
       payload: {
         ...payload,
         overseasSites: {
-          1: { status: 'approved', approvedOn: '2027-01-01' }
+          1: {
+            name: 'Papeterie du Nord',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
         }
       }
     })

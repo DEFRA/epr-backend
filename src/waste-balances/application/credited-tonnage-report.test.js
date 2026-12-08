@@ -1,3 +1,5 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
+/** @import { ExporterAccreditation } from '#organisation-read-model/index.js' */
 import { buildCreditedTonnageReport } from './credited-tonnage-report.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
@@ -41,7 +43,7 @@ const APPROVED_ON = '2026-01-01'
  *   status?: string,
  *   year?: number,
  *   approvedOn?: string,
- *   overseasSites?: Record<string, { status: string, approvedOn?: string }>
+ *   overseasSites?: ExporterAccreditation['overseasSites']
  * }} options
  */
 const makeAccreditation = ({
@@ -678,7 +680,12 @@ describe('buildCreditedTonnageReport', () => {
         orgId: 500001,
         wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
         overseasSites: {
-          '099': { status: 'approved', approvedOn: '2026-01-01' }
+          '099': {
+            name: 'Site 099',
+            country: 'Germany',
+            status: 'approved',
+            approvedOn: calendarDate('2026-01-01')
+          }
         }
       })
 
@@ -704,7 +711,9 @@ describe('buildCreditedTonnageReport', () => {
       makeAccreditation({
         orgId: 500001,
         wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
-        overseasSites: { '099': { status: 'pending' } }
+        overseasSites: {
+          '099': { name: 'Site 099', country: 'Germany', status: 'pending' }
+        }
       })
 
     const { report } = run({

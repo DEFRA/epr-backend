@@ -417,6 +417,9 @@ describe('createRegAccredAccreditationsLoader', () => {
   })
 
   describe("an exporter accreditation's overseas sites", () => {
+    /** The name and country every site `accreditedSite` builds is served with. */
+    const servedName = { name: 'Papeterie du Nord', country: 'France' }
+
     it('serves each site by its ORS ID, approved on the first day of its first approved period', async () => {
       serveAccreditations([
         {
@@ -443,8 +446,8 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '003': { status: 'approved', approvedOn: '2027-02-01' },
-        '011': { status: 'approved', approvedOn: '2027-01-01' }
+        '003': { ...servedName, status: 'approved', approvedOn: '2027-02-01' },
+        '011': { ...servedName, status: 'approved', approvedOn: '2027-01-01' }
       })
     })
 
@@ -466,7 +469,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '003': { status: 'pending' }
+        '003': { ...servedName, status: 'pending' }
       })
     })
 
@@ -499,7 +502,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       const [accreditation] = await loadFor('990001')
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '001': { status: 'approved', approvedOn: '2027-01-01' }
+        '001': { ...servedName, status: 'approved', approvedOn: '2027-01-01' }
       })
     })
 
@@ -555,7 +558,7 @@ describe('createRegAccredAccreditationsLoader', () => {
             ...exporterItem,
             overseasSites: [
               accreditedSite({ orsId: '001' }),
-              accreditedSite({ siteId: 5203, ...site })
+              { ...accreditedSite({ siteId: 5203, orsId: '002' }), ...site }
             ]
           }
         ])
@@ -596,6 +599,76 @@ describe('createRegAccredAccreditationsLoader', () => {
       ])
     })
 
+    it.for([
+      { served: 'no address', address: undefined },
+      { served: 'a null address', address: null },
+      { served: 'an address that is not an object', address: 'France' },
+      {
+        served: 'an address with no country',
+        address: { line1: '1 Rue du Port' }
+      },
+      { served: 'a null country', address: { country: null } },
+      { served: 'an empty country', address: { country: '' } },
+      { served: 'a country that is not text', address: { country: 250 } }
+    ])(
+      'serves a site served with $served by its name and approval, with no country, reporting nothing',
+      async ({ address }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [{ ...accreditedSite({}), address }]
+          }
+        ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(accreditation.overseasSites).toStrictEqual({
+          '001': {
+            name: 'Papeterie du Nord',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
+        })
+        expect(dropped).toStrictEqual([])
+      }
+    )
+
+    it.for([
+      { served: 'no name', siteName: undefined },
+      { served: 'a null name', siteName: null },
+      { served: 'an empty name', siteName: '' },
+      { served: 'a name that is not text', siteName: 42 }
+    ])(
+      'serves a site served with $served by its country and approval, with no name, reporting nothing',
+      async ({ siteName }) => {
+        serveAccreditations([
+          {
+            ...exporterItem,
+            overseasSites: [{ ...accreditedSite({}), siteName }]
+          }
+        ])
+        /** @type {string[]} */
+        const dropped = []
+
+        const [accreditation] = await loadFor('990001', {
+          onDrop: (message) => dropped.push(message)
+        })
+
+        expect(accreditation.overseasSites).toStrictEqual({
+          '001': {
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          }
+        })
+        expect(dropped).toStrictEqual([])
+      }
+    )
+
     it('keeps the last of the sites sharing an ORS ID, and reports the ORS ID', async () => {
       serveAccreditations([
         {
@@ -620,7 +693,7 @@ describe('createRegAccredAccreditationsLoader', () => {
       })
 
       expect(accreditation.overseasSites).toStrictEqual({
-        '002': { status: 'approved', approvedOn: '2027-03-01' }
+        '002': { ...servedName, status: 'approved', approvedOn: '2027-03-01' }
       })
       expect(dropped).toStrictEqual([
         `Reg Accred accreditation ${exporterItem.accreditationNumber} ORS ID 002 is shared by more than one overseas site, so only the last is kept`

@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
@@ -129,7 +130,11 @@ describe('Submitting commits what validation saved', () => {
           env.year
         ]
       if (accreditation && 'overseasSites' in accreditation) {
-        accreditation.overseasSites[200].approvedOn = '2026-01-01'
+        accreditation.overseasSites[200] = {
+          ...accreditation.overseasSites[200],
+          status: 'approved',
+          approvedOn: calendarDate('2026-01-01')
+        }
       }
       return organisation
     })
