@@ -45,15 +45,16 @@ const refusedOrStoppedOnlyOnLinkedRow = ({
  * @param {unknown} dateOfExport
  * @param {Year} previousYear
  * @param {Pick<SummaryLogValidationOptions, 'registeredOnly'>} options
- * @returns {{ affectedReport?: PeriodRef }}
+ * @returns {PeriodRef | undefined}
  */
 const affectedReportOf = (dateOfExport, previousYear, { registeredOnly }) => {
-  const cadence =
+  const report = reportedPeriodForDate(
+    dateOfExport,
     CADENCE_BY_KIND[
       registeredOnly ? STANDING.REGISTERED_ONLY : STANDING.ACCREDITED
     ]
-  const report = reportedPeriodForDate(dateOfExport, cadence)
-  return report?.year === previousYear ? { affectedReport: report } : {}
+  )
+  return report?.year === previousYear ? report : undefined
 }
 
 /**
@@ -77,7 +78,7 @@ export const previousYearRowRefusedOrStopped = (linkedRow) => {
         linkedRow,
         enteredValue: previousYearLink.entered[index],
         deadline: correctionDeadline.lastCorrectionDay,
-        ...affectedReportOf(
+        affectedReport: affectedReportOf(
           previousYearDateOfExport,
           previousYearLink.link.year,
           options
