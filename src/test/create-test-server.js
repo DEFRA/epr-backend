@@ -20,10 +20,10 @@ import {
   createInMemoryExternalAccreditationsRepositoryPlugin,
   createInMemoryOrganisationReadRepositoryPlugin
 } from '#organisation-read-model/test-support.js'
-import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/test-support.js'
 import { createInMemoryReportsRepositoryPlugin } from '#reports/repository/inmemory.plugin.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
-import { prnEventsPlugin } from '#packaging-recycling-notes/application/prn-events.plugin.js'
+import { prnEventsPlugin } from '#packaging-recycling-notes/plugin.js'
 import { createInMemoryFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/inmemory.plugin.js'
 import { createInMemoryOrganisationsRepositoryPlugin } from '#repositories/organisations/inmemory.plugin.js'
 import { createInMemorySummaryLogsRepositoryPlugin } from '#repositories/summary-logs/inmemory.plugin.js'

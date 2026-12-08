@@ -12,7 +12,7 @@ import { ObjectId } from 'mongodb'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
   buildCreateReportParams,
@@ -30,7 +30,7 @@ import {
   cognitoJwksUrl,
   setupAuthContext
 } from '#vite/helpers/setup-auth-mocking.js'
-import { generateExternalApiToken } from './test-helpers.js'
+import { generateExternalApiToken } from '#vite/helpers/create-cognito-test-tokens.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 
 /** @import { PackagingRecyclingNote, PrnStatus } from '#packaging-recycling-notes/domain/model.js' */

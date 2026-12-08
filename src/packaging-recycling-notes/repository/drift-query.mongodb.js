@@ -2,15 +2,7 @@ import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/repository
 
 import { COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME } from './mongodb.js'
 
-/**
- * @typedef {import('mongodb').ObjectId} ObjectId
- */
-
-/**
- * @typedef {Object} DriftResult
- * @property {number} total - every PRN document, drifting or not
- * @property {ObjectId[]} driftingIds - the `_id`s of documents behind their ledger
- */
+/** @import { DriftResult } from '#packaging-recycling-notes/application/reconcile-stale-prn-projections.js' */
 
 /**
  * Detects which PRN documents lag their ledger, keyed per-PRN so a sibling
@@ -20,7 +12,7 @@ import { COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME } from './
  * watermark reads as `0`) and stops at the first — this is an existence probe,
  * not a fetch, so the caller re-reads the tail through the validated catch-up
  * path. Index-backed by `prn_watermark_catchup_by_year`; returns only the
- * drifting `_id`s.
+ * drifting ids.
  *
  * The join omits the organisation number (the catch-up read includes it): a
  * registration number belongs to one organisation, so the registration and
@@ -77,6 +69,6 @@ export const createDriftQuery = (db) => {
       collection.estimatedDocumentCount(),
       collection.aggregate(DRIFTING_IDS_PIPELINE).toArray()
     ])
-    return { total, driftingIds: docs.map((doc) => doc._id) }
+    return { total, driftingIds: docs.map((doc) => doc._id.toHexString()) }
   }
 }
