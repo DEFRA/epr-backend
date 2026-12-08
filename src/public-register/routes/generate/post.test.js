@@ -9,6 +9,7 @@ import {
   buildReadApprovedOrganisation
 } from '#organisation-read-model/test-support.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
+import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { createInMemoryPublicRegisterRepository } from '#public-register/repository/inmemory.js'
 import { publicRegisterGeneratePath } from '#public-register/routes/generate/post.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
@@ -22,6 +23,8 @@ vi.mock('#public-register/auditing.js', () => ({
 }))
 
 const { validToken, readOnlyMaintainerToken } = entraIdMockAuthTokens
+
+const generateUrl = `${publicRegisterGeneratePath}?year=${currentUtcYear()}`
 
 describe(`POST ${publicRegisterGeneratePath}`, () => {
   setupAuthContext()
@@ -47,7 +50,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     const makeRequest = async () => {
       return server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${validToken}`
         }
@@ -77,18 +80,39 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
       expect(context.url).toBe(result.downloadUrl)
       expect(context.expiresAt).toBe(result.expiresAt)
       expect(context.generatedAt).toBe(result.generatedAt)
+      expect(context.year).toBe(currentUtcYear())
     })
 
     it('returns 201 for a read-only service maintainer', async () => {
       const response = await server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${readOnlyMaintainerToken}`
         }
       })
 
       expect(response.statusCode).toBe(StatusCodes.CREATED)
+    })
+  })
+
+  describe('year validation', () => {
+    it.each([
+      { name: 'missing', url: publicRegisterGeneratePath },
+      {
+        name: 'after the latest open year',
+        url: `${publicRegisterGeneratePath}?year=${latestOpenYear() + 1}`
+      }
+    ])('returns 422 when the year is $name', async ({ url }) => {
+      const response = await server.inject({
+        method: 'POST',
+        url,
+        headers: {
+          Authorization: `Bearer ${validToken}`
+        }
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
     })
   })
 
@@ -110,7 +134,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
 
       const response = await server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${validToken}`
         }
@@ -128,7 +152,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     makeRequest: async () => {
       return {
         method: 'POST',
-        url: publicRegisterGeneratePath
+        url: generateUrl
       }
     }
   })
@@ -138,7 +162,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     makeRequest: async () => {
       return {
         method: 'POST',
-        url: publicRegisterGeneratePath
+        url: generateUrl
       }
     },
     successStatus: StatusCodes.CREATED

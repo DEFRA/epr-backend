@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transform } from './public-register-transformer.js'
 
 /** @import { AccreditationCommon, ExporterRegistration, Organisation, Registration, ReprocessorRegistration, StatusTimeline } from '#organisation-read-model/index.js' */
+/** @import { Year } from '#common/helpers/dates/year.js' */
 
 const REGISTRATION_NUMBER = toRegistrationNumber('R26ER5000010001PL')
 
@@ -127,15 +128,22 @@ const noPeriods = (organisations) => ({
   )
 })
 
-/** @param {Organisation[]} organisations */
-const rowsFor = (organisations) =>
-  transform(organisations, noPeriods(organisations))
+/**
+ * @param {Organisation[]} organisations
+ * @param {Year} [year]
+ */
+const rowsFor = (organisations, year = toYear(2026)) =>
+  transform(organisations, noPeriods(organisations), year)
 
-/** @param {Registration} registration */
-const rowFor = async (registration) => {
-  const [row] = await rowsFor([
-    organisation({ registrations: { [REGISTRATION_NUMBER]: registration } })
-  ])
+/**
+ * @param {Registration} registration
+ * @param {Year} [year]
+ */
+const rowFor = async (registration, year) => {
+  const [row] = await rowsFor(
+    [organisation({ registrations: { [REGISTRATION_NUMBER]: registration } })],
+    year
+  )
   return row
 }
 
@@ -233,27 +241,34 @@ describe('transform', () => {
     }
   )
 
-  it("shows the current year's accreditation, not next year's", async () => {
-    const row = await rowFor(
-      reprocessor({
-        accreditations: accreditationsByYear(
-          accreditation({
-            accreditationNumber: toAccreditationNumber('A25'),
-            year: toYear(2025)
-          }),
-          accreditation({
-            accreditationNumber: toAccreditationNumber('A26')
-          }),
-          accreditation({
-            accreditationNumber: toAccreditationNumber('A27'),
-            year: toYear(2027)
-          })
-        )
-      })
-    )
+  it.each([
+    { year: 2025, expected: 'A25' },
+    { year: 2027, expected: 'A27' }
+  ])(
+    'shows the accreditation for the asked year, $year',
+    async ({ year, expected }) => {
+      const row = await rowFor(
+        reprocessor({
+          accreditations: accreditationsByYear(
+            accreditation({
+              accreditationNumber: toAccreditationNumber('A25'),
+              year: toYear(2025)
+            }),
+            accreditation({
+              accreditationNumber: toAccreditationNumber('A26')
+            }),
+            accreditation({
+              accreditationNumber: toAccreditationNumber('A27'),
+              year: toYear(2027)
+            })
+          )
+        }),
+        toYear(year)
+      )
 
-    expect(row.accreditationNo).toBe('A26')
-  })
+      expect(row.accreditationNo).toBe(expected)
+    }
+  )
 
   it('dates the accreditation active from its first approval', async () => {
     const row = await rowFor(
@@ -458,10 +473,14 @@ describe('transform', () => {
     const janReport = async (submittedDates) => {
       const served = [organisation()]
       const [{ key }] = reportableRegistrations(served)
-      const [row] = await transform(served, {
-        periods: /** @type {any} */ ([period]),
-        entries: new Map([[key, { submittedDates }]])
-      })
+      const [row] = await transform(
+        served,
+        {
+          periods: /** @type {any} */ ([period]),
+          entries: new Map([[key, { submittedDates }]])
+        },
+        toYear(2026)
+      )
       return row['Jan Report']
     }
 

@@ -7,6 +7,7 @@
 /** @import {PublicRegisterRow} from './types.js' */
 /** @import {ReportComplianceData, ReportComplianceEntry} from '#reports/application/report-compliance.js' */
 /** @import {RegistrationNumber} from '#domain/organisations/numbers.js' */
+/** @import {Year} from '#common/helpers/dates/year.js' */
 
 import {
   firstApprovedAt,
@@ -26,7 +27,6 @@ import {
   uppercaseString
 } from '#common/helpers/formatters.js'
 import { formatDate } from '#common/helpers/date-formatter.js'
-import { currentUtcYear } from '#common/helpers/dates/year.js'
 import { reportableRegistrations } from '#reports/application/reportable-registrations.js'
 import chunk from 'lodash.chunk'
 import { config } from '#root/config.js'
@@ -69,15 +69,17 @@ function buildReportComplianceFields(periods, submittedDates) {
  * @param {RegistrationNumber} registrationNumber
  * @param {Registration} registration
  * @param {Record<string, string>} reportComplianceFields
+ * @param {Year} year
  * @returns {PublicRegisterRow}
  */
 function transformRegAcc(
   organisation,
   registrationNumber,
   registration,
-  reportComplianceFields
+  reportComplianceFields,
+  year
 ) {
-  const accreditation = accreditationForYear(registration, currentUtcYear())
+  const accreditation = accreditationForYear(registration, year)
   return {
     type: capitalize(registration.wasteProcessingType),
     businessName: organisation.name,
@@ -115,9 +117,10 @@ function transformRegAcc(
 /**
  * @param {Organisation[]} batch
  * @param {ReportComplianceData} reportComplianceData
+ * @param {Year} year
  * @returns {PublicRegisterRow[]}
  */
-function processBatch(batch, { periods, entries }) {
+function processBatch(batch, { periods, entries }, year) {
   return reportableRegistrations(batch).map(
     ({ organisation, registrationNumber, registration, key }) =>
       transformRegAcc(
@@ -127,7 +130,8 @@ function processBatch(batch, { periods, entries }) {
         buildReportComplianceFields(
           periods,
           /** @type {ReportComplianceEntry} */ (entries.get(key)).submittedDates
-        )
+        ),
+        year
       )
   )
 }
@@ -137,13 +141,14 @@ function processBatch(batch, { periods, entries }) {
  * Processes in chunks to avoid blocking event loop
  * @param {Organisation[]} organisations - Organisations as the read model serves them
  * @param {ReportComplianceData} reportComplianceData - Compliance data for the same organisations, to populate period columns
+ * @param {Year} year - The year whose accreditations the rows show
  * @returns {Promise<PublicRegisterRow[]>} - Array of row objects ready for CSV export
  */
-export async function transform(organisations, reportComplianceData) {
+export async function transform(organisations, reportComplianceData, year) {
   const results = []
 
   for (const batch of chunk(organisations, BATCH_SIZE)) {
-    results.push(...processBatch(batch, reportComplianceData))
+    results.push(...processBatch(batch, reportComplianceData, year))
     await new Promise((resolve) => setImmediate(resolve))
   }
 
