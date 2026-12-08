@@ -61,6 +61,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -259,6 +260,7 @@ const setupSubmit = async ({
   })
   const summaryLogId = toSummaryLogId(`submit-${organisationId}`)
   await summaryLogsRepository.insert(summaryLogId, summaryLog)
+  await settled()
 
   let fileAvailable = true
   const fileStore = createInMemorySummaryLogExtractor({
@@ -763,6 +765,7 @@ describe('submitSummaryLog commits what validation saved', () => {
         meta: { PROCESSING_TYPE: 'REPROCESSOR_INPUT' }
       })
     )
+    await settled()
 
     await submitSummaryLog(validatedBeforeRelease, deps)
 

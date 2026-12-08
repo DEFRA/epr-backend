@@ -4,6 +4,7 @@ import convictFormatWithValidator from 'convict-format-with-validator'
 import { convictValidateMongoUri } from '#common/helpers/convict/validate-mongo-uri.js'
 import { convictValidateDecemberWasteWindowBound } from '#common/helpers/convict/validate-december-waste-window-bound.js'
 import { convictValidateHex256BitKey } from '#common/helpers/convict/validate-hex-256-bit-key.js'
+import { DEFAULT_CONSISTENCY_BUDGET_MS } from '#common/helpers/polling/read-at-minimum-version.js'
 
 convict.addFormat(convictValidateMongoUri)
 convict.addFormat(convictValidateDecemberWasteWindowBound)
@@ -14,13 +15,7 @@ const isProduction = process.env.NODE_ENV === 'production'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 const isTest = process.env.NODE_ENV === 'test'
 
-// Fast test values for eventual consistency retries
-const TEST_CONSISTENCY_MAX_RETRIES = 10
-const TEST_CONSISTENCY_RETRY_DELAY_MS = 10
-
-// Production-safe defaults for multi-AZ MongoDB w:majority (p99 lag: 100-200ms)
-const PRODUCTION_CONSISTENCY_MAX_RETRIES = 20
-const PRODUCTION_CONSISTENCY_RETRY_DELAY_MS = 25
+const TEST_CONSISTENCY_BUDGET_MS = 100
 
 const baseConfig = {
   serviceVersion: {
@@ -171,21 +166,13 @@ const baseConfig = {
       }
     },
     eventualConsistency: {
-      maxRetries: {
-        doc: 'Maximum number of retries when waiting for eventual consistency',
+      budgetMs: {
+        doc: 'How long in milliseconds a read waits for a write to reach the secondary it reads from',
         format: 'nat',
         default: isTest
-          ? TEST_CONSISTENCY_MAX_RETRIES
-          : PRODUCTION_CONSISTENCY_MAX_RETRIES,
-        env: 'MONGO_EVENTUAL_CONSISTENCY_MAX_RETRIES'
-      },
-      retryDelayMs: {
-        doc: 'Delay in milliseconds between eventual consistency retries',
-        format: 'nat',
-        default: isTest
-          ? TEST_CONSISTENCY_RETRY_DELAY_MS
-          : PRODUCTION_CONSISTENCY_RETRY_DELAY_MS,
-        env: 'MONGO_EVENTUAL_CONSISTENCY_RETRY_DELAY_MS'
+          ? TEST_CONSISTENCY_BUDGET_MS
+          : DEFAULT_CONSISTENCY_BUDGET_MS,
+        env: 'MONGO_EVENTUAL_CONSISTENCY_BUDGET_MS'
       }
     }
   },

@@ -14,6 +14,7 @@ import {
   getValidDateRange,
   prepareOrgUpdate
 } from './test-data.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -39,7 +40,7 @@ export const testAccreditationLinkValidation = (it) => {
     describe('validateAccreditationLinkUniqueness', () => {
       it('rejects linking two registrations to the same accreditation regardless of status', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
 
         const accreditationId = organisation.accreditations[0].id
         const updatePayload = prepareOrgUpdate(organisation, {
@@ -70,7 +71,7 @@ export const testAccreditationLinkValidation = (it) => {
     describe('validateAccreditationLinkExists', () => {
       it('rejects when a registration links to a non-existent accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         const nonExistentId = new ObjectId().toString()
@@ -94,7 +95,7 @@ export const testAccreditationLinkValidation = (it) => {
 
       it('accepts when a registration links to an existing accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         const registrationToUpdate = {
@@ -116,7 +117,7 @@ export const testAccreditationLinkValidation = (it) => {
       it('accepts when a registration has no accreditationId', async () => {
         const reg = buildRegistration()
         const organisation = buildOrganisation({ registrations: [reg] })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -158,7 +159,7 @@ export const testAccreditationLinkValidation = (it) => {
             })
           ]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -187,7 +188,7 @@ export const testAccreditationLinkValidation = (it) => {
             })
           ]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -203,7 +204,7 @@ export const testAccreditationLinkValidation = (it) => {
           registrations: [buildRegistration({ accreditationId: accId })],
           accreditations: [buildAccreditation({ id: accId })]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -230,7 +231,7 @@ export const testAccreditationLinkValidation = (it) => {
           registrations: [buildRegistration({ accreditationId: accId })],
           accreditations: [buildAccreditation({ id: accId })]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -261,7 +262,7 @@ export const testAccreditationLinkValidation = (it) => {
           registrations: [buildRegistration({ accreditationId: accId })],
           accreditations: [buildAccreditation({ id: accId })]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -281,7 +282,7 @@ export const testAccreditationLinkValidation = (it) => {
             })
           ]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -318,7 +319,7 @@ export const testAccreditationLinkValidation = (it) => {
             })
           ]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(
@@ -355,7 +356,7 @@ export const testAccreditationLinkValidation = (it) => {
             })
           ]
         })
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
         const inserted = await repository.findById(organisation.id)
 
         await expect(

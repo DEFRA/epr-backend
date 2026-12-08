@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { USER_ROLES } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { buildLinkedDefraOrg, prepareOrgUpdate } from './test-data.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -28,7 +29,7 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
 
     it('returns the organisation holding the number', async () => {
       const orgData = buildOrganisation()
-      await repository.insert(orgData)
+      await insertReadable(repository, orgData)
 
       const found = await repository.findByOrganisationNumber(
         orgData.organisationNumber
@@ -47,7 +48,7 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
           'Defra Org'
         )
       })
-      await repository.insert(orgData)
+      await insertReadable(repository, orgData)
       await repository.replaceUsers(orgData.organisationNumber, 1, [
         {
           email: 'user@example.com',
@@ -78,7 +79,7 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
 
     it('throws timeout error when minimumVersion never arrives', async () => {
       const orgData = buildOrganisation()
-      await repository.insert(orgData)
+      await insertReadable(repository, orgData)
 
       await expect(
         repository.findByOrganisationNumber(orgData.organisationNumber, 999)
@@ -91,7 +92,7 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
 
     it('waits for minimumVersion and returns organisation when version arrives', async () => {
       const orgData = buildOrganisation()
-      await repository.insert(orgData)
+      await insertReadable(repository, orgData)
 
       const orgAfterInsert = await repository.findById(orgData.id)
       const updatePayload = prepareOrgUpdate(orgAfterInsert, {

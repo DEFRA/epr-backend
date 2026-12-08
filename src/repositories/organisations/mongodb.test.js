@@ -26,6 +26,7 @@ const { buildOrganisation } = createOrganisationBuilders()
  */
 
 const COLLECTION_NAME = 'epr-organisations'
+const CONSISTENCY_BUDGET_MS = 100
 const DATABASE_NAME = 'epr-backend'
 
 const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
@@ -38,7 +39,9 @@ const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
 
     organisationsRepository: async ({ mongoClient }, use) => {
       const database = mongoClient.db(DATABASE_NAME)
-      const factory = await createOrganisationsRepository(database)
+      const factory = await createOrganisationsRepository(database, {
+        budgetMs: CONSISTENCY_BUDGET_MS
+      })
       await use(factory)
     }
   })

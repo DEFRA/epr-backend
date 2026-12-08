@@ -5,6 +5,7 @@ import {
 } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate, getValidDateRange } from './test-data.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -30,7 +31,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
     describe('invalid transitions', () => {
       it('rejects transition from CREATED to ACTIVE', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const updatePayload = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.ACTIVE
@@ -53,7 +54,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
 
       it('rejects transition to APPROVED without approved registration', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const approvedUpdate = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.APPROVED
@@ -76,7 +77,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
 
       it('rejects transition from APPROVED to ACTIVE without linked defra organisation', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const approvedUpdate = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.APPROVED,
@@ -140,7 +141,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
     describe('valid transitions', () => {
       it('allows transition from CREATED to APPROVED with approved registrations ', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const updatePayload = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.APPROVED,
@@ -169,7 +170,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
 
       it('allows transition from APPROVED back to CREATED', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const approvedUpdate = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.APPROVED,
@@ -222,7 +223,7 @@ export const testOrgStatusTransitionBehaviour = (it) => {
 
       it('allows transition from APPROVED to ACTIVE with linked defra organisation', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const approvedUpdate = prepareOrgUpdate(orgData, {
           status: ORGANISATION_STATUS.APPROVED,

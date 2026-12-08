@@ -3,7 +3,7 @@ import { registerDependency } from '#plugins/register-dependency.js'
 
 /**
  * @typedef {Object} MongoOrganisationsRepositoryPluginOptions
- * @property {{maxRetries?: number, retryDelayMs?: number}} [eventualConsistency] - Eventual consistency retry configuration
+ * @property {import('#common/helpers/polling/read-at-minimum-version.js').ConsistencyBudget} [eventualConsistency] - how long a read waits for a version to reach the secondary
  */
 
 export const mongoOrganisationsRepositoryPlugin = {

@@ -28,30 +28,23 @@ import {
   performUnlinkDefraOrganisation
 } from './inmemory.targeted-updates.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 
-// Aggressive retry settings for in-memory testing (setImmediate() is microseconds)
-const MAX_CONSISTENCY_RETRIES = 5
-const CONSISTENCY_RETRY_DELAY_MS = 5
+/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+/** @typedef {LaggingStore<Object[]>} OrganisationStore */
+
+/**
+ * The secondary catches up on the next tick, so a version that has not
+ * arrived within this budget never will.
+ */
+const CONSISTENCY_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
 
 const initializeItems = (items) =>
   items?.map((item) => ({
     ...item,
     statusHistory: createInitialStatusHistory()
   })) || []
-
-const scheduleStaleCacheSync = (storage, staleCache, pendingSyncRef) => {
-  // Cancel any pending sync
-  if (pendingSyncRef.current !== null) {
-    clearImmediate(pendingSyncRef.current)
-  }
-
-  // Schedule sync for next tick
-  pendingSyncRef.current = setImmediate(() => {
-    staleCache.length = 0
-    staleCache.push(...structuredClone(storage))
-    pendingSyncRef.current = null
-  })
-}
 
 /**
  * Stands in for the unique indexes the MongoDB adapter holds on each number,
@@ -102,7 +95,9 @@ const assertOrgIdUnheldElsewhere = (storage, id, orgId, operation) => {
   }
 }
 
-const performInsert = (storage, staleCache) => async (organisation) => {
+/** @param {OrganisationStore} store */
+const performInsert = (store) => async (organisation) => {
+  const storage = store.primary
   const validated = validateOrganisationInsert(toStoredFields(organisation))
   const { id, ...orgFields } = validated
 
@@ -132,85 +127,56 @@ const performInsert = (storage, staleCache) => async (organisation) => {
     accreditations
   })
 
-  storage.push(newOrg)
-  // Insert is immediately visible (no lag simulation for inserts)
-  staleCache.push(structuredClone(newOrg))
+  store.write((primary) => primary.push(newOrg))
 }
 
-const performReplace =
-  (storage, staleCache, pendingSyncRef) => async (id, version, updates) => {
-    const validatedId = validateId(id)
+/** @param {OrganisationStore} store */
+const performReplace = (store) => async (id, version, updates) => {
+  const storage = store.primary
+  const validatedId = validateId(id)
 
-    const existingIndex = storage.findIndex((o) => o._id === validatedId)
-    const existing = storage[existingIndex]
+  const existingIndex = storage.findIndex((o) => o._id === validatedId)
+  const existing = storage[existingIndex]
 
-    if (existingIndex === -1) {
-      throw Boom.notFound(`Organisation with id ${validatedId} not found`)
-    }
-
-    if (existing.version !== version) {
-      throw versionConflict(version, existing.version)
-    }
-
-    const replaced = prepareForReplace(
-      mapDocumentWithCurrentStatuses(structuredClone(existing)),
-      updates
-    )
-
-    assertOrgIdUnheldElsewhere(
-      storage,
-      existing._id,
-      replaced.orgId,
-      'updating'
-    )
-    assertNumbersUnheldElsewhere(storage, existing._id, replaced, 'updating')
-    storage[existingIndex] = { _id: existing._id, ...replaced }
-
-    // Schedule async staleCache update
-    scheduleStaleCacheSync(storage, staleCache, pendingSyncRef)
+  if (existingIndex === -1) {
+    throw Boom.notFound(`Organisation with id ${validatedId} not found`)
   }
 
+  if (existing.version !== version) {
+    throw versionConflict(version, existing.version)
+  }
+
+  const replaced = prepareForReplace(
+    mapDocumentWithCurrentStatuses(structuredClone(existing)),
+    updates
+  )
+
+  assertOrgIdUnheldElsewhere(storage, existing._id, replaced.orgId, 'updating')
+  assertNumbersUnheldElsewhere(storage, existing._id, replaced, 'updating')
+  store.write((primary) => {
+    primary[existingIndex] = { _id: existing._id, ...replaced }
+  })
+}
+
 /**
- * Reads the one organisation `predicate` matches, retrying until its version
- * is at least `minimumVersion`. Without `minimumVersion` it reads once.
- * Resolves null when no organisation matches, and throws 500 when the version
- * never arrives.
+ * Reads the one organisation `predicate` matches at `minimumVersion` or later,
+ * as `readAtMinimumVersion` does.
  *
- * @param {Object[]} staleCache
+ * @param {OrganisationStore} store
  * @param {(org: Object) => boolean} predicate
  * @param {number} [minimumVersion]
  */
-const findOneAtMinimumVersion = async (
-  staleCache,
-  predicate,
-  minimumVersion
-) => {
-  for (let i = 0; i < MAX_CONSISTENCY_RETRIES; i++) {
-    const found = staleCache.find(predicate)
-    const isLastRetry = i === MAX_CONSISTENCY_RETRIES - 1
-
-    if (found) {
-      if (minimumVersion === undefined || found.version >= minimumVersion) {
-        return mapDocumentWithCurrentStatuses(structuredClone(found))
-      }
-      // Document exists but version too low - will retry
-    } else if (minimumVersion === undefined || isLastRetry) {
-      return null
-    } else {
-      // Document not found but have retries left - will retry
-    }
-
-    if (!isLastRetry) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, CONSISTENCY_RETRY_DELAY_MS)
-      )
-    }
-  }
-
-  throw Boom.internal('Consistency timeout waiting for minimum version')
+const findOneAtMinimumVersion = async (store, predicate, minimumVersion) => {
+  const found = await readAtMinimumVersion(
+    async () => store.secondary().find(predicate) ?? null,
+    minimumVersion,
+    CONSISTENCY_BUDGET
+  )
+  return found && mapDocumentWithCurrentStatuses(structuredClone(found))
 }
 
-const performFindById = (staleCache) => async (id, minimumVersion) => {
+/** @param {OrganisationStore} store */
+const performFindById = (store) => async (id, minimumVersion) => {
   try {
     validateId(id)
   } catch {
@@ -218,7 +184,7 @@ const performFindById = (staleCache) => async (id, minimumVersion) => {
   }
 
   const found = await findOneAtMinimumVersion(
-    staleCache,
+    store,
     (o) => o._id === id,
     minimumVersion
   )
@@ -245,10 +211,13 @@ const toLinkedOrganisationSummary = (org) => ({
   }
 })
 
+/** @param {OrganisationStore} store */
 const performFindAllLinked =
-  (staleCache) =>
+  (store) =>
   async (filter = {}) => {
-    let matches = staleCache.filter((org) => org.linkedDefraOrganisation?.orgId)
+    let matches = store
+      .secondary()
+      .filter((org) => org.linkedDefraOrganisation?.orgId)
 
     if (filter.name) {
       const nameLower = filter.name.toLowerCase()
@@ -261,20 +230,22 @@ const performFindAllLinked =
   }
 
 /**
+ * @param {OrganisationStore} store
  * @returns {import('./port.js').OrganisationsRepository['findByOrganisationNumbers']}
  */
 const performFindByOrganisationNumbers =
-  (staleCache) => async (organisationNumbers) => {
+  (store) => async (organisationNumbers) => {
     const orgIds = new Set(organisationNumbers.map(storedOrgId))
-    return structuredClone(staleCache)
+    return structuredClone(store.secondary())
       .filter((org) => orgIds.has(org.orgId))
       .map((org) => mapDocumentWithCurrentStatuses({ ...org }))
   }
 
-const performFindByLinkedDefraOrgId = (staleCache) => async (defraOrgId) => {
-  const found = staleCache.find(
-    (o) => o.linkedDefraOrganisation?.orgId === defraOrgId
-  )
+/** @param {OrganisationStore} store */
+const performFindByLinkedDefraOrgId = (store) => async (defraOrgId) => {
+  const found = store
+    .secondary()
+    .find((o) => o.linkedDefraOrganisation?.orgId === defraOrgId)
 
   if (!found) {
     return null
@@ -286,8 +257,9 @@ const performFindByLinkedDefraOrgId = (staleCache) => async (defraOrgId) => {
 const caseInsensitiveEquals = (a, b) =>
   a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0
 
-const performFindAllLinkableForUser = (staleCache) => async (email) => {
-  const matches = staleCache.filter((org) => {
+/** @param {OrganisationStore} store */
+const performFindAllLinkableForUser = (store) => async (email) => {
+  const matches = store.secondary().filter((org) => {
     // Must not be linked
     if (org.linkedDefraOrganisation) {
       return false
@@ -311,23 +283,23 @@ const performFindAllLinkableForUser = (staleCache) => async (email) => {
   return matches.map(toOrganisationSummary)
 }
 
+/** @param {OrganisationStore} store */
 const performFindByOrganisationNumber =
-  (staleCache) => (organisationNumber, minimumVersion) =>
+  (store) => (organisationNumber, minimumVersion) =>
     findOneAtMinimumVersion(
-      staleCache,
+      store,
       (o) => o.orgId === storedOrgId(organisationNumber),
       minimumVersion
     )
 
+/** @param {OrganisationStore} store */
 const performReplaceRegistrationOverseasSites =
-  (storage, staleCache, pendingSyncRef) =>
-  async (id, version, registrationId, entries) => {
-    const existingIndex = storage.findIndex((o) => o._id === id)
-    if (existingIndex === -1) {
+  (store) => async (id, version, registrationId, entries) => {
+    const existing = store.primary.find((o) => o._id === id)
+    if (!existing) {
       return false
     }
 
-    const existing = storage[existingIndex]
     if (existing.version !== version) {
       return false
     }
@@ -339,16 +311,16 @@ const performReplaceRegistrationOverseasSites =
       return false
     }
 
-    registration.overseasSites = { ...entries }
-
-    existing.version += 1
-
-    scheduleStaleCacheSync(storage, staleCache, pendingSyncRef)
+    store.write(() => {
+      registration.overseasSites = { ...entries }
+      existing.version += 1
+    })
     return true
   }
 
-const performFindAllIds = (staleCache) => async () => {
-  const orgs = structuredClone(staleCache)
+/** @param {OrganisationStore} store */
+const performFindAllIds = (store) => async () => {
+  const orgs = structuredClone(store.secondary())
 
   return orgs.reduce(
     (acc, org) => {
@@ -399,16 +371,14 @@ const removeByOrgId = (records, orgId) => {
 }
 
 /**
- * @param {Array<{ orgId: number }>} storage
- * @param {Array<{ orgId: number }>} staleCache
+ * @param {OrganisationStore} store
  * @returns {import('./port.js').OrganisationsRepository['deleteByOrganisationNumber']}
  */
 const performDeleteByOrganisationNumber =
-  (storage, staleCache) => async (organisationNumber) => {
-    const orgId = storedOrgId(organisationNumber)
-    removeByOrgId(staleCache, orgId)
-    return removeByOrgId(storage, orgId)
-  }
+  (store) => async (organisationNumber) =>
+    store.write((primary) =>
+      removeByOrgId(primary, storedOrgId(organisationNumber))
+    )
 
 const performFindRegistrationById =
   (findById) => async (organisationId, registrationId, minimumOrgVersion) => {
@@ -436,9 +406,9 @@ const performFindRegistrationById =
   }
 
 /**
- * Create an in-memory organisations repository.
- * Ensures data isolation by deep-cloning on store and on read.
- * Uses aggressive retry settings optimized for setImmediate() sync timing.
+ * Create an in-memory organisations repository, whose reads lag every write
+ * as reads from a MongoDB secondary do. The organisations it starts with are
+ * readable at once. It deep-clones on store and on read.
  *
  * @param {Organisation[]} [initialOrganisations=[]]
  * @returns {OrganisationsRepositoryFactory}
@@ -454,46 +424,30 @@ export const createInMemoryOrganisationsRepository = (
     assertOrgIdUnheldElsewhere(storage.slice(0, index), _id, orgId, 'inserting')
   )
 
-  const staleCache = structuredClone(storage)
-  const pendingSyncRef = { current: null }
-  const syncStaleCache = () =>
-    scheduleStaleCacheSync(storage, staleCache, pendingSyncRef)
+  /** @type {OrganisationStore} */
+  const store = createLaggingStore(storage)
 
   return () => {
-    const findById = performFindById(staleCache)
-    const insertFn = performInsert(storage, staleCache)
-    const replaceFn = performReplace(storage, staleCache, pendingSyncRef)
+    const findById = performFindById(store)
 
     return {
-      insert: insertFn,
-      replace: replaceFn,
-      linkDefraOrganisation: performLinkDefraOrganisation(
-        storage,
-        syncStaleCache
-      ),
-      unlinkDefraOrganisation: performUnlinkDefraOrganisation(
-        storage,
-        syncStaleCache
-      ),
-      replaceUsers: performReplaceUsers(storage, syncStaleCache),
-      findAllLinked: performFindAllLinked(staleCache),
-      findAllIds: performFindAllIds(staleCache),
+      insert: performInsert(store),
+      replace: performReplace(store),
+      linkDefraOrganisation: performLinkDefraOrganisation(store),
+      unlinkDefraOrganisation: performUnlinkDefraOrganisation(store),
+      replaceUsers: performReplaceUsers(store),
+      findAllLinked: performFindAllLinked(store),
+      findAllIds: performFindAllIds(store),
       findById,
-      findByOrganisationNumbers: performFindByOrganisationNumbers(staleCache),
-      findByLinkedDefraOrgId: performFindByLinkedDefraOrgId(staleCache),
-      findAllLinkableForUser: performFindAllLinkableForUser(staleCache),
-      findByOrganisationNumber: performFindByOrganisationNumber(staleCache),
+      findByOrganisationNumbers: performFindByOrganisationNumbers(store),
+      findByLinkedDefraOrgId: performFindByLinkedDefraOrgId(store),
+      findAllLinkableForUser: performFindAllLinkableForUser(store),
+      findByOrganisationNumber: performFindByOrganisationNumber(store),
       findHighestOrganisationNumber:
         performFindHighestOrganisationNumber(storage),
-      deleteByOrganisationNumber: performDeleteByOrganisationNumber(
-        storage,
-        staleCache
-      ),
-      replaceRegistrationOverseasSites: performReplaceRegistrationOverseasSites(
-        storage,
-        staleCache,
-        pendingSyncRef
-      ),
+      deleteByOrganisationNumber: performDeleteByOrganisationNumber(store),
+      replaceRegistrationOverseasSites:
+        performReplaceRegistrationOverseasSites(store),
       findRegistrationById: performFindRegistrationById(findById),
       // Test-only method to access internal storage (not part of the port interface)
       _getStorageForTesting: () => storage

@@ -1,5 +1,6 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -24,7 +25,7 @@ export const testDataIsolationBehaviour = (it) => {
     describe('findById isolation', () => {
       it('returns a clone, not internal reference', async () => {
         const org = buildOrganisation()
-        await repository.insert(org)
+        await insertReadable(repository, org)
 
         const result = await repository.findById(org.id)
         const originalNumber = result.organisationNumber
@@ -40,7 +41,7 @@ export const testDataIsolationBehaviour = (it) => {
         const org = buildOrganisation()
         const originalNumber = org.organisationNumber
 
-        await repository.insert(org)
+        await insertReadable(repository, org)
 
         // mutate input after insert
         org.organisationNumber = toOrganisationNumber('999999')

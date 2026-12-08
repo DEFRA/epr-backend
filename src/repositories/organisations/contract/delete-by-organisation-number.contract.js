@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect } from 'vitest'
+import { beforeEach, describe, expect, vi } from 'vitest'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { TestAPI } from 'vitest' */
 /** @import { OrganisationBuilders } from './test-data.js' */
@@ -34,16 +35,18 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
     it('deletes only the organisation holding the number', async () => {
       const deleted = buildOrganisation()
       const kept = buildOrganisation()
-      await repository.insert(deleted)
-      await repository.insert(kept)
+      await insertReadable(repository, deleted)
+      await insertReadable(repository, kept)
 
       await expect(
         repository.deleteByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBe(1)
 
-      await expect(
-        repository.findByOrganisationNumber(deleted.organisationNumber)
-      ).resolves.toBeNull()
+      await vi.waitFor(() =>
+        expect(
+          repository.findByOrganisationNumber(deleted.organisationNumber)
+        ).resolves.toBeNull()
+      )
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })
@@ -52,7 +55,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
     it('deletes nothing when no organisation holds the number', async () => {
       const kept = buildOrganisation()
       const unheld = buildOrganisation()
-      await repository.insert(kept)
+      await insertReadable(repository, kept)
 
       await expect(
         repository.deleteByOrganisationNumber(unheld.organisationNumber)

@@ -1,0 +1,73 @@
+import Boom from '@hapi/boom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { waitForVersion } from './wait-for-version.js'
+
+/**
+ * A repository whose findById answers each call with the next of `answers`,
+ * then repeats the last. An Error answer is thrown.
+ *
+ * @param {Array<{ version: number } | null | Error>} answers
+ */
+const repositoryAnswering = (answers) => {
+  let calls = 0
+  return {
+    findById: vi.fn(async () => {
+      const answer = answers[Math.min(calls++, answers.length - 1)]
+      if (answer instanceof Error) {
+        throw answer
+      }
+      return answer
+    })
+  }
+}
+
+describe('waitForVersion', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('returns the resource once it reaches the version', async () => {
+    const repository = repositoryAnswering([{ version: 1 }, { version: 2 }])
+
+    const waiting = waitForVersion(repository, 'id-1', 2)
+    await vi.runAllTimersAsync()
+
+    await expect(waiting).resolves.toEqual({ version: 2 })
+  })
+
+  it('reads again while the repository answers not found', async () => {
+    const repository = repositoryAnswering([
+      Boom.notFound('not yet'),
+      { version: 1 }
+    ])
+
+    const waiting = waitForVersion(repository, 'id-1', 1)
+    await vi.runAllTimersAsync()
+
+    await expect(waiting).resolves.toEqual({ version: 1 })
+  })
+
+  it('throws any other error the repository throws', async () => {
+    const repository = repositoryAnswering([Boom.badImplementation('broken')])
+
+    await expect(waitForVersion(repository, 'id-1', 1)).rejects.toThrow(
+      'broken'
+    )
+  })
+
+  it('throws when the resource never appears', async () => {
+    const repository = repositoryAnswering([null])
+
+    const thrown = waitForVersion(repository, 'id-1', 1).catch((error) => error)
+    await vi.runAllTimersAsync()
+
+    expect(await thrown).toEqual(
+      new Error('Timeout waiting for version 1 on id-1')
+    )
+  })
+})

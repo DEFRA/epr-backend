@@ -10,6 +10,7 @@ import { summaryLogFactory } from './test-data.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
 import { toYear } from '#common/helpers/dates/year.js'
+import { insertReadable } from './test-helpers.js'
 
 const OTHER_YEAR = toYear(DEFAULT_TEMPLATE_YEAR + 1)
 
@@ -82,7 +83,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
       const firstSubmittedAt = '2024-01-10T10:00:00.000Z'
       const latestSubmittedCreatedAt = '2024-01-20T15:30:00.000Z'
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -93,7 +95,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -138,7 +141,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
       const firstFailedCreatedAt = '2024-02-01T09:00:00.000Z'
       const latestFailedCreatedAt = '2024-02-05T14:30:00.000Z'
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId,
@@ -149,7 +153,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId,
@@ -197,7 +202,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
       const firstFailedCreatedAt = '2024-02-01T09:00:00.000Z'
       const latestFailedCreatedAt = '2024-02-10T16:45:00.000Z'
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -208,7 +214,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -219,7 +226,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId,
@@ -231,7 +239,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId,
@@ -276,7 +285,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
       const org2FirstFailedCreatedAt = '2024-02-01T09:00:00.000Z'
       const org2LatestFailedCreatedAt = '2024-02-05T14:30:00.000Z'
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId: org1.organisationId,
@@ -287,7 +297,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId: org1.organisationId,
@@ -298,7 +309,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId: org2.organisationId,
@@ -309,7 +321,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           organisationId: org2.organisationId,
@@ -376,7 +389,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         registrationNumber
       }
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           ...numbers,
@@ -384,7 +398,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
           submittedAt: askedYearSubmittedAt
         })
       )
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           ...numbers,
@@ -392,7 +407,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
           submittedAt: '2024-05-10T10:00:00.000Z'
         })
       )
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submissionFailed({
           ...numbers,
@@ -427,7 +443,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         registrationNumber
       } = generateOrgReg()
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -458,7 +475,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
       const latestSubmittedAt = '2024-05-20T10:00:00.000Z'
       const olderSubmittedAt = '2024-01-10T10:00:00.000Z'
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,
@@ -469,7 +487,8 @@ export const testFindAllSummaryLogStatsByRegistration = (it) => {
         })
       )
 
-      await repo.insert(
+      await insertReadable(
+        repo,
         toSummaryLogId(new ObjectId().toString()),
         summaryLogFactory.submitted({
           organisationId,

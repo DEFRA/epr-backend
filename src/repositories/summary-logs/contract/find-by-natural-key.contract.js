@@ -10,6 +10,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { insertReadable } from './test-helpers.js'
 
 /**
  * @import { TestAPI } from 'vitest'
@@ -82,7 +83,7 @@ export const testFindByNaturalKey = (it) => {
      */
     const insert = async (summaryLog, registration = stored) => {
       const id = new ObjectId().toString()
-      await repo.insert(toSummaryLogId(id), {
+      await insertReadable(repo, toSummaryLogId(id), {
         ...summaryLog,
         ...registration.ids,
         ...registration.key

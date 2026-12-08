@@ -6,7 +6,7 @@ import {
   SUMMARY_LOG_STATUS,
   calculateExpiresAt
 } from '#domain/summary-logs/status.js'
-import { waitForVersion } from './test-helpers.js'
+import { waitForVersion, insertReadable } from './test-helpers.js'
 
 const generateOrgReg = () => ({
   organisationId: `org-${randomUUID()}`,
@@ -38,7 +38,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const { organisationId, registrationId } = generateOrgReg()
       const logId = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId,
         summaryLogFactory.validated({ organisationId, registrationId })
       )
@@ -57,12 +58,14 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const newLogId = `summary-${randomUUID()}`
 
       // Insert both logs first as validated
-      await repository.insert(
+      await insertReadable(
+        repository,
         existingSubmittingId,
         summaryLogFactory.validated({ organisationId, registrationId })
       )
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         newLogId,
         summaryLogFactory.validated({ organisationId, registrationId })
       )
@@ -94,7 +97,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const { organisationId, registrationId } = generateOrgReg()
       const logId = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId,
         summaryLogFactory.validating({ organisationId, registrationId })
       )
@@ -110,7 +114,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const { organisationId, registrationId } = generateOrgReg()
       const logId = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId,
         summaryLogFactory.validated({ organisationId, registrationId })
       )
@@ -130,14 +135,16 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const logId2 = `summary-${randomUUID()}`
 
       // Insert validated logs for two different org/reg pairs
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId1,
         summaryLogFactory.validated({
           organisationId: orgReg1.organisationId,
           registrationId: orgReg1.registrationId
         })
       )
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId2,
         summaryLogFactory.validated({
           organisationId: orgReg2.organisationId,
@@ -160,7 +167,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const logId1 = `summary-${randomUUID()}`
       const logId2 = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId1,
         summaryLogFactory.validated({
           organisationId,
@@ -169,7 +177,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
           accreditationId: null
         })
       )
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId2,
         summaryLogFactory.validated({
           organisationId,
@@ -191,7 +200,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const logId1 = `summary-${randomUUID()}`
       const logId2 = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId1,
         summaryLogFactory.validated({
           organisationId,
@@ -200,7 +210,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
           accreditationId: 'acc-1'
         })
       )
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId2,
         summaryLogFactory.validated({
           organisationId,
@@ -222,7 +233,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const logId1 = `summary-${randomUUID()}`
       const logId2 = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId1,
         summaryLogFactory.validated({
           organisationId,
@@ -231,7 +243,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
           accreditationId: null
         })
       )
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId2,
         summaryLogFactory.validated({
           organisationId,
@@ -256,11 +269,13 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const logId1 = `summary-${randomUUID()}`
       const logId2 = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId1,
         summaryLogFactory.validated({ ...generateOrgReg(), ...numbers })
       )
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId2,
         summaryLogFactory.validated({ ...generateOrgReg(), ...numbers })
       )
@@ -276,7 +291,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
       const { organisationId, registrationId } = generateOrgReg()
       const logId = `summary-${randomUUID()}`
 
-      await repository.insert(
+      await insertReadable(
+        repository,
         logId,
         summaryLogFactory.validated({ organisationId, registrationId })
       )
@@ -300,11 +316,13 @@ export const testTransitionToSubmittingExclusive = (it) => {
         const logId2 = `summary-${randomUUID()}`
 
         // Insert two validated logs for the same org/reg
-        await repository.insert(
+        await insertReadable(
+          repository,
           logId1,
           summaryLogFactory.validated({ organisationId, registrationId })
         )
-        await repository.insert(
+        await insertReadable(
+          repository,
           logId2,
           summaryLogFactory.validated({ organisationId, registrationId })
         )
@@ -330,11 +348,13 @@ export const testTransitionToSubmittingExclusive = (it) => {
         const logId2 = `summary-${randomUUID()}`
 
         // Insert two validated logs for the same org/reg
-        await repository.insert(
+        await insertReadable(
+          repository,
           logId1,
           summaryLogFactory.validated({ organisationId, registrationId })
         )
-        await repository.insert(
+        await insertReadable(
+          repository,
           logId2,
           summaryLogFactory.validated({ organisationId, registrationId })
         )

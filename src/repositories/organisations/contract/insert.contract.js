@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -24,7 +25,7 @@ export const testInsertBehaviour = (it) => {
       it('inserts an organisation without error', async () => {
         const orgData = buildOrganisation()
 
-        await repository.insert(orgData)
+        await insertReadable(repository, orgData)
 
         const result = await repository.findById(orgData.id)
 
@@ -78,9 +79,11 @@ export const testInsertBehaviour = (it) => {
       it('throws conflict error with clean message when inserting duplicate ID', async () => {
         const organisation = buildOrganisation()
 
-        await repository.insert(organisation)
+        await insertReadable(repository, organisation)
 
-        await expect(repository.insert(organisation)).rejects.toMatchObject({
+        await expect(
+          insertReadable(repository, organisation)
+        ).rejects.toMatchObject({
           isBoom: true,
           output: {
             statusCode: 409,
@@ -93,13 +96,13 @@ export const testInsertBehaviour = (it) => {
 
       it('refuses an organisation whose number another organisation holds', async () => {
         const first = buildOrganisation()
-        await repository.insert(first)
+        await insertReadable(repository, first)
 
         const second = buildOrganisation({
           organisationNumber: first.organisationNumber
         })
 
-        await expect(repository.insert(second)).rejects.toMatchObject({
+        await expect(insertReadable(repository, second)).rejects.toMatchObject({
           isBoom: true,
           output: {
             statusCode: 409,
@@ -115,16 +118,18 @@ export const testInsertBehaviour = (it) => {
       describe('required fields', () => {
         it('rejects insert with missing id', async () => {
           const orgWithoutId = buildOrganisation({ id: undefined })
-          await expect(repository.insert(orgWithoutId)).rejects.toThrow(
-            'Invalid organisation data: id: id is required'
-          )
+          await expect(
+            insertReadable(repository, orgWithoutId)
+          ).rejects.toThrow('Invalid organisation data: id: id is required')
         })
 
         it('rejects insert with missing organisation number', async () => {
           const orgWithoutNumber = buildOrganisation({
             organisationNumber: undefined
           })
-          await expect(repository.insert(orgWithoutNumber)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithoutNumber)
+          ).rejects.toThrow(
             'Invalid organisation data: orgId: "orgId" is required'
           )
         })
@@ -133,7 +138,9 @@ export const testInsertBehaviour = (it) => {
           const orgWithoutWaste = buildOrganisation({
             wasteProcessingTypes: undefined
           })
-          await expect(repository.insert(orgWithoutWaste)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithoutWaste)
+          ).rejects.toThrow(
             'Invalid organisation data: wasteProcessingTypes: "wasteProcessingTypes" is required'
           )
         })
@@ -142,7 +149,9 @@ export const testInsertBehaviour = (it) => {
           const orgWithoutContact = buildOrganisation({
             submitterContactDetails: undefined
           })
-          await expect(repository.insert(orgWithoutContact)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithoutContact)
+          ).rejects.toThrow(
             'Invalid organisation data: submitterContactDetails: "submitterContactDetails" is required'
           )
         })
@@ -151,7 +160,9 @@ export const testInsertBehaviour = (it) => {
           const orgWithoutTime = buildOrganisation({
             formSubmission: undefined
           })
-          await expect(repository.insert(orgWithoutTime)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithoutTime)
+          ).rejects.toThrow(
             'Invalid organisation data: formSubmission: "formSubmission" is required'
           )
         })
@@ -160,7 +171,9 @@ export const testInsertBehaviour = (it) => {
           const orgWithoutRegulator = buildOrganisation({
             submittedToRegulator: undefined
           })
-          await expect(repository.insert(orgWithoutRegulator)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithoutRegulator)
+          ).rejects.toThrow(
             'Invalid organisation data: submittedToRegulator: "submittedToRegulator" is required'
           )
         })
@@ -169,7 +182,9 @@ export const testInsertBehaviour = (it) => {
       describe('field validation', () => {
         it('rejects insert with invalid ObjectId', async () => {
           const orgWithInvalidId = buildOrganisation({ id: 'not-an-objectid' })
-          await expect(repository.insert(orgWithInvalidId)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithInvalidId)
+          ).rejects.toThrow(
             'Invalid organisation data: id: id must be a valid MongoDB ObjectId'
           )
         })
@@ -178,7 +193,9 @@ export const testInsertBehaviour = (it) => {
           const orgWithEmptyArray = buildOrganisation({
             wasteProcessingTypes: []
           })
-          await expect(repository.insert(orgWithEmptyArray)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithEmptyArray)
+          ).rejects.toThrow(
             'Invalid organisation data: wasteProcessingTypes: At least one waste processing type is required'
           )
         })
@@ -194,7 +211,9 @@ export const testInsertBehaviour = (it) => {
           })
 
           // Verify error message contains only field path and error type, not actual PII values
-          await expect(repository.insert(orgWithInvalidData)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, orgWithInvalidData)
+          ).rejects.toThrow(
             /Invalid organisation data: submitterContactDetails\.email:.*must be a valid email/
           )
         })
@@ -206,7 +225,7 @@ export const testInsertBehaviour = (it) => {
             anotherBadField: 'field value1'
           })
 
-          await repository.insert(orgWithUnknownFields)
+          await insertReadable(repository, orgWithUnknownFields)
           const result = await repository.findById(orgWithUnknownFields.id)
 
           expect(result.hackerField).toBeUndefined()
@@ -218,7 +237,7 @@ export const testInsertBehaviour = (it) => {
             businessType: undefined
           })
 
-          await repository.insert(minimalOrg)
+          await insertReadable(repository, minimalOrg)
           const result = await repository.findById(minimalOrg.id)
 
           expect(result).toBeTruthy()
@@ -231,7 +250,7 @@ export const testInsertBehaviour = (it) => {
             accreditations: undefined
           })
 
-          await repository.insert(orgData)
+          await insertReadable(repository, orgData)
           const result = await repository.findById(orgData.id)
 
           expect(result).toBeTruthy()

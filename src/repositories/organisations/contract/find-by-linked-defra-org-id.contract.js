@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate } from './test-data.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -48,7 +49,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
 
     it('returns null when organisations exist but none are linked', async () => {
       const org = buildOrganisation()
-      await repository.insert(org)
+      await insertReadable(repository, org)
 
       const result = await repository.findByLinkedDefraOrgId(
         crypto.randomUUID()
@@ -64,7 +65,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         'Test Defra Org'
       )
       const org = buildOrganisation({ linkedDefraOrganisation })
-      await repository.insert(org)
+      await insertReadable(repository, org)
 
       const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
@@ -85,7 +86,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         'Test Defra Org'
       )
       const org = buildOrganisation({ linkedDefraOrganisation })
-      await repository.insert(org)
+      await insertReadable(repository, org)
 
       const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
@@ -110,7 +111,9 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
       })
       const org3 = buildOrganisation() // Not linked
 
-      await Promise.all([org1, org2, org3].map((org) => repository.insert(org)))
+      await Promise.all(
+        [org1, org2, org3].map((org) => insertReadable(repository, org))
+      )
 
       const result = await repository.findByLinkedDefraOrgId(defraOrgId2)
 
@@ -124,7 +127,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
 
     it('eventually returns organisation after linkedDefraOrganisation is added', async () => {
       const org = buildOrganisation()
-      await repository.insert(org)
+      await insertReadable(repository, org)
 
       const defraOrgId = crypto.randomUUID()
       const orgAfterInsert = await repository.findById(org.id)

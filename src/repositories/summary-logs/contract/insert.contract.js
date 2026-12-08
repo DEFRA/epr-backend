@@ -12,6 +12,7 @@ import {
   summaryLogFactory,
   withoutAccreditationId
 } from './test-data.js'
+import { insertReadable } from './test-helpers.js'
 
 export const testInsertBehaviour = (it) => {
   describe('insert', () => {
@@ -31,7 +32,7 @@ export const testInsertBehaviour = (it) => {
       it('inserts a summary log without error', async () => {
         const id = `contract-insert-${randomUUID()}`
 
-        await repository.insert(id, summaryLogFactory.validating())
+        await insertReadable(repository, id, summaryLogFactory.validating())
 
         const found = await repository.findById(id)
         expect(found).toBeTruthy()
@@ -40,7 +41,7 @@ export const testInsertBehaviour = (it) => {
       it('stores a summary log by its numbers, without organisation, registration or accreditation ids', async () => {
         const id = `contract-without-ids-${randomUUID()}`
 
-        await repository.insert(id, {
+        await insertReadable(repository, id, {
           ...summaryLogFactory.validating({
             organisationNumber: '500456',
             registrationNumber: 'R25SR500010789PL',
@@ -65,7 +66,8 @@ export const testInsertBehaviour = (it) => {
       it('stores the numbers', async () => {
         const id = `contract-numbers-${randomUUID()}`
 
-        await repository.insert(
+        await insertReadable(
+          repository,
           id,
           summaryLogFactory.validating({
             year: toYear(2026),
@@ -87,9 +89,11 @@ export const testInsertBehaviour = (it) => {
         const id = `contract-duplicate-${randomUUID()}`
         const summaryLog = summaryLogFactory.validating()
 
-        await repository.insert(id, summaryLog)
+        await insertReadable(repository, id, summaryLog)
 
-        await expect(repository.insert(id, summaryLog)).rejects.toMatchObject({
+        await expect(
+          insertReadable(repository, id, summaryLog)
+        ).rejects.toMatchObject({
           isBoom: true,
           output: { statusCode: 409 }
         })
@@ -107,8 +111,8 @@ export const testInsertBehaviour = (it) => {
         })
 
         const results = await Promise.allSettled([
-          repository.insert(id, summaryLogA),
-          repository.insert(id, summaryLogB)
+          insertReadable(repository, id, summaryLogA),
+          insertReadable(repository, id, summaryLogB)
         ])
 
         const fulfilled = results.filter((r) => r.status === 'fulfilled')
@@ -134,7 +138,8 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing file.id', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               summaryLogFactory.validating({ file: { id: null } })
             )
@@ -144,7 +149,8 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing file.name', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               summaryLogFactory.validating({ file: { name: null } })
             )
@@ -155,9 +161,9 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
           const { year: _year, ...withoutYear } = summaryLogFactory.validating()
 
-          await expect(repository.insert(id, withoutYear)).rejects.toThrow(
-            /Invalid summary log data.*year/
-          )
+          await expect(
+            insertReadable(repository, id, withoutYear)
+          ).rejects.toThrow(/Invalid summary log data.*year/)
         })
 
         it('rejects insert without the organisation and registration numbers', async () => {
@@ -168,7 +174,9 @@ export const testInsertBehaviour = (it) => {
             ...withoutNumbers
           } = summaryLogFactory.validating()
 
-          await expect(repository.insert(id, withoutNumbers)).rejects.toThrow(
+          await expect(
+            insertReadable(repository, id, withoutNumbers)
+          ).rejects.toThrow(
             /Invalid summary log data.*"organisationNumber" is required.*"registrationNumber" is required/
           )
         })
@@ -177,7 +185,8 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
 
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               summaryLogFactory.validating({ accreditationNumber: '' })
             )
@@ -190,7 +199,8 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
 
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               withoutAccreditationId(summaryLogFactory.validating())
             )
@@ -202,7 +212,8 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with missing URI when file status is complete', async () => {
           const id = `contract-validation-${randomUUID()}`
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               summaryLogFactory.validating({ file: { uri: undefined } })
             )
@@ -214,7 +225,8 @@ export const testInsertBehaviour = (it) => {
         it('rejects insert with invalid file.status', async () => {
           const id = `contract-invalid-status-${randomUUID()}`
           await expect(
-            repository.insert(
+            insertReadable(
+              repository,
               id,
               summaryLogFactory.validating({
                 file: { status: 'invalid-status' }
@@ -226,7 +238,8 @@ export const testInsertBehaviour = (it) => {
         it('strips unknown fields from insert', async () => {
           const id = `contract-strip-${randomUUID()}`
 
-          await repository.insert(
+          await insertReadable(
+            repository,
             id,
             summaryLogFactory.validating({
               file: {
@@ -244,7 +257,7 @@ export const testInsertBehaviour = (it) => {
         it('allows optional fields to be omitted', async () => {
           const id = `contract-minimal-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
+          await insertReadable(repository, id, summaryLogFactory.validating())
 
           const found = await repository.findById(id)
           expect(found).toBeTruthy()
@@ -254,7 +267,8 @@ export const testInsertBehaviour = (it) => {
           const id = `contract-baseline-${randomUUID()}`
           const baselineSummaryLogId = `previous-submitted-${randomUUID()}`
 
-          await repository.insert(
+          await insertReadable(
+            repository,
             id,
             summaryLogFactory.validating({
               validatedAgainstSummaryLogId: baselineSummaryLogId
@@ -270,7 +284,7 @@ export const testInsertBehaviour = (it) => {
         it('preserves NO_PRIOR_SUBMISSION validatedAgainstSummaryLogId on insert', async () => {
           const id = `contract-no-prior-baseline-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
+          await insertReadable(repository, id, summaryLogFactory.validating())
 
           const found = await repository.findById(id)
           expect(found.summaryLog.validatedAgainstSummaryLogId).toBe(
@@ -282,11 +296,12 @@ export const testInsertBehaviour = (it) => {
           const id1 = `contract-complete-${randomUUID()}`
           const id2 = `contract-rejected-${randomUUID()}`
 
-          await repository.insert(
+          await insertReadable(
+            repository,
             id1,
             summaryLogFactory.validating({ file: { name: 'complete.xlsx' } })
           )
-          await repository.insert(id2, summaryLogFactory.rejected())
+          await insertReadable(repository, id2, summaryLogFactory.rejected())
 
           const found1 = await repository.findById(id1)
           const found2 = await repository.findById(id2)
@@ -299,7 +314,11 @@ export const testInsertBehaviour = (it) => {
         it('accepts preprocessing status without file data', async () => {
           const id = `contract-preprocessing-no-file-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.preprocessing())
+          await insertReadable(
+            repository,
+            id,
+            summaryLogFactory.preprocessing()
+          )
 
           const found = await repository.findById(id)
           expect(found.summaryLog.status).toBe(SUMMARY_LOG_STATUS.PREPROCESSING)
@@ -315,7 +334,7 @@ export const testInsertBehaviour = (it) => {
           }
 
           await expect(
-            repository.insert(id, validatingLogWithoutFile)
+            insertReadable(repository, id, validatingLogWithoutFile)
           ).rejects.toThrow(/Invalid summary log data.*file/)
         })
       })
@@ -324,7 +343,7 @@ export const testInsertBehaviour = (it) => {
         it('accepts rejected file without S3 info', async () => {
           const id = `contract-rejected-no-s3-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.rejected())
+          await insertReadable(repository, id, summaryLogFactory.rejected())
 
           const found = await repository.findById(id)
           expect(found.summaryLog.file.status).toBe('rejected')
@@ -346,14 +365,15 @@ export const testInsertBehaviour = (it) => {
           }
 
           await expect(
-            repository.insert(id, completeLogWithoutUri)
+            insertReadable(repository, id, completeLogWithoutUri)
           ).rejects.toThrow(/Invalid summary log data.*uri/)
         })
 
         it('accepts pending file without S3 info', async () => {
           const id = `contract-pending-no-s3-${randomUUID()}`
 
-          await repository.insert(
+          await insertReadable(
+            repository,
             id,
             summaryLogFactory.preprocessing({ file: buildPendingFile() })
           )

@@ -19,6 +19,7 @@ import {
 } from './helpers.js'
 import { validateId, validateOrganisationInsert } from './schema/index.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { getCurrentStatus } from './status.js'
 import {
   performLinkDefraOrganisation,
@@ -30,73 +31,38 @@ import {
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationsRepositoryFactory } from './port.js' */
 /** @import { HeldNumber, WriteOperation } from './helpers.js' */
+/** @import { ConsistencyBudget } from '#common/helpers/polling/read-at-minimum-version.js' */
+/** @typedef {Document & { _id: ObjectId, version: number }} StoredOrganisation */
 
 const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
 
 export const COLLECTION_NAME = 'epr-organisations'
 
-// Production-safe defaults for multi-AZ MongoDB w:majority (typical p99 lag: 100-200ms)
-export const DEFAULT_MAX_CONSISTENCY_RETRIES = 20
-export const DEFAULT_CONSISTENCY_RETRY_DELAY_MS = 25
-
 /**
- * Reads the organisation document matching `filter` once.
+ * Reads the one organisation `filter` matches at `minimumVersion` or later, as
+ * `readAtMinimumVersion` does.
  *
  * @param {Db} db
- * @param {Filter<Document>} filter
- * @returns {Promise<Organisation | null>}
- */
-const findOne = async (db, filter) => {
-  const doc = await db.collection(COLLECTION_NAME).findOne(filter)
-  return doc ? mapDocumentWithCurrentStatuses(doc) : null
-}
-
-/**
- * Reads the one organisation `filter` matches, retrying until its version is
- * at least `minimumVersion`. Without `minimumVersion` it reads once. Resolves
- * null when no organisation matches, and throws 500 when the version never
- * arrives.
- *
- * @param {Db} db
- * @param {number} maxRetries
- * @param {number} retryDelayMs
+ * @param {ConsistencyBudget} consistencyBudget
  * @param {Filter<Document>} filter
  * @param {number} [minimumVersion]
  * @returns {Promise<Organisation | null>}
  */
 const findOneAtMinimumVersion = async (
   db,
-  maxRetries,
-  retryDelayMs,
+  consistencyBudget,
   filter,
   minimumVersion
 ) => {
-  if (minimumVersion === undefined) {
-    return findOne(db, filter)
-  }
-
-  for (let i = 0; i < maxRetries; i++) {
-    const doc = await db.collection(COLLECTION_NAME).findOne(filter)
-
-    const isLastRetry = i === maxRetries - 1
-
-    if (doc) {
-      if (doc.version >= minimumVersion) {
-        return mapDocumentWithCurrentStatuses(doc)
-      }
-      // Document exists but version too low - will retry
-    } else if (isLastRetry) {
-      return null
-    } else {
-      // Document not found but have retries left - will retry
-    }
-
-    if (!isLastRetry) {
-      await new Promise((resolve) => setTimeout(resolve, retryDelayMs)) // NOSONAR: javascript:S9382 - each retry must wait for the one before it
-    }
-  }
-
-  throw Boom.internal('Consistency timeout waiting for minimum version')
+  const doc = await readAtMinimumVersion(
+    () =>
+      /** @type {Promise<StoredOrganisation | null>} */ (
+        db.collection(COLLECTION_NAME).findOne(filter)
+      ),
+    minimumVersion,
+    consistencyBudget
+  )
+  return doc && mapDocumentWithCurrentStatuses(doc)
 }
 
 /**
@@ -235,7 +201,7 @@ const performReplace = (db) => async (id, version, updates) => {
 }
 
 const performFindById =
-  (db, maxRetries, retryDelayMs) => async (id, minimumVersion) => {
+  (db, consistencyBudget) => async (id, minimumVersion) => {
     // Validate early and normalize invalid IDs to not found.
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       throw Boom.notFound(`Organisation with id ${id} not found`)
@@ -244,8 +210,7 @@ const performFindById =
 
     const found = await findOneAtMinimumVersion(
       db,
-      maxRetries,
-      retryDelayMs,
+      consistencyBudget,
       { _id: ObjectId.createFromHexString(validatedId) },
       minimumVersion
     )
@@ -395,11 +360,10 @@ const findAllIds = (db) => async () => {
 }
 
 const performFindByOrganisationNumber =
-  (db, maxRetries, retryDelayMs) => (organisationNumber, minimumVersion) =>
+  (db, consistencyBudget) => (organisationNumber, minimumVersion) =>
     findOneAtMinimumVersion(
       db,
-      maxRetries,
-      retryDelayMs,
+      consistencyBudget,
       { orgId: storedOrgId(organisationNumber) },
       minimumVersion
     )
@@ -473,23 +437,18 @@ const performReplaceRegistrationOverseasSites =
 
 /**
  * @param {Db} db - MongoDB database instance
- * @param {{maxRetries?: number, retryDelayMs?: number}} [eventualConsistencyConfig] - Eventual consistency retry configuration
+ * @param {ConsistencyBudget} [consistencyBudget] - how long a read waits for
+ *   a version to reach the secondary
  * @returns {Promise<OrganisationsRepositoryFactory>}
  */
 export const createOrganisationsRepository = async (
   db,
-  eventualConsistencyConfig
+  consistencyBudget = {}
 ) => {
   await ensureCollection(db)
 
   return () => {
-    const maxRetries =
-      eventualConsistencyConfig?.maxRetries ?? DEFAULT_MAX_CONSISTENCY_RETRIES
-    const retryDelayMs =
-      eventualConsistencyConfig?.retryDelayMs ??
-      DEFAULT_CONSISTENCY_RETRY_DELAY_MS
-
-    const findById = performFindById(db, maxRetries, retryDelayMs)
+    const findById = performFindById(db, consistencyBudget)
 
     return {
       insert: performInsert(db),
@@ -510,8 +469,7 @@ export const createOrganisationsRepository = async (
       findRegistrationById: performFindRegistrationById(findById),
       findByOrganisationNumber: performFindByOrganisationNumber(
         db,
-        maxRetries,
-        retryDelayMs
+        consistencyBudget
       ),
       findHighestOrganisationNumber: performFindHighestOrganisationNumber(db),
       deleteByOrganisationNumber: performDeleteByOrganisationNumber(db),

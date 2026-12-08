@@ -1,6 +1,7 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { summaryLogFactory } from './test-data.js'
+import { insertReadable } from './test-helpers.js'
 
 export const testFindBehaviour = (it) => {
   describe('find', () => {
@@ -28,7 +29,8 @@ export const testFindBehaviour = (it) => {
         const id = `contract-summary-${randomUUID()}`
         const fileId = `contract-file-${randomUUID()}`
 
-        await repository.insert(
+        await insertReadable(
+          repository,
           id,
           summaryLogFactory.validating({
             organisationNumber: 'org-holding-file',
@@ -49,13 +51,15 @@ export const testFindBehaviour = (it) => {
         const idA = `contract-summary-a-${randomUUID()}`
         const idB = `contract-summary-b-${randomUUID()}`
 
-        await repository.insert(
+        await insertReadable(
+          repository,
           idA,
           summaryLogFactory.validating({
             organisationNumber: 'org-1'
           })
         )
-        await repository.insert(
+        await insertReadable(
+          repository,
           idB,
           summaryLogFactory.validating({
             organisationNumber: 'org-2'
@@ -81,14 +85,16 @@ export const testFindBehaviour = (it) => {
         const id = `contract-summary-${randomUUID()}`
         const fileId = `contract-file-${randomUUID()}`
 
-        await repository.insert(
+        await insertReadable(
+          repository,
           id,
           summaryLogFactory.validating({
             organisationNumber: 'org-holding-file',
             file: { id: fileId }
           })
         )
-        await repository.insert(
+        await insertReadable(
+          repository,
           fileId,
           summaryLogFactory.validating({ organisationNumber: 'org-other' })
         )

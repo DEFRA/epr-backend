@@ -6,6 +6,7 @@ import {
 } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate, getValidDateRange } from './test-data.js'
+import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -34,7 +35,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transitions from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await repository.insert(orgData)
+          await insertReadable(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             registrations: [
@@ -84,7 +85,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           // Use existing organisation from fixture (already has 2 registrations and 3 accreditations)
           organisation = buildOrganisation()
 
-          await repository.insert(organisation)
+          await insertReadable(repository, organisation)
           const inserted = await repository.findById(organisation.id)
 
           // Link registrations to accreditations and approve both
@@ -333,7 +334,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           // is still pending — the cascade must not cancel a never-live
           // accreditation
           const orgData = buildOrganisation()
-          await repository.insert(orgData)
+          await insertReadable(repository, orgData)
           const inserted = await repository.findById(orgData.id)
 
           const approvedReg = {
@@ -436,7 +437,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transition from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await repository.insert(orgData)
+          await insertReadable(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             accreditations: [
@@ -480,7 +481,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
 
         beforeEach(async () => {
           organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await insertReadable(repository, organisation)
           const inserted = await repository.findById(organisation.id)
 
           // Approve registration and accreditation

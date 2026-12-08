@@ -14,6 +14,7 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { ObjectId } from 'mongodb'
 import { logger } from '#common/helpers/logging/logger.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
  * @param {{ organisationNumber: string }} organisation
@@ -69,6 +70,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -106,6 +108,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -147,6 +150,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: firstSuccessfulAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -157,6 +161,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: latestSuccessfulAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -167,6 +172,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: firstFailedAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -177,6 +183,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: latestFailedAt
       })
     )
+    await settled()
 
     // Org 2 uploads (same pattern)
     await summaryLogsRepo.insert(
@@ -188,6 +195,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: firstSuccessfulAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -198,6 +206,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt: latestSuccessfulAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -208,6 +217,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: firstFailedAt
       })
     )
+    await settled()
 
     await summaryLogsRepo.insert(
       new ObjectId().toString(),
@@ -218,6 +228,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: latestFailedAt
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -261,6 +272,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt
       })
     )
+    await settled()
 
     // Insert summary log for non-existent org/registration
     await summaryLogsRepo.insert(
@@ -273,6 +285,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -300,6 +313,7 @@ describe('generateSummaryLogUploadsReport', () => {
         organisationNumber: unapprovedOrg.organisationNumber
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -330,6 +344,7 @@ describe('generateSummaryLogUploadsReport', () => {
         registrationNumber
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -387,6 +402,7 @@ describe('generateSummaryLogUploadsReport', () => {
             year
           })
         )
+        await settled()
 
         const result = await generateSummaryLogUploadsReport(
           /** @type {any} */ (readModel),
@@ -430,6 +446,7 @@ describe('generateSummaryLogUploadsReport', () => {
         year: toYear(YEAR + 1)
       })
     )
+    await settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
