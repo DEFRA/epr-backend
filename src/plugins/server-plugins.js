@@ -63,38 +63,42 @@ function getSwaggerPlugins() {
  *
  * @param {ReturnType<typeof import('#root/config.js').getConfig>} config
  */
-export const moduleRoutePlugins = (config) => [
-  {
-    plugin: formsSubmissionDataRoutesPlugin,
-    options: { devEndpoints: config.get('featureFlags.devEndpoints') }
-  },
-  {
-    plugin: organisationsRoutesPlugin,
-    options: { devEndpoints: config.get('featureFlags.devEndpoints') }
-  },
-  {
-    plugin: organisationReadModelDevRoutesPlugin,
-    options: { devEndpoints: config.get('featureFlags.devEndpoints') }
-  },
-  overseasSiteMatchDecisionsRoutesPlugin,
-  {
-    plugin: overseasSitesRoutesPlugin,
-    options: {
-      orsBucket: config.get('cdpUploader.orsBucket'),
-      regAccredApi: config.get('regAccredApi')
-    }
-  },
-  registrationAccreditationAdminRoutesPlugin,
-  {
-    plugin: packagingRecyclingNotesRoutesPlugin,
-    options: {
-      adminCancellation: config.get('featureFlags.prnAdminCancellation'),
-      decemberWaste: config.get('decemberWaste')
-    }
-  },
-  systemLogsRoutesPlugin,
-  wasteRecordsExport
-]
+export const moduleRoutePlugins = (config) => {
+  const devEndpoints = config.get('featureFlags.devEndpoints')
+
+  return [
+    {
+      plugin: formsSubmissionDataRoutesPlugin,
+      options: { devEndpoints }
+    },
+    {
+      plugin: organisationsRoutesPlugin,
+      options: { devEndpoints }
+    },
+    {
+      plugin: organisationReadModelDevRoutesPlugin,
+      options: { devEndpoints }
+    },
+    overseasSiteMatchDecisionsRoutesPlugin,
+    {
+      plugin: overseasSitesRoutesPlugin,
+      options: {
+        orsBucket: config.get('cdpUploader.orsBucket'),
+        regAccredApi: config.get('regAccredApi')
+      }
+    },
+    registrationAccreditationAdminRoutesPlugin,
+    {
+      plugin: packagingRecyclingNotesRoutesPlugin,
+      options: {
+        adminCancellation: config.get('featureFlags.prnAdminCancellation'),
+        decemberWaste: config.get('decemberWaste')
+      }
+    },
+    systemLogsRoutesPlugin,
+    wasteRecordsExport
+  ]
+}
 
 /**
  * The plugins every server registers, around the infrastructure plugins that
