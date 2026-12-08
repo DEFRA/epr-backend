@@ -9,9 +9,9 @@
  * @param {...{ id: string }} organisations
  */
 export const seedOrganisations = async (repository, ...organisations) => {
-  for (const organisation of organisations) {
-    await repository.insert(organisation)
-  }
+  await Promise.all(
+    organisations.map((organisation) => repository.insert(organisation))
+  )
   await Promise.all(
     organisations.map((organisation) => repository.findById(organisation.id, 1))
   )
