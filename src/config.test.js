@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   config,
@@ -11,7 +11,7 @@ const NEXT_YEAR_IN_PROD_ERROR =
   'OPEN_NEXT_YEAR must not be true when ENVIRONMENT is prod'
 
 const REG_ACCRED_WITHOUT_SECRET_ERROR =
-  'REG_ACCRED_API_SHARED_SECRET must be set when FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS is true'
+  'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED'
 
 describe('config', () => {
   describe('cdpUploader.callbackHmacKey', () => {
@@ -68,28 +68,58 @@ describe('config', () => {
     })
   })
 
-  describe('loading external accreditations from Reg Accred', () => {
-    it('should refuse to build a config with the flag on and no shared secret', () => {
+  describe('external accreditation source', () => {
+    // The test run sets EXTERNAL_ACCREDITATION_SOURCE, and convict lets an
+    // env var win over a loaded override
+    beforeEach(() => {
+      vi.stubEnv('EXTERNAL_ACCREDITATION_SOURCE', undefined)
+    })
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('should default to Reg Accred when EXTERNAL_ACCREDITATION_SOURCE is not set', () => {
+      expect(
+        getConfig({ regAccredApi: { sharedSecret: 'secret' } }).get(
+          'externalAccreditationSource'
+        )
+      ).toBe('REG_ACCRED')
+    })
+
+    it('should refuse to start loading from Reg Accred by default with no shared secret', () => {
+      expect(() => getConfig({ regAccredApi: { sharedSecret: '' } })).toThrow(
+        REG_ACCRED_WITHOUT_SECRET_ERROR
+      )
+    })
+
+    it('should refuse to build a config with an unknown source', () => {
+      expect(() =>
+        getConfig({ externalAccreditationSource: 'SOMEWHERE_ELSE' })
+      ).toThrow('externalAccreditationSource')
+    })
+
+    it('should refuse to build a config loading from Reg Accred with no shared secret', () => {
       expect(() =>
         getConfig({
-          featureFlags: { regAccredExternalAccreditations: true },
+          externalAccreditationSource: 'REG_ACCRED',
           regAccredApi: { sharedSecret: '' }
         })
       ).toThrow(REG_ACCRED_WITHOUT_SECRET_ERROR)
     })
 
-    it('should build a config with the flag on and a shared secret', () => {
+    it('should build a config loading from Reg Accred with a shared secret', () => {
       const cfg = getConfig({
-        featureFlags: { regAccredExternalAccreditations: true },
+        externalAccreditationSource: 'REG_ACCRED',
         regAccredApi: { sharedSecret: 'secret' }
       })
 
-      expect(cfg.get('featureFlags.regAccredExternalAccreditations')).toBe(true)
+      expect(cfg.get('externalAccreditationSource')).toBe('REG_ACCRED')
     })
 
-    it('should build a config with the flag off and no shared secret', () => {
+    it('should build a config loading from the stub collection with no shared secret', () => {
       const cfg = getConfig({
-        featureFlags: { regAccredExternalAccreditations: false },
+        externalAccreditationSource: 'MONGO_STUB_COLLECTION',
         regAccredApi: { sharedSecret: '' }
       })
 
