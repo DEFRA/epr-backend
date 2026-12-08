@@ -7,7 +7,10 @@ export { waitForVersion }
  * Inserts a summary log and waits until a read finds it, as code that reads
  * its own insert must.
  *
- * @param {*} repository - the summary logs repository under test
+ * @param {{
+ *   insert(id: string, summaryLog: object): Promise<unknown>,
+ *   findById(id: string): Promise<{ version: number } | null>
+ * }} repository
  * @param {string} id
  * @param {object} summaryLog
  */

@@ -14,6 +14,7 @@ import {
 } from './contract/test-data.js'
 import { toStoredOrganisation } from './helpers.js'
 import { createOrganisationsRepository } from './mongodb.js'
+import { config } from '#root/config.js'
 import { testOrganisationsRepositoryContract } from './port.contract.js'
 import { createMockDb } from '#test/mock-db.js'
 import { createMongoError } from '#test/mongo-error.js'
@@ -26,7 +27,6 @@ const { buildOrganisation } = createOrganisationBuilders()
  */
 
 const COLLECTION_NAME = 'epr-organisations'
-const CONSISTENCY_BUDGET_MS = 100
 const DATABASE_NAME = 'epr-backend'
 
 const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
@@ -39,9 +39,10 @@ const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
 
     organisationsRepository: async ({ mongoClient }, use) => {
       const database = mongoClient.db(DATABASE_NAME)
-      const factory = await createOrganisationsRepository(database, {
-        budgetMs: CONSISTENCY_BUDGET_MS
-      })
+      const factory = await createOrganisationsRepository(
+        database,
+        config.get('mongo.eventualConsistency')
+      )
       await use(factory)
     }
   })

@@ -18,25 +18,20 @@ const createNoOpOrsImportsExecutor = () => ({
 })
 
 /**
- * Runs each command once the writes made before it was sent have reached the
+ * Runs a command once the writes made before it was sent have reached the
  * in-memory secondaries, as a command delivered through SQS usually runs.
  *
- * @template {Record<string, (...args: any[]) => Promise<unknown>>} Executor
- * @param {Executor} executor
- * @returns {Executor}
+ * @template {unknown[]} Args
+ * @template Result
+ * @param {(...args: Args) => Promise<Result>} command
+ * @returns {(...args: Args) => Promise<Result>}
  */
-const runAfterTheSendersWrites = (executor) =>
-  /** @type {Executor} */ (
-    Object.fromEntries(
-      Object.entries(executor).map(([name, command]) => [
-        name,
-        async (/** @type {unknown[]} */ ...args) => {
-          await settled()
-          return command(...args)
-        }
-      ])
-    )
-  )
+const afterTheSendersWrites =
+  (command) =>
+  async (...args) => {
+    await settled()
+    return command(...args)
+  }
 
 // No SQS - runs each command in the request that sends it.
 // Exported as both names: mockSqsCommandExecutorPlugin for createTestServer,
@@ -47,12 +42,20 @@ export const mockSqsCommandExecutorPlugin = {
 
   /** @param {MockSqsCommandExecutorPluginOptions} [options] */
   register: (server, options = {}) => {
-    const summaryLogsWorker = runAfterTheSendersWrites(
+    const { validate, submit } =
       options.summaryLogsWorker ?? createNoOpSummaryLogsExecutor()
-    )
-    const orsImportsWorker = runAfterTheSendersWrites(
+    const { importOverseasSites } =
       options.orsImportsWorker ?? createNoOpOrsImportsExecutor()
-    )
+
+    /** @type {import('#domain/summary-logs/worker/port.js').SummaryLogsCommandExecutor} */
+    const summaryLogsWorker = {
+      validate: afterTheSendersWrites(validate),
+      submit: afterTheSendersWrites(submit)
+    }
+    /** @type {import('#overseas-sites/index.js').OrsImportsCommandExecutor} */
+    const orsImportsWorker = {
+      importOverseasSites: afterTheSendersWrites(importOverseasSites)
+    }
 
     server.decorate('request', 'summaryLogsWorker', () => summaryLogsWorker, {
       apply: true

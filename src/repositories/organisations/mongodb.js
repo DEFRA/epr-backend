@@ -200,6 +200,10 @@ const performReplace = (db) => async (id, version, updates) => {
   }
 }
 
+/**
+ * @param {Db} db
+ * @param {ConsistencyBudget} consistencyBudget
+ */
 const performFindById =
   (db, consistencyBudget) => async (id, minimumVersion) => {
     // Validate early and normalize invalid IDs to not found.
@@ -359,6 +363,10 @@ const findAllIds = (db) => async () => {
   )
 }
 
+/**
+ * @param {Db} db
+ * @param {ConsistencyBudget} consistencyBudget
+ */
 const performFindByOrganisationNumber =
   (db, consistencyBudget) => (organisationNumber, minimumVersion) =>
     findOneAtMinimumVersion(
