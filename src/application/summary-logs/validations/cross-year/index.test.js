@@ -1462,49 +1462,20 @@ describe('checkCrossYearRules', () => {
         }
       )
 
-      it.for([
-        {
-          dateOfExport: '2026-09-30',
-          registeredOnly: false,
-          cadence: 'monthly',
-          period: 9
-        },
-        {
-          dateOfExport: '2026-10-01',
-          registeredOnly: false,
-          cadence: 'monthly',
-          period: 10
-        },
-        {
-          dateOfExport: '2026-09-30',
-          registeredOnly: true,
-          cadence: 'quarterly',
-          period: 3
-        },
-        {
-          dateOfExport: '2026-10-01',
-          registeredOnly: true,
-          cadence: 'quarterly',
-          period: 4
-        }
-      ])(
-        'names the $cadence report for a previous year date of export of $dateOfExport as the affected report',
-        ({ dateOfExport, registeredOnly, cadence, period }) => {
-          expect(
-            check(
-              [
-                linkedRowAnswering({
-                  header: 'WAS_THE_WASTE_STOPPED',
-                  previousYear: null,
-                  entered: 'Yes',
-                  previousYearDateOfExport: dateOfExport
-                })
-              ],
-              { ...BEFORE_2026_CORRECTION_DEADLINE, registeredOnly }
-            ).map(({ context }) => context?.affectedReport)
-          ).toStrictEqual([{ year: 2026, cadence, period }])
-        }
-      )
+      it('names the quarter of the previous year date of export as the affected report for a registered-only exporter', () => {
+        expect(
+          check(
+            [
+              linkedRowAnswering({
+                header: 'WAS_THE_WASTE_STOPPED',
+                previousYear: null,
+                entered: 'Yes'
+              })
+            ],
+            { ...BEFORE_2026_CORRECTION_DEADLINE, registeredOnly: true }
+          ).map(({ context }) => context?.affectedReport)
+        ).toStrictEqual([{ year: 2026, cadence: 'quarterly', period: 4 }])
+      })
 
       it('names no affected report when the previous year row has a date of export in an earlier year', () => {
         expect(

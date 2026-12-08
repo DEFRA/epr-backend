@@ -52,10 +52,8 @@ const affectedReportOf = (dateOfExport, previousYear, { registeredOnly }) => {
     CADENCE_BY_KIND[
       registeredOnly ? STANDING.REGISTERED_ONLY : STANDING.ACCREDITED
     ]
-  const period = reportedPeriodForDate(dateOfExport, cadence)
-  return period?.year === previousYear
-    ? { affectedReport: { ...period, cadence } }
-    : {}
+  const report = reportedPeriodForDate(dateOfExport, cadence)
+  return report?.year === previousYear ? { affectedReport: report } : {}
 }
 
 /**
