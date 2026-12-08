@@ -262,16 +262,16 @@ export const testFindRegistrationByIdBehaviour = (it) => {
       })
     })
 
-    it('throws 404 when waiting for non-existent organisation with minimumOrgVersion', async () => {
+    it('throws timeout error when waiting for non-existent organisation with minimumOrgVersion', async () => {
       const nonExistentOrgId = new ObjectId().toString()
       const registrationId = new ObjectId().toString()
 
-      // Request minimumOrgVersion for org that doesn't exist - should retry then throw 404
       await expect(
         repository.findRegistrationById(nonExistentOrgId, registrationId, 1)
       ).rejects.toMatchObject({
         isBoom: true,
-        output: { statusCode: 404 }
+        output: { statusCode: 500 },
+        message: 'Consistency timeout waiting for minimum version'
       })
     })
   })

@@ -20,10 +20,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /**
  * Reads a record until its version is at least `minimumVersion`, waiting
  * longer between each read, for up to the budget. Without a minimum version
- * it reads once.
+ * it reads once, and resolves null for a missing record.
  *
- * Resolves null when the record never appears, and throws a 500 consistency
- * timeout when it appears but stays below the minimum version.
+ * A minimum version comes from a write the caller made, so the record exists.
+ * When it is still missing or below the minimum version at the end of the
+ * budget, the secondary is behind, and the read throws a 500 consistency
+ * timeout that a client can retry.
  *
  * @template {{ version: number }} T
  * @param {() => Promise<T | null>} read
@@ -54,9 +56,6 @@ export const readAtMinimumVersion = async (
 
     const remainingMs = deadline - Date.now()
     if (remainingMs <= 0) {
-      if (!found) {
-        return null
-      }
       throw Boom.internal('Consistency timeout waiting for minimum version')
     }
 

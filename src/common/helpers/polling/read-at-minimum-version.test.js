@@ -138,13 +138,23 @@ describe('readAtMinimumVersion', () => {
     })
   })
 
-  it('returns null when the record never appears within the budget', async () => {
+  it('throws a consistency timeout when the record never appears within the budget', async () => {
     const { read } = readAnswering([null])
 
-    const reading = readAtMinimumVersion(read, 1)
+    const thrown = readAtMinimumVersion(read, 1).catch((error) => error)
     await vi.runAllTimersAsync()
 
-    await expect(reading).resolves.toBeNull()
+    expect(await thrown).toMatchObject({
+      isBoom: true,
+      output: { statusCode: 500 },
+      message: 'Consistency timeout waiting for minimum version'
+    })
     expect(read.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('returns null for a missing record when no minimum version is given', async () => {
+    const { read } = readAnswering([null])
+
+    await expect(readAtMinimumVersion(read, undefined)).resolves.toBeNull()
   })
 })

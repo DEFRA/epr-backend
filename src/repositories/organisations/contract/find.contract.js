@@ -116,13 +116,12 @@ export const testFindBehaviour = (it) => {
         const { ObjectId } = await import('mongodb')
         const nonExistentId = new ObjectId().toString()
 
-        // Request minimumVersion for document that doesn't exist - should retry then timeout
         await expect(
           repository.findById(nonExistentId, 1)
         ).rejects.toMatchObject({
           isBoom: true,
-          output: { statusCode: 404 },
-          message: `Organisation with id ${nonExistentId} not found`
+          output: { statusCode: 500 },
+          message: 'Consistency timeout waiting for minimum version'
         })
       })
     })

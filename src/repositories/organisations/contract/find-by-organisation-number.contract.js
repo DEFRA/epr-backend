@@ -112,10 +112,14 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
       })
     })
 
-    it('returns null when waiting for a number no organisation holds', async () => {
+    it('throws timeout error when waiting for a number no organisation holds', async () => {
       await expect(
         repository.findByOrganisationNumber(nextOrganisationNumber(), 1)
-      ).resolves.toBeNull()
+      ).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 500 },
+        message: 'Consistency timeout waiting for minimum version'
+      })
     })
   })
 }
