@@ -2,10 +2,11 @@ import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
 import { STANDING } from '#organisation-read-model/index.js'
 import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
-import { periodForDate } from '#reports/domain/period-for-date.js'
+import { reportedPeriodForDate } from '#reports/domain/period-for-date.js'
 
 import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
 
+/** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {ComparedLinkedRow} from '../index.js' */
@@ -16,7 +17,7 @@ import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
  * row has it and the previous year row's date of export.
  *
  * @param {ComparedLinkedRow} linkedRow
- * @returns {Array<{ field: string, index: number, previousYearDateOfExport: string }>}
+ * @returns {Array<{ field: string, index: number, previousYearDateOfExport: unknown }>}
  */
 const refusedOrStoppedOnlyOnLinkedRow = ({
   comparisonByColumn,
@@ -37,19 +38,24 @@ const refusedOrStoppedOnlyOnLinkedRow = ({
   })
 
 /**
- * The report that counts refused and stopped tonnage: the one for the period
- * of the date of export.
+ * The previous year's report that counts the refused or stopped tonnage: the
+ * one for the period of the date of export. None when that date is not in the
+ * previous year, as that year's report is not the one to resubmit.
  *
- * @param {string} dateOfExport
+ * @param {unknown} dateOfExport
+ * @param {Year} previousYear
  * @param {Pick<SummaryLogValidationOptions, 'registeredOnly'>} options
- * @returns {PeriodRef}
+ * @returns {{ affectedReport?: PeriodRef }}
  */
-const affectedReportOf = (dateOfExport, { registeredOnly }) => {
+const affectedReportOf = (dateOfExport, previousYear, { registeredOnly }) => {
   const cadence =
     CADENCE_BY_KIND[
       registeredOnly ? STANDING.REGISTERED_ONLY : STANDING.ACCREDITED
     ]
-  return { ...periodForDate(dateOfExport, cadence), cadence }
+  const period = reportedPeriodForDate(dateOfExport, cadence)
+  return period?.year === previousYear
+    ? { affectedReport: { ...period, cadence } }
+    : {}
 }
 
 /**
@@ -73,7 +79,11 @@ export const previousYearRowRefusedOrStopped = (linkedRow) => {
         linkedRow,
         enteredValue: previousYearLink.entered[index],
         deadline: correctionDeadline.lastCorrectionDay,
-        affectedReport: affectedReportOf(previousYearDateOfExport, options)
+        ...affectedReportOf(
+          previousYearDateOfExport,
+          previousYearLink.link.year,
+          options
+        )
       })
   )
 }

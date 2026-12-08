@@ -20,6 +20,7 @@ import { checkCrossYearRules } from './index.js'
 
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
+/** @import {PeriodRef} from '#reports/domain/period-key.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {CrossYearTableSchema} from './index.js' */
@@ -227,7 +228,7 @@ const unmatchedRow = ({ rowNumber = 8, rowId = 1001, previousYearRowId }) => ({
 
 /**
  * @param {{ row: number, rowId: string, column: string, header: string }} cell
- * @param {{ errorCode: string, actual: unknown, previousYearRowId?: string, alreadyLinkedRowId?: string, deadline?: string, affectedReport?: { year: number, cadence: string, period: number } }} issue
+ * @param {{ errorCode: string, actual: unknown, previousYearRowId?: string, alreadyLinkedRowId?: string, deadline?: string, affectedReport?: PeriodRef }} issue
  */
 const previousYearLinkIssue = (
   cell,
@@ -1450,26 +1451,77 @@ describe('checkCrossYearRules', () => {
                 actual: 'Yes',
                 previousYearRowId: '1500',
                 deadline: '2027-02-27',
-                affectedReport: { year: 2026, cadence: 'monthly', period: 11 }
+                affectedReport: {
+                  year: toYear(2026),
+                  cadence: 'monthly',
+                  period: 11
+                }
               }
             )
           ])
         }
       )
 
-      it('names the quarter of the previous year date of export as the affected report for a registered-only exporter', () => {
+      it.for([
+        {
+          dateOfExport: '2026-09-30',
+          registeredOnly: false,
+          cadence: 'monthly',
+          period: 9
+        },
+        {
+          dateOfExport: '2026-10-01',
+          registeredOnly: false,
+          cadence: 'monthly',
+          period: 10
+        },
+        {
+          dateOfExport: '2026-09-30',
+          registeredOnly: true,
+          cadence: 'quarterly',
+          period: 3
+        },
+        {
+          dateOfExport: '2026-10-01',
+          registeredOnly: true,
+          cadence: 'quarterly',
+          period: 4
+        }
+      ])(
+        'names the $cadence report for a previous year date of export of $dateOfExport as the affected report',
+        ({ dateOfExport, registeredOnly, cadence, period }) => {
+          expect(
+            check(
+              [
+                linkedRowAnswering({
+                  header: 'WAS_THE_WASTE_STOPPED',
+                  previousYear: null,
+                  entered: 'Yes',
+                  previousYearDateOfExport: dateOfExport
+                })
+              ],
+              { ...BEFORE_2026_CORRECTION_DEADLINE, registeredOnly }
+            ).map(({ context }) => context?.affectedReport)
+          ).toStrictEqual([{ year: 2026, cadence, period }])
+        }
+      )
+
+      it('names no affected report when the previous year row has a date of export in an earlier year', () => {
         expect(
-          check(
-            [
-              linkedRowAnswering({
-                header: 'WAS_THE_WASTE_STOPPED',
-                previousYear: null,
-                entered: 'Yes'
-              })
-            ],
-            { ...BEFORE_2026_CORRECTION_DEADLINE, registeredOnly: true }
-          ).map(({ context }) => context?.affectedReport)
-        ).toStrictEqual([{ year: 2026, cadence: 'quarterly', period: 4 }])
+          check([
+            linkedRowAnswering({
+              header: 'WAS_THE_WASTE_REFUSED',
+              previousYear: null,
+              entered: 'Yes',
+              previousYearDateOfExport: '2025-12-10'
+            })
+          ]).map(({ context }) => [context?.errorCode, context?.affectedReport])
+        ).toStrictEqual([
+          [
+            VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED,
+            undefined
+          ]
+        ])
       })
 
       it('accepts it when the previous year row has no date of export', () => {

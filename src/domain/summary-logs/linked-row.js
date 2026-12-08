@@ -121,7 +121,7 @@ export const LINKED_COLUMN_CHECK = Object.freeze(
  *   previousYear: unknown
  * } & (
  *   | { check: ComparedColumnCheck }
- *   | { check: typeof LINKED_COLUMN_CHECK.REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW, previousYearDateOfExport: string }
+ *   | { check: typeof LINKED_COLUMN_CHECK.REFUSED_OR_STOPPED_ON_PREVIOUS_YEAR_ROW, previousYearDateOfExport: unknown }
  * )} ColumnComparison
  */
 
@@ -286,22 +286,21 @@ const mayLinkedRowDiffer = (linking, header, previousYear) =>
  */
 
 /**
- * The date the previous year's row has the load as exported on, when the
- * linked row keeps it; null otherwise. A linked row that gives another date is
- * checked as a different value first.
+ * The date the previous year's row has the load as exported on, as the column
+ * schema reads it, when the linked row keeps it; null otherwise. A linked row
+ * that gives another date is checked as a different value first.
  *
  * @param {ComparedTable['linking']} linking
  * @param {ReadonlyMap<string, ComparedValues>} compared
- * @returns {string | null}
+ * @returns {unknown}
  */
 const previousYearDateOfExportOf = ({ dateOfExportField }, compared) => {
   const dateOfExport =
     dateOfExportField === undefined
       ? undefined
       : compared.get(dateOfExportField)
-  return typeof dateOfExport?.previousYear === 'string' &&
-    (dateOfExport.comparison === PREVIOUS_YEAR_COMPARISON.SAME ||
-      dateOfExport.comparison === PREVIOUS_YEAR_COMPARISON.INHERITED)
+  return dateOfExport?.comparison === PREVIOUS_YEAR_COMPARISON.SAME ||
+    dateOfExport?.comparison === PREVIOUS_YEAR_COMPARISON.INHERITED
     ? dateOfExport.previousYear
     : null
 }
@@ -328,7 +327,7 @@ const isRefusedOrStoppedOnLinkedRowOnly = (
  * @param {ComparedTable['linking']} linking
  * @param {string} header
  * @param {ComparedValues} values
- * @param {string | null} previousYearDateOfExport
+ * @param {unknown} previousYearDateOfExport
  * @returns {ColumnComparison}
  */
 const columnComparisonOf = (
