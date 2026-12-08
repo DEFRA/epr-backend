@@ -9,8 +9,9 @@
 
 /**
  * Resolves once every lagging store has caught up with the writes made so
- * far. Only a test's own set-up waits for it: code under test waits for the
- * version it needs, as it must against MongoDB.
+ * far. A test's own set-up waits for it, and so does an in-memory adapter
+ * before each read at a minimum version. Code under test never does: it waits
+ * for the version it needs, as it must against MongoDB.
  *
  * @returns {Promise<void>}
  */
