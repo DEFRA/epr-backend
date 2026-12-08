@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
 import { buildLinkedDefraOrg } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -31,7 +31,7 @@ export const testFindAllLinkedBehaviour = (it) => {
 
     it('returns empty array when no organisations are linked', async () => {
       const org = buildOrganisation()
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findAllLinked()
 
@@ -47,9 +47,7 @@ export const testFindAllLinkedBehaviour = (it) => {
       const linkedOrg = buildOrganisation({ linkedDefraOrganisation })
       const unlinkedOrg = buildOrganisation()
 
-      await Promise.all(
-        [linkedOrg, unlinkedOrg].map((org) => insertReadable(repository, org))
-      )
+      await seedOrganisations(repository, linkedOrg, unlinkedOrg)
 
       const result = await repository.findAllLinked()
 
@@ -75,11 +73,7 @@ export const testFindAllLinkedBehaviour = (it) => {
       })
       const unlinkedOrg = buildOrganisation()
 
-      await Promise.all(
-        [linkedOrg1, linkedOrg2, unlinkedOrg].map((org) =>
-          insertReadable(repository, org)
-        )
-      )
+      await seedOrganisations(repository, linkedOrg1, linkedOrg2, unlinkedOrg)
 
       const result = await repository.findAllLinked()
 
@@ -105,9 +99,7 @@ export const testFindAllLinkedBehaviour = (it) => {
         )
       })
 
-      await Promise.all(
-        [acmeOrg, betaOrg].map((org) => insertReadable(repository, org))
-      )
+      await seedOrganisations(repository, acmeOrg, betaOrg)
 
       const result = await repository.findAllLinked({ name: 'acme' })
 
@@ -123,7 +115,7 @@ export const testFindAllLinkedBehaviour = (it) => {
           'Defra Org'
         )
       })
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findAllLinked({ name: 'ACME' })
 
@@ -139,7 +131,7 @@ export const testFindAllLinkedBehaviour = (it) => {
           'Defra Org'
         )
       })
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findAllLinked({ name: 'Acm' })
 
@@ -154,7 +146,7 @@ export const testFindAllLinkedBehaviour = (it) => {
           'Defra Org'
         )
       })
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findAllLinked({ name: 'zzz' })
 
@@ -177,9 +169,7 @@ export const testFindAllLinkedBehaviour = (it) => {
         )
       })
 
-      await Promise.all(
-        [org1, org2].map((org) => insertReadable(repository, org))
-      )
+      await seedOrganisations(repository, org1, org2)
 
       const result = await repository.findAllLinked()
 
@@ -193,7 +183,7 @@ export const testFindAllLinkedBehaviour = (it) => {
           'Test Org'
         )
       })
-      await insertReadable(repository, linkedOrg)
+      await seedOrganisations(repository, linkedOrg)
 
       const result = await repository.findAllLinked()
 

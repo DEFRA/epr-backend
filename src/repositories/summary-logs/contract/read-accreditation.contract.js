@@ -3,7 +3,7 @@ import { beforeEach, describe, expect } from 'vitest'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { summaryLogFactory } from './test-data.js'
-import { insertReadable } from './test-helpers.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 /**
  * @import { TestAPI } from 'vitest'
@@ -69,7 +69,7 @@ export const testReadAccreditation = (it) => {
     /** @param {SummaryLog} summaryLog */
     const insert = async (summaryLog) => {
       const id = toSummaryLogId(`contract-read-${randomUUID()}`)
-      await insertReadable(repository, id, summaryLog)
+      await seedSummaryLog(repository, id, summaryLog)
       return id
     }
 

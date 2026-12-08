@@ -6,7 +6,7 @@ import {
 } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate, getValidDateRange } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -35,7 +35,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transitions from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await insertReadable(repository, orgData)
+          await seedOrganisations(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             registrations: [
@@ -85,8 +85,8 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           // Use existing organisation from fixture (already has 2 registrations and 3 accreditations)
           organisation = buildOrganisation()
 
-          await insertReadable(repository, organisation)
-          const inserted = await repository.findById(organisation.id)
+          await repository.insert(organisation)
+          const inserted = await repository.findById(organisation.id, 1)
 
           // Link registrations to accreditations and approve both
           const approvedReg1 = {
@@ -334,8 +334,8 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           // is still pending — the cascade must not cancel a never-live
           // accreditation
           const orgData = buildOrganisation()
-          await insertReadable(repository, orgData)
-          const inserted = await repository.findById(orgData.id)
+          await repository.insert(orgData)
+          const inserted = await repository.findById(orgData.id, 1)
 
           const approvedReg = {
             ...inserted.registrations[0],
@@ -437,7 +437,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transition from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await insertReadable(repository, orgData)
+          await seedOrganisations(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             accreditations: [
@@ -481,8 +481,8 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
 
         beforeEach(async () => {
           organisation = buildOrganisation()
-          await insertReadable(repository, organisation)
-          const inserted = await repository.findById(organisation.id)
+          await repository.insert(organisation)
+          const inserted = await repository.findById(organisation.id, 1)
 
           // Approve registration and accreditation
           const approvedRegistration = {

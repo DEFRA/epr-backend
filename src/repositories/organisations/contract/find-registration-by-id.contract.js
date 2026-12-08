@@ -5,7 +5,7 @@ import {
   buildAccreditation,
   prepareOrgUpdate
 } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -43,7 +43,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration1, registration2]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -71,7 +71,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         accreditations: [accreditation]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -97,7 +97,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -117,7 +117,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -146,7 +146,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const nonExistentRegistrationId = new ObjectId().toString()
       await expect(
@@ -165,9 +165,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
       const org1 = buildOrganisation({ registrations: [registration1] })
       const org2 = buildOrganisation({ registrations: [registration2] })
 
-      await Promise.all(
-        [org1, org2].map((org) => insertReadable(repository, org))
-      )
+      await seedOrganisations(repository, org1, org2)
 
       await expect(
         repository.findRegistrationById(org1.id, registration2.id)
@@ -193,7 +191,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       // Request a version that will never exist
       await expect(
@@ -212,7 +210,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       // Update to create version 2
       const orgAfterInsert = await repository.findById(org.id)
@@ -242,7 +240,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       // Update to create version 2
       const orgAfterInsert = await repository.findById(org.id)

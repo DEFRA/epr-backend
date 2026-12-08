@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect } from 'vitest'
-import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -25,9 +24,9 @@ export const testInsertBehaviour = (it) => {
       it('inserts an organisation without error', async () => {
         const orgData = buildOrganisation()
 
-        await insertReadable(repository, orgData)
+        await repository.insert(orgData)
 
-        const result = await repository.findById(orgData.id)
+        const result = await repository.findById(orgData.id, 1)
 
         const { statusHistory: _orgStatusHistory, ...orgWithoutStatusHistory } =
           orgData
@@ -79,7 +78,7 @@ export const testInsertBehaviour = (it) => {
       it('throws conflict error with clean message when inserting duplicate ID', async () => {
         const organisation = buildOrganisation()
 
-        await insertReadable(repository, organisation)
+        await repository.insert(organisation)
 
         await expect(repository.insert(organisation)).rejects.toMatchObject({
           isBoom: true,
@@ -94,7 +93,7 @@ export const testInsertBehaviour = (it) => {
 
       it('refuses an organisation whose number another organisation holds', async () => {
         const first = buildOrganisation()
-        await insertReadable(repository, first)
+        await repository.insert(first)
 
         const second = buildOrganisation({
           organisationNumber: first.organisationNumber
@@ -207,8 +206,8 @@ export const testInsertBehaviour = (it) => {
             anotherBadField: 'field value1'
           })
 
-          await insertReadable(repository, orgWithUnknownFields)
-          const result = await repository.findById(orgWithUnknownFields.id)
+          await repository.insert(orgWithUnknownFields)
+          const result = await repository.findById(orgWithUnknownFields.id, 1)
 
           expect(result.hackerField).toBeUndefined()
           expect(result.anotherBadField).toBeUndefined()
@@ -219,8 +218,8 @@ export const testInsertBehaviour = (it) => {
             businessType: undefined
           })
 
-          await insertReadable(repository, minimalOrg)
-          const result = await repository.findById(minimalOrg.id)
+          await repository.insert(minimalOrg)
+          const result = await repository.findById(minimalOrg.id, 1)
 
           expect(result).toBeTruthy()
           expect(result.organisationNumber).toBe(minimalOrg.organisationNumber)
@@ -232,8 +231,8 @@ export const testInsertBehaviour = (it) => {
             accreditations: undefined
           })
 
-          await insertReadable(repository, orgData)
-          const result = await repository.findById(orgData.id)
+          await repository.insert(orgData)
+          const result = await repository.findById(orgData.id, 1)
 
           expect(result).toBeTruthy()
           expect(result.registrations).toEqual([])

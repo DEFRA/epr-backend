@@ -1,7 +1,7 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { summaryLogFactory } from './test-data.js'
-import { insertReadable } from './test-helpers.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 export const testGetDownloadUrlBehaviour = (it) => {
   describe('getDownloadUrl', () => {
@@ -19,7 +19,7 @@ export const testGetDownloadUrlBehaviour = (it) => {
 
     it('returns a download URL for a submitted summary log', async () => {
       const id = `contract-${randomUUID()}`
-      await insertReadable(
+      await seedSummaryLog(
         repository,
         id,
         summaryLogFactory.submitted({
@@ -51,7 +51,7 @@ export const testGetDownloadUrlBehaviour = (it) => {
 
     it('throws a structured cdp-boom internal error when file URI is malformed', async () => {
       const id = `contract-${randomUUID()}`
-      await insertReadable(
+      await seedSummaryLog(
         repository,
         id,
         summaryLogFactory.submitted({
@@ -74,7 +74,7 @@ export const testGetDownloadUrlBehaviour = (it) => {
 
     it('throws 404 when summary log has no file URI', async () => {
       const id = `contract-${randomUUID()}`
-      await insertReadable(
+      await seedSummaryLog(
         repository,
         id,
         summaryLogFactory.preprocessing({
@@ -107,7 +107,7 @@ export const testGetDownloadUrlBehaviour = (it) => {
     it('returns a download URL for the log holding that file', async () => {
       const id = `contract-${randomUUID()}`
       const fileId = `file-${randomUUID()}`
-      await insertReadable(
+      await seedSummaryLog(
         repository,
         id,
         summaryLogFactory.submitted({
@@ -136,7 +136,7 @@ export const testGetDownloadUrlBehaviour = (it) => {
 
     it('does not answer to the summary log id', async () => {
       const id = `contract-${randomUUID()}`
-      await insertReadable(
+      await seedSummaryLog(
         repository,
         id,
         summaryLogFactory.submitted({

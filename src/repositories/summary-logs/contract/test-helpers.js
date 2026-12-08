@@ -4,8 +4,8 @@ import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 export { waitForVersion }
 
 /**
- * Inserts a summary log and waits until a read finds it, as code that reads
- * its own insert must.
+ * Seeds a summary log a test needs to exist, and waits until it can be read,
+ * so the test body reads it as usual.
  *
  * @param {{
  *   insert(id: string, summaryLog: object): Promise<unknown>,
@@ -14,7 +14,7 @@ export { waitForVersion }
  * @param {string} id
  * @param {object} summaryLog
  */
-export const insertReadable = async (repository, id, summaryLog) => {
+export const seedSummaryLog = async (repository, id, summaryLog) => {
   await repository.insert(id, summaryLog)
   await waitForVersion(repository, id, 1)
 }

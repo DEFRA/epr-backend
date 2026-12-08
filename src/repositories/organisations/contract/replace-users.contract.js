@@ -1,7 +1,6 @@
 import { USER_ROLES } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { notFound, versionConflict } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
 
 /** @import { CollatedUser } from '#domain/organisations/model.js' */
 /** @import { OrganisationBuilders } from './test-data.js' */
@@ -43,7 +42,7 @@ export const testReplaceUsersBehaviour = (it) => {
 
     const insertOrg = async () => {
       const org = buildOrganisation()
-      await insertReadable(repository, org)
+      await repository.insert(org)
       return repository.findById(org.id, 1)
     }
 

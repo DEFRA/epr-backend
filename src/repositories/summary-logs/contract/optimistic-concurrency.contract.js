@@ -5,12 +5,12 @@ import {
   transitionStatus
 } from '#domain/summary-logs/status.js'
 import { buildFile, buildPendingFile, summaryLogFactory } from './test-data.js'
-import { waitForVersion, insertReadable } from './test-helpers.js'
+import { waitForVersion } from './test-helpers.js'
 
 const createAndInsertSummaryLog = async (repository, idPrefix, summaryLog) => {
   const id = `${idPrefix}-${randomUUID()}`
-  await insertReadable(repository, id, summaryLog)
-  return { id, initial: await repository.findById(id) }
+  await repository.insert(id, summaryLog)
+  return { id, initial: await waitForVersion(repository, id, 1) }
 }
 
 const updateAndFetch = async (repository, id, version, updates) => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { TestAPI } from 'vitest' */
 /** @import { OrganisationBuilders } from './test-data.js' */
@@ -48,7 +48,7 @@ export const testFindHighestOrganisationNumberBehaviour = (it) => {
       for (const organisation of higherFirst
         ? [higher, lower]
         : [lower, higher]) {
-        await insertReadable(repository, organisation)
+        await seedOrganisations(repository, organisation)
       }
 
       await expect(repository.findHighestOrganisationNumber()).resolves.toBe(

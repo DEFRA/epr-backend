@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -40,10 +39,10 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
       const first = organisationWithNumbers()
       const second = organisationWithNumbers()
 
-      await insertReadable(repository, first)
-      await insertReadable(repository, second)
+      await repository.insert(first)
+      await repository.insert(second)
 
-      const result = await repository.findById(second.id)
+      const result = await repository.findById(second.id, 1)
       expect(result.accreditations[0].accreditationNumber).toBeNull()
     })
 
@@ -51,10 +50,10 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
       const first = organisationWithNumbers('ACC100006', null)
       const second = organisationWithNumbers('ACC100007', null)
 
-      await insertReadable(repository, first)
-      await insertReadable(repository, second)
+      await repository.insert(first)
+      await repository.insert(second)
 
-      const result = await repository.findById(second.id)
+      const result = await repository.findById(second.id, 1)
       expect(result.accreditations[0].accreditationNumber).toBe('ACC100007')
       expect(result.accreditations[1].accreditationNumber).toBeNull()
     })
@@ -71,26 +70,26 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
     })
 
     it('refuses to insert an organisation whose accreditation number another organisation holds', async () => {
-      await insertReadable(repository, organisationWithNumbers('ACC100001'))
+      await repository.insert(organisationWithNumbers('ACC100001'))
 
       await expect(
-        insertReadable(repository, organisationWithNumbers('ACC100001'))
+        repository.insert(organisationWithNumbers('ACC100001'))
       ).rejects.toMatchObject(refusalHeldElsewhere('ACC100001'))
     })
 
     it('refuses to insert a number another organisation holds in another spelling', async () => {
-      await insertReadable(repository, organisationWithNumbers('ACC100008'))
+      await repository.insert(organisationWithNumbers('ACC100008'))
 
       await expect(
-        insertReadable(repository, organisationWithNumbers(' acc100008 '))
+        repository.insert(organisationWithNumbers(' acc100008 '))
       ).rejects.toMatchObject(refusalHeldElsewhere('ACC100008'))
     })
 
     it('refuses to give an accreditation a number another organisation holds', async () => {
-      await insertReadable(repository, organisationWithNumbers('ACC100002'))
+      await repository.insert(organisationWithNumbers('ACC100002'))
       const second = organisationWithNumbers()
-      await insertReadable(repository, second)
-      const inserted = await repository.findById(second.id)
+      await repository.insert(second)
+      const inserted = await repository.findById(second.id, 1)
 
       await expect(
         repository.replace(
@@ -110,10 +109,7 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
     it('refuses an organisation holding the same accreditation number twice', async () => {
       await expect(
-        insertReadable(
-          repository,
-          organisationWithNumbers('ACC100003', 'ACC100003')
-        )
+        repository.insert(organisationWithNumbers('ACC100003', 'ACC100003'))
       ).rejects.toThrow(
         /Invalid organisation data: accreditations\.1: .*duplicate value/
       )
@@ -121,8 +117,8 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
     it('refuses to give a second accreditation in the organisation a number the first holds', async () => {
       const organisation = organisationWithNumbers('ACC100004', null)
-      await insertReadable(repository, organisation)
-      const inserted = await repository.findById(organisation.id)
+      await repository.insert(organisation)
+      const inserted = await repository.findById(organisation.id, 1)
 
       await expect(
         repository.replace(
@@ -144,8 +140,8 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
     it('lets an organisation be saved again with the numbers it already holds', async () => {
       const organisation = organisationWithNumbers('ACC100005', null)
-      await insertReadable(repository, organisation)
-      const inserted = await repository.findById(organisation.id)
+      await repository.insert(organisation)
+      const inserted = await repository.findById(organisation.id, 1)
 
       await repository.replace(
         organisation.id,
@@ -160,9 +156,9 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
     it('accepts several unnumbered accreditations in one organisation', async () => {
       const organisation = organisationWithNumbers()
-      await insertReadable(repository, organisation)
+      await repository.insert(organisation)
 
-      const result = await repository.findById(organisation.id)
+      const result = await repository.findById(organisation.id, 1)
       expect(
         result.accreditations.map(
           ({ accreditationNumber }) => accreditationNumber
@@ -173,16 +169,16 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
     describe('canonical form', () => {
       it('stores an inserted number trimmed and upper-case', async () => {
         const organisation = organisationWithNumbers(' acc100020 ', null)
-        await insertReadable(repository, organisation)
+        await repository.insert(organisation)
 
-        const result = await repository.findById(organisation.id)
+        const result = await repository.findById(organisation.id, 1)
         expect(result.accreditations[0].accreditationNumber).toBe('ACC100020')
       })
 
       it('stores a replaced number trimmed and upper-case', async () => {
         const organisation = organisationWithNumbers('ACC100021', null)
-        await insertReadable(repository, organisation)
-        const inserted = await repository.findById(organisation.id)
+        await repository.insert(organisation)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await repository.replace(
           organisation.id,
@@ -203,10 +199,7 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
       it('refuses an insert whose numbers differ only in case or spacing', async () => {
         await expect(
-          insertReadable(
-            repository,
-            organisationWithNumbers('ACC100023', ' acc100023')
-          )
+          repository.insert(organisationWithNumbers('ACC100023', ' acc100023'))
         ).rejects.toThrow(
           /Invalid organisation data: accreditations\.1: .*duplicate value/
         )
@@ -214,8 +207,8 @@ export const testAccreditationNumberUniquenessBehaviour = (it) => {
 
       it('refuses a replace whose numbers differ only in case or spacing', async () => {
         const organisation = organisationWithNumbers('ACC100024', null)
-        await insertReadable(repository, organisation)
-        const inserted = await repository.findById(organisation.id)
+        await repository.insert(organisation)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(

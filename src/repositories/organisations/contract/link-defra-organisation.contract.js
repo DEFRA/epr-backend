@@ -12,7 +12,7 @@ import {
   prepareOrgUpdate,
   versionConflict
 } from './test-data.js'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 /** @import { OrganisationsRepository, OrganisationsRepositoryFactory } from '../port.js' */
@@ -40,7 +40,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
     /** Inserts an organisation and approves it, leaving it at version 2. */
     const insertApprovedOrg = async () => {
       const org = buildOrganisation()
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
       await repository.replace(
         org.id,
         1,
@@ -142,7 +142,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
 
       it('rejects an organisation that cannot become active', async () => {
         const org = buildOrganisation()
-        await insertReadable(repository, org)
+        await seedOrganisations(repository, org)
 
         await expect(
           repository.linkDefraOrganisation(org.organisationNumber, 1, aLink())

@@ -5,7 +5,7 @@ import {
   REGISTRATION_STATUS,
   REPROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -45,9 +45,9 @@ export const testFindBehaviour = (it) => {
 
       it('retrieves an organisation by ID after insert', async () => {
         const orgData = buildOrganisation()
-        await insertReadable(repository, orgData)
+        await repository.insert(orgData)
 
-        const result = await repository.findById(orgData.id)
+        const result = await repository.findById(orgData.id, 1)
 
         expect(result).toMatchObject({
           id: orgData.id,
@@ -66,9 +66,7 @@ export const testFindBehaviour = (it) => {
         const org1 = buildOrganisation()
         const org2 = buildOrganisation()
 
-        await Promise.all(
-          [org1, org2].map((org) => insertReadable(repository, org))
-        )
+        await seedOrganisations(repository, org1, org2)
 
         const result = await repository.findById(org1.id)
 
@@ -78,7 +76,7 @@ export const testFindBehaviour = (it) => {
 
       it('throws timeout error when minimumVersion never arrives', async () => {
         const orgData = buildOrganisation()
-        await insertReadable(repository, orgData)
+        await seedOrganisations(repository, orgData)
 
         // Request a version that will never exist
         await expect(
@@ -92,7 +90,7 @@ export const testFindBehaviour = (it) => {
 
       it('waits for minimumVersion and returns organisation when version arrives', async () => {
         const orgData = buildOrganisation()
-        await insertReadable(repository, orgData)
+        await seedOrganisations(repository, orgData)
 
         // Update to create version 2
         const orgAfterInsert = await repository.findById(orgData.id)
@@ -150,10 +148,10 @@ export const testFindBehaviour = (it) => {
             linkedAt: new Date().toISOString()
           }
         })
-        await Promise.all(
-          [unlinkedOrg, orgLinkedToDifferentDefraId].map((org) =>
-            insertReadable(repository, org)
-          )
+        await seedOrganisations(
+          repository,
+          unlinkedOrg,
+          orgLinkedToDifferentDefraId
         )
 
         const result = await repository.findByLinkedDefraOrgId(DEFRA_ORG_ID_1)
@@ -170,7 +168,7 @@ export const testFindBehaviour = (it) => {
             linkedAt: new Date().toISOString()
           }
         })
-        await insertReadable(repository, linkedOrg)
+        await seedOrganisations(repository, linkedOrg)
 
         const result = await repository.findByLinkedDefraOrgId(DEFRA_ORG_ID_1)
 
@@ -200,12 +198,11 @@ export const testFindBehaviour = (it) => {
           }
         })
 
-        await Promise.all(
-          [
-            unlinkedOrg,
-            orgLinkedToDifferentDefraId,
-            orgLinkedToTargetDefraId
-          ].map((org) => insertReadable(repository, org))
+        await seedOrganisations(
+          repository,
+          unlinkedOrg,
+          orgLinkedToDifferentDefraId,
+          orgLinkedToTargetDefraId
         )
 
         const result = await repository.findByLinkedDefraOrgId(DEFRA_ORG_ID_3)
@@ -224,7 +221,7 @@ export const testFindBehaviour = (it) => {
             linkedAt: new Date().toISOString()
           }
         })
-        await insertReadable(repository, linkedOrg)
+        await seedOrganisations(repository, linkedOrg)
 
         const result = await repository.findByLinkedDefraOrgId(DEFRA_ORG_ID_1)
 
@@ -314,7 +311,7 @@ export const testFindBehaviour = (it) => {
 
       it('returns only the summary fields', async () => {
         const matchingOrg = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
-        await insertReadable(repository, matchingOrg)
+        await seedOrganisations(repository, matchingOrg)
         await approveOrg(matchingOrg)
 
         const result =
@@ -332,7 +329,7 @@ export const testFindBehaviour = (it) => {
 
       it('returns empty array when no organisations match criteria', async () => {
         const orgWithDifferentUser = buildOrgWithSubmitter(OTHER_USER_EMAIL)
-        await insertReadable(repository, orgWithDifferentUser)
+        await seedOrganisations(repository, orgWithDifferentUser)
         await approveOrg(orgWithDifferentUser)
 
         const result =
@@ -343,7 +340,7 @@ export const testFindBehaviour = (it) => {
 
       it('returns approved unlinked organisations where user is initial user', async () => {
         const matchingOrg = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
-        await insertReadable(repository, matchingOrg)
+        await seedOrganisations(repository, matchingOrg)
         await approveOrg(matchingOrg)
 
         const result =
@@ -355,7 +352,7 @@ export const testFindBehaviour = (it) => {
 
       it('returns active unlinked organisations where user is initial user', async () => {
         const activeOrg = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
-        await insertReadable(repository, activeOrg)
+        await seedOrganisations(repository, activeOrg)
         await activateAndUnlinkOrg(activeOrg)
 
         const result =
@@ -375,7 +372,7 @@ export const testFindBehaviour = (it) => {
             linkedAt: new Date().toISOString()
           }
         })
-        await insertReadable(repository, linkedOrg)
+        await seedOrganisations(repository, linkedOrg)
         await approveOrg(linkedOrg)
 
         const result =
@@ -386,7 +383,7 @@ export const testFindBehaviour = (it) => {
 
       it('excludes organisations that are not approved', async () => {
         const createdOrg = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
-        await insertReadable(repository, createdOrg)
+        await seedOrganisations(repository, createdOrg)
         // Don't approve - leave as 'created'
 
         const result =
@@ -397,7 +394,7 @@ export const testFindBehaviour = (it) => {
 
       it('matches email case-insensitively', async () => {
         const matchingOrg = buildOrgWithSubmitter('Initial.User@Example.COM')
-        await insertReadable(repository, matchingOrg)
+        await seedOrganisations(repository, matchingOrg)
         await approveOrg(matchingOrg)
 
         const result = await repository.findAllLinkableForUser(
@@ -413,9 +410,12 @@ export const testFindBehaviour = (it) => {
         const matchingOrg2 = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
         const nonMatchingOrg = buildOrgWithSubmitter(OTHER_USER_EMAIL)
 
-        await insertReadable(repository, matchingOrg1)
-        await insertReadable(repository, matchingOrg2)
-        await insertReadable(repository, nonMatchingOrg)
+        await seedOrganisations(
+          repository,
+          matchingOrg1,
+          matchingOrg2,
+          nonMatchingOrg
+        )
 
         await approveOrg(matchingOrg1)
         await approveOrg(matchingOrg2)
@@ -432,7 +432,7 @@ export const testFindBehaviour = (it) => {
 
       it('returns organisations with computed status field', async () => {
         const matchingOrg = buildOrgWithSubmitter(INITIAL_USER_EMAIL)
-        await insertReadable(repository, matchingOrg)
+        await seedOrganisations(repository, matchingOrg)
         await approveOrg(matchingOrg)
 
         const result =

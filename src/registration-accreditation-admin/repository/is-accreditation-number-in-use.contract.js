@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
-import { insertReadable } from '#repositories/organisations/contract/insert-readable.js'
+import { seedOrganisations } from '#repositories/organisations/contract/seed-organisations.js'
 import { buildAccreditation } from '#repositories/organisations/contract/test-data.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
@@ -29,7 +29,7 @@ export const testIsAccreditationNumberInUseBehaviour = (it) => {
 
     it('is false when no accreditation holds the number', async () => {
       const org = buildOrganisation()
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.isAccreditationNumberInUse(
         toAccreditationNumber('ACC000000')
@@ -44,9 +44,7 @@ export const testIsAccreditationNumberInUseBehaviour = (it) => {
       })
       const org = buildOrganisation({ accreditations: [accreditation] })
       const otherOrg = buildOrganisation()
-      await Promise.all(
-        [org, otherOrg].map((o) => insertReadable(repository, o))
-      )
+      await seedOrganisations(repository, org, otherOrg)
 
       const result = await repository.isAccreditationNumberInUse(
         toAccreditationNumber('ACC777777')
@@ -61,7 +59,7 @@ export const testIsAccreditationNumberInUseBehaviour = (it) => {
         accreditationNumber: toAccreditationNumber('ACC888888')
       })
       const org = buildOrganisation({ accreditations: [first, second] })
-      await insertReadable(repository, org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.isAccreditationNumberInUse(
         toAccreditationNumber('ACC888888')

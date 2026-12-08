@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
-import { insertReadable } from './insert-readable.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -32,9 +32,7 @@ export const testFindByOrganisationNumbersBehaviour = (it) => {
       const org2 = buildOrganisation()
       const org3 = buildOrganisation()
 
-      await Promise.all(
-        [org1, org2, org3].map((org) => insertReadable(repository, org))
-      )
+      await seedOrganisations(repository, org1, org2, org3)
 
       const result = await repository.findByOrganisationNumbers([
         org1.organisationNumber,
