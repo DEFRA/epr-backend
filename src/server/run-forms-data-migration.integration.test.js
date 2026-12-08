@@ -17,22 +17,30 @@ vi.mock(
   async () => import('#plugins/dlq-admin.mock.plugin.js')
 )
 
+// The fixtures start MongoDB and the production server inside the test, so it
+// takes the hook timeout that vitest.config.js sets.
+const SERVER_START_TIMEOUT = 60000
+
 describe('the forms data migration on the production server', () => {
   setupAuthContext()
 
-  it('finds every repository it reads', async ({ server }) => {
-    const started = /** @type {StartedServer} */ (server)
-    const heldLock = await started.locker.lock('forms-data-migration')
-    expect(heldLock).not.toBeNull()
-    const info = vi.spyOn(logger, 'info')
-    const error = vi.spyOn(logger, 'error')
+  it(
+    'finds every repository it reads',
+    { timeout: SERVER_START_TIMEOUT },
+    async ({ server }) => {
+      const started = /** @type {StartedServer} */ (server)
+      const heldLock = await started.locker.lock('forms-data-migration')
+      expect(heldLock).not.toBeNull()
+      const info = vi.spyOn(logger, 'info')
+      const error = vi.spyOn(logger, 'error')
 
-    await runFormsDataMigration(started)
-    await heldLock?.free()
+      await runFormsDataMigration(started)
+      await heldLock?.free()
 
-    expect(error).not.toHaveBeenCalled()
-    expect(info).toHaveBeenCalledWith({
-      message: 'Unable to obtain lock, skipping running form data migration'
-    })
-  })
+      expect(error).not.toHaveBeenCalled()
+      expect(info).toHaveBeenCalledWith({
+        message: 'Unable to obtain lock, skipping running form data migration'
+      })
+    }
+  )
 })
