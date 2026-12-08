@@ -11,7 +11,11 @@ import {
 } from '#packaging-recycling-notes/application/get-projected-prn.js'
 import { isRegulatorCancellable } from '#packaging-recycling-notes/domain/closed-year.js'
 import { getProcessCode } from '#packaging-recycling-notes/domain/get-process-code.js'
-import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
+import {
+  ISSUED_PRN_STATUSES,
+  PRN_STATUS,
+  issuedPrnNumber
+} from '#packaging-recycling-notes/domain/model.js'
 import { allowedObligationYears } from '#packaging-recycling-notes/domain/obligation-year.js'
 import {
   REGULATOR,
@@ -48,6 +52,7 @@ import { createStatusesValidator } from './validation.js'
  * @import { AccreditationSnapshot, BusinessOperation, PackagingRecyclingNote, PrnStatus } from '#packaging-recycling-notes/domain/model.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
  * @import { NaturalKeyRoute } from '#routes/organisations/at-natural-keys.js'
+ * @import { DecemberWasteWindow } from '#packaging-recycling-notes/domain/december-waste-window.js'
  * @import { PrnKeyedRequest } from './at-prn-keys.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { Year } from '#common/helpers/dates/year.js'
@@ -138,13 +143,7 @@ const isServedUnder = (
   prn.accreditation.accreditationNumber === accreditationNumber &&
   prn.status.currentStatus !== PRN_STATUS.DELETED
 
-const issuedStatuses = [
-  PRN_STATUS.AWAITING_ACCEPTANCE,
-  PRN_STATUS.ACCEPTED,
-  PRN_STATUS.AWAITING_CANCELLATION,
-  PRN_STATUS.CANCELLED
-]
-const onceIssued = Joi.valid(...issuedStatuses)
+const onceIssued = Joi.valid(...ISSUED_PRN_STATUSES)
 
 const isoDateTime = isoDateTimeString().required()
 
@@ -289,9 +288,10 @@ const toPrnResource = (
   now
 ) => {
   const { id, name, tradingName, registrationType } = prn.issuedToOrganisation
+  const prnNumber = issuedPrnNumber(prn)
   return {
     id: prn.id,
-    ...(prn.prnNumber && { prnNumber: prn.prnNumber }),
+    ...(prnNumber && { prnNumber }),
     status: {
       current: prn.status.currentStatus,
       timeline: prn.status.history.map((change) => ({
@@ -388,7 +388,7 @@ const prnsList = {
         (prn) =>
           prn.status.currentStatus !== PRN_STATUS.DELETED &&
           (!statuses || statuses.includes(prn.status.currentStatus)) &&
-          (!prnNumber || prn.prnNumber === prnNumber)
+          (!prnNumber || issuedPrnNumber(prn) === prnNumber)
       )
       .sort(newestFirst)
       .map((prn) => toPrnResource(prn, request.params, now))
@@ -446,11 +446,16 @@ const servingPrnFor =
     toPrnResource(prn, params, new Date())
 
 /**
- * @param {Parameters<ReturnType<typeof createPrn>>[0] & { params: RegistrationParams }} request
- * @param {HapiResponseToolkit} h
+ * @param {DecemberWasteWindow} decemberWaste
  */
-const createServingPrn = (request, h) =>
-  createPrn(servingPrnFor(request))(request, h)
+const createServingPrn =
+  (decemberWaste) =>
+  /**
+   * @param {Parameters<ReturnType<typeof createPrn>>[0] & { params: RegistrationParams }} request
+   * @param {HapiResponseToolkit} h
+   */
+  (request, h) =>
+    createPrn(decemberWaste, servingPrnFor(request))(request, h)
 
 /**
  * @param {Parameters<ReturnType<typeof updatePrnStatusHandler>>[0] & { params: RegistrationParams }} request
@@ -493,11 +498,19 @@ const decemberEligibilitySchema = Joi.object({
   windowOpen: Joi.boolean().required()
 })
 
-export const prnRoutesByNaturalKey = [
+/**
+ * The PRN routes addressed by organisation, registration and accreditation.
+ *
+ * @param {{ decemberWaste: DecemberWasteWindow }} options
+ */
+export const prnRoutesByNaturalKey = ({ decemberWaste }) => [
   atPrnKeys(prnsList, prnsPath, accreditationParams),
   atPrnKeys(
     declaringResponse(
-      { ...packagingRecyclingNotesCreate, handler: createServingPrn },
+      {
+        ...packagingRecyclingNotesCreate,
+        handler: createServingPrn(decemberWaste)
+      },
       prnSchema
     ),
     prnsPath,
@@ -505,7 +518,7 @@ export const prnRoutesByNaturalKey = [
   ),
   atPrnKeys(
     declaringResponse(
-      packagingRecyclingNotesDecemberEligibility,
+      packagingRecyclingNotesDecemberEligibility({ decemberWaste }),
       decemberEligibilitySchema
     ),
     `${prnsPath}/december-prn-eligibility`,

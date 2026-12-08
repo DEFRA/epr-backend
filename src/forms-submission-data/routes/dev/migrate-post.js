@@ -8,7 +8,7 @@ import { MigrationOrchestrator } from '#forms-submission-data/migration/migratio
 /** @import {FormsFileUploadsRepository} from '#forms-submission-data/file-uploads/port.js' */
 /** @import {FormSubmissionsRepository} from '#forms-submission-data/repository/port.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */
-/** @import {SystemLogsRepository} from '#repositories/system-logs/port.js' */
+/** @import {SystemLogsRepository} from '#system-logs/index.js' */
 
 /**
  * @typedef {HapiRequest & {

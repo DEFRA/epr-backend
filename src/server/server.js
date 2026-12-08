@@ -5,35 +5,41 @@ import { s3PublicRegisterRepositoryPlugin } from '#public-register/index.js'
 import { s3UploadsRepositoryPlugin } from '#adapters/repositories/uploads/s3.plugin.js'
 import { sqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/sqs-command-executor.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
+import { TEST_ORGANISATION_NUMBERS } from '#common/helpers/parse-test-organisations.js'
 import { mongoDbPlugin } from '#common/helpers/plugins/mongo-db-plugin.js'
 import { setupProxy } from '#common/helpers/proxy/setup-proxy.js'
-import { mongoExternalAccreditationsRepositoryPlugin } from '#external-accreditations/repository/mongodb.plugin.js'
 import { nonProdDataResetPlugin } from '#non-prod-data-reset/mongodb.plugin.js'
 import {
   orsImportsRepositoryPlugin,
   overseasSitesRepositoryPlugin
-} from '#overseas-sites/index.js'
-import { prnEventsPlugin } from '#packaging-recycling-notes/application/prn-events.plugin.js'
-import { packagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/repository/mongodb.plugin.js'
+} from '#overseas-sites/plugin.js'
+import {
+  packagingRecyclingNotesRepositoryPlugin,
+  prnEventsPlugin,
+  reconcileStalePrnProjectionsPlugin
+} from '#packaging-recycling-notes/plugin.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import {
   createFormCollections,
   formsFileUploadsRepositoryPlugin,
   formSubmissionsRepositoryPlugin
 } from '#forms-submission-data/plugin.js'
-import { runFormsDataMigration } from '#server/run-forms-data-migration.js'
 import { mongoOrganisationsRepositoryPlugin } from '#repositories/organisations/mongodb.plugin.js'
-import { organisationReadRepositoryPlugin } from '#organisation-read-model/plugin.js'
+import {
+  externalAccreditationsRepositoryPlugin,
+  organisationReadRepositoryPlugin
+} from '#organisation-read-model/plugin.js'
+import { overseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { registrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/plugin.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#repositories/summary-logs/mongodb.plugin.js'
-import { mongoSystemLogsRepositoryPlugin } from '#repositories/system-logs/mongodb.plugin.js'
+import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
 import { mongoSummaryLogRowStatesRepositoryPlugin } from '#waste-records/repository/mongodb.plugin.js'
 import { mongoReportsRepositoryPlugin } from '#reports/repository/mongodb.plugin.js'
 import { getConfig } from '#root/config.js'
 import { commandQueueConsumerPlugin } from '#server/queue-consumer/queue-consumer.plugin.js'
-import { runReconcileStalePrnProjections } from '#server/run-reconcile-stale-prn-projections.js'
+import { runFormsDataMigration } from '#server/run-forms-data-migration.js'
 import { seedDatabase } from '#server/seed/seed-database.js'
 
 /** @import { Lifecycle } from '@hapi/hapi' */
@@ -88,7 +94,7 @@ function regAccredApiOf(config) {
 function getProductionPlugins(config) {
   const eventualConsistency = config.get('mongo.eventualConsistency')
 
-  return [
+  const plugins = [
     {
       plugin: mongoDbPlugin,
       options: {
@@ -118,27 +124,44 @@ function getProductionPlugins(config) {
     },
     mongoLedgerRepositoryPlugin,
     mongoWasteBalanceServicePlugin,
-    mongoSystemLogsRepositoryPlugin,
+    systemLogsRepositoryPlugin,
     s3UploadsRepositoryPlugin,
     s3PublicRegisterRepositoryPlugin,
     { plugin: sqsCommandExecutorPlugin, options: { config } },
     { plugin: dlqAdminPlugin, options: { config } },
     overseasSitesRepositoryPlugin,
+    overseasSiteMatchDecisionsRepositoryPlugin,
     {
       plugin: organisationReadRepositoryPlugin,
       options: { regAccredApi: regAccredApiOf(config) }
     },
     orsImportsRepositoryPlugin,
     mongoSummaryLogRowStatesRepositoryPlugin,
-    mongoReportsRepositoryPlugin,
-    prnEventsPlugin,
-    /* istanbul ignore next -- gated by feature flag, only loaded in non-prod envs */
-    ...(config.get('featureFlags.devEndpoints')
-      ? [nonProdDataResetPlugin, mongoExternalAccreditationsRepositoryPlugin]
-      : []),
-    packagingRecyclingNotesRepositoryPlugin,
+    {
+      plugin: packagingRecyclingNotesRepositoryPlugin,
+      options: { excludeOrganisationNumbers: TEST_ORGANISATION_NUMBERS }
+    },
+    reconcileStalePrnProjectionsPlugin
+  ]
+
+  plugins.push(mongoReportsRepositoryPlugin, prnEventsPlugin)
+
+  return [
+    ...plugins,
+    ...devEndpointsPlugins(config),
     { plugin: commandQueueConsumerPlugin, options: { config } }
   ]
+}
+
+/**
+ * The plugins only a server with dev endpoints on registers.
+ *
+ * @param {ReturnType<typeof getConfig>} config
+ */
+function devEndpointsPlugins(config) {
+  return config.get('featureFlags.devEndpoints')
+    ? [nonProdDataResetPlugin, externalAccreditationsRepositoryPlugin]
+    : []
 }
 
 async function createServer(options = {}) {
@@ -164,7 +187,6 @@ async function createServer(options = {}) {
       /** @type {unknown} */ (server)
     )
     void runFormsDataMigration(startedServer)
-    void runReconcileStalePrnProjections(startedServer)
   })
 
   return server

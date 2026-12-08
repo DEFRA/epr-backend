@@ -17,7 +17,7 @@ import {
 /**
  * @import { FormSubmissionsRepository } from '#forms-submission-data/repository/port.js'
  * @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js'
- * @import { SystemLogsRepository } from '#repositories/system-logs/port.js'
+ * @import { SystemLogsRepository } from '#system-logs/index.js'
  * @import { Organisation, Registration, Accreditation } from '#forms-submission-data/types.js'
  */
 

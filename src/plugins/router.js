@@ -2,24 +2,12 @@ import { health } from '#routes/health.js'
 import * as organisationViewRoutes from '#routes/organisations/index.js'
 import * as meRoutes from '#routes/v1/me/index.js'
 import * as devRoutes from '#routes/v1/dev/index.js'
-import * as systemLogsRoutes from '#routes/v1/system-logs/index.js'
 import * as wasteBalanceRoutes from '#waste-balances/routes/index.js'
 import { wasteBalanceRoutesByNaturalKey } from '#waste-balances/routes/by-natural-key.js'
 import { generateLatestPublicRegister } from '#public-register/index.js'
 import * as tonnageMonitoringRoutes from '#routes/v1/tonnage-monitoring/index.js'
-import * as prnTonnageRoutes from '#routes/v1/prn-tonnage/index.js'
 import * as wasteBalanceAvailabilityRoutes from '#routes/v1/waste-balance-availability/index.js'
-import * as overseasSitesRoutes from '#overseas-sites/routes/index.js'
 import * as marketInsightsRoutes from '#market-insights/routes/index.js'
-import { packagingRecyclingNotesAccept } from '#packaging-recycling-notes/routes/accept.js'
-import { adminPackagingRecyclingNotesCancel } from '#packaging-recycling-notes/routes/admin-cancel.js'
-import { adminPackagingRecyclingNotesList } from '#packaging-recycling-notes/routes/admin-list.js'
-import { packagingRecyclingNotesList } from '#packaging-recycling-notes/routes/list.js'
-import { packagingRecyclingNotesReject } from '#packaging-recycling-notes/routes/reject.js'
-import {
-  prnCancelByNaturalKey,
-  prnRoutesByNaturalKey
-} from '#packaging-recycling-notes/routes/by-natural-key.js'
 import * as linkedOrganisationsRoutes from '#routes/v1/linked-organisations/index.js'
 import { summaryLogRoutesByNaturalKey } from '#routes/v1/organisations/registrations/summary-logs/by-natural-key.js'
 import { summaryLogUploadsReportRoutes } from '#routes/v1/organisations/registrations/summary-logs/reports/uploads/index.js'
@@ -39,34 +27,19 @@ const router = {
         ? Object.values(devRoutes)
         : []
 
-      const prnAdminCancellationRoutesBehindFeatureFlag = options.config.get(
-        'featureFlags.prnAdminCancellation'
-      )
-        ? [adminPackagingRecyclingNotesCancel, prnCancelByNaturalKey]
-        : []
-
       server.route([
         health,
         ...Object.values(meRoutes),
         ...summaryLogRoutesByNaturalKey,
         ...devRoutesBehindFeatureFlag,
         ...Object.values(organisationViewRoutes),
-        ...Object.values(systemLogsRoutes),
         ...Object.values(wasteBalanceRoutes),
         ...wasteBalanceRoutesByNaturalKey,
         generateLatestPublicRegister,
         ...Object.values(tonnageMonitoringRoutes),
-        ...Object.values(prnTonnageRoutes),
         ...Object.values(wasteBalanceAvailabilityRoutes),
         ...Object.values(linkedOrganisationsRoutes),
-        packagingRecyclingNotesAccept,
-        packagingRecyclingNotesList,
-        packagingRecyclingNotesReject,
-        ...prnRoutesByNaturalKey,
         ...summaryLogUploadsReportRoutes,
-        adminPackagingRecyclingNotesList,
-        ...prnAdminCancellationRoutesBehindFeatureFlag,
-        ...Object.values(overseasSitesRoutes),
         ...Object.values(marketInsightsRoutes),
         ...Object.values(reportsRoutes),
         ...reportRoutesByNaturalKey,

@@ -2,11 +2,10 @@ import { vi } from 'vitest'
 
 /** @import { OrganisationsRepository } from '#repositories/organisations/port.js' */
 /** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
-/** @import {SystemLogsRepository} from '#repositories/system-logs/port.js' */
+/** @import {SystemLogsRepository} from '#system-logs/index.js' */
 /** @import {FormSubmissionsRepository} from '#forms-submission-data/index.js' */
-/** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/repository/port.js' */
-/** @import {OverseasSitesRepository} from '#overseas-sites/repository/port.js' */
-/** @import {ExternalAccreditationsRepository} from '#external-accreditations/repository/port.js' */
+/** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js' */
+/** @import {OverseasSitesRepository} from '#overseas-sites/index.js' */
 
 /**
  * Builds a fully-typed OrganisationsRepository mock with every method as a
@@ -130,17 +129,5 @@ export const createMockOverseasSitesRepository = (overrides = {}) => ({
   remove: vi.fn(),
   findAll: vi.fn(),
   findByIds: vi.fn(),
-  ...overrides
-})
-
-/**
- * Builds a fully-typed ExternalAccreditationsRepository mock with every method
- * as a vi.fn(). Pass `overrides` to stub specific methods for a test.
- *
- * @param {Partial<ExternalAccreditationsRepository>} [overrides]
- * @returns {ExternalAccreditationsRepository}
- */
-export const createMockExternalAccreditationsRepository = (overrides = {}) => ({
-  upsert: vi.fn(),
   ...overrides
 })

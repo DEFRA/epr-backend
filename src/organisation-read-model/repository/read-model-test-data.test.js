@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+/** @import { AccreditedOverseasSite } from '#organisation-read-model/domain/model.js' */
 
 import {
   accreditationsByYear,
@@ -50,12 +51,19 @@ describe('read-model-test-data', () => {
 
   describe('buildReadExporterAccreditation', () => {
     it('builds an accreditation with no overseas sites unless given some', () => {
+      /** @type {AccreditedOverseasSite} */
+      const pendingSite = {
+        name: 'Papeterie du Nord',
+        country: 'France',
+        status: 'pending'
+      }
+
       expect(buildReadExporterAccreditation().overseasSites).toEqual({})
       expect(
         buildReadExporterAccreditation({
-          overseasSites: { '001': { status: 'pending' } }
+          overseasSites: { '001': pendingSite }
         }).overseasSites
-      ).toEqual({ '001': { status: 'pending' } })
+      ).toEqual({ '001': pendingSite })
     })
   })
 

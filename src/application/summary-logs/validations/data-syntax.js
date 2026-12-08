@@ -178,6 +178,16 @@ export const buildHeaderToIndexMap = (headers) => {
 }
 
 /**
+ * @param {Map<string, number>} headerToIndexMap
+ * @param {readonly unknown[]} values
+ * @returns {Record<string, unknown>}
+ */
+export const toRowObject = (headerToIndexMap, values) =>
+  Object.fromEntries(
+    [...headerToIndexMap].map(([header, index]) => [header, values[index]])
+  )
+
+/**
  * Validates that required headers are present in the table.
  *
  * Missing headers are FATAL because without them we cannot map cell values
@@ -363,11 +373,7 @@ const validateRows = ({
         previousYearLink?.status === PREVIOUS_YEAR_LINK_STATUS.FOUND
           ? previousYearLink
           : undefined
-      /** @type {Record<string, unknown>} */
-      const rowObject = {}
-      for (const [headerName, colIndex] of headerToIndexMap) {
-        rowObject[headerName] = values[colIndex]
-      }
+      const rowObject = toRowObject(headerToIndexMap, values)
 
       if (isTemplateRow(rowObject, domainSchema.rowIdField)) {
         return []

@@ -8,7 +8,7 @@ import {
   createInMemoryFormSubmissionsRepository
 } from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 vi.mock('#common/helpers/logging/logger.js', () => ({
   logger: {
@@ -45,7 +45,7 @@ describe('runFormsDataMigration', () => {
         formsFileUploadsRepository: createInMemoryFormsFileUploadsRepository(),
         organisationAdministrationRepository:
           createInMemoryOrganisationsRepository()(),
-        systemLogsRepository: createSystemLogsRepository()(logger)
+        systemLogsRepository: createInMemorySystemLogsRepository()(logger)
       },
       locker: { lock: vi.fn().mockResolvedValue(lock) }
     }

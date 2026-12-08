@@ -6,7 +6,7 @@ import { toOrganisationNumber } from '#domain/organisations/numbers.js'
 import { createInMemoryFormsFileUploadsRepository } from '#forms-submission-data/file-uploads/inmemory.js'
 import { createInMemoryFormSubmissionsRepository } from '#forms-submission-data/repository/inmemory.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
@@ -70,7 +70,7 @@ describe('Migration Integration Tests with Fixtures', () => {
 
   beforeAll(() => {
     sharedOrganisationsRepo = createInMemoryOrganisationsRepository()()
-    sharedSystemLogsRepo = createSystemLogsRepository()(logger)
+    sharedSystemLogsRepo = createInMemorySystemLogsRepository()(logger)
   })
 
   function createFormsRepo(includeAllAccreditations) {
