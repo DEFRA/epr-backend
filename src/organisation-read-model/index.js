@@ -10,6 +10,7 @@
 export { accreditationForYear } from './domain/accreditation-for-year.js'
 export {
   ACCREDITATION_STATUSES,
+  changeOn,
   HELD_ACCREDITATION_STATUSES,
   ORGANISATION_STATUSES,
   REGISTRATION_STATUSES,
