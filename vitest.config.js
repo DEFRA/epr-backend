@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    env: { EXTERNAL_ACCREDITATION_SOURCE: 'MONGO_STUB_COLLECTION' },
     clearMocks: true,
     hookTimeout: 60000,
     fileParallelism: true,

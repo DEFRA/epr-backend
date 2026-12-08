@@ -383,13 +383,13 @@ const baseConfig = {
       env: 'REG_ACCRED_API_ACCREDITATIONS_PAGE_SIZE'
     }
   },
+  externalAccreditationSource: {
+    doc: 'Where 2027 onwards (external) accreditations are loaded from: REG_ACCRED calls the Reg Accred API, MONGO_STUB_COLLECTION reads the external-accreditations collection. Use MONGO_STUB_COLLECTION wherever Reg Accred is not available',
+    format: ['REG_ACCRED', 'MONGO_STUB_COLLECTION'],
+    default: 'REG_ACCRED',
+    env: 'EXTERNAL_ACCREDITATION_SOURCE'
+  },
   featureFlags: {
-    regAccredExternalAccreditations: {
-      doc: 'Feature Flag: Load 2027 external accreditations from Reg Accred instead of the external-accreditations collection',
-      format: Boolean,
-      default: false,
-      env: 'FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS'
-    },
     devEndpoints: {
       doc: 'Feature Flag: Enable development endpoints',
       format: Boolean,
@@ -582,11 +582,11 @@ function getConfig(overrides = {}) {
   }
 
   if (
-    cfg.get('featureFlags.regAccredExternalAccreditations') &&
+    cfg.get('externalAccreditationSource') === 'REG_ACCRED' &&
     !cfg.get('regAccredApi.sharedSecret')
   ) {
     throw new Error(
-      'REG_ACCRED_API_SHARED_SECRET must be set when FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS is true'
+      'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED, its default. Without Reg Accred, set EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION'
     )
   }
 
