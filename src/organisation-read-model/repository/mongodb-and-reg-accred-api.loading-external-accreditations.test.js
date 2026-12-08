@@ -49,6 +49,16 @@ const REG_ACCRED_ACCREDITATION_NUMBER = 'A27ER5000560001AL'
 const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
 
 /**
+ * The name each source serves for a site, which differs from the name the
+ * registration holds for it.
+ *
+ * @param {string} orsId
+ */
+const siteNameOf = (orsId) => `Accredited site ${orsId}`
+
+const SITE_COUNTRY = 'France'
+
+/**
  * An overseas site on an accreditation as Reg Accred serves it, with the
  * status from `effectiveFrom`.
  *
@@ -60,7 +70,9 @@ const firstPage = { year: '2027', pageNumber: '1', limit: '100' }
 const accreditedSite = (siteId, orsId, effectiveFrom, status = 'approved') => ({
   siteId,
   orsId,
-  siteName: `Site ${orsId}`,
+  siteName: siteNameOf(orsId),
+  formattedAddress: `1 Rue du Port, Calais, ${SITE_COUNTRY}`,
+  address: { line1: '1 Rue du Port', town: 'Calais', country: SITE_COUNTRY },
   operationCodes: ['R3'],
   isEu: true,
   isOecd: true,
@@ -251,7 +263,7 @@ describe('loading external accreditations', () => {
   ]
 
   /**
-   * @typedef {{ orsId: string, approvedOn?: string }} ServedSite
+   * @typedef {{ orsId: string, approvedOn?: string, without?: 'name' | 'country' }} ServedSite
    *
    * @typedef {{
    *   source: string
@@ -285,11 +297,15 @@ describe('loading external accreditations', () => {
             }),
             ...(sites && {
               overseasSites: Object.fromEntries(
-                sites.map(({ orsId, approvedOn }) => [
+                sites.map(({ orsId, approvedOn, without }) => [
                   orsId,
-                  approvedOn
-                    ? { status: 'approved', approvedOn }
-                    : { status: 'pending' }
+                  {
+                    ...(without !== 'name' && { name: siteNameOf(orsId) }),
+                    ...(without !== 'country' && { country: SITE_COUNTRY }),
+                    ...(approvedOn
+                      ? { status: 'approved', approvedOn }
+                      : { status: 'pending' })
+                  }
                 ])
               )
             })
@@ -304,11 +320,16 @@ describe('loading external accreditations', () => {
           registrationNumber,
           wasteProcessingType:
             registrationNumber === EXPORTER_NUMBER ? 'exporter' : 'reprocessor',
-          servedSites: sites?.map(({ orsId, approvedOn }, index) =>
-            approvedOn
+          servedSites: sites?.map(({ orsId, approvedOn, without }, index) => {
+            const site = approvedOn
               ? accreditedSite(4817 + index, orsId, approvedOn)
               : accreditedSite(4817 + index, orsId, '2027-01-01', 'withdrawn')
-          )
+            return {
+              ...site,
+              ...(without === 'name' && { siteName: null }),
+              ...(without === 'country' && { address: null })
+            }
+          })
         })
       }
     }
@@ -383,9 +404,23 @@ describe('loading external accreditations', () => {
         )
 
         expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
-          '001': { status: 'approved', approvedOn: '2027-01-01' },
-          '003': { status: 'approved', approvedOn: '2027-02-01' },
-          '004': { status: 'pending' }
+          '001': {
+            name: 'Accredited site 001',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-01-01'
+          },
+          '003': {
+            name: 'Accredited site 003',
+            country: 'France',
+            status: 'approved',
+            approvedOn: '2027-02-01'
+          },
+          '004': {
+            name: 'Accredited site 004',
+            country: 'France',
+            status: 'pending'
+          }
         })
       })
 
@@ -408,6 +443,47 @@ describe('loading external accreditations', () => {
           )
         ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
       })
+
+      it.for(
+        /** @type {const} */ ([
+          {
+            without: 'name',
+            listed: { country: SITE_COUNTRY }
+          },
+          {
+            without: 'country',
+            listed: { name: siteNameOf('003') }
+          }
+        ])
+      )(
+        'lists a site served with no $without, still approved, logging nothing, and counts a row naming it towards the waste balance',
+        async (
+          { without, listed },
+          { mongoClient, organisationReadRepositoryWith }
+        ) => {
+          const warn = vi.fn()
+
+          const accreditations = await accreditationsServedWith(
+            { mongoClient, organisationReadRepositoryWith },
+            EXPORTER_NUMBER,
+            [{ orsId: '003', approvedOn: '2027-02-01', without }],
+            { warn }
+          )
+
+          expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
+            '003': { ...listed, status: 'approved', approvedOn: '2027-02-01' }
+          })
+          expect(warn).not.toHaveBeenCalled()
+          expect(
+            RECEIVED_LOADS_FOR_EXPORT_2027.classifyForWasteBalance(
+              { ...exportedLoad, OSR_ID: 3 },
+              classificationContextOf({
+                accreditation: accreditations[toYear(2027)]
+              })
+            )
+          ).toMatchObject({ outcome: ROW_OUTCOME.INCLUDED })
+        }
+      )
 
       it("leaves out and logs an exporter's accreditation served with no list of overseas sites", async ({
         mongoClient,

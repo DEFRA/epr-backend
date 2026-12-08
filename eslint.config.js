@@ -128,6 +128,11 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence(
+              'packaging-recycling-notes',
+              'the packaging recycling notes module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
             ...moduleFence('waste-records-export', 'the waste records export', [
               './index.js',
               './plugin.js',

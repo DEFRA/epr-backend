@@ -16,8 +16,10 @@ import {
   buildOverseasSite,
   createMongoOverseasSitesRepository
 } from '#overseas-sites/test-support.js'
-import { buildDraftPrn } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
+import {
+  buildDraftPrn,
+  createMongoPackagingRecyclingNotesRepository
+} from '#packaging-recycling-notes/test-support.js'
 import {
   buildCreateReportParams,
   uniqueRegistrationNumber
@@ -122,7 +124,7 @@ const it = /** @type {import('vitest').TestAPI<ResetTestFixtures>} */ (
     repositories: async ({ database }, use) => {
       const organisationsFactory = await createOrganisationsRepository(database)
       const organisations = organisationsFactory()
-      const prnsFactory = await createPackagingRecyclingNotesRepository(
+      const prnsFactory = await createMongoPackagingRecyclingNotesRepository(
         database,
         []
       )

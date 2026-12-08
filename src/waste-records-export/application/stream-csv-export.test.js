@@ -16,11 +16,13 @@ import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledge
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { accreditationsByYear } from '#organisation-read-model/test-support.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
+/** @import { ExporterAccreditation } from '#organisation-read-model/index.js' */
 /** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
 
@@ -38,7 +40,7 @@ const REGISTRATION_NUMBER = 'REG-1'
 /**
  * An accreditation as the read model serves it, approved from `approvedOn`.
  *
- * @param {{ accreditationNumber?: string, status?: string, approvedOn?: string, overseasSites?: Record<string, any>, year?: Year }} [options]
+ * @param {{ accreditationNumber?: string, status?: string, approvedOn?: string, overseasSites?: ExporterAccreditation['overseasSites'], year?: Year }} [options]
  */
 const readModelAccreditation = ({
   accreditationNumber = 'ACC-777',
@@ -191,7 +193,14 @@ const exporterWithSite = (approvedOn) =>
     overseasSites: { '001': overseasSite('Acme Recycling', 'Germany') },
     accreditations: {
       [DEFAULT_YEAR]: readModelAccreditation({
-        overseasSites: { '001': { status: 'approved', approvedOn } }
+        overseasSites: {
+          '001': {
+            name: 'Acme Recycling',
+            country: 'Germany',
+            status: 'approved',
+            approvedOn: calendarDate(approvedOn)
+          }
+        }
       })
     }
   })
@@ -644,6 +653,182 @@ describe('streamCsvExport', () => {
     expect(cells[header.indexOf(OSR_COUNTRY_REVISED)]).toBe('Germany')
     expect(cells[header.indexOf(OSR_NAME_REVISED)]).toBe('Acme Recycling')
   })
+
+  it.for([
+    {
+      holder: 'only the accreditation holds',
+      orsId: '003',
+      country: 'Spain',
+      name: 'Gamma Reprocessor'
+    },
+    {
+      holder: 'the accreditation and the registration both hold',
+      orsId: '001',
+      country: 'Austria',
+      name: 'Acme Recycling GmbH'
+    },
+    {
+      holder: 'only the registration holds',
+      orsId: '002',
+      country: '',
+      name: ''
+    }
+  ])(
+    "populates the derived OSR columns only from the accreditation's name and country, for a site $holder",
+    async ({ orsId, country, name }) => {
+      const deps = await buildDeps({
+        orgs: [
+          readModelOrg({
+            registrations: {
+              [REGISTRATION_NUMBER]: exporterRegistration({
+                overseasSites: {
+                  '001': overseasSite('Acme Recycling', 'Germany'),
+                  '002': overseasSite('Alpha Reprocessor', 'France')
+                },
+                accreditations: {
+                  [DEFAULT_YEAR]: readModelAccreditation({
+                    overseasSites: {
+                      '001': {
+                        name: 'Acme Recycling GmbH',
+                        country: 'Austria',
+                        status: 'approved',
+                        approvedOn: calendarDate('2026-01-01')
+                      },
+                      '003': {
+                        name: 'Gamma Reprocessor',
+                        country: 'Spain',
+                        status: 'approved',
+                        approvedOn: calendarDate('2026-01-01')
+                      }
+                    }
+                  })
+                }
+              })
+            }
+          })
+        ],
+        seeds: [
+          {
+            accreditationNumber: 'ACC-777',
+            rows: [
+              exportedRowState({
+                data: { ...completeExportedData(), OSR_ID: orsId }
+              })
+            ]
+          }
+        ]
+      })
+
+      const out = await collect(streamCsvExport(deps))
+      const cells = cellsOf(out[1])
+      expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe(country)
+      expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(name)
+    }
+  )
+
+  it("names a site only a cancelled accreditation holds by the accreditation's name and country", async () => {
+    const deps = await buildDeps({
+      orgs: [
+        readModelOrg({
+          registrations: {
+            [REGISTRATION_NUMBER]: exporterRegistration({
+              accreditations: {
+                [DEFAULT_YEAR]: readModelAccreditation({
+                  status: 'cancelled',
+                  overseasSites: {
+                    '003': {
+                      name: 'Gamma Reprocessor',
+                      country: 'Spain',
+                      status: 'approved',
+                      approvedOn: calendarDate('2026-01-01')
+                    }
+                  }
+                })
+              }
+            })
+          }
+        })
+      ],
+      seeds: [
+        {
+          accreditationNumber: 'ACC-777',
+          rows: [
+            exportedRowState({
+              data: { ...completeExportedData(), OSR_ID: '003' }
+            })
+          ]
+        }
+      ]
+    })
+
+    const out = await collect(streamCsvExport(deps))
+    const cells = cellsOf(out[1])
+    expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe('Spain')
+    expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(
+      'Gamma Reprocessor'
+    )
+  })
+
+  it.for([
+    {
+      lacking: 'no country',
+      site: { name: 'Acme Recycling GmbH' },
+      country: '',
+      name: 'Acme Recycling GmbH'
+    },
+    {
+      lacking: 'no name',
+      site: { country: 'Austria' },
+      country: 'Austria',
+      name: ''
+    }
+  ])(
+    "leaves blank what the accreditation holds a site with $lacking, rather than take the registration's, and still credits it",
+    async ({ site, country, name }) => {
+      const deps = await buildDeps({
+        orgs: [
+          readModelOrg({
+            registrations: {
+              [REGISTRATION_NUMBER]: exporterRegistration({
+                overseasSites: {
+                  '001': overseasSite('Acme Recycling', 'Germany')
+                },
+                accreditations: {
+                  [DEFAULT_YEAR]: readModelAccreditation({
+                    overseasSites: {
+                      '001': {
+                        ...site,
+                        status: 'approved',
+                        approvedOn: calendarDate('2026-01-01')
+                      }
+                    }
+                  })
+                }
+              })
+            }
+          })
+        ],
+        seeds: [
+          {
+            accreditationNumber: 'ACC-777',
+            rows: [
+              exportedRowState({
+                data: { ...completeExportedData(), OSR_ID: '001' }
+              })
+            ]
+          }
+        ]
+      })
+
+      const out = await collect(streamCsvExport(deps))
+      const cells = cellsOf(out[1])
+      expect(cells[EXPORT_HEADER.indexOf(OSR_COUNTRY_REVISED)]).toBe(country)
+      expect(cells[EXPORT_HEADER.indexOf(OSR_NAME_REVISED)]).toBe(name)
+      expect(cells[METADATA_COL_INDEX['Included in Waste Balance']]).toBe(
+        'true'
+      )
+    }
+  )
 
   it('leaves the derived OSR columns blank for a reprocessor row with no OSR_ID', async () => {
     const deps = await buildDeps({

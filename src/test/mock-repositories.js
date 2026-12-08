@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 /** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
 /** @import {SystemLogsRepository} from '#system-logs/index.js' */
 /** @import {FormSubmissionsRepository} from '#repositories/form-submissions/port.js' */
-/** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/repository/port.js' */
+/** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js' */
 /** @import {OverseasSitesRepository} from '#overseas-sites/index.js' */
 
 /**

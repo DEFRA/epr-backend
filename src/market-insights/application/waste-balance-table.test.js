@@ -302,12 +302,16 @@ const makeOperator = ({
                   overseasSites: Object.fromEntries(
                     siteNumbers.map((number) => [
                       number,
-                      siteApproved
-                        ? {
-                            status: 'approved',
-                            approvedOn: calendarDate(ACCREDITED_FROM)
-                          }
-                        : { status: 'pending' }
+                      {
+                        name: 'Site 1',
+                        country: 'Netherlands',
+                        ...(siteApproved
+                          ? {
+                              status: /** @type {const} */ ('approved'),
+                              approvedOn: calendarDate(ACCREDITED_FROM)
+                            }
+                          : { status: /** @type {const} */ ('pending') })
+                      }
                     ])
                   )
                 })

@@ -41,6 +41,8 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  * @typedef {{
  *   siteId?: number
  *   orsId: string | null
+ *   siteName?: unknown
+ *   address?: unknown
  *   statusTimeline: { status: OverseasSiteStatus, effectiveFromDate: CalendarDate }[]
  * }} RegAccredServedSite
  */
@@ -109,8 +111,10 @@ const OVERSEAS_SITE_STATUSES = /** @type {const} */ ([
 ])
 
 /**
- * The fields of an accreditation's overseas site the read model uses. Reg
- * Accred serves a null ORS ID for a site that has not been given one yet.
+ * The fields of an accreditation's overseas site the read model needs to
+ * credit it. Reg Accred serves a null ORS ID for a site that has not been
+ * given one yet. Its name and country are taken as served, so are not
+ * validated here.
  */
 const regAccredOverseasSiteSchema = Joi.object({
   siteId: Joi.number().integer(),
@@ -169,20 +173,47 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
- * The site approved from the first day of its first approved period, or
- * pending when it has none. Any status after that first approval is ignored.
+ * A served value as text, or nothing where it is not a non-empty string.
+ *
+ * @param {unknown} value
+ * @returns {string | undefined}
+ */
+const servedText = (value) =>
+  typeof value === 'string' && value !== '' ? value : undefined
+
+/**
+ * The country of a served address, if it has one.
+ *
+ * @param {unknown} address
+ * @returns {string | undefined}
+ */
+const servedCountry = (address) =>
+  typeof address === 'object' && address !== null && 'country' in address
+    ? servedText(address.country)
+    : undefined
+
+/**
+ * The site by the name and country Reg Accred serves for it, if any, approved
+ * from the first day of its first approved period, or pending when it has
+ * none. Any status after that first approval is ignored.
  *
  * @param {RegAccredOverseasSite} site
  * @returns {AccreditedOverseasSite}
  */
-const toAccreditedOverseasSite = ({ statusTimeline }) => {
+const toAccreditedOverseasSite = ({ siteName, address, statusTimeline }) => {
   const [firstApproved] = statusTimeline
     .filter(({ status }) => status === 'approved')
     .map(({ effectiveFromDate }) => effectiveFromDate)
     .toSorted((one, other) => one.localeCompare(other))
+  const name = servedText(siteName)
+  const country = servedCountry(address)
+  const named = {
+    ...(name && { name }),
+    ...(country && { country })
+  }
   return firstApproved
-    ? { status: 'approved', approvedOn: firstApproved }
-    : { status: 'pending' }
+    ? { ...named, status: 'approved', approvedOn: firstApproved }
+    : { ...named, status: 'pending' }
 }
 
 /**

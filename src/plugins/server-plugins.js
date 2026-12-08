@@ -20,6 +20,7 @@ import { cacheControl } from '#plugins/cache-control.js'
 import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter.js'
 import { overseasSitesRoutesPlugin } from '#overseas-sites/plugin.js'
 import { router } from '#plugins/router.js'
+import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
 import { organisationReadModelDevRoutesPlugin } from '#organisation-read-model/plugin.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
 import { systemLogsRoutesPlugin } from '#system-logs/plugin.js'
@@ -76,6 +77,13 @@ export const moduleRoutePlugins = (config) => [
     }
   },
   registrationAccreditationAdminRoutesPlugin,
+  {
+    plugin: packagingRecyclingNotesRoutesPlugin,
+    options: {
+      adminCancellation: config.get('featureFlags.prnAdminCancellation'),
+      decemberWaste: config.get('decemberWaste')
+    }
+  },
   systemLogsRoutesPlugin,
   wasteRecordsExport
 ]

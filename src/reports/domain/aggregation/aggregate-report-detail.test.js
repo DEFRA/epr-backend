@@ -468,7 +468,7 @@ describe('#aggregateReportDetail', () => {
       ])
     })
 
-    it('splits resolved and unresolved ORS entries by whether a siteName is resolved', () => {
+    it('splits ORS entries by whether the registration or the accreditation holds the site', () => {
       const records = [
         buildExportedRecord({
           OSR_ID: '001',
@@ -493,8 +493,7 @@ describe('#aggregateReportDetail', () => {
             country: 'Germany',
             validFrom: new Date('2025-01-01')
           }
-        ],
-        ['096', { siteName: null, country: null, validFrom: null }]
+        ]
       ])
 
       const result = aggregateReportDetail(records, {

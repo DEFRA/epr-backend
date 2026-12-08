@@ -443,7 +443,13 @@ describe('stored and external accreditations together', () => {
       externalAccreditations: [
         buildExternalAccreditationFor(stored, {
           registrationNumber: toRegistrationNumber(EXPORTER_NUMBER),
-          overseasSites: { '003': { status: 'pending' } }
+          overseasSites: {
+            '003': {
+              name: 'Gamma Reprocessor',
+              country: 'Spain',
+              status: 'pending'
+            }
+          }
         })
       ]
     })
@@ -455,11 +461,16 @@ describe('stored and external accreditations together', () => {
 
     const { accreditations } = organisation.registrations[EXPORTER_NUMBER]
     expect(accreditations[toYear(2026)]).toHaveProperty('overseasSites', {
-      '001': { status: 'approved', approvedOn: '2026-01-01' },
-      '002': { status: 'pending' }
+      '001': {
+        name: 'Beta Reprocessor',
+        country: 'Germany',
+        status: 'approved',
+        approvedOn: '2026-01-01'
+      },
+      '002': { name: 'Alpha Reprocessor', country: 'France', status: 'pending' }
     })
     expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
-      '003': { status: 'pending' }
+      '003': { name: 'Gamma Reprocessor', country: 'Spain', status: 'pending' }
     })
   })
 
