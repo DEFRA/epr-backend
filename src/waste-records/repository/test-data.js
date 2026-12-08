@@ -1,16 +1,20 @@
+import { randomInt } from 'node:crypto'
+
+import { ORG_ID_START_NUMBER } from '#common/enums/index.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import {
   toAccreditationNumber,
+  toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { utcYearOf } from '#common/helpers/dates/year.js'
-import { uniqueOrganisationNumber } from '#reports/repository/contract/test-data.js'
 import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { SummaryLogRowStatesRepository } from './port.js' */
 
 /**
@@ -68,8 +72,14 @@ export const buildRowStateLink = (overrides = {}) => ({
 
 export const DEFAULT_YEAR = utcYearOf('2026-01-01')
 
-/** A random organisation number, so test files sharing a database don't collide. */
-export const anotherOrganisationNumber = uniqueOrganisationNumber
+/**
+ * A random organisation number, so test files sharing a database don't
+ * collide.
+ *
+ * @returns {OrganisationNumber}
+ */
+export const anotherOrganisationNumber = () =>
+  toOrganisationNumber(String(ORG_ID_START_NUMBER + randomInt(0, 100000)))
 
 /** @type {Readonly<WasteBalanceLedgerId>} */
 export const DEFAULT_LEDGER_ID = Object.freeze({
