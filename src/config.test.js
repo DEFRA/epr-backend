@@ -11,7 +11,7 @@ const NEXT_YEAR_IN_PROD_ERROR =
   'OPEN_NEXT_YEAR must not be true when ENVIRONMENT is prod'
 
 const REG_ACCRED_WITHOUT_SECRET_ERROR =
-  'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED'
+  'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED, its default. Without Reg Accred, set EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION'
 
 describe('config', () => {
   describe('cdpUploader.callbackHmacKey', () => {

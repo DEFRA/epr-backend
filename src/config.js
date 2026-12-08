@@ -586,7 +586,7 @@ function getConfig(overrides = {}) {
     !cfg.get('regAccredApi.sharedSecret')
   ) {
     throw new Error(
-      'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED'
+      'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED, its default. Without Reg Accred, set EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION'
     )
   }
 
