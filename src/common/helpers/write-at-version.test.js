@@ -6,6 +6,7 @@ import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { writeAtVersion } from './write-at-version.js'
 
 /** @import { Collection, Document } from 'mongodb' */
+/** @import { VersionedWrite } from './write-at-version.js' */
 /** @import { TestAPI } from 'vitest' */
 /** @typedef {Document & { _id: string }} TestDocument */
 
@@ -196,7 +197,39 @@ describe('writeAtVersion', () => {
     })
   })
 
+  it('throws the conflict when its read lags and shows the version the write missed', async () => {
+    const lagging = /** @type {Collection<TestDocument>} */ (
+      /** @type {unknown} */ ({
+        findOneAndUpdate: async () => null,
+        findOne: async () => ({ _id: 'a', version: 3 })
+      })
+    )
+
+    await expect(
+      writeAtVersion(lagging, {
+        filter: { _id: 'a' },
+        version: 3,
+        update: { $set: { name: 'new' } },
+        conflict
+      })
+    ).rejects.toThrow('stale, current version is 3')
+  })
+
   describe('with a guard', () => {
+    it('needs a conflict, without which a refusal could never be reached', () => {
+      /** @type {VersionedWrite} */
+      // @ts-expect-error a guard without a conflict is not a versioned write
+      const write = {
+        filter: { _id: 'a' },
+        version: 1,
+        update: { $set: { watermark: 5 } },
+        guard: { $gte: [5, '$watermark'] },
+        refused
+      }
+
+      expect(write.guard).toBeDefined()
+    })
+
     const guard = { $gte: [5, { $ifNull: ['$watermark', 0] }] }
 
     it('writes when the guard holds', async ({ collection }) => {

@@ -9,6 +9,7 @@
  *   WithId
  * } from 'mongodb'
  */
+import { ReturnDocument } from 'mongodb'
 
 /**
  * A document stored before it carried a version is at version 1.
@@ -40,7 +41,11 @@ const storedVersionIs = (version) => ({
 
 /**
  * @typedef {{ guard?: never, refused?: never }
- *   | { guard: Document, refused: (current: WithId<Document>) => Error }} VersionedGuard
+ *   | {
+ *       guard: Document,
+ *       refused: (current: WithId<Document>) => Error,
+ *       conflict: (currentVersion: number) => Error
+ *     }} VersionedGuard
  */
 
 /**
@@ -49,15 +54,19 @@ const storedVersionIs = (version) => ({
 
 /**
  * Explains a versioned write that matched nothing: the document is missing,
- * at another version, or refused by the guard.
+ * refused by the guard, or at another version. Without a guard, a read that
+ * shows the version the write missed can only be a lagging read, so that is a
+ * conflict too.
  *
  * @param {Collection<Document>} collection
  * @param {VersionedWrite} write
+ * @param {(currentVersion: number) => Error} conflict
  * @returns {Promise<null>}
  */
 const explainMiss = async (
   collection,
-  { filter, version, readOptions, conflict, refused }
+  { filter, version, readOptions, refused },
+  conflict
 ) => {
   const current = await collection.findOne(filter, {
     projection: { version: 1 },
@@ -69,11 +78,11 @@ const explainMiss = async (
   }
 
   const currentVersion = current.version ?? 1
-  if (currentVersion !== version) {
-    throw /** @type {NonNullable<typeof conflict>} */ (conflict)(currentVersion)
+  if (refused && currentVersion === version) {
+    throw refused(current)
   }
 
-  throw /** @type {NonNullable<typeof refused>} */ (refused)(current)
+  throw conflict(currentVersion)
 }
 
 /**
@@ -104,10 +113,7 @@ export const writeAtVersion = async (collection, write) => {
       ? { $and: [storedVersionIs(version), guard] }
       : storedVersionIs(version)
   }
-  const writeOptions = /** @type {const} */ ({
-    ...options,
-    returnDocument: 'after'
-  })
+  const writeOptions = { ...options, returnDocument: ReturnDocument.AFTER }
 
   const written = await (write.update
     ? collection.findOneAndUpdate(
@@ -124,5 +130,5 @@ export const writeAtVersion = async (collection, write) => {
   if (written) {
     return written
   }
-  return write.conflict ? explainMiss(collection, write) : null
+  return write.conflict ? explainMiss(collection, write, write.conflict) : null
 }
