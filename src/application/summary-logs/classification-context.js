@@ -9,6 +9,7 @@ import {
   classificationContextOf,
   previousYearClassificationContextOf
 } from '#waste-balances/application/read-model-accreditations.js'
+import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
@@ -60,7 +61,7 @@ import {
  *   year: Year
  * }} params
  */
-const accreditationHeldIn = async ({
+export const accreditationHeldIn = async ({
   organisationReadRepository,
   organisationNumber,
   registrationNumber,
@@ -76,15 +77,13 @@ const accreditationHeldIn = async ({
 }
 
 /**
- * A registration's stream of one kind in a year: an accredited stream's is that
+ * A summary log's own stream in another year: an accredited log's is that
  * year's accreditation, whose number can differ, and it has none when the
  * registration held no accreditation that year.
  *
  * @param {{
  *   organisationReadRepository: OrganisationReadRepository,
- *   organisationNumber: OrganisationNumber,
- *   registrationNumber: RegistrationNumber,
- *   accredited: boolean,
+ *   summaryLog: SummaryLogContextParams['summaryLog'],
  *   year: Year
  * }} params
  * @returns {Promise<{
@@ -92,28 +91,20 @@ const accreditationHeldIn = async ({
  *   accreditation: Awaited<ReturnType<typeof accreditationHeldIn>>
  * }>}
  */
-export const registrationStreamIn = async ({
+export const streamIn = async ({
   organisationReadRepository,
-  organisationNumber,
-  registrationNumber,
-  accredited,
+  summaryLog,
   year
 }) => {
-  /** @type {WasteBalanceLedgerId} */
-  const ledgerId = {
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber: null,
-    year
-  }
-  if (!accredited) {
+  const ledgerId = { ...pickLedgerId(summaryLog), year }
+  if (summaryLog.accreditationNumber === null) {
     return { ledgerId, accreditation: null }
   }
 
   const accreditation = await accreditationHeldIn({
     organisationReadRepository,
-    organisationNumber,
-    registrationNumber,
+    organisationNumber: summaryLog.organisationNumber,
+    registrationNumber: summaryLog.registrationNumber,
     year
   })
   return {
@@ -124,24 +115,6 @@ export const registrationStreamIn = async ({
     accreditation
   }
 }
-
-/**
- * A summary log's own stream in another year.
- *
- * @param {{
- *   organisationReadRepository: OrganisationReadRepository,
- *   summaryLog: SummaryLogContextParams['summaryLog'],
- *   year: Year
- * }} params
- */
-export const streamIn = ({ organisationReadRepository, summaryLog, year }) =>
-  registrationStreamIn({
-    organisationReadRepository,
-    organisationNumber: summaryLog.organisationNumber,
-    registrationNumber: summaryLog.registrationNumber,
-    accredited: summaryLog.accreditationNumber !== null,
-    year
-  })
 
 /**
  * @param {WasteBalanceLedgerRepository} ledgerRepository
