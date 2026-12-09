@@ -12,7 +12,7 @@ import { createOrganisationsRepository } from '#repositories/organisations/mongo
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createReportsRepository } from '#reports/repository/mongodb.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
+import { buildSubmittedReport } from '#reports/test-support.js'
 import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'

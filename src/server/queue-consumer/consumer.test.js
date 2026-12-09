@@ -16,15 +16,15 @@ import {
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { createReportsService } from '#reports/application/report-service.js'
 import {
+  createInMemoryReportsRepository,
   DEFAULT_ORG_ID,
   DEFAULT_ORG_NUMBER,
   DEFAULT_REG_ID,
   DEFAULT_REG_NUMBER,
   createAndSubmitReport
-} from '#reports/repository/contract/test-data.js'
+} from '#reports/test-support.js'
+import { createReportsService } from '#reports/application/report-service.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { nextYear, toYear } from '#common/helpers/dates/year.js'
 import {
