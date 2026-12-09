@@ -26,7 +26,7 @@ export const testInsertBehaviour = (it) => {
 
         await repository.insert(orgData)
 
-        const result = await repository.findById(orgData.id)
+        const result = await repository.findById(orgData.id, 1)
 
         const { statusHistory: _orgStatusHistory, ...orgWithoutStatusHistory } =
           orgData
@@ -207,7 +207,7 @@ export const testInsertBehaviour = (it) => {
           })
 
           await repository.insert(orgWithUnknownFields)
-          const result = await repository.findById(orgWithUnknownFields.id)
+          const result = await repository.findById(orgWithUnknownFields.id, 1)
 
           expect(result.hackerField).toBeUndefined()
           expect(result.anotherBadField).toBeUndefined()
@@ -219,7 +219,7 @@ export const testInsertBehaviour = (it) => {
           })
 
           await repository.insert(minimalOrg)
-          const result = await repository.findById(minimalOrg.id)
+          const result = await repository.findById(minimalOrg.id, 1)
 
           expect(result).toBeTruthy()
           expect(result.organisationNumber).toBe(minimalOrg.organisationNumber)
@@ -232,7 +232,7 @@ export const testInsertBehaviour = (it) => {
           })
 
           await repository.insert(orgData)
-          const result = await repository.findById(orgData.id)
+          const result = await repository.findById(orgData.id, 1)
 
           expect(result).toBeTruthy()
           expect(result.registrations).toEqual([])

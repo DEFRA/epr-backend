@@ -1,5 +1,6 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -26,7 +27,7 @@ export const testDataIsolationBehaviour = (it) => {
         const org = buildOrganisation()
         await repository.insert(org)
 
-        const result = await repository.findById(org.id)
+        const result = await repository.findById(org.id, 1)
         const originalNumber = result.organisationNumber
         result.organisationNumber = toOrganisationNumber('999999')
 
@@ -40,7 +41,7 @@ export const testDataIsolationBehaviour = (it) => {
         const org = buildOrganisation()
         const originalNumber = org.organisationNumber
 
-        await repository.insert(org)
+        await seedOrganisations(repository, org)
 
         // mutate input after insert
         org.organisationNumber = toOrganisationNumber('999999')

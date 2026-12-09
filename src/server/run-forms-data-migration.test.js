@@ -8,6 +8,7 @@ import {
   createInMemoryFormSubmissionsRepository
 } from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 vi.mock('#common/helpers/logging/logger.js', () => ({
@@ -53,6 +54,7 @@ describe('runFormsDataMigration', () => {
 
   it("migrates the forms' organisations into the server's organisations repository", async () => {
     await runFormsDataMigration(server)
+    await settled()
 
     const migrated =
       await server.app.organisationAdministrationRepository.findByOrganisationNumbers(
