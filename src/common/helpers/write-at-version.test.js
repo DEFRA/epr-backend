@@ -177,6 +177,25 @@ describe('writeAtVersion', () => {
     expect(await collection.countDocuments()).toBe(0)
   })
 
+  it('resolves null without a conflict to throw, whatever the version', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 4, name: 'old' })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 3,
+      update: { $set: { name: 'new' } }
+    })
+
+    expect(written).toBeNull()
+    expect(await collection.findOne({ _id: 'a' })).toEqual({
+      _id: 'a',
+      version: 4,
+      name: 'old'
+    })
+  })
+
   describe('with a guard', () => {
     const guard = { $gte: [5, { $ifNull: ['$watermark', 0] }] }
 

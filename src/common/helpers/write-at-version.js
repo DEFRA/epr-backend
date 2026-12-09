@@ -21,15 +21,16 @@ const storedVersionIs = (version) => ({
 
 /**
  * @typedef {object} VersionedWriteTarget
- * @property {Filter<Document>} filter - picks out the one document to write
+ * @property {Filter<any>} filter - picks out the one document to write, whatever type its `_id` has
  * @property {number} version - the version the caller read, which the stored
  *   document must still be at
  * @property {FindOneAndUpdateOptions} [options] - passed on to the write, such
  *   as `arrayFilters` or a `projection` of the document it returns
  * @property {FindOptions} [readOptions] - how the read that explains a write
  *   that matched nothing reads, such as its `projection`
- * @property {(currentVersion: number) => Error} conflict - the error to throw
- *   when the stored document is at another version
+ * @property {(currentVersion: number) => Error} [conflict] - the error to
+ *   throw when the stored document is at another version. Without it, a write
+ *   that matches nothing resolves null whatever the reason, and reads nothing
  */
 
 /**
@@ -69,7 +70,7 @@ const explainMiss = async (
 
   const currentVersion = current.version ?? 1
   if (currentVersion !== version) {
-    throw conflict(currentVersion)
+    throw /** @type {NonNullable<typeof conflict>} */ (conflict)(currentVersion)
   }
 
   throw /** @type {NonNullable<typeof refused>} */ (refused)(current)
@@ -88,7 +89,7 @@ const explainMiss = async (
  *
  * When no document matches the filter, it resolves null. When the document
  * is at another version, it throws the caller's conflict and leaves the
- * document as it is.
+ * document as it is. A caller that gives no conflict gets null for either.
  *
  * @param {Collection<any>} collection
  * @param {VersionedWrite} write
@@ -108,17 +109,20 @@ export const writeAtVersion = async (collection, write) => {
     returnDocument: 'after'
   })
 
-  const written = write.update
-    ? await collection.findOneAndUpdate(
+  const written = await (write.update
+    ? collection.findOneAndUpdate(
         atVersion,
         { ...write.update, $set: { ...write.update.$set, ...next } },
         writeOptions
       )
-    : await collection.findOneAndReplace(
+    : collection.findOneAndReplace(
         atVersion,
         { ...write.replacement, ...next },
         writeOptions
-      )
+      ))
 
-  return written ?? explainMiss(collection, write)
+  if (written) {
+    return written
+  }
+  return write.conflict ? explainMiss(collection, write) : null
 }

@@ -39,7 +39,7 @@ export const performLinkDefraOrganisation =
     const existing = storedAtVersion(store, organisationNumber, version)
     const link = prepareLink(asRead(existing), linkedDefraOrganisation)
 
-    store.write(() => {
+    return store.write(() => {
       existing.linkedDefraOrganisation = structuredClone(
         link.linkedDefraOrganisation
       )
@@ -47,6 +47,7 @@ export const performLinkDefraOrganisation =
         existing.statusHistory.push(link.statusHistoryEntry)
       }
       existing.version += 1
+      return existing.version
     })
   }
 
@@ -55,9 +56,10 @@ export const performUnlinkDefraOrganisation =
   (store) => async (organisationNumber, version) => {
     const existing = storedAtVersion(store, organisationNumber, version)
 
-    store.write(() => {
+    return store.write(() => {
       delete existing.linkedDefraOrganisation
       existing.version += 1
+      return existing.version
     })
   }
 
@@ -67,8 +69,9 @@ export const performReplaceUsers =
     const existing = storedAtVersion(store, organisationNumber, version)
     const validated = structuredClone(validateUsers(users))
 
-    store.write(() => {
+    return store.write(() => {
       existing.users = validated
       existing.version += 1
+      return existing.version
     })
   }

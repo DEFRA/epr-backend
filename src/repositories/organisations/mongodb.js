@@ -20,6 +20,7 @@ import {
 import { validateId, validateOrganisationInsert } from './schema/index.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
+import { writeAtVersion } from '#common/helpers/write-at-version.js'
 import { getCurrentStatus } from './status.js'
 import {
   performLinkDefraOrganisation,
@@ -180,14 +181,18 @@ const performReplace = (db) => async (id, version, updates) => {
     throw Boom.notFound(`Organisation with id ${validatedId} not found`)
   }
 
-  let result
+  let written
   try {
-    result = await db
-      .collection(COLLECTION_NAME)
-      .replaceOne(
-        { _id: ObjectId.createFromHexString(validatedId), version },
-        prepareForReplace(mapDocumentWithCurrentStatuses(existing), updates)
-      )
+    written = await writeAtVersion(db.collection(COLLECTION_NAME), {
+      filter: { _id: ObjectId.createFromHexString(validatedId) },
+      version,
+      replacement: prepareForReplace(
+        mapDocumentWithCurrentStatuses(existing),
+        updates
+      ),
+      options: { projection: { version: 1 } },
+      conflict: (currentVersion) => versionConflict(version, currentVersion)
+    })
   } catch (error) {
     if (error.code === MONGODB_DUPLICATE_KEY_ERROR_CODE) {
       throwCuratedDuplicateKeyBoom(error, validatedId, 'updating')
@@ -195,9 +200,11 @@ const performReplace = (db) => async (id, version, updates) => {
     throw error
   }
 
-  if (result.matchedCount === 0) {
-    throw versionConflict(version, existing.version)
+  if (!written) {
+    throw Boom.notFound(`Organisation with id ${validatedId} not found`)
   }
+
+  return written.version
 }
 
 /**
@@ -431,16 +438,16 @@ const performFindRegistrationById =
 
 const performReplaceRegistrationOverseasSites =
   (db) => async (id, version, registrationId, entries) => {
-    const result = await db.collection(COLLECTION_NAME).updateOne(
-      { _id: ObjectId.createFromHexString(id), version },
-      {
-        $set: { 'registrations.$[reg].overseasSites': entries },
-        $inc: { version: 1 }
-      },
-      { arrayFilters: [{ 'reg.id': registrationId }] }
-    )
-
-    return result.matchedCount > 0
+    const written = await writeAtVersion(db.collection(COLLECTION_NAME), {
+      filter: { _id: ObjectId.createFromHexString(id) },
+      version,
+      update: { $set: { 'registrations.$[reg].overseasSites': entries } },
+      options: {
+        arrayFilters: [{ 'reg.id': registrationId }],
+        projection: { version: 1 }
+      }
+    })
+    return written !== null
   }
 
 /**

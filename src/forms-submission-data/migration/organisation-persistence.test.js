@@ -73,7 +73,7 @@ describe('upsertOrganisations', () => {
         }
       ]
       organisationAdministrationRepository.insert.mockResolvedValue()
-      organisationAdministrationRepository.replace.mockResolvedValue()
+      organisationAdministrationRepository.replace.mockResolvedValue(3)
       organisationAdministrationRepository.findById
         .mockResolvedValueOnce(previousOrg) // Before update
         .mockResolvedValueOnce(updatedOrg) // After update
@@ -265,7 +265,7 @@ describe('upsertOrganisations', () => {
       organisationAdministrationRepository.insert.mockRejectedValue(
         new Error('Failed')
       )
-      organisationAdministrationRepository.replace.mockResolvedValue()
+      organisationAdministrationRepository.replace.mockResolvedValue(3)
       organisationAdministrationRepository.findById
         .mockResolvedValueOnce(previousOrg)
         .mockResolvedValueOnce(updatedOrg)

@@ -190,10 +190,14 @@ export const accreditationStatusHistory = {
       )
     }
 
-    await organisationAdministrationRepository.replace(id, version, updates)
+    const written = await organisationAdministrationRepository.replace(
+      id,
+      version,
+      updates
+    )
     const updated = await organisationAdministrationRepository.findById(
       id,
-      version + 1
+      written
     )
     await auditOrganisationUpdate(request, id, initial, updated, {
       registrationNumber: registration.registrationNumber,

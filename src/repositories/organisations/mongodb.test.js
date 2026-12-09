@@ -147,7 +147,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        replaceOne: async () => {
+        findOneAndReplace: async () => {
           throw createMongoError(leakyErrmsg, {
             code: 11000,
             keyPattern: { orgId: 1 }
@@ -196,7 +196,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        replaceOne: async () => {
+        findOneAndReplace: async () => {
           throw createMongoError('E11000 duplicate key error', { code: 11000 })
         }
       })
@@ -217,6 +217,41 @@ describe('MongoDB organisations repository', () => {
             message: expect.stringContaining('unknown')
           }
         }
+      })
+    })
+
+    it('answers not found from replace when the organisation goes between its read and its write', async () => {
+      const existingOrg = buildOrganisation()
+      const existingDoc = {
+        ...toStoredOrganisation(existingOrg),
+        _id: ObjectId.createFromHexString(existingOrg.id),
+        version: 1,
+        schemaVersion: 1,
+        users: []
+      }
+      const dbMock = createMockDb({
+        createIndex: async () => {},
+        findOne: vi
+          .fn()
+          .mockResolvedValueOnce(existingDoc)
+          .mockResolvedValueOnce(null),
+        findOneAndReplace: async () => null
+      })
+
+      const factory = await createOrganisationsRepository(dbMock)
+      const repository = factory()
+
+      await expect(
+        repository.replace(
+          existingOrg.id,
+          1,
+          prepareOrgUpdate(existingOrg, {
+            wasteProcessingTypes: ['reprocessor']
+          })
+        )
+      ).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 404 }
       })
     })
   })
