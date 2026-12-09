@@ -20,8 +20,7 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 export const RESOURCE_TYPE = 'incompleteLoads'
 
 /**
- * The check's address: the year follows the resource for a registered-only
- * stream, and sits in the accreditation slot for an accredited one (ADR-0053).
+ * Asymmetric across kinds, as ADR-0053 addresses the ledger.
  *
  * @param {StreamKey} key
  */
