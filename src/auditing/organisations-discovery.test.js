@@ -4,6 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { randomBytes } from 'crypto'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -17,7 +18,7 @@ describe('auditOrganisationsDiscovery', () => {
   let systemLogsRepository
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(now)
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
@@ -40,6 +41,7 @@ describe('auditOrganisationsDiscovery', () => {
     })
 
   const findStoredLog = async () => {
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }

@@ -10,6 +10,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { Report } from '#reports/repository/port.js'
@@ -62,6 +63,7 @@ const createMockRequest = () =>
   })
 
 const findStoredLog = async () => {
+  await settled()
   const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
   return systemLogs[0]
 }
@@ -73,7 +75,7 @@ const user = {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2025-06-01T12:00:00.000Z'))
   systemLogsRepository = createInMemorySystemLogsRepository()(logger)
 })

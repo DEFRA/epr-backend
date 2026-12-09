@@ -6,6 +6,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -43,7 +44,7 @@ describe('auditSummaryLogSubmit', () => {
     })
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
@@ -54,6 +55,7 @@ describe('auditSummaryLogSubmit', () => {
   })
 
   const findStoredLog = async () => {
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }
@@ -137,6 +139,7 @@ describe('auditing a summary log under an accreditation with no database id', ()
       ...numbers
     })
 
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({
       organisationNumber: numbers.organisationNumber,
       limit: 10
@@ -169,7 +172,7 @@ describe('auditSummaryLogDownload', () => {
     })
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
@@ -180,6 +183,7 @@ describe('auditSummaryLogDownload', () => {
   })
 
   const findStoredLog = async () => {
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }

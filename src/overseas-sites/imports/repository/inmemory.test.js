@@ -8,6 +8,7 @@ import {
   createInMemoryOrsImportsRepositoryPlugin
 } from './inmemory.js'
 import { ORS_IMPORT_STATUS } from '../../domain/import-status.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 describe('In-memory ORS imports repository', () => {
   let repository
@@ -60,6 +61,7 @@ describe('In-memory ORS imports repository', () => {
         status: ORS_IMPORT_STATUS.PREPROCESSING,
         files: []
       })
+      await settled()
 
       const found = await repository.findById('import-1')
       expect(found._id).toBe('import-1')
@@ -79,6 +81,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await settled()
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
     })
@@ -96,6 +99,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(true)
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.PROCESSING)
       expect(after.updatedAt).toBeDefined()
@@ -109,6 +113,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
+      await settled()
 
       const after = await repository.findById('import-1')
       expect(after.expiresAt).toBeNull()
@@ -127,6 +132,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
     })
@@ -144,6 +150,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.FAILED)
     })
@@ -156,6 +163,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+      await settled()
 
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
@@ -182,6 +190,7 @@ describe('In-memory ORS imports repository', () => {
       }
 
       await repository.recordFileResult('import-1', 1, result)
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files[0].result).toBeUndefined()
@@ -190,6 +199,7 @@ describe('In-memory ORS imports repository', () => {
 
     it('does nothing when recording result for nonexistent import', async () => {
       await repository.recordFileResult('nonexistent', 0, { status: 'success' })
+      await settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
@@ -210,6 +220,7 @@ describe('In-memory ORS imports repository', () => {
       ]
 
       await repository.addFiles('import-1', files)
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -227,6 +238,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('import-1', [
         { fileId: 'f2', fileName: 'b.xlsx', s3Uri: 's3://bucket/f2' }
       ])
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -237,9 +249,64 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('nonexistent', [
         { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
       ])
+      await settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
+    })
+  })
+
+  describe('reads lag writes', () => {
+    const preprocessing = () => ({
+      _id: 'import-1',
+      status: ORS_IMPORT_STATUS.PREPROCESSING,
+      files: []
+    })
+
+    it('does not find a created import straight away', async () => {
+      await repository.create(preprocessing())
+
+      expect(await repository.findById('import-1')).toBeNull()
+    })
+
+    it('serves the previous status straight after an update', async () => {
+      await repository.create(preprocessing())
+      await settled()
+
+      await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+
+      const found = await repository.findById('import-1')
+      expect(found.status).toBe(ORS_IMPORT_STATUS.PREPROCESSING)
+    })
+
+    it('serves the previous files straight after adding some', async () => {
+      await repository.create(preprocessing())
+      await settled()
+
+      await repository.addFiles('import-1', [
+        { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
+      ])
+
+      const found = await repository.findById('import-1')
+      expect(found.files).toEqual([])
+    })
+
+    it('updates an import the lagging reads cannot see yet', async () => {
+      await repository.create(preprocessing())
+
+      expect(
+        await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+      ).toBe(true)
+    })
+
+    it('refuses to move an import on from a terminal status the lagging reads cannot see yet', async () => {
+      await repository.create(preprocessing())
+      await settled()
+      await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
+
+      expect(
+        await repository.updateStatus('import-1', ORS_IMPORT_STATUS.FAILED)
+      ).toBe(false)
     })
   })
 

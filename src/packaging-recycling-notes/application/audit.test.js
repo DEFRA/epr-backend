@@ -4,6 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { TEST_ORGANISATION_NUMBER } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createMockIssuedPrn } from '#packaging-recycling-notes/routes/test-helpers.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -45,7 +46,7 @@ describe('auditPrnStatusTransition', () => {
     })
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
@@ -56,6 +57,7 @@ describe('auditPrnStatusTransition', () => {
   })
 
   const findStoredLog = async () => {
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }

@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 
@@ -32,6 +33,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
       })
       const created = await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Acme Reprocessing',
@@ -51,6 +53,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Different Name',
@@ -69,6 +72,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Acme Reprocessing',
@@ -87,6 +91,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Acme Reprocessing',
@@ -105,6 +110,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Acme Reprocessing',
@@ -127,6 +133,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Line2 Site',
@@ -153,6 +160,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Region Site',
@@ -179,6 +187,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Postcode Site',
@@ -199,6 +208,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         country: 'Germany'
       })
       const created = await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Full Match Site',
@@ -218,6 +228,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         coordinates: '51.5074,-0.1278'
       })
       await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Coords Site',
@@ -236,6 +247,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         validFrom: new Date('2026-01-01')
       })
       await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Date Site',
@@ -251,6 +263,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('treats undefined and null coordinates as equivalent', async () => {
       const site = buildOverseasSite({ name: 'No Coords Site' })
       const created = await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'No Coords Site',
@@ -266,6 +279,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('treats undefined and null validFrom as equivalent', async () => {
       const site = buildOverseasSite({ name: 'No Date Site' })
       const created = await repository.create(site)
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'No Date Site',
@@ -292,6 +306,7 @@ export const testFindByPropertiesBehaviour = (it) => {
           address: { line1: '1 Rue de Test', townOrCity: 'Paris' }
         })
       )
+      await settled()
 
       const found = await repository.findByProperties({
         name: 'Duplicate Site',

@@ -4,6 +4,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -34,7 +35,7 @@ describe('auditIncrementalFormMigration', () => {
   let systemLogsRepository
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(now)
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
@@ -49,6 +50,7 @@ describe('auditIncrementalFormMigration', () => {
   const systemUser = { id: 'system', email: 'system', scope: [], role: null }
 
   const findStoredLog = async () => {
+    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }

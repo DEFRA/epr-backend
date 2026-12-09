@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite } from './test-data.js'
 
@@ -25,6 +26,7 @@ export const testFindBehaviour = (it) => {
       const created = await repository.create(
         buildOverseasSite({ name: 'Find Me' })
       )
+      await settled()
 
       const found = await repository.findById(created.id)
 
@@ -55,6 +57,7 @@ export const testFindBehaviour = (it) => {
     it('returns all sites', async () => {
       await repository.create(buildOverseasSite({ name: 'Site A' }))
       await repository.create(buildOverseasSite({ name: 'Site B' }))
+      await settled()
 
       const result = await repository.findAll()
 
