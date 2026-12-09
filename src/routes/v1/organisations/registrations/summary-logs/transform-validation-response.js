@@ -38,6 +38,10 @@ const transformFatalIssue = (issue) => {
     result.alreadyLinkedRowId = issue.context.alreadyLinkedRowId
   }
 
+  if (issue.context?.affectedReport !== undefined) {
+    result.affectedReport = issue.context.affectedReport
+  }
+
   return result
 }
 

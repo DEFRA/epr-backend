@@ -12,6 +12,7 @@ import {
 import { buildCellLocation } from '../data-syntax.js'
 
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
+/** @import {PeriodRef} from '#reports/domain/period-key.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {ComparedLinkedRow, LinkedRow} from './index.js' */
 /** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */
@@ -23,6 +24,7 @@ import { buildCellLocation } from '../data-syntax.js'
  *   errorCode: string,
  *   field: string,
  *   alreadyLinkedRowId?: string,
+ *   affectedReport?: PeriodRef,
  *   linkedRow: Pick<LinkedRow<PreviousYearLink>, 'issueLocation' | 'options' | 'previousYearLink' | 'rowId'>
  * }} params
  * @returns {ValidationIssue}
@@ -33,6 +35,7 @@ export const toPreviousYearLinkIssue = ({
   errorCode,
   field,
   alreadyLinkedRowId,
+  affectedReport,
   linkedRow
 }) => {
   const { headerToIndexMap, location, rowNumber, tableName } =
@@ -59,7 +62,8 @@ export const toPreviousYearLinkIssue = ({
         previousYearRowId: previousYearLink.link.rowId
       }),
       ...(alreadyLinkedRowId && { alreadyLinkedRowId }),
-      ...(deadline && { deadline })
+      ...(deadline && { deadline }),
+      ...(affectedReport && { affectedReport })
     }
   }
 }
