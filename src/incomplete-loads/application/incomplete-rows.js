@@ -27,7 +27,7 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * @param {WasteRecordState} row
  * @param {Year} laterYear
  */
-const linkingOf = ({ processingType, wasteRecordType }, laterYear) =>
+export const linkingOf = ({ processingType, wasteRecordType }, laterYear) =>
   hasTemplate(laterYear, processingType)
     ? findSchemaByWasteRecordType(
         wasteRecordType,
@@ -55,7 +55,7 @@ const isIncompleteIn = (year) => (row) => {
  * @param {WasteBalanceLedgerId} ledgerId
  * @returns {Promise<WasteRecordState[]>}
  */
-const rowsOfLatestSubmission = async (
+export const rowsOfLatestSubmission = async (
   { ledgerRepository, summaryLogRowStatesRepository },
   ledgerId
 ) => {

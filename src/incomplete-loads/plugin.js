@@ -1,8 +1,6 @@
-import {
-  negotiateJsonApi,
-  respondWithJsonApiErrors
-} from '#common/helpers/json-api.js'
+import { respondWithJsonApiErrors } from '#common/helpers/json-api.js'
 import { incompleteLoadsChecks } from './routes/check.js'
+import { incompleteLoadsCsvs } from './routes/records-csv.js'
 
 /** @import { HapiServer } from '#common/hapi-types.js' */
 
@@ -15,8 +13,7 @@ export const incompleteLoadsRoutesPlugin = {
   ],
   /** @param {HapiServer} server */
   register: (server) => {
-    server.ext('onPreAuth', negotiateJsonApi, { sandbox: 'plugin' })
     server.ext('onPreResponse', respondWithJsonApiErrors, { sandbox: 'plugin' })
-    server.route(incompleteLoadsChecks)
+    server.route([...incompleteLoadsChecks, ...incompleteLoadsCsvs])
   }
 }

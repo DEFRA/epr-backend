@@ -348,6 +348,17 @@ describe('GET the incomplete loads check', () => {
     })
   })
 
+  it('refuses a client that does not accept JSON:API', async () => {
+    const response = await server.inject({
+      method: 'GET',
+      url: accreditedCheck(EXPORTER_NUMBER),
+      headers: { accept: 'text/csv' },
+      ...asServiceMaintainer()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.NOT_ACCEPTABLE)
+  })
+
   it('refuses a path whose year is not a year', async () => {
     const response = await get(accreditedCheck(EXPORTER_NUMBER, 'abc'))
 
