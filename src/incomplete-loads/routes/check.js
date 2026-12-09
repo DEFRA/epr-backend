@@ -10,13 +10,12 @@ import {
 } from '#common/helpers/json-api.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import {
-  accreditationPath,
   findOrganisationAndRegistrationReadModels,
-  registrationParams,
-  registrationPath
+  registrationParams
 } from '#routes/organisations/natural-keys.js'
 import { incompleteLoadsStatusOf } from '../application/status.js'
 import {
+  checkPath,
   checkResponseSchema,
   refuseInvalidRequest,
   toResource
@@ -28,13 +27,10 @@ import {
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  */
 
-/**
- * @param {string} path
- * @param {{ accredited: boolean }} options
- */
-const checkAt = (path, { accredited }) => ({
+/** @param {boolean} accredited */
+const checkAt = (accredited) => ({
   method: 'GET',
-  path,
+  path: checkPath(accredited),
   options: {
     auth: { scope: [SCOPES.organisationRead] },
     tags: ['api'],
@@ -72,7 +68,4 @@ const checkAt = (path, { accredited }) => ({
   }
 })
 
-export const incompleteLoadsChecks = [
-  checkAt(`${registrationPath}/incomplete-loads/{year}`, { accredited: false }),
-  checkAt(`${accreditationPath}/incomplete-loads`, { accredited: true })
-]
+export const incompleteLoadsChecks = [checkAt(false), checkAt(true)]
