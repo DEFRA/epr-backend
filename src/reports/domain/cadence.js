@@ -22,6 +22,15 @@ export const CADENCE_BY_KIND = Object.freeze({
   [STANDING.ACCREDITED]: CADENCE.monthly
 })
 
+/**
+ * @param {{ registeredOnly: boolean }} standing
+ * @returns {Cadence}
+ */
+export const cadenceFor = ({ registeredOnly }) =>
+  CADENCE_BY_KIND[
+    registeredOnly ? STANDING.REGISTERED_ONLY : STANDING.ACCREDITED
+  ]
+
 /** @type {Readonly<Record<Cadence, ReportKind>>} */
 export const KIND_BY_CADENCE = Object.freeze({
   [CADENCE.quarterly]: STANDING.REGISTERED_ONLY,

@@ -1,10 +1,7 @@
 import Boom from '@hapi/boom'
 
-import {
-  HELD_ACCREDITATION_STATUSES,
-  STANDING
-} from '#organisation-read-model/index.js'
-import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
+import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
+import { cadenceFor } from '#reports/domain/cadence.js'
 import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 
@@ -94,8 +91,4 @@ const isAccredited = ({ accreditation }) =>
  * @returns {Cadence}
  */
 export const reportingCadenceOf = (summaryLogRegistration) =>
-  CADENCE_BY_KIND[
-    isAccredited(summaryLogRegistration)
-      ? STANDING.ACCREDITED
-      : STANDING.REGISTERED_ONLY
-  ]
+  cadenceFor({ registeredOnly: !isAccredited(summaryLogRegistration) })
