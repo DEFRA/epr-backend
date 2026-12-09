@@ -1,10 +1,11 @@
 import HapiSwagger from 'hapi-swagger'
 import { describe, it, expect } from 'vitest'
 
+import { applyRoutesPlugin } from '#forms-submission-data/plugin.js'
+import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
 import { getConfig } from '#root/config.js'
-import { wasteRecordsExport } from '#waste-records-export/plugin.js'
 
-import { serverPlugins } from './server-plugins.js'
+import { moduleRoutePlugins, serverPlugins } from './server-plugins.js'
 
 /** @param {boolean} isSwaggerEnabled */
 const registersSwagger = (isSwaggerEnabled) =>
@@ -12,9 +13,22 @@ const registersSwagger = (isSwaggerEnabled) =>
     (entry) => entry.plugin === HapiSwagger
   )
 
+/** @param {any} entry - a bare plugin, or one wrapped with its options */
+const pluginOf = (entry) => entry.plugin ?? entry
+
+const MODULE_ROUTE_PLUGINS = moduleRoutePlugins(getConfig()).map(pluginOf)
+
 /** @param {{ modules?: boolean }} [options] */
-const registersModuleRoutes = (options) =>
-  serverPlugins(getConfig(), [], options).includes(wasteRecordsExport)
+const registeredModuleRoutes = (options) => {
+  const registered = serverPlugins(getConfig(), [], options).map(pluginOf)
+  return MODULE_ROUTE_PLUGINS.filter((plugin) => registered.includes(plugin))
+}
+
+/** @param {object} [configOverrides] */
+const prnRoutesEntry = (configOverrides) =>
+  serverPlugins(getConfig(configOverrides), []).find(
+    (entry) => entry.plugin === packagingRecyclingNotesRoutesPlugin
+  )
 
 describe('serverPlugins', () => {
   it('registers Swagger when the config enables it', () => {
@@ -26,10 +40,50 @@ describe('serverPlugins', () => {
   })
 
   it("registers the modules' route plugins", () => {
-    expect(registersModuleRoutes()).toBe(true)
+    expect(MODULE_ROUTE_PLUGINS).not.toHaveLength(0)
+    expect(registeredModuleRoutes()).toEqual(MODULE_ROUTE_PLUGINS)
+  })
+
+  it("registers the same route plugins whether the modules' dev endpoints are on or off", () => {
+    /** @param {boolean} devEndpoints */
+    const routePluginsWithDevEndpoints = (devEndpoints) =>
+      moduleRoutePlugins(getConfig({ featureFlags: { devEndpoints } })).map(
+        pluginOf
+      )
+
+    expect(routePluginsWithDevEndpoints(false)).toEqual(
+      routePluginsWithDevEndpoints(true)
+    )
+  })
+
+  it('registers the PRN routes without admin cancellation when its flag is off', () => {
+    expect(prnRoutesEntry()?.options.adminCancellation).toBe(false)
+  })
+
+  it('registers the PRN routes with admin cancellation when its flag is on', () => {
+    expect(
+      prnRoutesEntry({ featureFlags: { prnAdminCancellation: true } })?.options
+        .adminCancellation
+    ).toBe(true)
+  })
+
+  it('gives the PRN routes the December Waste window from the config', () => {
+    expect(
+      prnRoutesEntry({ decemberWaste: { windowStart: '11-15T09:30' } })?.options
+        .decemberWaste
+    ).toEqual({ windowStart: '11-15T09:30' })
   })
 
   it("leaves the modules' route plugins out when asked for none", () => {
-    expect(registersModuleRoutes({ modules: false })).toBe(false)
+    expect(registeredModuleRoutes({ modules: false })).toEqual([])
   })
+
+  it.each([true, false])(
+    'registers the apply routes when modules is %s',
+    (modules) => {
+      expect(serverPlugins(getConfig(), [], { modules })).toContain(
+        applyRoutesPlugin
+      )
+    }
+  )
 })

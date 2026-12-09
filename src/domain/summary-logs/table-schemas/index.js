@@ -8,7 +8,7 @@ import { REPROCESSOR_OUTPUT_TEMPLATES } from './reprocessor-output/index.js'
 import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-only/index.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
-/** @import {PreviousYearRowCompletionAt} from '../linked-row.js' */
+/** @import {CompleteConditionMet, RequiredOnPreviousYearRow} from '../linked-row.js' */
 /** @import {ProcessingType} from '../meta-fields.js' */
 
 /** @import {ClassifyForWasteBalance} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
@@ -21,9 +21,14 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {string} previousYearRowIdField - Field naming the previous year's row a row is linked to
  * @property {readonly string[]} suppliableOnLinkedRow - The columns a linked row may supply; it takes every other column from the previous year's row
  * @property {readonly string[]} mayDifferBeforeCorrectionDeadline - The columns a linked row may give differently from the previous year's row while that year can still be corrected
- * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline
+ * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline, unless the previous year's row has a date of export (`dateOfExportField`)
  * @property {Readonly<Record<string, string>>} prefilledOnLinkedRow - The value the template fills in for a column; a linked row that keeps it has left the column blank
- * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => PreviousYearRowCompletionAt[]} completionsOf - How the previous year's row shows its load finished, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {string} [dateOfExportField] - The date of export, on a table that records refused and stopped loads; once the previous year's row has one, a refusal or stop belongs on that row until that year's correction deadline passes
+ * @property {{ tonnageField: string, dateField: string }} [exported] - The tonnage exported and date of export, on a table whose linked row may supply them; a previous year's row with a tonnage but no date may have been exported in the later year
+ * @property {{ dateField: string, refusedField: string }} [receivedOverseas] - The overseas site's received date and refused answer, on a table that records them; a load the previous year's row has as refused cannot be received on a linked row
+ * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly CompleteConditionMet[]} completeConditionsMetBy - The complete conditions the previous year's row meets, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {readonly RequiredOnPreviousYearRow[]} requiredOnPreviousYearRow - The columns the previous year's row should have by now; no row can link to it while one is blank, until the correction deadline passes
+ * @property {readonly string[]} belongsOnPreviousYearRow - Columns reported in the previous year, so a linked row cannot give one the previous year's row left blank until that year's correction deadline passes
  */
 
 /**

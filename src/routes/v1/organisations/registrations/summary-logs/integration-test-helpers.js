@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -26,11 +27,11 @@ import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/test-support.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { reportKeyOf } from '#reports/repository/contract/test-data.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
@@ -49,10 +50,12 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
-import { asOperator } from '#test/inject-auth.js'
+import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
+import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
+import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert/strict'
-import { onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { config } from '#root/config.js'
 import {
   toAccreditationNumber,
@@ -102,6 +105,44 @@ export const getWasteBalance = async (env) => {
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance
+}
+
+/** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} WasteBalanceIntegrationEnvironment */
+
+/**
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Year} [year]
+ */
+export const exportedWasteRecords = async (env, year = env.year) => {
+  const response = await env.server.inject({
+    method: 'GET',
+    url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
+    ...asServiceMaintainer()
+  })
+  expect(response.statusCode).toBe(StatusCodes.OK)
+  const [header, ...rows] = response.payload
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split(','))
+  return { header, rows }
+}
+
+/**
+ * The credited tonnage report's rows that credit anything, so a test is not
+ * tied to how many zero-filled months the report spans.
+ *
+ * @param {WasteBalanceIntegrationEnvironment} env
+ * @param {Date} now
+ */
+export const creditedMonths = async (env, now) => {
+  const report = await buildCreditedTonnageReport({
+    ledgerRepository: env.ledgerRepository,
+    summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+    organisationReadRepository: env.organisationReadRepository,
+    logger: env.logger,
+    now
+  })
+  return report.data.filter(({ tonnage }) => tonnage.totalCredited !== 0)
 }
 
 export const REPROCESSOR_RECEIVED_HEADERS = [
@@ -700,6 +741,15 @@ export const withTemplateYear = (meta, year) => ({
   }
 })
 
+/**
+ * @param {Record<string, any>} meta
+ * @param {string} value
+ */
+export const withAccreditationNumber = (meta, value) => ({
+  ...meta,
+  ACCREDITATION_NUMBER: { ...meta.ACCREDITATION_NUMBER, value }
+})
+
 export const openNextYear = () => {
   config.set('openNextYear', true)
   onTestFinished(() => config.reset('openNextYear'))
@@ -796,6 +846,155 @@ export const uploadAndValidate = async (
   return JSON.parse(response.payload)
 }
 
+/** @param {string} summaryLogId */
+export const fileIdOf = (summaryLogId) => `file-${summaryLogId}`
+
+/**
+ * Uploads a summary log and submits it, failing the test unless it validates
+ * and then submits.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {Year} year
+ * @param {string} summaryLogId
+ * @param {object} parsed
+ */
+export const submitted = async (env, year, summaryLogId, parsed) => {
+  const validated = await uploadAndValidate(
+    env,
+    { summaryLogId, fileId: fileIdOf(summaryLogId), year },
+    parsed
+  )
+  expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+  expect((await submitAndWait(env, summaryLogId)).status).toBe(
+    SUMMARY_LOG_STATUS.SUBMITTED
+  )
+}
+
+export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
+  toAccreditationNumber('ACC-122')
+
+export const PREVIOUS_YEAR_ROW_ID = 1500
+
+export const EXPORT_COLUMNS_BLANK = {
+  interimSite: null,
+  interimSiteId: null,
+  interimTonnage: null,
+  dateReceivedByOsr: null,
+  osrId: null,
+  exportTonnage: null,
+  exportDate: null,
+  exportControls: null,
+  baselCode: null,
+  customsCode: null,
+  containerNumber: null,
+  wasteRefused: null,
+  wasteStopped: null,
+  osrName: null,
+  osrCountry: null,
+  tonnageReceivedByOsr: null,
+  billOfLadingReference: null,
+  customsDeclarationNumber: null
+}
+
+export const RECEIPT_COLUMNS_AS_THE_2027_TEMPLATE_LEAVES_THEM = {
+  dateReceived: null,
+  ewcCode: null,
+  wasteDescription: null,
+  prnIssued: 'No',
+  grossWeight: null,
+  tareWeight: null,
+  palletWeight: null,
+  netWeight: 0,
+  bailingWire: null,
+  recyclablePropMethod: null,
+  nonTargetWeight: null,
+  recyclablePropPct: null,
+  tonnageReceived: null,
+  supplierName: null,
+  supplierAddress: null,
+  supplierPostcode: null,
+  supplierEmail: null,
+  supplierPhone: null,
+  activitiesCarriedOutBySupplier: null
+}
+
+export const EXPORTED_IN_JANUARY_2027 = {
+  interimSite: 'No',
+  dateReceivedByOsr: '2027-01-25',
+  osrId: 100,
+  exportTonnage: 100,
+  exportDate: '2027-01-20',
+  exportControls: 'Article 18 (Green list)',
+  baselCode: 'B3020',
+  customsCode: '123456',
+  containerNumber: 'CONT123456',
+  wasteRefused: 'No',
+  wasteStopped: 'No'
+}
+
+/**
+ * An accredited exporter's 2026 log holding, for each row, a load received for
+ * export in December 2026 and not yet exported, alongside any further tables.
+ *
+ * @param {Record<string, unknown>[]} rows
+ * @param {Record<string, unknown>} [tables]
+ */
+export const accredited2026LogOf = (rows, tables = {}) => ({
+  meta: withAccreditationNumber(
+    createWasteBalanceMeta('EXPORTER'),
+    PREVIOUS_YEAR_ACCREDITATION_NUMBER
+  ),
+  data: {
+    RECEIVED_LOADS_FOR_EXPORT: {
+      location: {
+        sheet: 'Exported (sections 1, 2 and 3)',
+        row: 7,
+        column: 'A'
+      },
+      headers: EXPORTER_HEADERS,
+      rows: rows.map((row, index) => ({
+        rowNumber: 8 + index,
+        values: createExporterRowValues({
+          rowId: PREVIOUS_YEAR_ROW_ID,
+          dateReceived: '2026-12-10T00:00:00.000Z',
+          ...EXPORT_COLUMNS_BLANK,
+          ...row
+        })
+      }))
+    },
+    ...tables
+  }
+})
+
+/**
+ * An accredited exporter's 2026 log holding one load received for export in
+ * December 2026 and not yet exported.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const accredited2026Log = (row = {}) => accredited2026LogOf([row])
+
+/** @param {Record<string, unknown>[]} rows */
+export const accredited2027Log = (rows) => ({
+  meta: withTemplateYear(createWasteBalanceMeta('EXPORTER'), toYear(2027)),
+  data: exporter2027Loads(rows)
+})
+
+/**
+ * The 2027 row completing the 2026 load: the receipt columns as the template
+ * leaves them, the export columns supplied.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const linkedRow = (row = {}) => ({
+  rowId: 1001,
+  previousYearRowId: PREVIOUS_YEAR_ROW_ID,
+  ...RECEIPT_COLUMNS_AS_THE_2027_TEMPLATE_LEAVES_THEM,
+  ...EXPORT_COLUMNS_BLANK,
+  ...EXPORTED_IN_JANUARY_2027,
+  ...row
+})
+
 /**
  * @param {string} sheet
  * @param {Record<string, unknown>[]} rows
@@ -808,6 +1007,85 @@ export const tableOf = (sheet, rows) => ({
     values: Object.values(row)
   }))
 })
+
+export const REGISTERED_ONLY_EXPORTED_ROW = {
+  ROW_ID: 2001,
+  TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
+  DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z',
+  OSR_ID: 100,
+  BASEL_EXPORT_CODE: 'B3020',
+  WAS_THE_WASTE_REFUSED: null,
+  WAS_THE_WASTE_STOPPED: null,
+  DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED: null,
+  OSR_NAME: 'Overseas Reprocessor A',
+  OSR_COUNTRY: 'Vietnam-VN',
+  CUSTOMS_CODES: '123456',
+  CONTAINER_NUMBER: 'CONT123456'
+}
+
+/**
+ * A registered-only exporter's 2026 log holding one load exported in
+ * December 2026.
+ *
+ * @param {Record<string, unknown>} [row]
+ */
+export const registeredOnly2026Log = (row = {}) => ({
+  meta: createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
+  data: {
+    LOADS_EXPORTED: tableOf('Exported', [
+      { ...REGISTERED_ONLY_EXPORTED_ROW, ...row }
+    ])
+  }
+})
+
+/**
+ * A registered-only exporter's 2027 log holding rows linked to the 2026 load,
+ * one unless more are given.
+ *
+ * @param {Record<string, unknown>} [row]
+ * @param {...Record<string, unknown>} moreRows
+ */
+export const registeredOnly2027Log = (row = {}, ...moreRows) => ({
+  meta: withTemplateYear(
+    createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
+    toYear(2027)
+  ),
+  data: {
+    LOADS_EXPORTED: tableOf(
+      'Exported',
+      [row, ...moreRows].map((cells) => ({
+        ...REGISTERED_ONLY_EXPORTED_ROW,
+        ROW_ID: 2002,
+        PREVIOUS_YEAR_ROW_ID: 2001,
+        EXIT_PORT: null,
+        DWT_EXPORT_ID: null,
+        ...cells
+      }))
+    )
+  }
+})
+
+/**
+ * A registered-only exporter set up for 2027 with its 2026 log submitted.
+ *
+ * @param {Record<string, unknown>} [previousYearRow]
+ */
+export const setupRegisteredOnlyWith2026Row = async (previousYearRow = {}) => {
+  openNextYear()
+  allowFutureDates()
+  const env = await setupWasteBalanceIntegrationEnvironment({
+    processingType: 'exporter',
+    accredited: false,
+    year: toYear(2027)
+  })
+  await submitted(
+    env,
+    toYear(2026),
+    'log-2026',
+    registeredOnly2026Log(previousYearRow)
+  )
+  return env
+}
 
 /**
  * @param {{ rowId: number, month: string }} load
@@ -1021,7 +1299,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
         reportsService: createReportsService(reportsRepository),
         onSummaryLogUploaded: createOnSummaryLogUploaded({
           reportsRepository,
-          systemLogsRepository: createSystemLogsRepository()(mockLogger)
+          systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
         }),
         validateSummaryLog
       })
@@ -1313,10 +1591,17 @@ const buildComplexTestReadOrg = ({
                 buildReadExporterAccreditation({
                   ...accreditation,
                   overseasSites: {
-                    100: { status: 'approved', approvedOn: VALID_FROM },
-                    200: {
+                    100: {
+                      name: 'Site 100',
+                      country: 'Germany',
                       status: 'approved',
-                      approvedOn: UNAPPROVED_VALID_FROM
+                      approvedOn: calendarDate(VALID_FROM)
+                    },
+                    200: {
+                      name: 'Site 200',
+                      country: 'Germany',
+                      status: 'approved',
+                      approvedOn: calendarDate(UNAPPROVED_VALID_FROM)
                     }
                   }
                 })

@@ -62,7 +62,7 @@ import { filterRecordsByDateField } from './filter-records-by-date.js'
 
 /**
  * @typedef {Object} AggregatedExportActivity
- * @property {Array<{orsId: string, siteName: string, country: string|null, tonnageExported: number, approved: boolean}>} overseasSites
+ * @property {Array<{orsId: string, siteName: string|null, country: string|null, tonnageExported: number, approved: boolean}>} overseasSites
  * @property {Array<{orsId: string, tonnageExported: number}>} unapprovedOverseasSites
  * @property {number} totalTonnageExported
  * @property {number|null} tonnageReceivedNotExported

@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
@@ -910,7 +911,14 @@ describe('SummaryLogsValidator', () => {
       wasteProcessingType: 'exporter',
       year: '2026',
       approvedAt: '2026-01-01',
-      overseasSites: { 100: { status: 'approved', approvedOn: '2026-03-01' } }
+      overseasSites: {
+        100: {
+          name: 'Site 100',
+          country: 'Germany',
+          status: 'approved',
+          approvedOn: calendarDate('2026-03-01')
+        }
+      }
     })
     summaryLogExtractor.extract.mockResolvedValue(
       buildExtractedData({

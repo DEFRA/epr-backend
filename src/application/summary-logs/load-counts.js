@@ -80,7 +80,7 @@ const addToCategory = (category, rowId) => ({
  *
  * @param {Object} params
  * @param {ValidatedWasteRecord[]} params.wasteRecords - All waste records (all tables)
- * @param {Map<string, RecordChange>} params.recordChanges - Record change keyed by `${type}:${rowId}`
+ * @param {Map<string, RecordChange>} params.recordChanges - Record change keyed by `recordKey`
  * @returns {{ added: ValidityCounts, unchanged: ValidityCounts, adjusted: ValidityCounts }}
  */
 export const countByValidity = ({ wasteRecords, recordChanges }) =>
@@ -115,7 +115,7 @@ export const countByValidity = ({ wasteRecords, recordChanges }) =>
  *
  * @param {Object} params
  * @param {ValidatedWasteRecord[]} params.wasteRecords - Waste-balance table records only
- * @param {Map<string, RecordChange>} params.recordChanges - Record change keyed by `${type}:${rowId}`
+ * @param {Map<string, RecordChange>} params.recordChanges - Record change keyed by `recordKey`
  * @returns {{ added: InclusionCounts, unchanged: InclusionCounts, adjusted: InclusionCounts }}
  */
 export const countByWasteBalanceInclusion = ({ wasteRecords, recordChanges }) =>

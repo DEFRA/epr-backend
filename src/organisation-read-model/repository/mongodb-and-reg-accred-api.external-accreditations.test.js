@@ -3,7 +3,7 @@ import { it } from '#vite/fixtures/organisation-read-mongo.js'
 
 import { toYear } from '#common/helpers/dates/year.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
-import { buildExternalAccreditationFor } from '#organisation-read-model/repository/contract/test-data.js'
+import { buildExternalAccreditationFor } from '#organisation-read-model/domain/test-data.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   ACCREDITATION_NUMBER,
@@ -13,6 +13,7 @@ import {
   accreditation,
   approvedTimeline,
   exporter,
+  exporterAccreditation,
   findOrganisation,
   granted,
   overseasSites,
@@ -428,16 +429,27 @@ describe('stored and external accreditations together', () => {
     ])
   })
 
-  it("lists the registration's overseas sites on an exporter's external accreditation", async ({
+  it("lists the registration's overseas sites on an exporter's stored accreditation, and its own on its external one", async ({
     organisationReadRepositoryWith
   }) => {
-    const stored = buildOrganisation({ registrations: [exporter()] })
+    const granted2026 = exporterAccreditation()
+    const stored = buildOrganisation({
+      registrations: [exporter({ accreditationId: granted2026.id })],
+      accreditations: [granted2026]
+    })
     const repository = await organisationReadRepositoryWith({
       organisations: [stored],
       overseasSites,
       externalAccreditations: [
         buildExternalAccreditationFor(stored, {
-          registrationNumber: toRegistrationNumber(EXPORTER_NUMBER)
+          registrationNumber: toRegistrationNumber(EXPORTER_NUMBER),
+          overseasSites: {
+            '003': {
+              name: 'Gamma Reprocessor',
+              country: 'Spain',
+              status: 'pending'
+            }
+          }
         })
       ]
     })
@@ -447,13 +459,18 @@ describe('stored and external accreditations together', () => {
       stored.organisationNumber
     )
 
-    expect(
-      organisation.registrations[EXPORTER_NUMBER].accreditations[toYear(2027)]
-    ).toMatchObject({
-      overseasSites: {
-        '001': { status: 'approved', approvedOn: '2026-01-01' },
-        '002': { status: 'pending' }
-      }
+    const { accreditations } = organisation.registrations[EXPORTER_NUMBER]
+    expect(accreditations[toYear(2026)]).toHaveProperty('overseasSites', {
+      '001': {
+        name: 'Beta Reprocessor',
+        country: 'Germany',
+        status: 'approved',
+        approvedOn: '2026-01-01'
+      },
+      '002': { name: 'Alpha Reprocessor', country: 'France', status: 'pending' }
+    })
+    expect(accreditations[toYear(2027)]).toHaveProperty('overseasSites', {
+      '003': { name: 'Gamma Reprocessor', country: 'Spain', status: 'pending' }
     })
   })
 

@@ -123,7 +123,22 @@ export default [
               'the organisation read model',
               ['./index.js', './plugin.js', './test-support.js']
             ),
+            ...moduleFence('overseas-sites', 'overseas sites', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
+            ...moduleFence(
+              'packaging-recycling-notes',
+              'the packaging recycling notes module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
             ...moduleFence('waste-records-export', 'the waste records export', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
+            ...moduleFence('forms-submission-data', 'forms submission data', [
               './index.js',
               './plugin.js',
               './test-support.js'
@@ -132,10 +147,20 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
+              'overseas-site-match-decisions',
+              'the overseas site match decisions module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
+            ...moduleFence(
               'registration-accreditation-admin',
               'the registration and accreditation admin module',
               ['./index.js', './plugin.js', './test-support.js']
-            )
+            ),
+            ...moduleFence('system-logs', 'the system logs module', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ])
           ]
         }
       ]
