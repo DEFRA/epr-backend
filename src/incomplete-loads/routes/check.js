@@ -28,9 +28,6 @@ import {
  */
 
 /**
- * The check at a stream's address, of the accreditation held in {year} on an
- * `accredited` route, or of the registered-only stream otherwise.
- *
  * @param {string} path
  * @param {{ accredited: boolean }} options
  */

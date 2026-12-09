@@ -22,8 +22,8 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
  */
 
 /**
- * Whether the stream's incomplete loads can be listed, resolving the stream
- * as validation does when it links a later year's rows to it.
+ * Resolves the stream as validation does when it links a later year's rows to
+ * it, so the two never disagree about which stream that is.
  *
  * @param {{
  *   organisationReadRepository: OrganisationReadRepository,
