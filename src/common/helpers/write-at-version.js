@@ -11,6 +11,8 @@
  */
 import { ReturnDocument } from 'mongodb'
 
+import { FROM_PRIMARY } from './from-primary.js'
+
 /**
  * A document stored before it carried a version is at version 1.
  *
@@ -28,13 +30,17 @@ const storedVersionIs = (version) => ({
  * @property {FindOneAndUpdateOptions} [options] - passed on to the write, such
  *   as `arrayFilters` or a `projection` of the document it returns
  * @property {FindOptions} [readOptions] - how the read that explains a write
- *   that matched nothing reads, such as its `projection`
+ *   that matched nothing reads. It reads from the primary unless these say
+ *   otherwise, and always projects `version`, adding any `projection` here
  * @property {(currentVersion: number) => Error} [conflict] - the error to
  *   throw when the stored document is at another version. Without it, a write
  *   that matches nothing resolves null whatever the reason, and reads nothing
  */
 
 /**
+ * The helper owns `version`: it sets the next one itself, so an `update` that
+ * also changes `version` fails.
+ *
  * @typedef {{ update: UpdateFilter<Document>, replacement?: never }
  *   | { replacement: Document, update?: never }} VersionedChange
  */
@@ -69,8 +75,9 @@ const explainMiss = async (
   conflict
 ) => {
   const current = await collection.findOne(filter, {
-    projection: { version: 1 },
-    ...readOptions
+    ...FROM_PRIMARY,
+    ...readOptions,
+    projection: { version: 1, ...readOptions?.projection }
   })
 
   if (!current) {
@@ -107,12 +114,10 @@ const explainMiss = async (
 export const writeAtVersion = async (collection, write) => {
   const { filter, version, guard, options = {} } = write
   const next = { version: version + 1 }
-  const atVersion = {
-    ...filter,
-    $expr: guard
-      ? { $and: [storedVersionIs(version), guard] }
-      : storedVersionIs(version)
-  }
+  const conditions = [filter.$expr, storedVersionIs(version), guard].filter(
+    Boolean
+  )
+  const atVersion = { ...filter, $expr: { $and: conditions } }
   const writeOptions = { ...options, returnDocument: ReturnDocument.AFTER }
 
   const written = await (write.update

@@ -220,7 +220,7 @@ describe('MongoDB organisations repository', () => {
       })
     })
 
-    it('answers a conflict from replace when the read that explains a missed write finds nothing', async () => {
+    it('answers not found from replace when the organisation is deleted after it is read', async () => {
       const existingOrg = buildOrganisation()
       const existingDoc = {
         ...toStoredOrganisation(existingOrg),
@@ -251,7 +251,7 @@ describe('MongoDB organisations repository', () => {
         )
       ).rejects.toMatchObject({
         isBoom: true,
-        output: { statusCode: 409 }
+        output: { statusCode: 404 }
       })
     })
   })

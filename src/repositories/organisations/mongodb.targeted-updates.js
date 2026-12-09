@@ -75,7 +75,6 @@ const updateAtVersion = async (
     version,
     update,
     options: { projection: { version: 1 } },
-    readOptions: { ...FROM_PRIMARY, projection: { version: 1 } },
     conflict: (currentVersion) => versionConflict(version, currentVersion)
   })
   if (!written) {

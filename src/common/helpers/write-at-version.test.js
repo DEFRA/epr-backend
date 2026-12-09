@@ -197,6 +197,51 @@ describe('writeAtVersion', () => {
     })
   })
 
+  it('writes nothing when the condition the caller put in its filter fails', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 1, low: 2, high: 1 })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a', $expr: { $lt: ['$low', '$high'] } },
+      version: 1,
+      update: { $set: { name: 'new' } },
+      conflict
+    })
+
+    expect(written).toBeNull()
+    expect(await collection.findOne({ _id: 'a' })).toEqual({
+      _id: 'a',
+      version: 1,
+      low: 2,
+      high: 1
+    })
+  })
+
+  it('reads from the primary to explain a missed write', async () => {
+    const findOne = vi.fn(async () => ({ _id: 'a', version: 4 }))
+    const missing = /** @type {Collection<TestDocument>} */ (
+      /** @type {unknown} */ ({
+        findOneAndUpdate: async () => null,
+        findOne
+      })
+    )
+
+    await expect(
+      writeAtVersion(missing, {
+        filter: { _id: 'a' },
+        version: 3,
+        update: { $set: { name: 'new' } },
+        conflict
+      })
+    ).rejects.toThrow('stale, current version is 4')
+
+    expect(findOne).toHaveBeenCalledWith(
+      { _id: 'a' },
+      expect.objectContaining({ readPreference: 'primary' })
+    )
+  })
+
   it('throws the conflict when its read lags and shows the version the write missed', async () => {
     const lagging = /** @type {Collection<TestDocument>} */ (
       /** @type {unknown} */ ({
@@ -275,6 +320,24 @@ describe('writeAtVersion', () => {
         version: 1,
         watermark: 6
       })
+    })
+
+    it('reads the version to explain a missed write, whatever projection the caller gives', async ({
+      collection
+    }) => {
+      await collection.insertOne({ _id: 'a', version: 2, watermark: 6 })
+
+      await expect(
+        writeAtVersion(collection, {
+          filter: { _id: 'a' },
+          version: 1,
+          update: { $set: { watermark: 5 } },
+          guard,
+          readOptions: { projection: { watermark: 1 } },
+          conflict,
+          refused
+        })
+      ).rejects.toThrow('stale, current version is 2')
     })
 
     it('throws the conflict when the document is at another version, whatever the guard', async ({

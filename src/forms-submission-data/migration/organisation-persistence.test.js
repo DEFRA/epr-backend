@@ -73,7 +73,7 @@ describe('upsertOrganisations', () => {
         }
       ]
       organisationAdministrationRepository.insert.mockResolvedValue()
-      organisationAdministrationRepository.replace.mockResolvedValue(3)
+      organisationAdministrationRepository.replace.mockResolvedValue(7)
       organisationAdministrationRepository.findById
         .mockResolvedValueOnce(previousOrg) // Before update
         .mockResolvedValueOnce(updatedOrg) // After update
@@ -114,7 +114,7 @@ describe('upsertOrganisations', () => {
       ).toHaveBeenNthCalledWith(1, org2IdStr) // Before update
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(2, org2IdStr, 3) // After update with version+1 (2+1=3)
+      ).toHaveBeenNthCalledWith(2, org2IdStr, 7) // After update, at the version replace returned
 
       // Verify audit was called for the update
       expect(mockAuditIncrementalFormMigration).toHaveBeenCalledTimes(1)
@@ -265,7 +265,7 @@ describe('upsertOrganisations', () => {
       organisationAdministrationRepository.insert.mockRejectedValue(
         new Error('Failed')
       )
-      organisationAdministrationRepository.replace.mockResolvedValue(3)
+      organisationAdministrationRepository.replace.mockResolvedValue(7)
       organisationAdministrationRepository.findById
         .mockResolvedValueOnce(previousOrg)
         .mockResolvedValueOnce(updatedOrg)
@@ -294,7 +294,7 @@ describe('upsertOrganisations', () => {
       ).toHaveBeenNthCalledWith(1, org2IdStr) // Before update
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(2, org2IdStr, 3) // After update with version+1 (2+1=3)
+      ).toHaveBeenNthCalledWith(2, org2IdStr, 7) // After update, at the version replace returned
 
       // Verify audit was called once for the successful update
       expect(mockAuditIncrementalFormMigration).toHaveBeenCalledTimes(1)
