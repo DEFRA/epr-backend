@@ -23,7 +23,7 @@ import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/in
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { settled } from '#common/helpers/lagging-store.js'
 

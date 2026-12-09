@@ -25,10 +25,12 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { servedOrganisations } from '#organisation-read-model/test-support.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport
+} from '#reports/test-support.js'
 import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import {
   marketInsightsNationReprocessorExporterFiguresPath,
   marketInsightsReprocessorExporterFiguresPath
