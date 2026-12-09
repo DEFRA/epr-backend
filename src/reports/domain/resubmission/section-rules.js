@@ -4,10 +4,11 @@ import { isExcluded } from './reported-data-equivalence.js'
 /**
  * @import { ReportingPeriod } from '../reporting-period.js'
  * @import { ComparableRow, CountedField, SectionRules } from './row-differences.js'
+ * @import { FieldSpec } from './reported-data-equivalence.js'
  *
  * A report field's classification in `REPORTED_DATA_FIELDS` with the row
  * fields that feed it.
- * @typedef {[unknown, Omit<CountedField, 'kind'>]} ReportFieldSource
+ * @typedef {[FieldSpec, Omit<CountedField, 'kind'>]} ReportFieldSource
  */
 
 /**
@@ -32,7 +33,7 @@ export const sectionRules = ({
   isDatedInPeriod: ({ data }) => isDateInRange(data[dateField], period),
   countsInReport,
   countedFields: sources
-    .filter(([spec]) => !isExcluded(/** @type {any} */ (spec)))
+    .filter(([spec]) => !isExcluded(spec))
     .map(([spec, source]) => ({
       ...source,
       kind: spec === 'text' ? 'text' : 'exact'

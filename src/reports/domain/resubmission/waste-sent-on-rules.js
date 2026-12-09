@@ -10,8 +10,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const DESTINATION = /** @type {any} */ (REPORTED_DATA_FIELDS.wasteSent)
-  .finalDestinations[0]
+const DESTINATION = REPORTED_DATA_FIELDS.wasteSent.finalDestinations[0]
 
 /**
  * @param {OperatorCategory} operatorCategory

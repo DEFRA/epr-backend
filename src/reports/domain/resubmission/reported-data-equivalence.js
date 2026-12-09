@@ -54,7 +54,7 @@ const ORS_REGISTRY =
 /**
  * Every field in `reportDataFieldsSchema`, classified.
  *
- * @type {{ [field: string]: FieldSpec }}
+ * @satisfies {{ [field: string]: FieldSpec }}
  */
 export const REPORTED_DATA_FIELDS = {
   source: excluded('Provenance: changes on every upload'),

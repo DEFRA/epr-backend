@@ -13,7 +13,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const EXPORT = /** @type {any} */ (REPORTED_DATA_FIELDS.exportActivity)
+const EXPORT = REPORTED_DATA_FIELDS.exportActivity
 const TONNAGE = 'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED'
 const REFUSED = 'WAS_THE_WASTE_REFUSED'
 const STOPPED = 'WAS_THE_WASTE_STOPPED'

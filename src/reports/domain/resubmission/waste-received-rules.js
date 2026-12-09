@@ -13,8 +13,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const SUPPLIER = /** @type {any} */ (REPORTED_DATA_FIELDS.recyclingActivity)
-  .suppliers[0]
+const SUPPLIER = REPORTED_DATA_FIELDS.recyclingActivity.suppliers[0]
 
 /**
  * @param {OperatorCategory} operatorCategory
