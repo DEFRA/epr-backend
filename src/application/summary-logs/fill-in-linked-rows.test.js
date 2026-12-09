@@ -2,11 +2,11 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { partialMock } from '#test/type-helpers.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import {
+  createInMemorySummaryLogRowStatesRepository,
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID
-} from '#waste-records/repository/test-data.js'
+} from '#waste-records/test-support.js'
 
 import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
 
