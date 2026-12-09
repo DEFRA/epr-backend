@@ -16,6 +16,7 @@ import { atReportKeys } from './at-report-keys.js'
 import { reportsDelete } from './delete.js'
 import { reportsYearCalendar } from './get-year-calendar.js'
 import { reportsGetDetail } from './get-detail.js'
+import { reportsGetResubmissionReasons } from './get-resubmission-reasons.js'
 import { reportsPatch } from './patch.js'
 import { reportsPost } from './post.js'
 import { reportsRequestResubmission } from './request-resubmission.js'
@@ -227,6 +228,7 @@ const submissionRoutes = [
   [reportsDelete, ''],
   [reportsStatus, '/status', respondWithReport(mapCommand)],
   [reportsUnsubmit, '/unsubmit', respondWithReport(mapCommand)],
+  [reportsGetResubmissionReasons, '/resubmission-reasons'],
   [
     reportsRequestResubmission,
     '/request-resubmission',

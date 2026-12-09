@@ -114,7 +114,7 @@ export const REPORTED_DATA_FIELDS = {
  * @param {FieldSpec} fieldSpec
  * @returns {fieldSpec is ExcludedField}
  */
-const isExcluded = (fieldSpec) =>
+export const isExcluded = (fieldSpec) =>
   typeof fieldSpec === 'object' &&
   !Array.isArray(fieldSpec) &&
   'excluded' in fieldSpec
@@ -127,7 +127,7 @@ const isExcluded = (fieldSpec) =>
  * @param {*} value
  * @returns {ReportedDataValue}
  */
-const normaliseText = (value) => {
+export const normaliseText = (value) => {
   if (typeof value !== 'string') {
     return value
   }

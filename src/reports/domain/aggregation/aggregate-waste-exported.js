@@ -40,7 +40,17 @@ import { OPERATOR_CATEGORY } from '../operator-category.js'
 const ORS_ID_DIGITS = 3
 const ZERO = '0'
 
-const zeroPadOrsId = (orsId) => String(orsId).padStart(ORS_ID_DIGITS, ZERO)
+export const zeroPadOrsId = (orsId) =>
+  String(orsId).padStart(ORS_ID_DIGITS, ZERO)
+
+/**
+ * Whether a row is an export, which the export and repatriation figures count
+ * once it is in the period.
+ *
+ * @param {Pick<ReportableWasteRecordState, 'wasteRecordType'>} record
+ */
+export const countsTowardsWasteExported = ({ wasteRecordType }) =>
+  wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
 
 /**
  * @typedef {{ record: ExportedWasteRecordState, orsId: string, details: OrsDetails | undefined }} OrsEntry
@@ -130,9 +140,7 @@ const generateOverseasSiteSummaries = (
 function getTonnageRepatriated(repatriatedRecords) {
   return toNumber(
     repatriatedRecords
-      .filter(
-        ({ wasteRecordType }) => wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
-      )
+      .filter(countsTowardsWasteExported)
       .reduce(
         (sum, { data }) =>
           addTonnage(
@@ -245,7 +253,7 @@ export function aggregateWasteExported({
   operatorCategory
 }) {
   const exportedRecords = wasteExportedRecords.filter(
-    ({ wasteRecordType }) => wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
+    countsTowardsWasteExported
   )
 
   const totalTonnageExportedDecimal = exportedRecords.reduce(
