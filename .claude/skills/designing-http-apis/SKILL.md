@@ -9,6 +9,8 @@ An API must stay extensible without breaking the clients that depend on it, some
 
 **Every new API follows [JSON:API 1.1](https://jsonapi.org/format/1.1/)** and returns full JSON:API documents. The rules below say how our domain maps onto JSON:API. Where JSON:API leaves a choice open, they make it. Every document is served as `application/vnd.api+json`, and a response paged by cursor names the profile in that media type's `profile` parameter.
 
+**Every new endpoint also targets HTTP's own concurrency control, `If-Match`, rather than a mechanism of our own.** A write based on an earlier read sends that read's version in `If-Match`, and a stale version is answered with `412 Precondition Failed`. The reasoning is in ADR-0063, "Eventual consistency in epr-backend". This is for new endpoints only. Existing endpoints keep the version in the request body and answer `409 Conflict`, and nothing asks anyone to migrate them.
+
 **REQUIRED BACKGROUND:** the API is built on the domain model that `designing-domain-models` defines. Design or check that model first, then adapt it to the API with the rules below.
 
 ## The layers of model
