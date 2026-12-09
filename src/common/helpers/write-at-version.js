@@ -50,7 +50,7 @@ const storedVersionIs = (version) => ({
  * The changes a versioned write can make: `$set` and `$unset` fields, and
  * `$push` one value onto an array. A path may name array elements as
  * `$[name]`, which `options.arrayFilters` picks out by equality. The helper
- * owns `version`, so an update that changes it fails.
+ * owns `version`, and sets the next one whatever the update says.
  *
  * @typedef {{
  *   $set?: Record<string, unknown>,

@@ -94,6 +94,21 @@ describe('writeAtVersion', () => {
     expect(written?.version).toBe(4)
   })
 
+  it('sets the next version whatever version the update sets', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 3 })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 3,
+      update: { $set: { version: 1 } },
+      conflict
+    })
+
+    expect(written?.version).toBe(4)
+  })
+
   it('writes values as they are, even ones that look like expressions', async ({
     collection
   }) => {
