@@ -1,7 +1,7 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import { jsonApiFailure } from './json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api.js'
 import {
   RESOURCE_TYPE,
   failedPartOf,

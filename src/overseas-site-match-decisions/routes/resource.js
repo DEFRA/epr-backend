@@ -8,7 +8,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { jsonApiFailure } from './json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api.js'
 
 /** @import { ValidationError } from 'joi' */
 /** @import { DecisionKey, OverseasSiteMatchDecision } from '../repository/port.js' */
