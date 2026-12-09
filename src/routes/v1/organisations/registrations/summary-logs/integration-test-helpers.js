@@ -1352,7 +1352,6 @@ export const createTestSubmitterWorker = ({
 }) => ({
   validate: validateSummaryLog,
   submit: async (summaryLogId) => {
-    await new Promise((resolve) => setImmediate(resolve))
     await submitSummaryLog(summaryLogId, {
       ...submitDeps,
       user: TEST_SYNC_USER,

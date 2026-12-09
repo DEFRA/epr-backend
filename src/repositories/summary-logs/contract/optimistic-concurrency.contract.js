@@ -10,7 +10,7 @@ import { waitForVersion } from './test-helpers.js'
 const createAndInsertSummaryLog = async (repository, idPrefix, summaryLog) => {
   const id = `${idPrefix}-${randomUUID()}`
   await repository.insert(id, summaryLog)
-  return { id, initial: await repository.findById(id) }
+  return { id, initial: await waitForVersion(repository, id, 1) }
 }
 
 const updateAndFetch = async (repository, id, version, updates) => {

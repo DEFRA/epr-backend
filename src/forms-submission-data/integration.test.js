@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { createFormDataMigrator } from './migration/migration-orchestrator.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 describe('Migration Integration Tests with Fixtures', () => {
   let sharedOrganisationsRepo
@@ -18,6 +19,7 @@ describe('Migration Integration Tests with Fixtures', () => {
   const formsFileUploadsRepo = createInMemoryFormsFileUploadsRepository()
 
   async function readFixtureOrganisations() {
+    await settled()
     const organisationNumbers = loadFixtures('organisation').map((fixture) =>
       toOrganisationNumber(String(fixture.orgId))
     )

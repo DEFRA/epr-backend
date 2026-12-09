@@ -14,6 +14,7 @@ import {
 } from './contract/test-data.js'
 import { toStoredOrganisation } from './helpers.js'
 import { createOrganisationsRepository } from './mongodb.js'
+import { config } from '#root/config.js'
 import { testOrganisationsRepositoryContract } from './port.contract.js'
 import { createMockDb } from '#test/mock-db.js'
 import { createMongoError } from '#test/mongo-error.js'
@@ -38,7 +39,10 @@ const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
 
     organisationsRepository: async ({ mongoClient }, use) => {
       const database = mongoClient.db(DATABASE_NAME)
-      const factory = await createOrganisationsRepository(database)
+      const factory = await createOrganisationsRepository(
+        database,
+        config.get('mongo.eventualConsistency')
+      )
       await use(factory)
     }
   })

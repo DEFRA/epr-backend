@@ -10,6 +10,7 @@ import {
   prepareOrgUpdate,
   getValidDateRange
 } from './test-data.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -37,7 +38,7 @@ export const testReplaceBehaviour = (it) => {
     describe('basic behaviour', () => {
       it('updates organisation level fields successfully', async () => {
         const orgData = buildOrganisation()
-        await repository.insert(orgData)
+        await seedOrganisations(repository, orgData)
 
         const updatePayload = prepareOrgUpdate(orgData, {
           wasteProcessingTypes: ['reprocessor']
@@ -60,8 +61,7 @@ export const testReplaceBehaviour = (it) => {
       it('refuses to give an organisation a number another organisation holds', async () => {
         const first = buildOrganisation()
         const second = buildOrganisation()
-        await repository.insert(first)
-        await repository.insert(second)
+        await seedOrganisations(repository, first, second)
 
         await expect(
           repository.replace(
@@ -100,7 +100,8 @@ export const testReplaceBehaviour = (it) => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
         const organisationAfterInsert = await repository.findById(
-          organisation.id
+          organisation.id,
+          1
         )
 
         const originalReg = organisationAfterInsert.registrations[0]
@@ -139,7 +140,8 @@ export const testReplaceBehaviour = (it) => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
         const organisationAfterInsert = await repository.findById(
-          organisation.id
+          organisation.id,
+          1
         )
 
         const originalAcc = organisationAfterInsert.accreditations[0]
@@ -185,7 +187,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('adds new registration', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const newRegistration = buildRegistration()
         const updatePayload = prepareOrgUpdate(organisation, {
@@ -225,7 +227,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('adds new accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const { ObjectId } = await import('mongodb')
         const { statusHistory: _statusHistory, ...baseAccreditation } =
@@ -260,7 +262,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('removes registration and accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         // Organisation initially has 2 registrations and 3 accreditations
         expect(organisation.registrations).toHaveLength(2)
@@ -293,7 +295,7 @@ export const testReplaceBehaviour = (it) => {
     describe('optimistic concurrency control', () => {
       it('throws conflict error when version does not match', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const updatePayload = prepareOrgUpdate(organisation, {
           wasteProcessingTypes: ['exporter']
         })
@@ -308,7 +310,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('prevents lost updates in concurrent scenarios', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const updatePayload1 = prepareOrgUpdate(organisation, {
           wasteProcessingTypes: ['exporter']
         })
@@ -336,7 +338,7 @@ export const testReplaceBehaviour = (it) => {
     describe('statusHistory handling', () => {
       it('adds new statusHistory entry when organisation status changes', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const updatePayload = prepareOrgUpdate(organisation, {
           status: ORGANISATION_STATUS.REJECTED
@@ -355,7 +357,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('does not modify statusHistory when organisation status is not changed', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const updatePayload = prepareOrgUpdate(organisation, {
           wasteProcessingTypes: ['exporter']
@@ -370,7 +372,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('preserves all existing statusHistory entries when organisation status changes', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const orgUpdate1 = prepareOrgUpdate(organisation, {
           status: ORGANISATION_STATUS.REJECTED
@@ -394,7 +396,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('adds new statusHistory entry to registration when status changes', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const registrationToUpdate = {
           ...organisation.registrations[0],
@@ -429,7 +431,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('preserves all existing statusHistory entries for registration', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const regId = organisation.registrations[0].id
 
@@ -479,7 +481,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('adds new statusHistory entry to accreditation when status changes', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const accreditationToUpdate = {
           ...organisation.accreditations[0],
@@ -507,7 +509,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('preserves all existing statusHistory entries for accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const accId = organisation.accreditations[0].id
 
@@ -556,7 +558,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('rejects invalid status value', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const updatePayload = prepareOrgUpdate(organisation, {
           status: 'invalid'
@@ -572,7 +574,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('persists a registration statusHistory supplied by the caller when the status is unchanged', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const registration = organisation.registrations[0]
           const updatePayload = prepareOrgUpdate(organisation, {
@@ -603,7 +605,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('persists an accreditation statusHistory supplied by the caller when the status is unchanged', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const accreditationId = organisation.accreditations[0].id
           await repository.replace(
@@ -659,7 +661,7 @@ export const testReplaceBehaviour = (it) => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
 
-          const afterInsert = await repository.findById(organisation.id)
+          const afterInsert = await repository.findById(organisation.id, 1)
           const registration = afterInsert.registrations[0]
           const storedCreatedAt = registration.statusHistory[0].updatedAt
           const updatePayload = prepareOrgUpdate(organisation, {
@@ -693,7 +695,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('ignores a statusHistory supplied for a brand new registration and seeds the created history', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const replaceStartedAt = new Date()
           const newRegistration = buildRegistration({
@@ -721,7 +723,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('rejects a supplied registration statusHistory holding a status registrations can never have', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const updatePayload = prepareOrgUpdate(organisation, {
             registrations: [
@@ -751,7 +753,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('rejects a supplied statusHistory whose entries have an invalid shape', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const updatePayload = prepareOrgUpdate(organisation, {
             registrations: [
@@ -781,7 +783,7 @@ export const testReplaceBehaviour = (it) => {
       describe('root users', () => {
         it('populates users field with submitter on any update', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
           const updatePayload = prepareOrgUpdate(organisation, {
             status: ORGANISATION_STATUS.APPROVED,
             registrations: [
@@ -825,7 +827,7 @@ export const testReplaceBehaviour = (it) => {
           })
           await repository.insert(organisation)
 
-          const org1 = await repository.findById(organisation.id)
+          const org1 = await repository.findById(organisation.id, 1)
           const orgUpdate1 = prepareOrgUpdate(org1, {
             status: ORGANISATION_STATUS.APPROVED,
             registrations: [
@@ -921,7 +923,7 @@ export const testReplaceBehaviour = (it) => {
               jobTitle: 'Director'
             }
           })
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const registration = {
             ...organisation.registrations[0],
@@ -993,7 +995,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('only includes users from approved registrations', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const reg1 = organisation.registrations[0]
           const reg2 = buildRegistration({
@@ -1067,7 +1069,7 @@ export const testReplaceBehaviour = (it) => {
               jobTitle: 'CEO'
             }
           })
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const registration = organisation.registrations[0]
           const accreditation = {
@@ -1147,7 +1149,7 @@ export const testReplaceBehaviour = (it) => {
 
         it('only includes users from approved accreditations', async () => {
           const organisation = buildOrganisation()
-          await repository.insert(organisation)
+          await seedOrganisations(repository, organisation)
 
           const registration = organisation.registrations[0]
           const acc1 = {
@@ -1262,7 +1264,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('rejects an update that omits both the item status and its accreditation number', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const approved = await approve(organisation)
 
         const {
@@ -1282,7 +1284,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('rejects an update that omits both the item status and its registration number', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const approved = await approve(organisation)
 
         const {
@@ -1302,7 +1304,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('accepts an update that takes the number off an accreditation moved back to created', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const approved = await approve(organisation)
 
         await repository.replace(
@@ -1328,7 +1330,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('accepts an update that takes the number off a cancelled accreditation', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const approved = await approve(organisation)
 
         await repository.replace(
@@ -1370,7 +1372,7 @@ export const testReplaceBehaviour = (it) => {
     describe('non-updatable fields validation', () => {
       it('rejects updates to id field', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const newId = buildOrganisation().id
         const updatePayload = prepareOrgUpdate(organisation, {
@@ -1385,7 +1387,7 @@ export const testReplaceBehaviour = (it) => {
 
       it('does not leak PII data in error messages', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
         const updatePayload = prepareOrgUpdate(organisation, {
           submitterContactDetails: {
             fullName: 'Jane Smith',

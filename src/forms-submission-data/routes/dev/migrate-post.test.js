@@ -151,8 +151,10 @@ describe('POST /v1/dev/form-submissions/{id}/migrate', () => {
       expect(body.migrated.accreditations).toBe(0)
 
       // Verify organisation was persisted
-      const migratedOrg =
-        await organisationAdministrationRepository.findById(orgId)
+      const migratedOrg = await organisationAdministrationRepository.findById(
+        orgId,
+        1
+      )
       expect(migratedOrg).toBeDefined()
       expect(migratedOrg.id).toBe(orgId)
     })
@@ -221,8 +223,10 @@ describe('POST /v1/dev/form-submissions/{id}/migrate', () => {
       // Verify organisation was persisted with registrations
       // The exporter fixture has glass with both remelt and other processes,
       // which is split into 2 separate registrations at migration time
-      const migratedOrg =
-        await organisationAdministrationRepository.findById(orgId)
+      const migratedOrg = await organisationAdministrationRepository.findById(
+        orgId,
+        1
+      )
       expect(migratedOrg).toBeDefined()
       expect(migratedOrg.registrations).toHaveLength(2)
     })
@@ -259,8 +263,10 @@ describe('POST /v1/dev/form-submissions/{id}/migrate', () => {
       expect(body.migrated.accreditations).toBe(accsToUse.length)
 
       // Verify organisation was persisted with accreditation
-      const migratedOrg =
-        await organisationAdministrationRepository.findById(orgId)
+      const migratedOrg = await organisationAdministrationRepository.findById(
+        orgId,
+        1
+      )
       expect(migratedOrg).toBeDefined()
       expect(migratedOrg.accreditations).toHaveLength(accsToUse.length)
     })

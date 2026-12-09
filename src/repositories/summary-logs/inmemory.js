@@ -7,6 +7,7 @@ import {
   SUMMARY_LOG_STATUS
 } from '#domain/summary-logs/status.js'
 import Boom from '@hapi/boom'
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { keyedBy, submittedKeyedBy } from './natural-keys.js'
 import { readStoredSummaryLog } from './stored-accreditation.js'
@@ -19,68 +20,59 @@ import {
 
 const FAILURE_STATUS = new Set(SUMMARY_LOG_FAILURE_STATUS)
 
-const scheduleStaleCacheSync = (storage, staleCache) => {
-  // Schedule sync for next tick to simulate replication lag
-  setImmediate(() => {
-    staleCache.clear()
-    for (const [key, value] of storage) {
-      staleCache.set(key, structuredClone(value))
-    }
-  })
-}
-
-const insert = (storage, staleCache) => async (id, summaryLog) => {
+/** @param {LaggingStore<SummaryLogStore>} store */
+const insert = (store) => async (id, summaryLog) => {
   const validatedId = validateId(id)
   const validatedSummaryLog = validateSummaryLogInsert(summaryLog)
 
-  if (storage.has(validatedId)) {
+  if (store.primary.has(validatedId)) {
     throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
   }
 
-  const newDoc = {
-    version: 1,
-    summaryLog: structuredClone(validatedSummaryLog)
-  }
-  storage.set(validatedId, newDoc)
-  // Insert is immediately visible (no lag simulation for inserts)
-  staleCache.set(validatedId, structuredClone(newDoc))
+  store.write((primary) =>
+    primary.set(validatedId, {
+      version: 1,
+      summaryLog: structuredClone(validatedSummaryLog)
+    })
+  )
 }
 
-const update =
-  (storage, staleCache, logger) => async (id, version, updates) => {
-    const validatedId = validateId(id)
-    const validatedUpdates = validateSummaryLogUpdate(updates)
-    const existing = storage.get(validatedId)
+/** @param {LaggingStore<SummaryLogStore>} store */
+const update = (store, logger) => async (id, version, updates) => {
+  const validatedId = validateId(id)
+  const validatedUpdates = validateSummaryLogUpdate(updates)
+  const existing = store.primary.get(validatedId)
 
-    if (!existing) {
-      throw Boom.notFound(`Summary log with id ${validatedId} not found`)
-    }
+  if (!existing) {
+    throw Boom.notFound(`Summary log with id ${validatedId} not found`)
+  }
 
-    if (existing.version !== version) {
-      const conflictError = new Error(
-        `Version conflict: attempted to update with version ${version} but current version is ${existing.version}`
-      )
-      logger.error({
-        err: conflictError,
-        message: `Version conflict detected for summary log ${validatedId}`,
-        event: {
-          category: LOGGING_EVENT_CATEGORIES.DB,
-          action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
-          reference: validatedId
-        }
-      })
-      throw Boom.conflict(conflictError.message)
-    }
+  if (existing.version !== version) {
+    const conflictError = new Error(
+      `Version conflict: attempted to update with version ${version} but current version is ${existing.version}`
+    )
+    logger.error({
+      err: conflictError,
+      message: `Version conflict detected for summary log ${validatedId}`,
+      event: {
+        category: LOGGING_EVENT_CATEGORIES.DB,
+        action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
+        reference: validatedId
+      }
+    })
+    throw Boom.conflict(conflictError.message)
+  }
 
-    storage.set(validatedId, {
+  store.write((primary) =>
+    primary.set(validatedId, {
       version: existing.version + 1,
       summaryLog: structuredClone({
         ...existing.summaryLog,
         ...validatedUpdates
       })
     })
-    scheduleStaleCacheSync(storage, staleCache)
-  }
+  )
+}
 
 /**
  * @param {SummaryLogId} id
@@ -100,25 +92,23 @@ const toVersion = (id, doc) =>
     : null
 
 /**
- * @param {SummaryLogStore} staleCache
+ * @param {SummaryLogStore} secondary
  * @param {SummaryLogFileId} fileId
  * @returns {[SummaryLogId, StoredVersion] | []}
  */
-const holdingFile = (staleCache, fileId) =>
-  [...staleCache].find(([, held]) => held?.summaryLog?.file?.id === fileId) ??
-  []
+const holdingFile = (secondary, fileId) =>
+  [...secondary].find(([, held]) => held?.summaryLog?.file?.id === fileId) ?? []
 
-// Read from staleCache to simulate reading from replica
-/** @param {SummaryLogStore} staleCache */
-const findById = (staleCache) => async (/** @type {SummaryLogId} */ id) => {
+/** @param {LaggingStore<SummaryLogStore>} store */
+const findById = (store) => async (/** @type {SummaryLogId} */ id) => {
   const validatedId = validateId(id)
-  return toVersion(validatedId, staleCache.get(validatedId))
+  return toVersion(validatedId, store.secondary().get(validatedId))
 }
 
-/** @param {SummaryLogStore} staleCache */
+/** @param {LaggingStore<SummaryLogStore>} store */
 const findByFileId =
-  (staleCache) => async (/** @type {SummaryLogFileId} */ fileId) => {
-    const [id, doc] = holdingFile(staleCache, validateId(fileId))
+  (store) => async (/** @type {SummaryLogFileId} */ fileId) => {
+    const [id, doc] = holdingFile(store.secondary(), validateId(fileId))
     return id ? toVersion(id, doc) : null
   }
 
@@ -130,6 +120,7 @@ const findByFileId =
  * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
+ * @import { LaggingStore } from '#common/helpers/lagging-store.js'
  *
  * @typedef {{ version: number, summaryLog: StoredSummaryLog }} StoredVersion
  * @typedef {Map<SummaryLogId, StoredVersion>} SummaryLogStore
@@ -137,15 +128,15 @@ const findByFileId =
  */
 
 /**
- * @param {SummaryLogStore} staleCache
+ * @param {SummaryLogStore} secondary
  * @param {SummaryLogMatch} matches
  * @returns {SummaryLogWithId | null}
  */
-const latestSubmitted = (staleCache, matches) => {
+const latestSubmitted = (secondary, matches) => {
   /** @type {{ id: SummaryLogId, doc: StoredVersion, submittedAt: string } | null} */
   let latest = null
 
-  for (const [id, doc] of staleCache) {
+  for (const [id, doc] of secondary) {
     if (doc.summaryLog.status === 'submitted' && matches(doc.summaryLog)) {
       const submittedAt = /** @type {string} */ (doc.summaryLog.submittedAt)
 
@@ -179,14 +170,14 @@ const TERMINAL_STATUS = new Set([
 /**
  * Submitted and failed summary logs, newest upload first.
  *
- * @param {SummaryLogStore} staleCache
+ * @param {SummaryLogStore} secondary
  * @param {SummaryLogMatch} matches
  * @returns {SummaryLogWithId[]}
  */
-const uploads = (staleCache, matches) => {
+const uploads = (secondary, matches) => {
   const found = []
 
-  for (const [id, doc] of staleCache) {
+  for (const [id, doc] of secondary) {
     const { summaryLog } = doc
     if (TERMINAL_STATUS.has(summaryLog.status) && matches(summaryLog)) {
       found.push({
@@ -232,27 +223,27 @@ const matchesKey = (key) => {
     matchesYear(year)(summaryLog)
 }
 
-/** @param {SummaryLogStore} staleCache */
+/** @param {LaggingStore<SummaryLogStore>} store */
 const findLatestSubmitted =
-  (staleCache) =>
+  (store) =>
   /** @param {SummaryLogKey} key */
   async (key) => {
-    const found = latestSubmitted(staleCache, matchesKey(key))
+    const found = latestSubmitted(store.secondary(), matchesKey(key))
     return found && submittedKeyedBy(key)(found)
   }
 
-/** @param {SummaryLogStore} staleCache */
+/** @param {LaggingStore<SummaryLogStore>} store */
 const findAll =
-  (staleCache) =>
+  (store) =>
   /** @param {SummaryLogKey} key */
   async (key) =>
-    uploads(staleCache, matchesKey(key)).map(keyedBy(key))
+    uploads(store.secondary(), matchesKey(key)).map(keyedBy(key))
 
 const findAllSummaryLogStatsByRegistration =
-  (staleCache) =>
+  (store) =>
   /** @param {Year} year */
   async (year) => {
-    const statsMap = Array.from(staleCache.values())
+    const statsMap = Array.from(store.secondary().values())
       .filter(({ summaryLog }) => summaryLog.year === year)
       .reduce((acc, { summaryLog: doc }) => {
         const { organisationNumber, registrationNumber, status } = doc
@@ -310,16 +301,13 @@ const signDownload = (found, reference) => {
   }
 }
 
-/** @param {SummaryLogStore} staleCache */
-const getDownloadUrl = (staleCache) => async (summaryLogId) =>
-  signDownload(
-    await findById(staleCache)(summaryLogId),
-    validateId(summaryLogId)
-  )
+/** @param {LaggingStore<SummaryLogStore>} store */
+const getDownloadUrl = (store) => async (summaryLogId) =>
+  signDownload(await findById(store)(summaryLogId), validateId(summaryLogId))
 
-/** @param {SummaryLogStore} staleCache */
-const getDownloadUrlByFileId = (staleCache) => async (fileId) =>
-  signDownload(await findByFileId(staleCache)(fileId), validateId(fileId))
+/** @param {LaggingStore<SummaryLogStore>} store */
+const getDownloadUrlByFileId = (store) => async (fileId) =>
+  signDownload(await findByFileId(store)(fileId), validateId(fileId))
 
 /**
  * Whether `candidate` collides with `subject` for the submitting-lock check:
@@ -332,83 +320,78 @@ const collidesOnSubmittingLock = (candidate, subject) =>
   candidate.year === subject.year &&
   candidate.accreditationNumber === subject.accreditationNumber
 
-const transitionToSubmittingExclusive =
-  (storage, staleCache) => async (logId) => {
-    const validatedId = validateId(logId)
-    const existing = storage.get(validatedId)
+const transitionToSubmittingExclusive = (store) => async (logId) => {
+  const validatedId = validateId(logId)
+  const existing = store.primary.get(validatedId)
 
-    // Verify summary log exists
-    if (!existing) {
-      throw Boom.notFound(`Summary log with id ${validatedId} not found`)
-    }
+  // Verify summary log exists
+  if (!existing) {
+    throw Boom.notFound(`Summary log with id ${validatedId} not found`)
+  }
 
-    // Verify summary log is in validated status
-    if (existing.summaryLog.status !== 'validated') {
-      throw Boom.conflict(
-        `Summary log must be validated before submission. Current status: ${existing.summaryLog.status}`
-      )
-    }
+  // Verify summary log is in validated status
+  if (existing.summaryLog.status !== 'validated') {
+    throw Boom.conflict(
+      `Summary log must be validated before submission. Current status: ${existing.summaryLog.status}`
+    )
+  }
 
-    // Pre-check: is another log for the same registration/year/accreditation
-    // already submitting? Read from storage (strong consistency) - in
-    // single-threaded JS, true race conditions can't occur like they can in
-    // MongoDB with network I/O interleaving.
-    for (const [id, doc] of storage) {
-      if (
-        id !== validatedId &&
-        collidesOnSubmittingLock(doc.summaryLog, existing.summaryLog)
-      ) {
-        return { success: false }
-      }
-    }
-
-    // Transition to submitting
-    const updatedSummaryLog = {
-      ...existing.summaryLog,
-      status: 'submitting',
-      submittedAt: new Date().toISOString()
-    }
-    const newVersion = existing.version + 1
-
-    const newDoc = {
-      version: newVersion,
-      summaryLog: structuredClone(updatedSummaryLog)
-    }
-    storage.set(validatedId, newDoc)
-    scheduleStaleCacheSync(storage, staleCache)
-
-    return {
-      success: true,
-      summaryLog: fromStored(validatedId, updatedSummaryLog),
-      version: newVersion
+  // Pre-check: is another log for the same registration/year/accreditation
+  // already submitting? Read from the primary (strong consistency) - in
+  // single-threaded JS, true race conditions can't occur like they can in
+  // MongoDB with network I/O interleaving.
+  for (const [id, doc] of store.primary) {
+    if (
+      id !== validatedId &&
+      collidesOnSubmittingLock(doc.summaryLog, existing.summaryLog)
+    ) {
+      return { success: false }
     }
   }
 
+  // Transition to submitting
+  const updatedSummaryLog = {
+    ...existing.summaryLog,
+    status: 'submitting',
+    submittedAt: new Date().toISOString()
+  }
+  const newVersion = existing.version + 1
+
+  store.write((primary) =>
+    primary.set(validatedId, {
+      version: newVersion,
+      summaryLog: structuredClone(updatedSummaryLog)
+    })
+  )
+
+  return {
+    success: true,
+    summaryLog: fromStored(validatedId, updatedSummaryLog),
+    version: newVersion
+  }
+}
+
 /**
- * Create an in-memory summary logs repository.
- * Simulates eventual consistency by maintaining separate storage and staleCache.
- * Updates are asynchronously synced to staleCache to simulate replication lag.
+ * Create an in-memory summary logs repository, whose reads lag every write as
+ * reads from a MongoDB secondary do.
  *
  * @returns {import('./port.js').SummaryLogsRepositoryFactory}
  */
 export const createInMemorySummaryLogsRepository = () => {
-  const storage = new Map()
-  const staleCache = new Map()
+  /** @type {LaggingStore<SummaryLogStore>} */
+  const store = createLaggingStore(new Map())
 
   return (logger) => ({
-    insert: insert(storage, staleCache),
-    update: update(storage, staleCache, logger),
-    findById: findById(staleCache),
-    findByFileId: findByFileId(staleCache),
-    findLatestSubmitted: findLatestSubmitted(staleCache),
-    findAll: findAll(staleCache),
+    insert: insert(store),
+    update: update(store, logger),
+    findById: findById(store),
+    findByFileId: findByFileId(store),
+    findLatestSubmitted: findLatestSubmitted(store),
+    findAll: findAll(store),
     findAllSummaryLogStatsByRegistration:
-      findAllSummaryLogStatsByRegistration(staleCache),
-    transitionToSubmittingExclusive: transitionToSubmittingExclusive(
-      storage,
-      staleCache
-    ),
-    getDownloadUrl: getDownloadUrl(staleCache),
-    getDownloadUrlByFileId: getDownloadUrlByFileId(staleCache)
+      findAllSummaryLogStatsByRegistration(store),
+    transitionToSubmittingExclusive: transitionToSubmittingExclusive(store),
+    getDownloadUrl: getDownloadUrl(store),
+    getDownloadUrlByFileId: getDownloadUrlByFileId(store)
   })
 }
