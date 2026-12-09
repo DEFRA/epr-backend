@@ -21,7 +21,7 @@ import {
   buildSummaryLogRowStateEntry
 } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {

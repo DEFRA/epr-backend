@@ -11,7 +11,7 @@ import {
   buildRegistration
 } from '#repositories/organisations/contract/test-data.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
-import { reportKeyOf } from '#reports/repository/contract/test-data.js'
+import { reportKeyOf } from '#reports/test-support.js'
 import { toYear, utcYearOf } from '#common/helpers/dates/year.js'
 import { buildReadApprovedOrganisation } from '#organisation-read-model/test-support.js'
 
