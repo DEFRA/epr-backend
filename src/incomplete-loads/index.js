@@ -1,7 +1,8 @@
 /**
  * Incomplete loads
  *
- * Tells an exporter whether a year's stream has incomplete loads it can list.
+ * Tells an exporter whether a year's stream has incomplete loads it can list,
+ * and lists them.
  * Its README names the module's entry points.
  *
  * @module incomplete-loads

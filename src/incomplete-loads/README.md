@@ -11,7 +11,7 @@ Code outside the module imports from two entry points:
 
 ## Routes
 
-Both routes answer in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the HTTP API design guide](../../.claude/skills/designing-http-apis/SKILL.md) says every new API does, and need the `organisation.read` scope. The paths address a stream as ADR-0053 does, as the ledger's do.
+Both check routes answer in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as [the HTTP API design guide](../../.claude/skills/designing-http-apis/SKILL.md) says every new API does, and need the `organisation.read` scope. The paths address a stream as ADR-0053 does, as the ledger's do.
 
 | Route                                                                                                               | Checks                                           |
 | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -35,7 +35,18 @@ A resource's `id` names the accreditation slot, as `{organisationNumber}/{regist
 
 The stream is resolved as validation resolves the previous year's stream when it links rows to it.
 
+## Records
+
+An `available` resource's `records` link serves the loads as CSV, at the check's path plus `/records.csv`. The routes sit outside JSON:API content negotiation, so they answer whatever `Accept` a client sends, and need the same scope.
+
+- `200 text/csv; charset=utf-8`, as an attachment named `{accreditationNumber}-{year}-incomplete-loads.csv`, or `{registrationNumber}-{year}-incomplete-loads.csv` for a registered-only stream.
+- One line per load of the stream's latest submitted log that the next year's linking table can still link to, by the rule validation refuses a link to a complete row with, in row ID order. A header alone when there is none.
+- Each load gives its row ID, the ID of the row in the next year's latest submitted log that links to it, if any, and the template columns that name it.
+- `404` for every other status, as a JSON:API error document whose `code` is `not-an-exporter`, `no-accreditation` or `no-submitted-summary-log`.
+
+Each download is logged.
+
 ## Shape
 
-- **`application/`** decides a stream's status.
+- **`application/`** decides a stream's status and lists its incomplete loads.
 - **`routes/`** holds the routes, the resource they serve and the document they declare.

@@ -1,0 +1,117 @@
+import Joi from 'joi'
+import { Readable } from 'node:stream'
+import { StatusCodes } from 'http-status-codes'
+
+import {
+  LOGGING_EVENT_ACTIONS,
+  LOGGING_EVENT_CATEGORIES
+} from '#common/enums/index.js'
+import { SCOPES } from '#common/helpers/auth/constants.js'
+import {
+  jsonApiFailure,
+  noQuerySchema,
+  respondWithJsonApiErrors
+} from '#common/helpers/json-api.js'
+import { yearSchema } from '#common/validation/year-schema.js'
+import {
+  findOrganisationAndRegistrationReadModels,
+  registrationParams
+} from '#routes/organisations/natural-keys.js'
+import {
+  incompleteLoadsOf,
+  streamIncompleteLoadsCsv
+} from '../application/records.js'
+import { incompleteLoadsStatusOf } from '../application/status.js'
+import { INCOMPLETE_LOADS_STATUS } from '../index.js'
+import { recordsPath, refuseInvalidRequest } from './resource.js'
+
+/**
+ * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
+ * @import { Year } from '#common/helpers/dates/year.js'
+ * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ */
+
+/** Why there are no records to serve, by the check's status. */
+const REFUSALS = Object.freeze({
+  [INCOMPLETE_LOADS_STATUS.NOT_AN_EXPORTER]: {
+    code: 'not-an-exporter',
+    title: 'The registration is a reprocessor’s, which has no loads to link'
+  },
+  [INCOMPLETE_LOADS_STATUS.NO_ACCREDITATION]: {
+    code: 'no-accreditation',
+    title: 'The registration held no accreditation in the year'
+  },
+  [INCOMPLETE_LOADS_STATUS.NO_SUBMITTED_SUMMARY_LOG]: {
+    code: 'no-submitted-summary-log',
+    title: 'The stream has no submitted summary log'
+  }
+})
+
+/** @param {boolean} accredited */
+const recordsAt = (accredited) => ({
+  method: 'GET',
+  path: recordsPath(accredited),
+  options: {
+    auth: { scope: [SCOPES.organisationRead] },
+    tags: ['api'],
+    ext: { onPreResponse: { method: respondWithJsonApiErrors } },
+    validate: {
+      params: Joi.object({
+        ...registrationParams,
+        year: yearSchema().required()
+      }),
+      query: noQuerySchema,
+      failAction: refuseInvalidRequest
+    }
+  },
+  /**
+   * @param {HapiRequest & {
+   *   params: RegistrationParams & { year: Year },
+   *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
+   * }} request
+   * @param {HapiResponseToolkit} h
+   */
+  handler: async (request, h) => {
+    const { registration } =
+      await findOrganisationAndRegistrationReadModels(request)
+    const standing = await incompleteLoadsStatusOf(request, {
+      ...request.params,
+      accredited,
+      registration
+    })
+    if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
+      throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
+    }
+    const { ledgerId, summaryLog } = standing
+    const loads = await incompleteLoadsOf(request, {
+      accredited,
+      ledgerId,
+      summaryLog
+    })
+
+    request.logger.info({
+      message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,
+      event: {
+        category: LOGGING_EVENT_CATEGORIES.SERVER,
+        action: LOGGING_EVENT_ACTIONS.REQUEST_SUCCESS,
+        reference: summaryLog.summaryLogId
+      }
+    })
+
+    const name = ledgerId.accreditationNumber ?? ledgerId.registrationNumber
+    return h
+      .response(
+        Readable.from(streamIncompleteLoadsCsv({ accredited, loads }), {
+          objectMode: false
+        })
+      )
+      .type('text/csv; charset=utf-8')
+      .header(
+        'Content-Disposition',
+        `attachment; filename="${name}-${ledgerId.year}-incomplete-loads.csv"`
+      )
+  }
+})
+
+export const incompleteLoadsRecords = [recordsAt(false), recordsAt(true)]
