@@ -5,6 +5,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import {
   jsonApiResponse,
   negotiateJsonApi,
+  noQuerySchema,
   respondWithJsonApiErrors
 } from '#common/helpers/json-api.js'
 import { yearSchema } from '#common/validation/year-schema.js'
@@ -17,7 +18,7 @@ import {
 import { incompleteLoadsStatusOf } from '../application/status.js'
 import {
   checkResponseSchema,
-  refuseInvalidPath,
+  refuseInvalidRequest,
   toResource
 } from './resource.js'
 
@@ -46,7 +47,8 @@ const checkAt = (path, { accredited }) => ({
         ...registrationParams,
         year: yearSchema().required()
       }),
-      failAction: refuseInvalidPath
+      query: noQuerySchema,
+      failAction: refuseInvalidRequest
     },
     response: { status: { [StatusCodes.OK]: checkResponseSchema } }
   },
