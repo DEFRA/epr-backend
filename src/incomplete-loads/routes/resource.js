@@ -1,10 +1,15 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import {
+  failedPartOf,
+  jsonApiFailure,
+  unsupportedQuery
+} from '#common/helpers/json-api.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 
 /**
+ * @import { ValidationFailure } from '#common/helpers/json-api.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
@@ -89,19 +94,20 @@ export const checkResponseSchema = Joi.object({
 })
 
 /**
- * Refuses a request whose path names no stream. Hapi always gives a failed
- * validation's error.
+ * Hapi always gives a failed validation's error.
  *
  * @param {unknown} _request
  * @param {unknown} _h
- * @param {Error | undefined} error
+ * @param {ValidationFailure | undefined} error
  */
-export const refuseInvalidPath = (_request, _h, error) => {
-  throw jsonApiFailure(StatusCodes.BAD_REQUEST, [
-    {
-      code: 'invalid-path',
-      title: 'The path does not name a registration’s stream for a year',
-      detail: /** @type {Error} */ (error).message
-    }
-  ])
+export const refuseInvalidRequest = (_request, _h, error) => {
+  throw failedPartOf(error) === 'query'
+    ? unsupportedQuery(error)
+    : jsonApiFailure(StatusCodes.BAD_REQUEST, [
+        {
+          code: 'invalid-path',
+          title: 'The path does not name a registration’s stream for a year',
+          detail: /** @type {Error} */ (error).message
+        }
+      ])
 }

@@ -314,6 +314,24 @@ describe('GET the incomplete loads check', () => {
     })
   })
 
+  it.each([
+    ['an inclusion it does not support', 'include=registration', 'include'],
+    ['a parameter it does not know', 'foo=1', 'foo']
+  ])('refuses %s', async (_what, query, parameter) => {
+    const response = await get(`${accreditedCheck(EXPORTER_NUMBER)}?${query}`)
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(documentOf(response)).toEqual({
+      errors: [
+        expect.objectContaining({
+          status: '400',
+          code: 'unsupported-parameter',
+          source: { parameter }
+        })
+      ]
+    })
+  })
+
   it('refuses a client that does not accept JSON:API', async () => {
     const response = await get(accreditedCheck(EXPORTER_NUMBER), {
       accept: 'application/json'
