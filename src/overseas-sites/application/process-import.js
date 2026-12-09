@@ -41,16 +41,7 @@ import { processImportFile } from './process-import-file.js'
  * @param {SystemLogHumanActor} deps.user
  */
 export const processOrsImport = async (importId, deps) => {
-  const {
-    orsImportsRepository,
-    uploadsRepository,
-    overseasSitesRepository,
-    organisationAdministrationRepository,
-    systemLogsRepository,
-    logger,
-    orsImportMetrics,
-    user
-  } = deps
+  const { orsImportsRepository, logger, orsImportMetrics } = deps
 
   const importDoc = await orsImportsRepository.findById(importId)
   if (!importDoc) {
@@ -82,18 +73,7 @@ export const processOrsImport = async (importId, deps) => {
     const importedSiteIds = new Map()
     for (let i = 0; i < importDoc.files.length; i++) {
       const file = importDoc.files[i]
-      const result = await processFile(
-        file,
-        {
-          uploadsRepository,
-          overseasSitesRepository,
-          organisationAdministrationRepository,
-          systemLogsRepository,
-          logger,
-          user
-        },
-        importedSiteIds
-      )
+      const result = await processFile(file, deps, importedSiteIds)
 
       await orsImportsRepository.recordFileResult(importId, i, result)
       await orsImportMetrics.recordFileResult({ status: result.status })
