@@ -42,7 +42,7 @@ import {
 /** @import { ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
 /** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
-/** @import { SummaryLogVersion } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 /** @import { CommandHandler } from '#server/queue-consumer/consumer.js' */
 /** @import { SubmitCommandPayload, SummaryLogHandlerDeps, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js' */
 /** @import { SummaryLogHandlerSources } from '#server/queue-consumer/summary-log-handler-deps.js' */

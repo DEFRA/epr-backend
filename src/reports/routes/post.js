@@ -19,7 +19,7 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
 /**
  * @import { HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js'
  * @import { ReportsRepository } from '#reports/repository/port.js'
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/index.js'
  * @import { ReportRequest } from './shared.js'

@@ -15,7 +15,7 @@ import { asServiceMaintainer } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { summaryLogUploadsReportPath } from './get.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import {
   createInMemoryOrganisationReadRepository,
   buildReadApprovedOrganisation,
@@ -24,7 +24,7 @@ import {
 import {
   summaryLogFactory,
   WITHIN_DEFAULT_TEMPLATE_YEAR
-} from '#repositories/summary-logs/contract/test-data.js'
+} from '#summary-logs/repository/contract/test-data.js'
 import { ObjectId } from 'mongodb'
 import { logger } from '#common/helpers/logging/logger.js'
 

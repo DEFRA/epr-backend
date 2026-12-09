@@ -1,4 +1,4 @@
-import { buildDownloadDisposition } from '#repositories/summary-logs/download-disposition.js'
+import { buildDownloadDisposition } from '#summary-logs/repository/download-disposition.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 

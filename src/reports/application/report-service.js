@@ -1,5 +1,5 @@
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
-/** @import {KeyedSubmittedSummaryLog, SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
+/** @import {KeyedSubmittedSummaryLog, SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 import { getIssuedTonnage } from '#packaging-recycling-notes/index.js'
 import {
   wasteRecordStatesForHead,
