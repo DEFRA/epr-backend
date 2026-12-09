@@ -24,7 +24,10 @@ import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packagin
 import { createInMemoryReportsRepositoryPlugin } from '#reports/repository/inmemory.plugin.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
 import { prnEventsPlugin } from '#packaging-recycling-notes/plugin.js'
-import { createInMemoryFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/inmemory.plugin.js'
+import {
+  createInMemoryFormsFileUploadsRepositoryPlugin,
+  createInMemoryFormSubmissionsRepositoryPlugin
+} from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepositoryPlugin } from '#repositories/organisations/inmemory.plugin.js'
 import { createInMemorySummaryLogsRepositoryPlugin } from '#repositories/summary-logs/inmemory.plugin.js'
 import { createInMemorySystemLogsRepositoryPlugin } from '#system-logs/test-support.js'
@@ -153,6 +156,10 @@ const repositoryConfigs = [
   {
     name: 'formSubmissionsRepository',
     createDefault: createInMemoryFormSubmissionsRepositoryPlugin
+  },
+  {
+    name: 'formsFileUploadsRepository',
+    createDefault: createInMemoryFormsFileUploadsRepositoryPlugin
   },
   {
     name: 'summaryLogRowStatesRepository',

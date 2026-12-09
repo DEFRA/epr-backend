@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 /** @import { OrganisationsRepository } from '#repositories/organisations/port.js' */
 /** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
 /** @import {SystemLogsRepository} from '#system-logs/index.js' */
-/** @import {FormSubmissionsRepository} from '#repositories/form-submissions/port.js' */
+/** @import {FormSubmissionsRepository} from '#forms-submission-data/index.js' */
 /** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js' */
 /** @import {OverseasSitesRepository} from '#overseas-sites/index.js' */
 

@@ -688,6 +688,7 @@ describe('2027 rows linked to a 2026 row', () => {
           actual: 'Yes',
           previousYearRowId: '1500',
           deadline: '2027-02-27',
+          affectedReport: { year: 2026, cadence: 'monthly', period: 12 },
           location: expect.objectContaining({
             header: 'WAS_THE_WASTE_REFUSED',
             rowId: '1001'
@@ -1610,6 +1611,7 @@ describe('2027 rows linked to a 2026 row', () => {
           actual: 'Yes',
           previousYearRowId: '2001',
           deadline: '2027-03-20',
+          affectedReport: { year: 2026, cadence: 'quarterly', period: 4 },
           location: expect.objectContaining({
             header: 'WAS_THE_WASTE_STOPPED',
             rowId: '2002'

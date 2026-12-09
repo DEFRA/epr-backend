@@ -19,7 +19,11 @@ import {
   reconcileStalePrnProjectionsPlugin
 } from '#packaging-recycling-notes/plugin.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
-import { mongoFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/mongodb.plugin.js'
+import {
+  createFormCollections,
+  formsFileUploadsRepositoryPlugin,
+  formSubmissionsRepositoryPlugin
+} from '#forms-submission-data/plugin.js'
 import { mongoOrganisationsRepositoryPlugin } from '#repositories/organisations/mongodb.plugin.js'
 import {
   externalAccreditationsRepositoryPlugin,
@@ -82,9 +86,26 @@ function getServerConfig(config) {
  * @returns {RegAccredApiConfig | undefined}
  */
 function regAccredApiOf(config) {
-  return config.get('featureFlags.regAccredExternalAccreditations')
+  return config.get('externalAccreditationSource') === 'REG_ACCRED'
     ? /** @type {RegAccredApiConfig} */ (config.get('regAccredApi'))
     : undefined
+}
+
+/**
+ * The forms file uploads adapter's options, read from the config.
+ *
+ * @param {ReturnType<typeof getConfig>} config
+ */
+export function formsFileUploadsOptions(config) {
+  return {
+    s3: {
+      region: config.get('awsRegion'),
+      endpoint: config.get('s3Endpoint'),
+      forcePathStyle: config.get('isDevelopment')
+    },
+    formsSubmissionApi: config.get('formsSubmissionApi'),
+    regulators: config.get('regulator')
+  }
 }
 
 function getProductionPlugins(config) {
@@ -93,7 +114,11 @@ function getProductionPlugins(config) {
   const plugins = [
     {
       plugin: mongoDbPlugin,
-      options: { ...config.get('mongo'), seedDatabase }
+      options: {
+        ...config.get('mongo'),
+        createCollections: createFormCollections,
+        seedDatabase
+      }
     },
     {
       plugin: mongoOrganisationsRepositoryPlugin,
@@ -101,7 +126,11 @@ function getProductionPlugins(config) {
     },
     registrationAccreditationAdminRepositoryPlugin,
     mongoSummaryLogsRepositoryPlugin,
-    mongoFormSubmissionsRepositoryPlugin,
+    formSubmissionsRepositoryPlugin,
+    {
+      plugin: formsFileUploadsRepositoryPlugin,
+      options: formsFileUploadsOptions(config)
+    },
     mongoLedgerRepositoryPlugin,
     mongoWasteBalanceServicePlugin,
     systemLogsRepositoryPlugin,
@@ -154,7 +183,7 @@ async function createServer(options = {}) {
   // LEGACY: Skip MongoDB, repositories and workers for tests of /v1/apply/* routes.
   // These routes reach their collections directly and need refactoring.
   // Once refactored, delete this flag and the server-with-mock-db.js fixture.
-  // See: src/routes/v1/apply/*.js
+  // See: src/forms-submission-data/apply/routes/*.js
   const legacyApplyRoutes = Boolean(options._testOnlyLegacyApplyRoutes)
   const infrastructure = legacyApplyRoutes ? [] : getProductionPlugins(config)
 

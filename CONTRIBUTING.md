@@ -174,10 +174,13 @@ To run the application in `development` mode run:
 npm run dev
 ```
 
-Outside compose, the app will not start without `CDP_UPLOADER_CALLBACK_HMAC_KEY`. Locally any 64 lowercase hex characters will do:
+Outside compose, the app will not start without `CDP_UPLOADER_CALLBACK_HMAC_KEY`. Locally any 64 lowercase hex characters will do.
+
+It also loads external (2027 onwards) accreditations from Reg Accred by default, and will not start without `REG_ACCRED_API_SHARED_SECRET`. Locally, read them from the `external-accreditations` stub collection instead:
 
 ```bash
 export CDP_UPLOADER_CALLBACK_HMAC_KEY=$(openssl rand -hex 32)
+export EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION
 ```
 
 ### Testing
@@ -364,7 +367,7 @@ docker build --target development --no-cache --tag epr-backend:development .
 Run:
 
 ```bash
-docker run -e PORT=3001 -e CDP_UPLOADER_CALLBACK_HMAC_KEY -p 3001:3001 epr-backend:development
+docker run -e PORT=3001 -e CDP_UPLOADER_CALLBACK_HMAC_KEY -e EXTERNAL_ACCREDITATION_SOURCE -p 3001:3001 epr-backend:development
 ```
 
 ### Production image
@@ -378,7 +381,7 @@ docker build --no-cache --tag epr-backend .
 Run:
 
 ```bash
-docker run -e PORT=3001 -e CDP_UPLOADER_CALLBACK_HMAC_KEY -p 3001:3001 epr-backend
+docker run -e PORT=3001 -e CDP_UPLOADER_CALLBACK_HMAC_KEY -e EXTERNAL_ACCREDITATION_SOURCE -p 3001:3001 epr-backend
 ```
 
 ### Docker Compose

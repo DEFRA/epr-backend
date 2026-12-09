@@ -1,6 +1,7 @@
 import HapiSwagger from 'hapi-swagger'
 import { describe, it, expect } from 'vitest'
 
+import { applyRoutesPlugin } from '#forms-submission-data/plugin.js'
 import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
 import { getConfig } from '#root/config.js'
 
@@ -76,4 +77,13 @@ describe('serverPlugins', () => {
   it("leaves the modules' route plugins out when asked for none", () => {
     expect(registeredModuleRoutes({ modules: false })).toEqual([])
   })
+
+  it.each([true, false])(
+    'registers the apply routes when modules is %s',
+    (modules) => {
+      expect(serverPlugins(getConfig(), [], { modules })).toContain(
+        applyRoutesPlugin
+      )
+    }
+  )
 })
