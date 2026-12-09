@@ -89,3 +89,15 @@ describe('waitForVersion', () => {
     })
   })
 })
+
+describe('waitForVersion on the real clock', () => {
+  it('gives up within the configured budget, well inside the test timeout', async () => {
+    const repository = repositoryAnswering([null])
+
+    await expect(waitForVersion(repository, 'id-1', 1)).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 500 },
+      message: 'Consistency timeout waiting for minimum version'
+    })
+  })
+})
