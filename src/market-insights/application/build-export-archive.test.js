@@ -5,7 +5,7 @@ import { toYearMonth } from '#common/helpers/dates/year-month.js'
 import { TONNAGE_MONITORING_MATERIALS } from '#domain/organisations/model.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { emptyOrganisationReadRepository } from '#vite/helpers/organisation-read-model.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { buildMarketInsightsExportArchive } from './build-export-archive.js'
 

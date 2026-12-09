@@ -5,7 +5,10 @@ import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
 import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  DEFAULT_LEDGER_ID
+} from '#waste-records/test-support.js'
 import {
   buildDataFieldColumns,
   buildSubmissionHeaderRow,
@@ -20,7 +23,6 @@ import {
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { DEFAULT_LEDGER_ID } from '#waste-records/repository/test-data.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import {
   toAccreditationNumber,

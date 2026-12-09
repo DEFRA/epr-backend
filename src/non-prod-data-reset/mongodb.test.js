@@ -42,7 +42,7 @@ import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID
-} from '#waste-records/repository/test-data.js'
+} from '#waste-records/test-support.js'
 import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
 
 import { config } from '#root/config.js'
