@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { assertPresent } from '#test/type-helpers.js'
 
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { buildSummaryLogRowStateEntry } from '#waste-records/repository/test-data.js'
+import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { CADENCE } from '../cadence.js'
 import { OPERATOR_CATEGORY } from '../operator-category.js'
 import { aggregateReportDetail } from './aggregate-report-detail.js'
@@ -468,7 +468,7 @@ describe('#aggregateReportDetail', () => {
       ])
     })
 
-    it('splits resolved and unresolved ORS entries by whether a siteName is resolved', () => {
+    it('splits ORS entries by whether the registration or the accreditation holds the site', () => {
       const records = [
         buildExportedRecord({
           OSR_ID: '001',
@@ -493,8 +493,7 @@ describe('#aggregateReportDetail', () => {
             country: 'Germany',
             validFrom: new Date('2025-01-01')
           }
-        ],
-        ['096', { siteName: null, country: null, validFrom: null }]
+        ]
       ])
 
       const result = aggregateReportDetail(records, {

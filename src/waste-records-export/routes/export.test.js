@@ -21,8 +21,10 @@ import {
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  DEFAULT_YEAR
+} from '#waste-records/test-support.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'

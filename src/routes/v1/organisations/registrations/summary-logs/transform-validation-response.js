@@ -34,6 +34,14 @@ const transformFatalIssue = (issue) => {
     result.previousYearRowId = issue.context.previousYearRowId
   }
 
+  if (issue.context?.alreadyLinkedRowId !== undefined) {
+    result.alreadyLinkedRowId = issue.context.alreadyLinkedRowId
+  }
+
+  if (issue.context?.affectedReport !== undefined) {
+    result.affectedReport = issue.context.affectedReport
+  }
+
   return result
 }
 

@@ -1,5 +1,4 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import { CADENCE } from '#reports/domain/cadence.js'
 import { periodKey } from '#reports/domain/period-key.js'
 import { periodicReportForYear } from '#reports/domain/periodic-report-for-year.js'
 import { registrationKey } from '#reports/domain/registration-key.js'
@@ -83,15 +82,17 @@ export function groupByRegistration(allPeriodicReports) {
  *
  * @param {Organisation[]} organisations
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {Year} year
  * @param {Date} [now]
  * @returns {Promise<ReportComplianceData>}
  */
 export async function generateReportCompliance(
   organisations,
   reportsRepository,
+  year,
   now = new Date()
 ) {
-  const periods = generateComplianceReportingPeriods()
+  const periods = generateComplianceReportingPeriods(year, now)
   const years = [...new Set(periods.map((p) => p.year))]
 
   const allPeriodicReports = await reportsRepository.findAllPeriodicReports()
@@ -129,19 +130,14 @@ function submittedDatesFor({ registration, storedReports, years, now }) {
   const submittedDates = new Map()
 
   for (const year of years) {
-    const { registeredOnly, accredited } = reportingPeriodsByKind({
+    const { kinds } = reportingPeriodsByKind({
       registration,
       storedReport: periodicReportForYear(storedReports, year),
       year,
       now
     })
-    const byCadence = /** @type {const} */ ([
-      [CADENCE.quarterly, registeredOnly],
-      [CADENCE.monthly, accredited]
-    ])
-
-    for (const [cadence, merged] of byCadence) {
-      for (const mergedPeriod of merged) {
+    for (const { cadence, periods } of Object.values(kinds)) {
+      for (const mergedPeriod of periods) {
         submittedDates.set(
           periodKey({ year, cadence, period: mergedPeriod.period }),
           originalSubmittedDate(mergedPeriod)

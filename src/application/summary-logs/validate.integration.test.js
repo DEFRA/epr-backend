@@ -21,7 +21,7 @@ import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.j
 import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'

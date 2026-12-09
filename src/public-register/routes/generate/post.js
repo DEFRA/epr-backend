@@ -6,16 +6,19 @@ import {
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
+import { openYearSchema } from '#common/validation/year-schema.js'
 import { auditPublicRegisterGenerate } from '#public-register/auditing.js'
 
 /**
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#public-register/repository/port.js').PublicRegisterRepository} PublicRegisterRepository
- * @typedef {import('#repositories/system-logs/port.js').SystemLogsRepository} SystemLogsRepository
+ * @typedef {import('#system-logs/index.js').SystemLogsRepository} SystemLogsRepository
  * @typedef {import('#reports/repository/port.js').ReportsRepository} ReportsRepository
  */
+/** @import { Year } from '#common/helpers/dates/year.js' */
 
-export const publicRegisterGeneratePath = '/v1/public-register/generate'
+export const publicRegisterGeneratePath = '/v1/public-register/{year}/generate'
 
 export const generateLatestPublicRegister = {
   method: 'POST',
@@ -24,10 +27,13 @@ export const generateLatestPublicRegister = {
     auth: {
       scope: [SCOPES.adminRead]
     },
-    tags: ['api', 'admin']
+    tags: ['api', 'admin'],
+    validate: {
+      params: Joi.object({ year: openYearSchema().required() })
+    }
   },
   /**
-   * @param {import('#common/hapi-types.js').HapiRequest & {organisationReadRepository: OrganisationReadRepository, publicRegisterRepository: PublicRegisterRepository, systemLogsRepository: SystemLogsRepository, reportsRepository: ReportsRepository}} request
+   * @param {import('#common/hapi-types.js').HapiRequest & {organisationReadRepository: OrganisationReadRepository, publicRegisterRepository: PublicRegisterRepository, systemLogsRepository: SystemLogsRepository, reportsRepository: ReportsRepository, params: { year: Year }}} request
    * @param {Object} h - Hapi response toolkit
    */
   handler: async (request, h) => {
@@ -35,17 +41,20 @@ export const generateLatestPublicRegister = {
       organisationReadRepository,
       publicRegisterRepository,
       reportsRepository,
-      logger
+      logger,
+      params: { year }
     } = request
     try {
       const result = await generatePublicRegister(
         organisationReadRepository,
         publicRegisterRepository,
-        reportsRepository
+        reportsRepository,
+        year
       )
 
       const generatedTime = new Date().toISOString()
       await auditPublicRegisterGenerate(request, {
+        year,
         url: result.url,
         expiresAt: result.expiresAt,
         generatedAt: generatedTime

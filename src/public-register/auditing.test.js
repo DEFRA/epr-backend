@@ -1,6 +1,7 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
+import { toYear } from '#common/helpers/dates/year.js'
 
 const mockAudit = vi.fn()
 
@@ -11,6 +12,7 @@ vi.mock('@defra/cdp-auditing', () => ({
 const { auditPublicRegisterGenerate } = await import('./auditing.js')
 
 describe('auditPublicRegisterGenerate', () => {
+  const year = toYear(2025)
   const url = 'https://example.com/public-register.csv'
   const generatedAt = '2025-12-22T10:00:00.000Z'
   const expiresAt = '2025-12-22T11:00:00.000Z'
@@ -21,7 +23,7 @@ describe('auditPublicRegisterGenerate', () => {
   let systemLogsRepository
 
   const createMockRequest = () =>
-    /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#repositories/system-logs/port.js').SystemLogsRepository }} */ ({
+    /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#system-logs/index.js').SystemLogsRepository }} */ ({
       auth: {
         credentials: {
           id: userId,
@@ -35,7 +37,7 @@ describe('auditPublicRegisterGenerate', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
-    systemLogsRepository = createSystemLogsRepository()(logger)
+    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
 
   afterEach(() => {
@@ -52,6 +54,7 @@ describe('auditPublicRegisterGenerate', () => {
     const request = createMockRequest()
 
     await auditPublicRegisterGenerate(request, {
+      year,
       url,
       generatedAt,
       expiresAt
@@ -64,6 +67,7 @@ describe('auditPublicRegisterGenerate', () => {
         action: 'generate'
       },
       context: {
+        year,
         url,
         generatedAt,
         expiresAt
@@ -80,6 +84,7 @@ describe('auditPublicRegisterGenerate', () => {
     const request = createMockRequest()
 
     await auditPublicRegisterGenerate(request, {
+      year,
       url,
       generatedAt,
       expiresAt
@@ -99,6 +104,7 @@ describe('auditPublicRegisterGenerate', () => {
         action: 'generate'
       },
       context: {
+        year,
         url,
         generatedAt,
         expiresAt

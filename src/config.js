@@ -329,7 +329,7 @@ const baseConfig = {
       default: '["me@example.com", "you@example.com"]'
     },
     serviceMaintainersWrite: {
-      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge). Empty in production by default; populated for dev/test.',
+      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge + admin.overseas-site-match-decisions). Empty in production by default; populated for dev/test.',
       format: String,
       env: 'SERVICE_MAINTAINER_WRITE_EMAILS',
       default: '[]'
@@ -375,15 +375,21 @@ const baseConfig = {
       sensitive: true,
       default: '',
       env: 'REG_ACCRED_API_SHARED_SECRET'
+    },
+    accreditationsPageSize: {
+      doc: 'How many accreditations to ask Reg Accred for on each page of GET /v1/accreditations. Reg Accred serves at most 500',
+      format: 'nat',
+      default: 500,
+      env: 'REG_ACCRED_API_ACCREDITATIONS_PAGE_SIZE'
     }
   },
+  externalAccreditationSource: {
+    doc: 'Where 2027 onwards (external) accreditations are loaded from: REG_ACCRED calls the Reg Accred API, MONGO_STUB_COLLECTION reads the external-accreditations collection. Use MONGO_STUB_COLLECTION wherever Reg Accred is not available',
+    format: ['REG_ACCRED', 'MONGO_STUB_COLLECTION'],
+    default: 'REG_ACCRED',
+    env: 'EXTERNAL_ACCREDITATION_SOURCE'
+  },
   featureFlags: {
-    regAccredExternalAccreditations: {
-      doc: 'Feature Flag: Load 2027 external accreditations from Reg Accred instead of the external-accreditations collection',
-      format: Boolean,
-      default: false,
-      env: 'FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS'
-    },
     devEndpoints: {
       doc: 'Feature Flag: Enable development endpoints',
       format: Boolean,
@@ -515,7 +521,6 @@ const baseConfig = {
     cognitoTokenUrl: {
       doc: 'Override Cognito token URL (for local testing with cognito-stub)',
       format: String,
-      nullable: true,
       default:
         'https://forms-submission-api.auth.eu-west-2.amazoncognito.com/oauth2/token',
       env: 'FORMS_SUBMISSION_EXTERNAL_API_COGNITO_TOKEN_URL'
@@ -576,11 +581,11 @@ function getConfig(overrides = {}) {
   }
 
   if (
-    cfg.get('featureFlags.regAccredExternalAccreditations') &&
+    cfg.get('externalAccreditationSource') === 'REG_ACCRED' &&
     !cfg.get('regAccredApi.sharedSecret')
   ) {
     throw new Error(
-      'REG_ACCRED_API_SHARED_SECRET must be set when FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS is true'
+      'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED, its default. Without Reg Accred, set EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION'
     )
   }
 

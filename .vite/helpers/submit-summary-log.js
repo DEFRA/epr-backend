@@ -1,6 +1,6 @@
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
 

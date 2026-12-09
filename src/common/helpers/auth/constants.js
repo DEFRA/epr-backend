@@ -5,6 +5,7 @@ export const SCOPES = {
   adminRead: 'admin.read',
   adminWrite: 'admin.write',
   adminDlqPurge: 'admin.dlq.purge',
+  adminOverseasSiteMatchDecisions: 'admin.overseas-site-match-decisions',
   organisationRead: 'organisation.read',
   organisationWrite: 'organisation.write',
   organisationLinkedRead: 'organisation.linked.read',
@@ -50,6 +51,7 @@ export const ADMIN_ROLES = {
     SCOPES.adminRead,
     SCOPES.adminWrite,
     SCOPES.adminDlqPurge,
+    SCOPES.adminOverseasSiteMatchDecisions,
     SCOPES.organisationSearch,
     SCOPES.organisationRead,
     SCOPES.wasteBalanceLedgerRead,
@@ -59,6 +61,7 @@ export const ADMIN_ROLES = {
   service_maintainer: [
     SCOPES.adminRead,
     SCOPES.adminDlqPurge,
+    SCOPES.adminOverseasSiteMatchDecisions,
     SCOPES.organisationSearch,
     SCOPES.organisationRead,
     SCOPES.wasteBalanceLedgerRead,

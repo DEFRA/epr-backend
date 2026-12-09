@@ -6,6 +6,7 @@ import { periodBounds } from './reporting-period.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import {Cadence} from './cadence.js' */
+/** @import {PeriodRef} from './period-key.js' */
 
 /** Position of the year portion end in an ISO date string (YYYY-MM-DD) */
 const YEAR_END = 4
@@ -36,7 +37,7 @@ export const periodForDate = (dateValue, cadence) => {
  *
  * @param {unknown} value
  * @param {Cadence} cadence
- * @returns {{ year: Year, period: number } | null}
+ * @returns {PeriodRef | null}
  */
 export const reportedPeriodForDate = (value, cadence) => {
   if (typeof value !== 'string') {
@@ -47,6 +48,6 @@ export const reportedPeriodForDate = (value, cadence) => {
     return null
   }
   return isDateInRange(value, periodBounds(cadence, year, period))
-    ? { year, period }
+    ? { year, cadence, period }
     : null
 }

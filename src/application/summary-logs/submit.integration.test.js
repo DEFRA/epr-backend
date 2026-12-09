@@ -27,7 +27,7 @@ import {
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import {
   allowFutureDates,
@@ -41,7 +41,7 @@ import {
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
@@ -500,7 +500,7 @@ describe('submitSummaryLog resubmission flag source', () => {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
-        systemLogsRepository: createSystemLogsRepository()(deps.logger)
+        systemLogsRepository: createInMemorySystemLogsRepository()(deps.logger)
       })
     })
 
@@ -564,7 +564,7 @@ describe('submitSummaryLog stale flagging', () => {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
-        systemLogsRepository: createSystemLogsRepository()(deps.logger)
+        systemLogsRepository: createInMemorySystemLogsRepository()(deps.logger)
       })
     })
 

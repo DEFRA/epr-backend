@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { calendarDate } from '#common/helpers/date-formatter.js'
 
 import {
   toAccreditationNumber,
@@ -76,8 +77,17 @@ export const buildAccreditedOrganisation = (overrides = {}) =>
               EXPORTER_ACCREDITATION_NUMBER
             ),
             overseasSites: {
-              '001': { status: 'approved', approvedOn: '2026-01-01' },
-              '002': { status: 'pending' }
+              '001': {
+                name: approvedOverseasSite.name,
+                country: approvedOverseasSite.address.country,
+                status: 'approved',
+                approvedOn: calendarDate('2026-01-01')
+              },
+              '002': {
+                name: pendingOverseasSite.name,
+                country: pendingOverseasSite.address.country,
+                status: 'pending'
+              }
             }
           })
         )
@@ -105,6 +115,7 @@ export const reprocessorResponse = {
     2026: {
       accreditationNumber: ACCREDITATION_NUMBER,
       prns: { open: true },
+      prnIssuance: { tonnageBand: 'over_10000' },
       status: approvedStatusFrom('2026-07-01')
     }
   }
@@ -122,6 +133,7 @@ export const exporterResponse = {
     2026: {
       accreditationNumber: EXPORTER_ACCREDITATION_NUMBER,
       prns: { open: true },
+      prnIssuance: { tonnageBand: 'over_10000' },
       status: approvedStatusFrom('2026-07-01'),
       overseasSites: {
         '001': { status: 'approved', approvedOn: '2026-01-01' },

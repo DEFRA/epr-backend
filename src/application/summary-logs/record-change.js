@@ -1,3 +1,5 @@
+import { recordKey } from '#domain/waste-records/record-key.js'
+
 /**
  * How a waste record changed in the current summary-log upload, in the
  * user-facing reporting vocabulary. Derived by comparing the upload's row
@@ -15,7 +17,7 @@ export const RECORD_CHANGE = Object.freeze({
 
 /**
  * The change classified for a record. Every waste record classified in this
- * upload has an entry keyed `${type}:${rowId}`, so the lookup is total; a miss
+ * upload has an entry keyed by `recordKey`, so the lookup is total; a miss
  * is an invariant violation, not a reachable state.
  *
  * @param {Map<string, RecordChange>} recordChanges
@@ -23,7 +25,7 @@ export const RECORD_CHANGE = Object.freeze({
  * @returns {RecordChange}
  */
 export const recordChangeFor = (recordChanges, record) => {
-  const change = recordChanges.get(`${record.type}:${record.rowId}`)
+  const change = recordChanges.get(recordKey(record.type, record.rowId))
   /* v8 ignore next 3 -- every classified record has a change */
   if (!change) {
     throw new Error(`No record change for ${record.type}:${record.rowId}`)

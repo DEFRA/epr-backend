@@ -1,15 +1,17 @@
 import { describe, beforeEach, expect } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
+import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
 import {
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  storedRowStates
 } from '../test-data.js'
 
 const LEDGER_2026 = {
   ...DEFAULT_LEDGER_ID,
-  registrationNumber: 'REG-year',
+  registrationNumber: toRegistrationNumber('REG-year'),
   accreditationNumber: null,
   year: toYear(2026)
 }
@@ -27,14 +29,24 @@ export const testYearBehaviour = (it) => {
     it('stores identical rows of two years as two row states', async () => {
       const entry = buildSummaryLogRowStateEntry()
 
-      const [state2026] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         LEDGER_2026,
         [entry],
         'log-2026'
       )
-      const [state2027] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         LEDGER_2027,
         [entry],
+        'log-2027'
+      )
+      const [state2026] = await storedRowStates(
+        repository,
+        LEDGER_2026,
+        'log-2026'
+      )
+      const [state2027] = await storedRowStates(
+        repository,
+        LEDGER_2027,
         'log-2027'
       )
 
