@@ -147,7 +147,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        findOneAndReplace: async () => {
+        findOneAndUpdate: async () => {
           throw createMongoError(leakyErrmsg, {
             code: 11000,
             keyPattern: { orgId: 1 }
@@ -196,7 +196,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        findOneAndReplace: async () => {
+        findOneAndUpdate: async () => {
           throw createMongoError('E11000 duplicate key error', { code: 11000 })
         }
       })
@@ -231,11 +231,8 @@ describe('MongoDB organisations repository', () => {
       }
       const dbMock = createMockDb({
         createIndex: async () => {},
-        findOne: vi
-          .fn()
-          .mockResolvedValueOnce(existingDoc)
-          .mockResolvedValueOnce(null),
-        findOneAndReplace: async () => null
+        findOne: async () => existingDoc,
+        findOneAndUpdate: async () => null
       })
 
       const factory = await createOrganisationsRepository(dbMock)

@@ -1,5 +1,8 @@
 /** @import { SummaryLogAccreditation } from '#domain/summary-logs/model.js' */
 /** @import { StoredSummaryLog } from './port.js' */
+/** @import { WriteStamp } from '#common/helpers/write-at-version.js' */
+
+import { WRITE_ID } from '#common/helpers/write-at-version.js'
 
 /**
  * @param {string} id
@@ -24,8 +27,8 @@ const accreditationOf = (id, { accreditationNumber }) => {
  *
  * @template {StoredSummaryLog} T
  * @param {string} id
- * @param {T} stored
- * @returns {Omit<T, 'organisationId' | 'registrationId' | 'accreditationId' | 'accreditationNumber'> & SummaryLogAccreditation}
+ * @param {T & WriteStamp} stored
+ * @returns {Omit<T, 'organisationId' | 'registrationId' | 'accreditationId' | 'accreditationNumber' | 'lastWriteId'> & SummaryLogAccreditation}
  */
 export const readStoredSummaryLog = (id, stored) => {
   const {
@@ -33,6 +36,7 @@ export const readStoredSummaryLog = (id, stored) => {
     registrationId: _registrationId,
     accreditationId: _id,
     accreditationNumber: _number,
+    [WRITE_ID]: _stamp,
     ...summaryLog
   } = stored
   return { ...summaryLog, ...accreditationOf(id, stored) }

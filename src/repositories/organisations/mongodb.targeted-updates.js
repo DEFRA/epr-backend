@@ -10,6 +10,7 @@ import {
 import { validateUsers } from './schema/index.js'
 
 /** @import { Collection } from 'mongodb' */
+/** @import { VersionedUpdate } from '#common/helpers/write-at-version.js' */
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
@@ -61,7 +62,7 @@ const findAtVersion = async (collection, organisationNumber, version) => {
  * @param {Collection} collection
  * @param {OrganisationNumber} organisationNumber
  * @param {number} version
- * @param {object} update - a MongoDB update document
+ * @param {VersionedUpdate} update
  * @returns {Promise<number>}
  */
 const updateAtVersion = async (

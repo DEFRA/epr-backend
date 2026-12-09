@@ -409,7 +409,6 @@ const writePrnAtVersion = async (
     version,
     ...change,
     guard: watermarkNotRegressing(lastAppliedEventNumber),
-    readOptions: { projection: { version: 1, lastAppliedEventNumber: 1 } },
     conflict: versionConflict(logger, id, version),
     refused: (current) =>
       throwWatermarkRegression(
@@ -475,9 +474,9 @@ const performUpdateStatus = async (
       change: {
         update: {
           $set: setFields,
-          $push: /** @type {*} */ ({
+          $push: {
             'status.history': { status, at: updatedAt, by: updatedBy }
-          })
+          }
         }
       }
     })

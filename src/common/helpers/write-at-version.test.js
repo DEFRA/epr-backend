@@ -3,9 +3,9 @@ import { MongoClient } from 'mongodb'
 import { describe, expect } from 'vitest'
 
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
-import { writeAtVersion } from './write-at-version.js'
+import { WRITE_ID, writeAtVersion } from './write-at-version.js'
 
-/** @import { Collection, Document } from 'mongodb' */
+/** @import { Collection, Document, FindOneAndUpdateOptions } from 'mongodb' */
 /** @import { VersionedWrite } from './write-at-version.js' */
 /** @import { TestAPI } from 'vitest' */
 /** @typedef {Document & { _id: string }} TestDocument */
@@ -27,6 +27,19 @@ const it = /** @type {TestAPI<{ collection: Collection<TestDocument> }>} */ (
   })
 )
 
+/**
+ * The stored document, without the stamp the helper owns.
+ *
+ * @param {Collection<TestDocument>} collection
+ * @param {string} id
+ */
+const stored = async (collection, id) => {
+  /** @type {Document | null} */
+  const document = await collection.findOne({ _id: id })
+  const { [WRITE_ID]: _stamp, ...rest } = document ?? {}
+  return rest
+}
+
 /** @param {number} currentVersion */
 const conflict = (currentVersion) =>
   Boom.conflict(`stale, current version is ${currentVersion}`)
@@ -47,7 +60,7 @@ describe('writeAtVersion', () => {
     })
 
     expect(written).toEqual({ _id: 'a', version: 4, name: 'new' })
-    expect(await collection.findOne({ _id: 'a' })).toEqual(written)
+    expect(await stored(collection, 'a')).toEqual(written)
   })
 
   it('replaces the document at the version and returns it at the next version', async ({
@@ -63,7 +76,7 @@ describe('writeAtVersion', () => {
     })
 
     expect(written).toEqual({ _id: 'a', version: 4, name: 'new' })
-    expect(await collection.findOne({ _id: 'a' })).toEqual(written)
+    expect(await stored(collection, 'a')).toEqual(written)
   })
 
   it('sets the next version whatever version the replacement carries', async ({
@@ -81,22 +94,90 @@ describe('writeAtVersion', () => {
     expect(written?.version).toBe(4)
   })
 
-  it('reads a document stored without a version as version 1', async ({
+  it('writes values as they are, even ones that look like expressions', async ({
     collection
   }) => {
-    await collection.insertOne({ _id: 'a', name: 'old' })
+    await collection.insertOne({ _id: 'a', version: 1 })
 
     const written = await writeAtVersion(collection, {
       filter: { _id: 'a' },
       version: 1,
-      update: { $set: { name: 'new' } },
+      update: { $set: { name: '$version', rule: { $add: [1, 1] } } },
       conflict
     })
 
-    expect(written).toEqual({ _id: 'a', version: 2, name: 'new' })
+    expect(written).toEqual({
+      _id: 'a',
+      version: 2,
+      name: '$version',
+      rule: { $add: [1, 1] }
+    })
+    expect(await stored(collection, 'a')).toEqual(written)
   })
 
-  it('passes the write options on, such as array filters and a projection', async ({
+  it('sets a nested field, making the objects on its path', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 1, status: { at: 1 } })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 1,
+      update: {
+        $set: { 'status.current': 'issued', 'audit.issued.by': 'someone' }
+      },
+      conflict
+    })
+
+    expect(written).toEqual({
+      _id: 'a',
+      version: 2,
+      status: { at: 1, current: 'issued' },
+      audit: { issued: { by: 'someone' } }
+    })
+    expect(await stored(collection, 'a')).toEqual(written)
+  })
+
+  it('appends to an array, making it when the document has none', async ({
+    collection
+  }) => {
+    await collection.insertOne({
+      _id: 'a',
+      version: 1,
+      status: { history: [{ to: 'draft' }] }
+    })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 1,
+      update: {
+        $push: { 'status.history': { to: 'issued' }, notes: 'first' }
+      },
+      conflict
+    })
+
+    expect(written).toEqual({
+      _id: 'a',
+      version: 2,
+      status: { history: [{ to: 'draft' }, { to: 'issued' }] },
+      notes: ['first']
+    })
+  })
+
+  it('removes a field', async ({ collection }) => {
+    await collection.insertOne({ _id: 'a', version: 1, link: 'x', name: 'n' })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 1,
+      update: { $unset: { link: '' } },
+      conflict
+    })
+
+    expect(written).toEqual({ _id: 'a', version: 2, name: 'n' })
+  })
+
+  it('changes the array elements its array filters pick out, and returns the projection asked for', async ({
     collection
   }) => {
     await collection.insertOne({
@@ -120,12 +201,78 @@ describe('writeAtVersion', () => {
     })
 
     expect(written).toEqual({ _id: 'a', version: 2 })
-    expect(await collection.findOne({ _id: 'a' })).toMatchObject({
+    expect(await stored(collection, 'a')).toEqual({
+      _id: 'a',
+      version: 2,
       items: [
         { id: 'x', value: 1 },
         { id: 'y', value: 2 }
       ]
     })
+  })
+
+  it('leaves a missing array missing when an array filter names it', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 1 })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 1,
+      update: { $set: { 'items.$[item].value': 2 } },
+      options: { arrayFilters: [{ 'item.id': 'y' }] },
+      conflict
+    })
+
+    expect(written).toEqual({ _id: 'a', version: 2 })
+  })
+
+  /** @type {Array<[string, Document, FindOneAndUpdateOptions]>} */
+  const inexpressible = [
+    ['an operator it does not know', { $inc: { count: 1 } }, {}],
+    ['a positional path', { $set: { 'items.$.value': 2 } }, {}],
+    [
+      'an array filter that is not an equality',
+      { $set: { 'items.$[item].value': 2 } },
+      { arrayFilters: [{ 'item.id': { $in: ['y'] } }] }
+    ]
+  ]
+
+  it.for(inexpressible)(
+    'refuses %s, and writes nothing',
+    async ([, update, options], { collection }) => {
+      await collection.insertOne({ _id: 'a', version: 1 })
+
+      await expect(
+        writeAtVersion(collection, {
+          filter: { _id: 'a' },
+          version: 1,
+          update,
+          options,
+          conflict
+        })
+      ).rejects.toThrow('writeAtVersion cannot express')
+
+      expect(await collection.findOne({ _id: 'a' })).toEqual({
+        _id: 'a',
+        version: 1
+      })
+    }
+  )
+
+  it('reads a document stored without a version as version 1', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', name: 'old' })
+
+    const written = await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 1,
+      update: { $set: { name: 'new' } },
+      conflict
+    })
+
+    expect(written).toEqual({ _id: 'a', version: 2, name: 'new' })
   })
 
   it('throws the conflict, naming the current version, and leaves a document at another version', async ({
@@ -147,6 +294,49 @@ describe('writeAtVersion', () => {
       version: 4,
       name: 'old'
     })
+  })
+
+  it('throws the conflict for a write that lost the race to the next version', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 3, name: 'old' })
+    await writeAtVersion(collection, {
+      filter: { _id: 'a' },
+      version: 3,
+      update: { $set: { name: 'first' } },
+      conflict
+    })
+
+    await expect(
+      writeAtVersion(collection, {
+        filter: { _id: 'a' },
+        version: 3,
+        update: { $set: { name: 'second' } },
+        conflict
+      })
+    ).rejects.toThrow('stale, current version is 4')
+
+    expect(await stored(collection, 'a')).toEqual({
+      _id: 'a',
+      version: 4,
+      name: 'first'
+    })
+  })
+
+  it('names the current version in the conflict, whatever projection the caller gives', async ({
+    collection
+  }) => {
+    await collection.insertOne({ _id: 'a', version: 4, name: 'old' })
+
+    await expect(
+      writeAtVersion(collection, {
+        filter: { _id: 'a' },
+        version: 3,
+        update: { $set: { name: 'new' } },
+        options: { projection: { name: 1 } },
+        conflict
+      })
+    ).rejects.toThrow('stale, current version is 4')
   })
 
   it('names version 1 in the conflict for a document stored without a version', async ({
@@ -218,48 +408,6 @@ describe('writeAtVersion', () => {
     })
   })
 
-  it('reads from the primary to explain a missed write', async () => {
-    const findOne = vi.fn(async () => ({ _id: 'a', version: 4 }))
-    const missing = /** @type {Collection<TestDocument>} */ (
-      /** @type {unknown} */ ({
-        findOneAndUpdate: async () => null,
-        findOne
-      })
-    )
-
-    await expect(
-      writeAtVersion(missing, {
-        filter: { _id: 'a' },
-        version: 3,
-        update: { $set: { name: 'new' } },
-        conflict
-      })
-    ).rejects.toThrow('stale, current version is 4')
-
-    expect(findOne).toHaveBeenCalledWith(
-      { _id: 'a' },
-      expect.objectContaining({ readPreference: 'primary' })
-    )
-  })
-
-  it('throws the conflict when its read lags and shows the version the write missed', async () => {
-    const lagging = /** @type {Collection<TestDocument>} */ (
-      /** @type {unknown} */ ({
-        findOneAndUpdate: async () => null,
-        findOne: async () => ({ _id: 'a', version: 3 })
-      })
-    )
-
-    await expect(
-      writeAtVersion(lagging, {
-        filter: { _id: 'a' },
-        version: 3,
-        update: { $set: { name: 'new' } },
-        conflict
-      })
-    ).rejects.toThrow('stale, current version is 3')
-  })
-
   describe('with a guard', () => {
     it('needs a conflict, without which a refusal could never be reached', () => {
       /** @type {VersionedWrite} */
@@ -304,7 +452,6 @@ describe('writeAtVersion', () => {
           version: 1,
           update: { $set: { watermark: 5 } },
           guard,
-          readOptions: { projection: { version: 1, watermark: 1 } },
           conflict,
           refused: refusedWith
         })
@@ -320,24 +467,6 @@ describe('writeAtVersion', () => {
         version: 1,
         watermark: 6
       })
-    })
-
-    it('reads the version to explain a missed write, whatever projection the caller gives', async ({
-      collection
-    }) => {
-      await collection.insertOne({ _id: 'a', version: 2, watermark: 6 })
-
-      await expect(
-        writeAtVersion(collection, {
-          filter: { _id: 'a' },
-          version: 1,
-          update: { $set: { watermark: 5 } },
-          guard,
-          readOptions: { projection: { watermark: 1 } },
-          conflict,
-          refused
-        })
-      ).rejects.toThrow('stale, current version is 2')
     })
 
     it('throws the conflict when the document is at another version, whatever the guard', async ({
