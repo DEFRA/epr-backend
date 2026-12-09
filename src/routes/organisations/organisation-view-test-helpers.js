@@ -115,6 +115,7 @@ export const reprocessorResponse = {
     2026: {
       accreditationNumber: ACCREDITATION_NUMBER,
       prns: { open: true },
+      prnIssuance: { tonnageBand: 'over_10000' },
       status: approvedStatusFrom('2026-07-01')
     }
   }
@@ -132,6 +133,7 @@ export const exporterResponse = {
     2026: {
       accreditationNumber: EXPORTER_ACCREDITATION_NUMBER,
       prns: { open: true },
+      prnIssuance: { tonnageBand: 'over_10000' },
       status: approvedStatusFrom('2026-07-01'),
       overseasSites: {
         '001': { status: 'approved', approvedOn: '2026-01-01' },
