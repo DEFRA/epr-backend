@@ -114,10 +114,12 @@
   "overrides": {
     "@apidevtools/json-schema-ref-parser": "15.3.6",
     "@apidevtools/swagger-parser": "12.1.0",
-    "glob": "14.0.2",
+    "axios": "1.21.1",
+    "glob": "14.0.7",
     "joi": "18.3.1",
+    "mongodb": "$mongodb",
     "uuid": "14.0.0",
-    "minimatch": "11.0.8",
+    "minimatch": "11.0.10",
     "eslint": {
       "minimatch": "3.1.5"
     }
