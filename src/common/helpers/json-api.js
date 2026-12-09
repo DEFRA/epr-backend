@@ -99,8 +99,7 @@ export const acceptsJsonApi = (accept) => {
 
 /**
  * Whether a request's content type is JSON:API's media type with a parameter
- * JSON:API does not let a client send. Route options refuse a request body of
- * any other media type.
+ * JSON:API does not let a client send.
  *
  * @param {string | undefined} contentType
  */
@@ -124,7 +123,7 @@ export const hasUnsupportedParameter = (contentType) => {
  * }} JsonApiError
  */
 
-/** The document every failure of these routes answers with. */
+/** A JSON:API error document. */
 export const jsonApiErrorsSchema = Joi.object({
   errors: Joi.array()
     .min(1)
