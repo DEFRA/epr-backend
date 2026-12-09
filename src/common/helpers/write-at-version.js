@@ -196,22 +196,34 @@ const changeAt = (base, path, change, matchers, depth = 0) => {
 }
 
 /**
- * How each update operator changes the value at its path.
+ * How an update operator changes the value at its path: the path it changes
+ * and the expression for the changed value.
  *
- * @type {Record<string, (path: string[], value: unknown) => [string[], (current: unknown) => unknown]>}
+ * @typedef {(path: string[], value: unknown) => [string[], (current: unknown) => unknown]} OperatorChange
  */
+
+/** @type {OperatorChange} */
+const setValue = (path, value) => [path, () => ({ $literal: value })]
+
+/** @type {OperatorChange} */
+const appendValue = (path, value) => [
+  path,
+  (current) => ({
+    $concatArrays: [{ $ifNull: [current, []] }, [{ $literal: value }]]
+  })
+]
+
+/** @type {OperatorChange} */
+const removeField = (path) => [
+  path.slice(0, -1),
+  (parent) => ({ $unsetField: { field: path.at(-1), input: parent } })
+]
+
+/** @type {Record<string, OperatorChange>} */
 const OPERATORS = {
-  $set: (path, value) => [path, () => ({ $literal: value })],
-  $push: (path, value) => [
-    path,
-    (current) => ({
-      $concatArrays: [{ $ifNull: [current, []] }, [{ $literal: value }]]
-    })
-  ],
-  $unset: (path) => [
-    path.slice(0, -1),
-    (parent) => ({ $unsetField: { field: path.at(-1), input: parent } })
-  ]
+  $set: setValue,
+  $push: appendValue,
+  $unset: removeField
 }
 
 /**
