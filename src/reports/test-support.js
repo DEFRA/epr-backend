@@ -15,7 +15,4 @@ export { buildDraftReport } from '#vite/helpers/build-draft-report.js'
 export { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
 export { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
 export { createDraftReport } from '#vite/helpers/create-draft-report.js'
-export { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 export { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
-
-/** @typedef {import('#vite/helpers/insert-accredited-operator.js').AccreditedFor} AccreditedFor */

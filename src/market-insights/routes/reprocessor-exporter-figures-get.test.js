@@ -27,9 +27,9 @@ import {
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import {
   createInMemoryReportsRepository,
-  buildSubmittedReport,
-  createAccreditedOperatorInserter
+  buildSubmittedReport
 } from '#reports/test-support.js'
+import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import {
   marketInsightsNationReprocessorExporterFiguresPath,

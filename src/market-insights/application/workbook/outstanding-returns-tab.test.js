@@ -10,9 +10,9 @@ import {
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import {
   createInMemoryReportsRepository,
-  createAccreditedOperatorInserter,
   buildSubmittedReport
 } from '#reports/test-support.js'
+import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import { buildOutstandingReturnsTable } from '#market-insights/application/outstanding-returns.js'
 import { readMarketInsightsFigures } from '#market-insights/application/read-figures.js'
@@ -34,7 +34,7 @@ const insertAccreditedOperator =
 /** @import ExcelJS from 'exceljs' */
 /** @import { YearMonth } from '#common/helpers/dates/year-month.js' */
 /** @import { Material, RegulatorValue, TonnageBand } from '#domain/organisations/model.js' */
-/** @import { AccreditedFor } from '#reports/test-support.js' */
+/** @import { AccreditedFor } from '#vite/helpers/insert-accredited-operator.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { ReportsRepository } from '#reports/repository/port.js' */
 

@@ -2,7 +2,7 @@ import { MATERIAL } from '#domain/organisations/model.js'
 import { WORKSHEET_NAME } from '#market-insights/domain/published-workbook-text.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createAccreditedOperatorInserter } from '#reports/test-support.js'
+import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import {
   JANUARY_TO_JUNE_2026,
   readParamsFor,

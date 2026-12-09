@@ -11,9 +11,9 @@ import { createInMemoryOrganisationsRepository } from '#repositories/organisatio
 import {
   createInMemoryReportsRepository,
   buildSubmittedReport,
-  createAccreditedOperatorInserter,
   uniqueRegistrationNumber
 } from '#reports/test-support.js'
+import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
 import {
   accreditationsByYear,
   approvedStatusFrom,
@@ -44,7 +44,7 @@ const insertAccreditedOperator =
 /** @import { Material, RegulatorValue } from '#domain/organisations/model.js' */
 /** @import { AccreditationStatus, OrganisationReadRepository, StatusTimeline } from '#organisation-read-model/index.js' */
 /** @import { CreateReportBase, ReportsRepository } from '#reports/repository/port.js' */
-/** @import { AccreditedFor } from '#reports/test-support.js' */
+/** @import { AccreditedFor } from '#vite/helpers/insert-accredited-operator.js' */
 /** @import { TabContents } from './cells.js' */
 /** @import { NationFiguresTabName } from './nation-figures-tab.js' */
 
