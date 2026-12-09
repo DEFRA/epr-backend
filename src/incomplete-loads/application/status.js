@@ -1,7 +1,7 @@
-import { registrationStreamIn } from '#application/summary-logs/classification-context.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
+import { ledgerIdOf } from './stream.js'
 
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
@@ -21,9 +21,6 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
  */
 
 /**
- * Resolves the stream as validation does when it links a later year's rows to
- * it, so the two never disagree about which stream that is.
- *
  * @param {{
  *   organisationReadRepository: OrganisationReadRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository
@@ -33,15 +30,12 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
  */
 export const incompleteLoadsStatusOf = async (
   { organisationReadRepository, ledgerRepository },
-  { registration, ...stream }
+  { registration, ...key }
 ) => {
   if (registration.wasteProcessingType !== WASTE_PROCESSING_TYPE.EXPORTER) {
     return INCOMPLETE_LOADS_STATUS.NOT_AN_EXPORTER
   }
-  const { ledgerId } = await registrationStreamIn({
-    organisationReadRepository,
-    ...stream
-  })
+  const ledgerId = await ledgerIdOf(organisationReadRepository, key)
   if (ledgerId === null) {
     return INCOMPLETE_LOADS_STATUS.NO_ACCREDITATION
   }
