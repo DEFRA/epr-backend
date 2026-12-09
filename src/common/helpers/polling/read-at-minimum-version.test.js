@@ -134,7 +134,12 @@ describe('readAtMinimumVersion', () => {
     expect(await thrown).toMatchObject({
       isBoom: true,
       output: { statusCode: 500 },
-      message: 'Consistency timeout waiting for minimum version'
+      message: 'Consistency timeout waiting for minimum version',
+      code: 'consistency_timeout',
+      event: {
+        action: 'read_at_minimum_version',
+        reason: 'minimum_version=2 last_seen_version=1'
+      }
     })
   })
 
@@ -147,7 +152,12 @@ describe('readAtMinimumVersion', () => {
     expect(await thrown).toMatchObject({
       isBoom: true,
       output: { statusCode: 500 },
-      message: 'Consistency timeout waiting for minimum version'
+      message: 'Consistency timeout waiting for minimum version',
+      code: 'consistency_timeout',
+      event: {
+        action: 'read_at_minimum_version',
+        reason: 'minimum_version=1 last_seen_version=none'
+      }
     })
     expect(read.mock.calls.length).toBeGreaterThan(1)
   })
