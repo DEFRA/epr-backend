@@ -135,6 +135,7 @@ const rowOf = (cells) => HEADERS.map((header) => cells[header] ?? null)
  *   rowNumber?: number,
  *   rowId?: number | string | null,
  *   previousYearRowId?: number,
+ *   previousSummaryLogYear?: Year,
  *   dateOfExport: unknown,
  *   previousYearDateOfExport?: unknown,
  *   suppliedFields?: string[],
@@ -151,6 +152,7 @@ const filledInRow = ({
   rowNumber = 8,
   rowId = 1001,
   previousYearRowId = 1500,
+  previousSummaryLogYear = toYear(2026),
   dateOfExport,
   previousYearDateOfExport = '2026-11-01',
   suppliedFields = ['DATE_OF_EXPORT'],
@@ -197,7 +199,7 @@ const filledInRow = ({
     previousYearLink: {
       status: PREVIOUS_YEAR_LINK_STATUS.FOUND,
       link: {
-        year: toYear(2026),
+        year: previousSummaryLogYear,
         rowId: String(previousYearRowId),
         rowStateId: `row-state-${previousYearRowId}`,
         suppliedFields
@@ -1477,22 +1479,25 @@ describe('checkCrossYearRules', () => {
         ).toStrictEqual([{ year: 2026, cadence: 'quarterly', period: 4 }])
       })
 
-      it('names no affected report when the previous year row has a date of export in an earlier year', () => {
+      it('accepts a refusal only on the 2028 row when the linked 2027 row was exported in December 2026', () => {
         expect(
-          check([
-            linkedRowAnswering({
-              header: 'WAS_THE_WASTE_REFUSED',
-              previousYear: null,
-              entered: 'Yes',
-              previousYearDateOfExport: '2025-12-10'
-            })
-          ]).map(({ context }) => [context?.errorCode, context?.affectedReport])
-        ).toStrictEqual([
-          [
-            VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED,
-            undefined
-          ]
-        ])
+          check(
+            [
+              filledInRow({
+                previousSummaryLogYear: toYear(2027),
+                dateOfExport: '2026-12-10',
+                previousYearDateOfExport: '2026-12-10',
+                suppliedFields: ['DATE_OF_EXPORT', 'WAS_THE_WASTE_REFUSED'],
+                wasteRefused: 'Yes'
+              })
+            ],
+            {
+              ...BEFORE_2026_CORRECTION_DEADLINE,
+              summaryLogYear: toYear(2028),
+              createdAt: new Date('2028-01-10T09:00:00.000Z')
+            }
+          )
+        ).toStrictEqual([])
       })
 
       it('accepts it when the previous year row has no date of export', () => {

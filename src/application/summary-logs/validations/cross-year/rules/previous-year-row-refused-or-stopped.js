@@ -7,7 +7,7 @@ import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {Cadence} from '#reports/domain/cadence.js' */
 /** @import {ComparedLinkedRow} from '../index.js' */
 /** @import {LinkedRowRule} from './index.js' */
 
@@ -38,45 +38,57 @@ const refusedOrStoppedOnlyOnLinkedRow = ({
 
 /**
  * The previous year's report that counts the refused or stopped tonnage: the
- * one for the period of the date of export. None when that date is not in the
- * previous year, as that year's report is not the one to resubmit.
+ * one for the period of the date of export. None when that date is in an
+ * earlier year, as that year's report counts it.
  *
  * @param {unknown} dateOfExport
  * @param {Year} previousYear
- * @param {Pick<SummaryLogValidationOptions, 'registeredOnly'>} options
+ * @param {Cadence} cadence
  * @returns {PeriodRef | undefined}
  */
-const affectedReportOf = (dateOfExport, previousYear, options) => {
-  const report = reportedPeriodForDate(dateOfExport, cadenceFor(options))
+const affectedReportOf = (dateOfExport, previousYear, cadence) => {
+  const report = reportedPeriodForDate(dateOfExport, cadence)
   return report?.year === previousYear ? report : undefined
 }
 
 /**
  * Refused and stopped tonnage is reported by the date of export, so until the
  * previous year can no longer be corrected, a refusal or stop recorded only on
- * the linked row, for a load that year's row has as exported, is recorded
- * there instead.
+ * the linked row, for a load that year's row has as exported in that year, is
+ * recorded there instead.
  *
  * @type {LinkedRowRule}
  */
 export const previousYearRowRefusedOrStopped = (linkedRow) => {
-  const { previousYearLink, correctionDeadline, options } = linkedRow
+  const {
+    previousYearLink,
+    correctionDeadline,
+    options: { registeredOnly }
+  } = linkedRow
   if (!correctionDeadline.isStillCorrectable) {
     return []
   }
-  return refusedOrStoppedOnlyOnLinkedRow(linkedRow).map(
-    ({ field, index, previousYearDateOfExport }) =>
-      toPreviousYearLinkIssue({
-        errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED,
-        field,
-        linkedRow,
-        enteredValue: previousYearLink.entered[index],
-        deadline: correctionDeadline.lastCorrectionDay,
-        affectedReport: affectedReportOf(
-          previousYearDateOfExport,
-          previousYearLink.link.year,
-          options
-        )
-      })
+  return refusedOrStoppedOnlyOnLinkedRow(linkedRow).flatMap(
+    ({ field, index, previousYearDateOfExport }) => {
+      const affectedReport = affectedReportOf(
+        previousYearDateOfExport,
+        previousYearLink.link.year,
+        cadenceFor({ registeredOnly })
+      )
+      if (affectedReport === undefined) {
+        return []
+      }
+      return [
+        toPreviousYearLinkIssue({
+          errorCode:
+            VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED,
+          field,
+          linkedRow,
+          enteredValue: previousYearLink.entered[index],
+          deadline: correctionDeadline.lastCorrectionDay,
+          affectedReport
+        })
+      ]
+    }
   )
 }
