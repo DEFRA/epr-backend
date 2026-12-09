@@ -5,6 +5,7 @@ import {
   buildAccreditation,
   prepareOrgUpdate
 } from './test-data.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -42,7 +43,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration1, registration2]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -70,7 +71,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         accreditations: [accreditation]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -96,7 +97,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -116,7 +117,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findRegistrationById(
         org.id,
@@ -145,7 +146,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const nonExistentRegistrationId = new ObjectId().toString()
       await expect(
@@ -164,7 +165,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
       const org1 = buildOrganisation({ registrations: [registration1] })
       const org2 = buildOrganisation({ registrations: [registration2] })
 
-      await Promise.all([org1, org2].map((org) => repository.insert(org)))
+      await seedOrganisations(repository, org1, org2)
 
       await expect(
         repository.findRegistrationById(org1.id, registration2.id)
@@ -190,7 +191,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       // Request a version that will never exist
       await expect(
@@ -209,7 +210,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       // Update to create version 2
       const orgAfterInsert = await repository.findById(org.id)
@@ -239,7 +240,7 @@ export const testFindRegistrationByIdBehaviour = (it) => {
         registrations: [registration]
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       // Update to create version 2
       const orgAfterInsert = await repository.findById(org.id)
@@ -259,16 +260,16 @@ export const testFindRegistrationByIdBehaviour = (it) => {
       })
     })
 
-    it('throws 404 when waiting for non-existent organisation with minimumOrgVersion', async () => {
+    it('throws timeout error when waiting for non-existent organisation with minimumOrgVersion', async () => {
       const nonExistentOrgId = new ObjectId().toString()
       const registrationId = new ObjectId().toString()
 
-      // Request minimumOrgVersion for org that doesn't exist - should retry then throw 404
       await expect(
         repository.findRegistrationById(nonExistentOrgId, registrationId, 1)
       ).rejects.toMatchObject({
         isBoom: true,
-        output: { statusCode: 404 }
+        output: { statusCode: 500 },
+        message: 'Consistency timeout waiting for minimum version'
       })
     })
   })

@@ -3,6 +3,7 @@ import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.j
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
@@ -67,4 +68,5 @@ export const submitSummaryLog = async (
       submittedAt
     })
   )
+  await settled()
 }

@@ -25,6 +25,7 @@ import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -216,6 +217,7 @@ describe('SummaryLogsValidator integration', () => {
     })
 
     await summaryLogsRepository.insert(summaryLogId, summaryLog)
+    await settled()
 
     await validateSummaryLog(toSummaryLogId(summaryLogId)).catch((err) => err)
 

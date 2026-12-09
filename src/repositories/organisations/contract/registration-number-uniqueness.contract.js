@@ -42,7 +42,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
       await repository.insert(first)
       await repository.insert(second)
 
-      const result = await repository.findById(second.id)
+      const result = await repository.findById(second.id, 1)
       expect(result.registrations[0].registrationNumber).toBeNull()
     })
 
@@ -53,7 +53,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
       await repository.insert(first)
       await repository.insert(second)
 
-      const result = await repository.findById(second.id)
+      const result = await repository.findById(second.id, 1)
       expect(result.registrations[0].registrationNumber).toBe('REG100007')
       expect(result.registrations[1].registrationNumber).toBeNull()
     })
@@ -89,7 +89,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
       await repository.insert(organisationWithNumbers('REG100002'))
       const second = organisationWithNumbers()
       await repository.insert(second)
-      const inserted = await repository.findById(second.id)
+      const inserted = await repository.findById(second.id, 1)
 
       await expect(
         repository.replace(
@@ -118,7 +118,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
     it('refuses to give a second registration in the organisation a number the first holds', async () => {
       const organisation = organisationWithNumbers('REG100004', null)
       await repository.insert(organisation)
-      const inserted = await repository.findById(organisation.id)
+      const inserted = await repository.findById(organisation.id, 1)
 
       await expect(
         repository.replace(
@@ -141,7 +141,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
     it('lets an organisation be saved again with the numbers it already holds', async () => {
       const organisation = organisationWithNumbers('REG100005', null)
       await repository.insert(organisation)
-      const inserted = await repository.findById(organisation.id)
+      const inserted = await repository.findById(organisation.id, 1)
 
       await repository.replace(
         organisation.id,
@@ -158,7 +158,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
       const organisation = organisationWithNumbers()
       await repository.insert(organisation)
 
-      const result = await repository.findById(organisation.id)
+      const result = await repository.findById(organisation.id, 1)
       expect(
         result.registrations.map(({ registrationNumber }) => registrationNumber)
       ).toEqual(result.registrations.map(() => null))
@@ -169,14 +169,14 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
         const organisation = organisationWithNumbers(' reg100020 ', null)
         await repository.insert(organisation)
 
-        const result = await repository.findById(organisation.id)
+        const result = await repository.findById(organisation.id, 1)
         expect(result.registrations[0].registrationNumber).toBe('REG100020')
       })
 
       it('stores a replaced number trimmed and upper-case', async () => {
         const organisation = organisationWithNumbers('REG100021', null)
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await repository.replace(
           organisation.id,
@@ -203,7 +203,7 @@ export const testRegistrationNumberUniquenessBehaviour = (it) => {
       it('refuses a replace whose numbers differ only in case or spacing', async () => {
         const organisation = organisationWithNumbers('REG100024', null)
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { toYear } from '#common/helpers/dates/year.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
@@ -484,6 +485,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     ).mockImplementation(async (summaryLogId) => {
       minted.summaryLogId = summaryLogId
       await interleave()
+      await settled()
       return original(summaryLogId)
     })
     return minted

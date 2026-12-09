@@ -2,7 +2,7 @@ import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { summaryLogFactory } from './test-data.js'
-import { waitForVersion } from './test-helpers.js'
+import { waitForVersion, seedSummaryLog } from './test-helpers.js'
 
 export const testExpiresAtBehaviour = (it) => {
   describe('expiresAt field', () => {
@@ -24,7 +24,7 @@ export const testExpiresAtBehaviour = (it) => {
         const expiresAt = new Date('2024-12-26T12:00:00.000Z')
 
         await repository.insert(id, summaryLogFactory.validating({ expiresAt }))
-        const found = await repository.findById(id)
+        const found = await waitForVersion(repository, id, 1)
 
         expect(found.summaryLog.expiresAt).toEqual(expiresAt)
       })
@@ -33,7 +33,7 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-expires-at-null-${randomUUID()}`
 
         await repository.insert(id, summaryLogFactory.submitted())
-        const found = await repository.findById(id)
+        const found = await waitForVersion(repository, id, 1)
 
         expect(found.summaryLog.expiresAt).toBeNull()
       })
@@ -44,7 +44,7 @@ export const testExpiresAtBehaviour = (it) => {
           summaryLogFactory.validating()
 
         await expect(
-          repository.insert(id, summaryLogWithoutExpiresAt)
+          seedSummaryLog(repository, id, summaryLogWithoutExpiresAt)
         ).rejects.toThrow(/Invalid summary log data.*expiresAt/)
       })
     })
@@ -55,7 +55,7 @@ export const testExpiresAtBehaviour = (it) => {
         const newExpiresAt = new Date('2024-12-26T12:00:00.000Z')
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id)
+        const current = await waitForVersion(repository, id, 1)
 
         await repository.update(id, current.version, {
           status: SUMMARY_LOG_STATUS.VALIDATED,
@@ -71,7 +71,7 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-update-expires-at-null-${randomUUID()}`
 
         await repository.insert(id, summaryLogFactory.submitting())
-        const current = await repository.findById(id)
+        const current = await waitForVersion(repository, id, 1)
 
         await repository.update(id, current.version, {
           status: SUMMARY_LOG_STATUS.SUBMITTED,
@@ -88,7 +88,7 @@ export const testExpiresAtBehaviour = (it) => {
         const expiresAt = new Date('2024-12-26T12:00:00.000Z')
 
         await repository.insert(id, summaryLogFactory.validating({ expiresAt }))
-        const current = await repository.findById(id)
+        const current = await waitForVersion(repository, id, 1)
 
         await repository.update(id, current.version, {
           meta: { MATERIAL: 'Paper' }
@@ -102,7 +102,7 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-status-without-expires-at-${randomUUID()}`
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id)
+        const current = await waitForVersion(repository, id, 1)
 
         await expect(
           repository.update(id, current.version, {
@@ -115,7 +115,7 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-expires-at-without-status-${randomUUID()}`
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id)
+        const current = await waitForVersion(repository, id, 1)
 
         await expect(
           repository.update(id, current.version, {
