@@ -20,7 +20,7 @@ import { processImportFile } from './process-import-file.js'
  * @import { OverseasSitesRepository } from '#overseas-sites/repository/port.js'
  * @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js'
  * @import { SystemLogsRepository, SystemLogHumanActor } from '#system-logs/index.js'
- * @import { OrsFileResult } from './process-import-file.js'
+ * @import { ImportedSiteIds, OrsFileResult } from './process-import-file.js'
  */
 
 /**
@@ -78,16 +78,22 @@ export const processOrsImport = async (importId, deps) => {
     })
 
     const results = []
+    /** @type {ImportedSiteIds} */
+    const importedSiteIds = new Map()
     for (let i = 0; i < importDoc.files.length; i++) {
       const file = importDoc.files[i]
-      const result = await processFile(file, {
-        uploadsRepository,
-        overseasSitesRepository,
-        organisationAdministrationRepository,
-        systemLogsRepository,
-        logger,
-        user
-      })
+      const result = await processFile(
+        file,
+        {
+          uploadsRepository,
+          overseasSitesRepository,
+          organisationAdministrationRepository,
+          systemLogsRepository,
+          logger,
+          user
+        },
+        importedSiteIds
+      )
 
       await orsImportsRepository.recordFileResult(importId, i, result)
       await orsImportMetrics.recordFileResult({ status: result.status })
@@ -128,9 +134,10 @@ export const processOrsImport = async (importId, deps) => {
  * @param {SystemLogsRepository} deps.systemLogsRepository
  * @param {TypedLogger} deps.logger
  * @param {SystemLogHumanActor} deps.user
+ * @param {ImportedSiteIds} importedSiteIds
  * @returns {Promise<OrsFileResult>}
  */
-const processFile = async (file, deps) => {
+const processFile = async (file, deps, importedSiteIds) => {
   const {
     uploadsRepository,
     overseasSitesRepository,
@@ -157,13 +164,17 @@ const processFile = async (file, deps) => {
       }
     }
 
-    const result = await processImportFile(buffer, {
-      overseasSitesRepository,
-      organisationAdministrationRepository,
-      systemLogsRepository,
-      logger,
-      user
-    })
+    const result = await processImportFile(
+      buffer,
+      {
+        overseasSitesRepository,
+        organisationAdministrationRepository,
+        systemLogsRepository,
+        logger,
+        user
+      },
+      importedSiteIds
+    )
 
     try {
       await uploadsRepository.deleteByLocation(file.s3Uri)

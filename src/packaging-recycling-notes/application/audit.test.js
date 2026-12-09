@@ -46,7 +46,7 @@ describe('auditPrnStatusTransition', () => {
     })
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })

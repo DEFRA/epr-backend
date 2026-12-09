@@ -1,3 +1,7 @@
+// Node's own timers, which a test's fake timers leave running, so the
+// secondary catches up whatever timers a test fakes.
+import { setImmediate } from 'node:timers'
+
 /**
  * @template T
  * @typedef {{

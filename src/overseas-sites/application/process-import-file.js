@@ -4,7 +4,7 @@ import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
 
 /**
  * @import { TypedLogger } from '#common/hapi-types.js'
- * @import { OverseasSitesRepository } from '#overseas-sites/repository/port.js'
+ * @import { FindByPropertiesParams, OverseasSitesRepository } from '#overseas-sites/repository/port.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js'
  * @import { SystemLogsRepository, SystemLogHumanActor } from '#system-logs/index.js'
@@ -25,6 +25,15 @@ import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
  */
 
 /**
+ * The ids of the overseas sites an import has found or created so far, keyed
+ * by the sites' properties. The import looks a site up here before it asks
+ * the repository, whose reads may not yet see a site the import has just
+ * created.
+ *
+ * @typedef {Map<string, string>} ImportedSiteIds
+ */
+
+/**
  * Processes a single ORS spreadsheet file: parses it, creates overseas site
  * records, and replaces the registration's overseasSites map.
  *
@@ -35,6 +44,8 @@ import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
  * @param {SystemLogsRepository} deps.systemLogsRepository
  * @param {TypedLogger} deps.logger
  * @param {SystemLogHumanActor} deps.user
+ * @param {ImportedSiteIds} importedSiteIds - the sites earlier files of the
+ *   same import found or created, which this file adds to
  * @returns {Promise<OrsFileResult>}
  */
 export const processImportFile = async (
@@ -45,7 +56,8 @@ export const processImportFile = async (
     systemLogsRepository,
     logger,
     user
-  }
+  },
+  importedSiteIds
 ) => {
   const { metadata, sites, errors } = await parseSpreadsheet(buffer, logger)
 
@@ -68,7 +80,8 @@ export const processImportFile = async (
 
   const { overseasSitesMap, sitesCreated } = await findOrCreateOverseasSites(
     sites,
-    overseasSitesRepository
+    overseasSitesRepository,
+    importedSiteIds
   )
 
   const replaced =
@@ -139,7 +152,27 @@ const parseSpreadsheet = async (buffer, logger) => {
   }
 }
 
-const findOrCreateOverseasSites = async (sites, overseasSitesRepository) => {
+/**
+ * @param {Omit<FindByPropertiesParams, 'validFrom'> & { validFrom: Date | null }} properties
+ */
+const siteKey = ({ name, country, address, coordinates, validFrom }) =>
+  JSON.stringify([
+    name,
+    country,
+    address.line1,
+    address.line2 ?? null,
+    address.townOrCity,
+    address.stateOrRegion ?? null,
+    address.postcode ?? null,
+    coordinates ?? null,
+    validFrom?.getTime() ?? null
+  ])
+
+const findOrCreateOverseasSites = async (
+  sites,
+  overseasSitesRepository,
+  importedSiteIds
+) => {
   /** @type {Record<string, { overseasSiteId: string }>} */
   const overseasSitesMap = {}
   let sitesCreated = 0
@@ -153,20 +186,29 @@ const findOrCreateOverseasSites = async (sites, overseasSitesRepository) => {
       validFrom: site.validFrom ? new Date(site.validFrom) : null
     }
 
-    const existing = await overseasSitesRepository.findByProperties(properties)
+    const key = siteKey(properties)
+    let overseasSiteId = importedSiteIds.get(key)
 
-    if (existing) {
-      overseasSitesMap[site.orsId] = { overseasSiteId: existing.id }
-    } else {
-      const now = new Date()
-      const created = await overseasSitesRepository.create({
-        ...properties,
-        createdAt: now,
-        updatedAt: now
-      })
-      overseasSitesMap[site.orsId] = { overseasSiteId: created.id }
-      sitesCreated++
+    if (!overseasSiteId) {
+      const existing =
+        await overseasSitesRepository.findByProperties(properties)
+
+      if (existing) {
+        overseasSiteId = existing.id
+      } else {
+        const now = new Date()
+        const created = await overseasSitesRepository.create({
+          ...properties,
+          createdAt: now,
+          updatedAt: now
+        })
+        overseasSiteId = created.id
+        sitesCreated++
+      }
+      importedSiteIds.set(key, overseasSiteId)
     }
+
+    overseasSitesMap[site.orsId] = { overseasSiteId }
   }
 
   return { overseasSitesMap, sitesCreated }

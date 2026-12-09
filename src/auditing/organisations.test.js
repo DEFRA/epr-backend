@@ -24,7 +24,7 @@ describe('auditOrganisationUpdate', () => {
   let systemLogsRepository
 
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.useFakeTimers()
     vi.setSystemTime(now)
     systemLogsRepository = createInMemorySystemLogsRepository()(logger)
   })
