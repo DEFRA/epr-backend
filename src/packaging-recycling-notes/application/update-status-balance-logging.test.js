@@ -4,10 +4,10 @@ import {
   PRN_STATUS,
   PRN_ACTOR
 } from '#packaging-recycling-notes/domain/model.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
-  createInMemoryLedgerRepository,
-  buildLedgerEvent
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import {
   toAccreditationNumber,

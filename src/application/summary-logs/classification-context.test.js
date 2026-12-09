@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   toAccreditationNumber,
@@ -49,8 +50,18 @@ const exporterAccreditation = (accreditationNumber, year) =>
     year,
     status: approvedStatusFrom(`${year}-01-01`),
     overseasSites: {
-      100: { status: 'approved', approvedOn: '2026-01-01' },
-      200: { status: 'approved', approvedOn: '2026-06-01' }
+      100: {
+        name: 'Site 100',
+        country: 'Germany',
+        status: 'approved',
+        approvedOn: calendarDate('2026-01-01')
+      },
+      200: {
+        name: 'Site 200',
+        country: 'Germany',
+        status: 'approved',
+        approvedOn: calendarDate('2026-06-01')
+      }
     }
   })
 
@@ -153,6 +164,10 @@ describe('summaryLogContextOf', () => {
 
     expect(context).toMatchObject({
       previousYearAccreditation: validityOf(ACCREDITATION_2026),
+      previousYearOverseasSites: {
+        100: { validFrom: new Date('2026-01-01') },
+        200: { validFrom: new Date('2026-06-01') }
+      },
       previousYearPosition: 2
     })
     expect(previousYearSubmission).toEqual({
@@ -181,6 +196,7 @@ describe('summaryLogContextOf', () => {
       previousYearAccreditation: null,
       previousYearPosition: null
     })
+    expect(context).not.toHaveProperty('previousYearOverseasSites')
     expect(previousYearSubmission).toBeNull()
   })
 
@@ -218,6 +234,7 @@ describe('summaryLogContextOf', () => {
 
     expect(context.previousYearPosition).toBe(4)
     expect(context).not.toHaveProperty('previousYearAccreditation')
+    expect(context).not.toHaveProperty('previousYearOverseasSites')
   })
 
   it('leaves the previous year out for a 2027 template that does not link years', async () => {

@@ -14,10 +14,10 @@ import {
 } from '#packaging-recycling-notes/domain/model.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
-  createInMemoryLedgerRepository,
-  buildLedgerEvent
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
 import {
@@ -31,7 +31,7 @@ import {
   setupAuthContext,
   cognitoJwksUrl
 } from '#vite/helpers/setup-auth-mocking.js'
-import { generateExternalApiToken } from './test-helpers.js'
+import { generateExternalApiToken } from '#vite/helpers/create-cognito-test-tokens.js'
 import { mapTransitionError } from './external-transition-handler.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 

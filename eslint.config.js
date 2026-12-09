@@ -14,28 +14,13 @@ const OUTER_LAYERS = [
   './src/application',
   './src/plugins',
   REPOSITORIES,
+  './src/summary-logs/repository',
   './src/routes',
   './src/server'
 ]
 
 const DOMAIN_LAYERING_MESSAGE =
   'The domain must not import from an outer layer. Move the shared code into the domain, or pass it in.'
-
-/**
- * @param {string} module
- * @param {string} name
- * @returns {object} the zone that keeps test-support.js to tests
- */
-const testSupportFence = (module, name) => ({
-  target: [
-    './src/!(test)/**/!(*.test|*.contract|*-test-helpers|test-fixtures|test-support).js',
-    './src/!(*.test).js',
-    './scripts/**/!(*.test).*',
-    './benchmarks/**/*'
-  ],
-  from: `./src/${module}/test-support.js`,
-  message: `Only tests import ${name} through test-support.js.`
-})
 
 // A module of ADR 0027's modular monolith lives at src/<module>/. Code outside
 // it imports only the entry points its README names. Only code in src/server,
@@ -71,7 +56,16 @@ const moduleFence = (module, name, entryPoints) => [
     from: `./src/${module}/plugin.js`,
     message: `Only code in src/server, src/plugins and src/test imports ${name} through plugin.js.`
   },
-  testSupportFence(module, name)
+  {
+    target: [
+      './src/!(test)/**/!(*.test|*.contract|*-test-helpers|test-fixtures|test-support).js',
+      './src/!(*.test).js',
+      './scripts/**/!(*.test).*',
+      './benchmarks/**/*'
+    ],
+    from: `./src/${module}/test-support.js`,
+    message: `Only tests import ${name} through test-support.js.`
+  }
 ]
 
 const ns = neostandard({
@@ -130,7 +124,22 @@ export default [
               'the organisation read model',
               ['./index.js', './plugin.js', './test-support.js']
             ),
+            ...moduleFence('overseas-sites', 'overseas sites', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
+            ...moduleFence(
+              'packaging-recycling-notes',
+              'the packaging recycling notes module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
             ...moduleFence('waste-records-export', 'the waste records export', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
+            ...moduleFence('forms-submission-data', 'forms submission data', [
               './index.js',
               './plugin.js',
               './test-support.js'
@@ -139,28 +148,20 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
+              'overseas-site-match-decisions',
+              'the overseas site match decisions module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
+            ...moduleFence(
               'registration-accreditation-admin',
               'the registration and accreditation admin module',
               ['./index.js', './plugin.js', './test-support.js']
             ),
-            testSupportFence('waste-balances', 'waste balances'),
-            {
-              target: [
-                './src/!(waste-balances)/**/*',
-                './src/*.js',
-                './.vite/**/*',
-                './scripts/**/*',
-                './benchmarks/**/*'
-              ],
-              from: [
-                './src/waste-balances/repository/inmemory.plugin.js',
-                './src/waste-balances/repository/ledger-inmemory.js',
-                './src/waste-balances/repository/ledger-inmemory.plugin.js',
-                './src/waste-balances/repository/ledger-test-data.js'
-              ],
-              message:
-                'Import waste balances test support through test-support.js.'
-            }
+            ...moduleFence('system-logs', 'the system logs module', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ])
           ]
         }
       ]

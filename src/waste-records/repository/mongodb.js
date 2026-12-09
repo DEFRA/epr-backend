@@ -23,10 +23,8 @@ import { createHash } from 'node:crypto'
 /** @import { PeriodFilter } from './period-filter.js' */
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
-import {
-  LEDGER_ID_FIELDS,
-  pickLedgerId
-} from '#waste-balances/repository/ledger-schema.js'
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
+import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { monthPrefixBounds } from './period-filter.js'
 import { SummaryLogRowStateConflictError } from './port.js'
 import {
@@ -161,18 +159,11 @@ const buildIdentityFilter = (candidate, contentHash) => ({
   contentHash
 })
 
-const identityKey = (fields) =>
-  JSON.stringify([
-    ...LEDGER_ID_FIELDS.map((field) => fields[field]),
-    fields.rowId,
-    fields.wasteRecordType,
-    fields.contentHash
-  ])
-
 /**
  * The row states a ledger holds at one summary log — the filter behind both
- * the read model's query and the write path's read-back. A row state belongs
- * to the ledger that wrote it, so the summary log alone does not identify it.
+ * the read model's query and the write path's one-state-per-row check. A row
+ * state belongs to the ledger that wrote it, so the summary log alone does not
+ * identify it.
  *
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {SummaryLogFileId} summaryLogId
@@ -242,6 +233,7 @@ const assertOneStatePerRow = async (
 ) => {
   const held = await collection
     .find(buildSummaryLogFilter(ledgerId, summaryLogId), {
+      ...FROM_PRIMARY,
       projection: { _id: 0, wasteRecordType: 1, rowId: 1, contentHash: 1 }
     })
     .toArray()
@@ -263,20 +255,18 @@ const assertOneStatePerRow = async (
 }
 
 /**
- * Commits a whole submission's row states in one round trip: a single
- * `bulkWrite` of content-addressed upserts, then one `find` to read the
- * committed documents back. Round-trip cost is independent of the row count,
- * unlike the per-row upsert it replaces. Results are returned one per input
- * entry, in input order — the `find` result is keyed back to the entries by
- * their content-addressed identity.
+ * Commits a whole submission's row states in two round trips: one `find` for
+ * the one-state-per-row check, then one `bulkWrite` of content-addressed
+ * upserts. Round-trip cost is independent of the row count, unlike the per-row
+ * upsert it replaces.
  *
  * @param {Collection} collection
- * @returns {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<SummaryLogRowState[]>}
+ * @returns {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<void>}
  */
 const performUpsertSummaryLogRowStates =
   (collection) => async (ledgerId, summaryLogRowStates, summaryLogId) => {
     if (summaryLogRowStates.length === 0) {
-      return []
+      return
     }
 
     const prepared = summaryLogRowStates.map((entry) =>
@@ -289,21 +279,6 @@ const performUpsertSummaryLogRowStates =
         buildUpsertOperation(candidate, contentHash, summaryLogId)
       ),
       { ordered: false }
-    )
-
-    const committed = await collection
-      .find(buildSummaryLogFilter(ledgerId, summaryLogId))
-      .toArray()
-    const committedByIdentity = new Map(
-      committed.map((doc) => [identityKey(doc), doc])
-    )
-
-    return prepared.map(({ candidate, contentHash }) =>
-      toSummaryLogRowState(
-        committedByIdentity.get(
-          identityKey(buildIdentityFilter(candidate, contentHash))
-        )
-      )
     )
   }
 

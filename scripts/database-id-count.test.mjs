@@ -31,11 +31,11 @@ describe('isCounted', () => {
     'src/waste-balances/repository/ledger-mongodb.js',
     'src/packaging-recycling-notes/repository/drift-query.mongodb.js',
     'src/repositories/organisations/inmemory.js',
-    'src/repositories/summary-logs/inmemory.js',
+    'src/summary-logs/repository/inmemory.js',
     'src/waste-balances/repository/ledger-inmemory.js',
     'src/repositories/organisations/helpers.js',
     'src/repositories/organisations/schema/validation.js',
-    'src/repositories/summary-logs/schema.js',
+    'src/summary-logs/repository/schema.js',
     'src/organisation-read-model/repository/to-read-model.js',
     'src/adapters/repositories/uploads/cdp-uploader.js',
     'src/organisations/routes/get-by-id.test.js',
@@ -48,6 +48,8 @@ describe('isCounted', () => {
     'src/server/seed/seed-scenarios.js',
     'src/routes/v1/dev/organisations/registrations/summary-logs/post.js',
     'src/organisations/routes/dev-put-by-id.js',
+    'src/organisation-read-model/routes/dev-external-accreditation-put.js',
+    'src/organisation-read-model/routes/dev-external-accreditation-put.schema.js',
     'src/non-prod-data-reset/mongodb.js',
     'scripts/database-id-count.mjs'
   ])('leaves out %s', (path) => {

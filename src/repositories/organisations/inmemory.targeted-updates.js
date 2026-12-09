@@ -1,3 +1,5 @@
+/** @import { OrganisationStore } from './inmemory.js' */
+
 import {
   mapDocumentWithCurrentStatuses,
   organisationNumberNotFound,
@@ -11,8 +13,8 @@ import { validateUsers } from './schema/index.js'
  * Finds the stored organisation to update at `version`. Throws 404 when the
  * organisation does not exist and 409 when it is at another version.
  */
-const storedAtVersion = (storage, organisationNumber, version) => {
-  const existing = storage.find(
+const storedAtVersion = (store, organisationNumber, version) => {
+  const existing = store.primary.find(
     (o) => o.orgId === storedOrgId(organisationNumber)
   )
   if (!existing) {
@@ -31,39 +33,42 @@ const storedAtVersion = (storage, organisationNumber, version) => {
 const asRead = (stored) =>
   mapDocumentWithCurrentStatuses(structuredClone(stored))
 
+/** @param {OrganisationStore} store */
 export const performLinkDefraOrganisation =
-  (storage, syncStaleCache) =>
-  async (organisationNumber, version, linkedDefraOrganisation) => {
-    const existing = storedAtVersion(storage, organisationNumber, version)
+  (store) => async (organisationNumber, version, linkedDefraOrganisation) => {
+    const existing = storedAtVersion(store, organisationNumber, version)
     const link = prepareLink(asRead(existing), linkedDefraOrganisation)
 
-    existing.linkedDefraOrganisation = structuredClone(
-      link.linkedDefraOrganisation
-    )
-    if (link.statusHistoryEntry) {
-      existing.statusHistory.push(link.statusHistoryEntry)
-    }
-    existing.version += 1
-
-    syncStaleCache()
+    store.write(() => {
+      existing.linkedDefraOrganisation = structuredClone(
+        link.linkedDefraOrganisation
+      )
+      if (link.statusHistoryEntry) {
+        existing.statusHistory.push(link.statusHistoryEntry)
+      }
+      existing.version += 1
+    })
   }
 
+/** @param {OrganisationStore} store */
 export const performUnlinkDefraOrganisation =
-  (storage, syncStaleCache) => async (organisationNumber, version) => {
-    const existing = storedAtVersion(storage, organisationNumber, version)
+  (store) => async (organisationNumber, version) => {
+    const existing = storedAtVersion(store, organisationNumber, version)
 
-    delete existing.linkedDefraOrganisation
-    existing.version += 1
-
-    syncStaleCache()
+    store.write(() => {
+      delete existing.linkedDefraOrganisation
+      existing.version += 1
+    })
   }
 
+/** @param {OrganisationStore} store */
 export const performReplaceUsers =
-  (storage, syncStaleCache) => async (organisationNumber, version, users) => {
-    const existing = storedAtVersion(storage, organisationNumber, version)
+  (store) => async (organisationNumber, version, users) => {
+    const existing = storedAtVersion(store, organisationNumber, version)
+    const validated = structuredClone(validateUsers(users))
 
-    existing.users = structuredClone(validateUsers(users))
-    existing.version += 1
-
-    syncStaleCache()
+    store.write(() => {
+      existing.users = validated
+      existing.version += 1
+    })
   }

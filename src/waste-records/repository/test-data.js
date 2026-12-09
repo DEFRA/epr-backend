@@ -1,3 +1,6 @@
+import { randomInt } from 'node:crypto'
+
+import { ORG_ID_START_NUMBER } from '#common/enums/index.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
@@ -6,11 +9,13 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { utcYearOf } from '#common/helpers/dates/year.js'
-import { generateOrgId } from '#repositories/form-submissions/contract/test-data.js'
+import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
+/** @import { SummaryLogRowStatesRepository } from './port.js' */
 
 /**
  * Build a summary-log row state document (insert shape — no `id`).
@@ -74,7 +79,7 @@ export const DEFAULT_YEAR = utcYearOf('2026-01-01')
  * @returns {OrganisationNumber}
  */
 export const anotherOrganisationNumber = () =>
-  toOrganisationNumber(String(generateOrgId()))
+  toOrganisationNumber(String(ORG_ID_START_NUMBER + randomInt(0, 100000)))
 
 /** @type {Readonly<WasteBalanceLedgerId>} */
 export const DEFAULT_LEDGER_ID = Object.freeze({
@@ -83,3 +88,17 @@ export const DEFAULT_LEDGER_ID = Object.freeze({
   accreditationNumber: toAccreditationNumber('ACC-1'),
   year: DEFAULT_YEAR
 })
+
+/**
+ * @param {SummaryLogRowStatesRepository} repository
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {string} summaryLogId
+ */
+export const storedRowStates = async (repository, ledgerId, summaryLogId) => {
+  const rowStates = await repository.findRowStatesForSummaryLogFile(
+    ledgerId.organisationNumber,
+    ledgerId.registrationNumber,
+    toSummaryLogFileId(summaryLogId)
+  )
+  return rowStates.filter((rowState) => isSameLedger(rowState, ledgerId))
+}

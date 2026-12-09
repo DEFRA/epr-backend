@@ -22,12 +22,12 @@ import {
 import {
   buildCreateReportParams,
   createAndSubmitReport,
-  reportKeyOf
-} from '#reports/repository/contract/test-data.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+  reportKeyOf,
+  createInMemoryReportsRepository
+} from '#reports/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
-import { createSystemLogsRepository } from '#repositories/system-logs/inmemory.js'
+import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import {
   allowFutureDates,
@@ -38,10 +38,10 @@ import {
   createStandardMeta,
   tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
@@ -61,6 +61,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -259,6 +260,7 @@ const setupSubmit = async ({
   })
   const summaryLogId = toSummaryLogId(`submit-${organisationId}`)
   await summaryLogsRepository.insert(summaryLogId, summaryLog)
+  await settled()
 
   let fileAvailable = true
   const fileStore = createInMemorySummaryLogExtractor({
@@ -500,7 +502,7 @@ describe('submitSummaryLog resubmission flag source', () => {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
-        systemLogsRepository: createSystemLogsRepository()(deps.logger)
+        systemLogsRepository: createInMemorySystemLogsRepository()(deps.logger)
       })
     })
 
@@ -564,7 +566,7 @@ describe('submitSummaryLog stale flagging', () => {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
-        systemLogsRepository: createSystemLogsRepository()(deps.logger)
+        systemLogsRepository: createInMemorySystemLogsRepository()(deps.logger)
       })
     })
 
@@ -763,6 +765,7 @@ describe('submitSummaryLog commits what validation saved', () => {
         meta: { PROCESSING_TYPE: 'REPROCESSOR_INPUT' }
       })
     )
+    await settled()
 
     await submitSummaryLog(validatedBeforeRelease, deps)
 

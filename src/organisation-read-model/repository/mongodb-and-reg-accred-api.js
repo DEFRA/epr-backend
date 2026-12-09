@@ -1,10 +1,8 @@
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { findAll, findOne, findPage } from './mongodb-find.js'
-import {
-  EXTERNAL_ACCREDITATIONS_COLLECTION_NAME,
-  REG_ACCRED_ACCREDITATION_YEAR
-} from './external-accreditation-sources.js'
+import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '../external-accreditations/collection.js'
+import { REG_ACCRED_ACCREDITATION_YEAR } from '../domain/model.js'
 import { createRegAccredAccreditationsLoader } from './reg-accred-accreditations.js'
 import { toReadModelOrganisations } from './to-read-model.js'
 
@@ -13,9 +11,9 @@ import { toReadModelOrganisations } from './to-read-model.js'
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
-/** @import { OverseasSitesRepository } from '#overseas-sites/repository/port.js' */
+/** @import { OverseasSitesRepository } from '#overseas-sites/index.js' */
 /** @import { OrganisationReadRepository } from './port.js' */
-/** @import { ExternalAccreditation } from './to-read-model.js' */
+/** @import { ExternalAccreditation } from '#organisation-read-model/domain/model.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 
 /**
@@ -59,9 +57,8 @@ const whileYearIsOpen = (load) => async (year, organisationNumber) =>
   year <= latestOpenYear() ? load(year, organisationNumber) : []
 
 /**
- * Loads external accreditations from the `external-accreditations` collection.
- * Overseas sites an accreditation was stored with before they were lifted from
- * its registration are not read.
+ * Loads external accreditations from the `external-accreditations` collection,
+ * each with the overseas sites stored on it, as Reg Accred serves them.
  *
  * @param {Db} db
  * @returns {ExternalAccreditationsLoader}
@@ -73,7 +70,7 @@ const createMongoExternalAccreditationsLoader =
     )
       .find(
         { year, ...(organisationNumber && { organisationNumber }) },
-        { projection: { _id: 0, overseasSites: 0 } }
+        { projection: { _id: 0 } }
       )
       .toArray()
 
@@ -99,7 +96,7 @@ const createMongoExternalAccreditationsLoader =
  *   logger: Pick<TypedLogger, 'warn'>
  * }) => OrganisationReadRepository}
  */
-export const createOrganisationReadRepository =
+export const createMongoOrganisationReadRepository =
   (db, { regAccredApi } = {}) =>
   (dependencies) => {
     const loadExternalAccreditations = whileYearIsOpen(

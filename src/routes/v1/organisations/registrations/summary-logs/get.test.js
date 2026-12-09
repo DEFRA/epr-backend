@@ -12,9 +12,12 @@ import {
   buildReadOrganisationWithNumbersOf
 } from '#organisation-read-model/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import {
+  buildAffectedLaterYearRows,
+  summaryLogFactory
+} from '#summary-logs/repository/contract/test-data.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -170,6 +173,47 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       expect(response.statusCode).toBe(StatusCodes.OK)
       const payload = JSON.parse(response.payload)
       expect(payload).not.toHaveProperty('loads')
+    })
+  })
+
+  describe('affected later-year rows in response', () => {
+    it('includes the later-year rows validation found affected', async () => {
+      const { server, summaryLogsRepository } = await createServer()
+      const affectedLaterYearRows = buildAffectedLaterYearRows()
+      await summaryLogsRepository.insert(
+        summaryLogId,
+        summaryLogFactory.validated({
+          ...numbers,
+          meta: { PROCESSING_TYPE: 'EXPORTER' }
+        })
+      )
+      await summaryLogsRepository.update(summaryLogId, 1, {
+        affectedLaterYearRows
+      })
+      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+
+      const response = await makeRequest(server)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      const payload = JSON.parse(response.payload)
+      expect(payload.affectedLaterYearRows).toEqual(affectedLaterYearRows)
+    })
+
+    it('leaves them out when validation did not look for them', async () => {
+      const { server, summaryLogsRepository } = await createServer()
+      await summaryLogsRepository.insert(
+        summaryLogId,
+        summaryLogFactory.validated({
+          ...numbers,
+          meta: { PROCESSING_TYPE: 'EXPORTER' }
+        })
+      )
+
+      const response = await makeRequest(server)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      const payload = JSON.parse(response.payload)
+      expect(payload).not.toHaveProperty('affectedLaterYearRows')
     })
   })
 

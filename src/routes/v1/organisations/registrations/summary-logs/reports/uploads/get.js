@@ -15,7 +15,7 @@ import Joi from 'joi'
 
 /**
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
- * @typedef {import('#repositories/summary-logs/port.js').SummaryLogsRepository} SummaryLogsRepository
+ * @typedef {import('#summary-logs/repository/port.js').SummaryLogsRepository} SummaryLogsRepository
  */
 
 export const summaryLogUploadsReportPath =

@@ -7,7 +7,7 @@ import {
 } from '#common/helpers/date-formatter.js'
 import { lastDayOfYear, utcYearOf } from '#common/helpers/dates/year.js'
 import {
-  isBeforeCorrectionDeadline,
+  isStillCorrectable,
   lastCorrectionDay
 } from '#domain/summary-logs/correction-deadline.js'
 import {
@@ -103,7 +103,7 @@ const rejectOpenEarlierYear = (dateStr, helpers) => {
   const dateYear = utcYearOf(dateStr)
   const registration = { registeredOnly: options.registeredOnly }
   return dateYear < options.summaryLogYear &&
-    isBeforeCorrectionDeadline(dateYear, registration, options.createdAt)
+    isStillCorrectable(dateYear, registration, options.createdAt)
     ? helpers.error(BEFORE_SUMMARY_LOG_YEAR_ERROR, {
         expected: options.summaryLogYear,
         deadline: lastCorrectionDay(dateYear, registration)

@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest'
 
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import {
   getProjectedPrnById,
@@ -258,5 +258,49 @@ describe('getProjectedPrnByNumber', () => {
     })
 
     expect(result).toBeNull()
+  })
+
+  const numberedButUnissued = () =>
+    buildPrn({
+      status: {
+        currentStatus: PRN_STATUS.AWAITING_AUTHORISATION,
+        currentStatusAt: baseAt,
+        history: []
+      }
+    })
+
+  it('returns null for a PRN that holds the number but is not issued', async () => {
+    const { packagingRecyclingNotesRepository, ledgerRepository } =
+      buildRepositories({ prn: numberedButUnissued() })
+
+    const result = await getProjectedPrnByNumber({
+      packagingRecyclingNotesRepository,
+      ledgerRepository,
+      prnNumber: PRN_NUMBER
+    })
+
+    expect(result).toBeNull()
+  })
+
+  it('finds a PRN the ledger has issued before its document says so', async () => {
+    const { packagingRecyclingNotesRepository, ledgerRepository } =
+      buildRepositories({
+        prn: numberedButUnissued(),
+        events: [
+          buildEvent(
+            LEDGER_EVENT_KIND.PRN_ISSUED,
+            1,
+            '2026-02-02T12:00:00.000Z'
+          )
+        ]
+      })
+
+    const result = await getProjectedPrnByNumber({
+      packagingRecyclingNotesRepository,
+      ledgerRepository,
+      prnNumber: PRN_NUMBER
+    })
+
+    expect(result?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
   })
 })

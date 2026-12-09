@@ -30,9 +30,9 @@ import {
   buildSummaryLogCommit,
   buildSummaryLogCommitFor,
   summaryLogFactory
-} from '#repositories/summary-logs/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+} from '#summary-logs/repository/contract/test-data.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
 import { config } from '#root/config.js'
 import { createTestServer } from '#test/create-test-server.js'
@@ -45,7 +45,7 @@ import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
-/** @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
 vi.mock('#root/auditing/summary-logs.js', () => ({
   auditSummaryLogSubmit: vi.fn(),

@@ -5,20 +5,21 @@
  * @import {LockManager} from 'mongo-locks'
  * @import {PublicRegisterRepository} from '#public-register/repository/port.js'
  * @import {UploadsRepository} from '#domain/uploads/repository/port.js'
- * @import {ExternalAccreditationsRepository} from '#external-accreditations/repository/port.js'
+ * @import {ExternalAccreditationsRepository} from '#organisation-read-model/index.js'
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
- * @import {OrsImportsRepository} from '#overseas-sites/imports/repository/port.js'
- * @import {OverseasSitesRepository} from '#overseas-sites/repository/port.js'
- * @import {PrnEvents} from '#packaging-recycling-notes/application/prn-events.plugin.js'
- * @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/repository/port.js'
+ * @import {OverseasSiteMatchDecisionsRepository} from '#overseas-site-match-decisions/index.js'
+ * @import {OrsImportsRepository} from '#overseas-sites/index.js'
+ * @import {OverseasSitesRepository} from '#overseas-sites/index.js'
+ * @import {PrnEvents} from '#packaging-recycling-notes/index.js'
+ * @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js'
  * @import {RegistrationAccreditationAdminRepository} from '#registration-accreditation-admin/index.js'
  * @import {ReportsRepository} from '#reports/repository/port.js'
- * @import {FormSubmissionsRepository} from '#repositories/form-submissions/port.js'
+ * @import {FormSubmissionsRepository, FormsFileUploadsRepository} from '#forms-submission-data/index.js'
  * @import {OrganisationAdministrationRepository} from '#repositories/organisations/administration-port.js'
  * @import {OrganisationLinkingRepository} from '#repositories/organisations/linking-port.js'
- * @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js'
- * @import {SystemLogsRepository} from '#repositories/system-logs/port.js'
+ * @import {SummaryLogsRepository} from '#summary-logs/repository/port.js'
+ * @import {SystemLogsRepository} from '#system-logs/index.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
  * @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService
@@ -139,12 +140,14 @@
  * @typedef {{
  *   externalAccreditationsRepository: ExternalAccreditationsRepository,
  *   formSubmissionsRepository: FormSubmissionsRepository,
+ *   formsFileUploadsRepository: FormsFileUploadsRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository,
  *   nonProdDataReset: NonProdDataReset,
  *   organisationAdministrationRepository: OrganisationAdministrationRepository,
  *   organisationLinkingRepository: OrganisationLinkingRepository,
  *   organisationReadRepository: OrganisationReadRepository,
  *   orsImportsRepository: OrsImportsRepository,
+ *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository,
  *   overseasSitesRepository: OverseasSitesRepository,
  *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,
  *   prnEvents: PrnEvents,

@@ -1,4 +1,3 @@
-import { currentUtcYear } from '#common/helpers/dates/year.js'
 import { CADENCE } from './cadence.js'
 import { periodKey } from './period-key.js'
 import { generateReportingPeriods } from './generate-reporting-periods.js'
@@ -88,15 +87,15 @@ function quarterlyByPeriod(year, now) {
 }
 
 /**
- * Returns all ended reporting periods (both cadences) for the current calendar year,
- * from January 1 through today, ordered ascending by end date with monthly
+ * Returns the ended reporting periods (both cadences) of `year` as of `now`,
+ * ordered ascending by end date with monthly
  * before quarterly on the same end date.
  *
+ * @param {Year} year
+ * @param {Date} [now]
  * @returns {CompliancePeriod[]}
  */
-export function generateComplianceReportingPeriods() {
-  const now = new Date()
-  const year = currentUtcYear(now)
+export function generateComplianceReportingPeriods(year, now = new Date()) {
   const quarterly = quarterlyByPeriod(year, now)
 
   const result = []

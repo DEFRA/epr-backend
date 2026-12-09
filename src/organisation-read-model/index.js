@@ -10,6 +10,7 @@
 export { accreditationForYear } from './domain/accreditation-for-year.js'
 export {
   ACCREDITATION_STATUSES,
+  changeOn,
   HELD_ACCREDITATION_STATUSES,
   ORGANISATION_STATUSES,
   REGISTRATION_STATUSES,
@@ -20,17 +21,15 @@ export { organisationYears } from './domain/organisation-years.js'
 export { standingByYear } from './domain/registration-standing.js'
 export { registrationStatusWindows } from './domain/registration-status-windows.js'
 export { approvedYears, firstApprovedAt } from './domain/status-timeline.js'
-export {
-  EXTERNAL_ACCREDITATIONS_COLLECTION_NAME,
-  REG_ACCRED_ACCREDITATION_YEAR
-} from './repository/external-accreditation-sources.js'
+export { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditations/collection.js'
 export {
   servesOrganisationOn,
   toLinkedDefraOrganisation
 } from './repository/stored-organisation.js'
 
+/** @typedef {import('./external-accreditations/repository/port.js').ExternalAccreditationsRepository} ExternalAccreditationsRepository */
 /** @typedef {import('./repository/port.js').OrganisationReadRepository} OrganisationReadRepository */
-/** @typedef {import('./repository/to-read-model.js').ExternalAccreditation} ExternalAccreditation */
+/** @typedef {import('./domain/model.js').ExternalAccreditation} ExternalAccreditation */
 /** @typedef {import('./domain/model.js').AccreditationCommon} AccreditationCommon */
 /** @typedef {import('./domain/model.js').AccreditationStatus} AccreditationStatus */
 /** @typedef {import('./domain/model.js').ExporterAccreditation} ExporterAccreditation */
@@ -42,6 +41,7 @@ export {
 /** @typedef {import('./domain/model.js').ReprocessorAccreditation} ReprocessorAccreditation */
 /** @typedef {import('./domain/model.js').ReprocessorRegistration} ReprocessorRegistration */
 /** @typedef {import('./domain/model.js').RegistrationStatus} RegistrationStatus */
+/** @typedef {import('./domain/model.js').Standing} Standing */
 /** @typedef {import('./domain/model.js').UkAddress} UkAddress */
 /** @typedef {import('./domain/status-timeline.js').CalendarDateRange} CalendarDateRange */
 

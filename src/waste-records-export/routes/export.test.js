@@ -15,16 +15,18 @@ import {
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { Organisation } from '#organisation-read-model/index.js' */
-/** @import { SummaryLogWithId } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogWithId } from '#summary-logs/repository/port.js' */
 /** @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js' */
 import {
   createInMemoryOrganisationReadRepository,
   buildReadExporterRegistration,
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  DEFAULT_YEAR
+} from '#waste-records/test-support.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'

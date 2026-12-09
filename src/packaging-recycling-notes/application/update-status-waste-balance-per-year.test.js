@@ -17,10 +17,10 @@ import {
   buildAccreditationSnapshot,
   buildDraftPrn
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
-  createInMemoryLedgerRepository,
-  buildLedgerEvent
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'

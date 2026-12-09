@@ -6,7 +6,7 @@ import {
   TONNAGE_MONITORING_MATERIALS,
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE, CADENCE_BY_KIND } from '#reports/domain/cadence.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
 import Joi from 'joi'
@@ -157,7 +157,7 @@ const registrationKeySchema = {
 }
 
 const accreditationNumberForCadence = Joi.when('cadence', {
-  is: CADENCE.monthly,
+  is: CADENCE_BY_KIND.accredited,
   then: Joi.string().required(),
   otherwise: Joi.valid(null).required()
 })

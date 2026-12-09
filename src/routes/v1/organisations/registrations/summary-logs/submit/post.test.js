@@ -31,10 +31,10 @@ import {
   buildSummaryLogCommit,
   buildSummaryLogCommitFor,
   summaryLogFactory
-} from '#repositories/summary-logs/contract/test-data.js'
+} from '#summary-logs/repository/contract/test-data.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'

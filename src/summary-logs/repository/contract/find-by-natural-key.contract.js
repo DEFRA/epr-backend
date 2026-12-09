@@ -1,0 +1,461 @@
+import { toYear } from '#common/helpers/dates/year.js'
+import { randomUUID } from 'node:crypto'
+import { beforeEach, describe, expect } from 'vitest'
+import { ObjectId } from 'mongodb'
+import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { summaryLogFactory } from './test-data.js'
+import {
+  toAccreditationNumber,
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { seedSummaryLog } from './test-helpers.js'
+
+/**
+ * @import { TestAPI } from 'vitest'
+ * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
+ * @import { SummaryLog } from '#domain/summary-logs/model.js'
+ * @import { KeyedSummaryLogWithId, SummaryLogsRepository } from '../port.js'
+ *
+ * @typedef {{ summaryLogsRepository: SummaryLogsRepository }} NaturalKeyFixtures
+ */
+
+/** @param {string} prefix */
+const uniqueNumber = (prefix) =>
+  `${prefix}${randomUUID().slice(0, 8).toUpperCase()}`
+
+const uniqueOrganisationNumber = () =>
+  toOrganisationNumber(String(Math.floor(Math.random() * 1e9) + 1))
+
+/**
+ * A registration with a current and a previous accreditation, named by its
+ * numbers and by the ids its summary logs are stored under.
+ */
+const aRegistration = () => {
+  /** @type {SummaryLogKey} */
+  const key = {
+    organisationNumber: uniqueOrganisationNumber(),
+    registrationNumber: toRegistrationNumber(uniqueNumber('REG'))
+  }
+  return {
+    key,
+    ids: {
+      organisationId: new ObjectId().toString(),
+      registrationId: new ObjectId().toString()
+    },
+    current: {
+      accreditationNumber: toAccreditationNumber(uniqueNumber('ACC'))
+    },
+    previous: {
+      accreditationNumber: toAccreditationNumber(uniqueNumber('ACC'))
+    }
+  }
+}
+
+const STORED_IDS = ['organisationId', 'registrationId', 'accreditationId']
+
+/** @param {KeyedSummaryLogWithId | null} found */
+const storedIdsIn = (found) =>
+  STORED_IDS.filter((key) => found && key in found.summaryLog)
+
+/** @param {TestAPI<NaturalKeyFixtures>} it */
+export const testFindByNaturalKey = (it) => {
+  describe('finding by natural key', () => {
+    /** @type {SummaryLogsRepository} */
+    let repo
+    /** @type {ReturnType<typeof aRegistration>} */
+    let stored
+
+    beforeEach(
+      async (/** @type {NaturalKeyFixtures} */ { summaryLogsRepository }) => {
+        repo = summaryLogsRepository
+        stored = aRegistration()
+      }
+    )
+
+    /**
+     * Stores a summary log under the registration's ids and numbers, as an
+     * upload does.
+     *
+     * @param {SummaryLog} summaryLog
+     * @param {ReturnType<typeof aRegistration>} [registration]
+     */
+    const insert = async (summaryLog, registration = stored) => {
+      const id = new ObjectId().toString()
+      await seedSummaryLog(repo, toSummaryLogId(id), {
+        ...summaryLog,
+        ...registration.ids,
+        ...registration.key
+      })
+      return id
+    }
+
+    /** @param {{ accreditationNumber: import('#domain/organisations/numbers.js').AccreditationNumber }} accreditation */
+    const accredited = ({ accreditationNumber }) => ({ accreditationNumber })
+
+    const registeredOnly = { accreditationNumber: null }
+
+    describe('refusing a key without its numbers', () => {
+      for (const missing of ['organisationNumber', 'registrationNumber']) {
+        it(`refuses a key with no ${missing}`, async () => {
+          await insert(summaryLogFactory.submitted(registeredOnly))
+          const key = { ...stored.key, [missing]: undefined }
+
+          await expect(
+            repo.findLatestSubmitted(/** @type {SummaryLogKey} */ (key))
+          ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 422 } })
+          await expect(
+            repo.findAll(/** @type {SummaryLogKey} */ (key))
+          ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 422 } })
+        })
+      }
+    })
+
+    describe('findLatestSubmitted', () => {
+      it('returns null when no summary log holds the organisation number', async () => {
+        await insert(summaryLogFactory.submitted(registeredOnly))
+
+        const result = await repo.findLatestSubmitted({
+          ...stored.key,
+          organisationNumber: uniqueOrganisationNumber()
+        })
+
+        expect(result).toBeNull()
+      })
+
+      it('returns null when no summary log holds the registration number', async () => {
+        await insert(summaryLogFactory.submitted(registeredOnly))
+
+        const result = await repo.findLatestSubmitted({
+          ...stored.key,
+          registrationNumber: toRegistrationNumber(uniqueNumber('REG'))
+        })
+
+        expect(result).toBeNull()
+      })
+
+      it('returns null when the registration has no submitted summary log', async () => {
+        for (const factory of [
+          summaryLogFactory.preprocessing,
+          summaryLogFactory.validating,
+          summaryLogFactory.validated,
+          summaryLogFactory.superseded,
+          summaryLogFactory.rejected,
+          summaryLogFactory.submitting
+        ]) {
+          await insert(factory(registeredOnly))
+        }
+
+        const result = await repo.findLatestSubmitted(stored.key)
+
+        expect(result).toBeNull()
+      })
+
+      it('returns the latest submitted summary log, named by its numbers in place of its ids', async () => {
+        await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.current),
+            submittedAt: '2026-02-15T10:00:00.000Z'
+          })
+        )
+        const latestId = await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.current),
+            submittedAt: '2026-03-15T10:00:00.000Z'
+          })
+        )
+        await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.current),
+            submittedAt: '2026-01-15T10:00:00.000Z'
+          })
+        )
+
+        const result = await repo.findLatestSubmitted(stored.key)
+
+        expect(result).toMatchObject({
+          id: latestId,
+          version: 1,
+          summaryLog: {
+            status: SUMMARY_LOG_STATUS.SUBMITTED,
+            submittedAt: '2026-03-15T10:00:00.000Z',
+            organisationNumber: stored.key.organisationNumber,
+            registrationNumber: stored.key.registrationNumber,
+            accreditationNumber: stored.current.accreditationNumber
+          }
+        })
+        expect(storedIdsIn(result)).toEqual([])
+      })
+
+      it("ignores another registration's summary logs", async () => {
+        const other = aRegistration()
+        const ownId = await insert(
+          summaryLogFactory.submitted({
+            ...registeredOnly,
+            submittedAt: '2026-01-15T10:00:00.000Z'
+          })
+        )
+        await insert(
+          summaryLogFactory.submitted({
+            ...registeredOnly,
+            submittedAt: '2026-02-15T10:00:00.000Z'
+          }),
+          {
+            ...other,
+            key: {
+              ...other.key,
+              organisationNumber: stored.key.organisationNumber
+            }
+          }
+        )
+
+        const result = await repo.findLatestSubmitted(stored.key)
+
+        expect(result?.id).toBe(ownId)
+      })
+
+      it('finds only the accreditation the key names', async () => {
+        const previousId = await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.previous),
+            submittedAt: '2026-01-15T10:00:00.000Z'
+          })
+        )
+        await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.current),
+            submittedAt: '2026-02-15T10:00:00.000Z'
+          })
+        )
+
+        const result = await repo.findLatestSubmitted({
+          ...stored.key,
+          accreditationNumber: stored.previous.accreditationNumber
+        })
+
+        expect(result).toMatchObject({
+          id: previousId,
+          summaryLog: {
+            accreditationNumber: stored.previous.accreditationNumber
+          }
+        })
+      })
+
+      it('finds only registered-only summary logs when the accreditation number is null', async () => {
+        const registeredOnlyId = await insert(
+          summaryLogFactory.submitted({
+            ...registeredOnly,
+            submittedAt: '2026-01-15T10:00:00.000Z'
+          })
+        )
+        await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.current),
+            submittedAt: '2026-02-15T10:00:00.000Z'
+          })
+        )
+
+        const result = await repo.findLatestSubmitted({
+          ...stored.key,
+          accreditationNumber: null
+        })
+
+        expect(result).toMatchObject({
+          id: registeredOnlyId,
+          summaryLog: { accreditationNumber: null }
+        })
+      })
+
+      it('returns null when no summary log holds the accreditation number', async () => {
+        await insert(summaryLogFactory.submitted(accredited(stored.current)))
+
+        const result = await repo.findLatestSubmitted({
+          ...stored.key,
+          accreditationNumber: toAccreditationNumber(uniqueNumber('ACC'))
+        })
+
+        expect(result).toBeNull()
+      })
+
+      describe('in a year', () => {
+        it('finds only the year the key names', async () => {
+          const targetId = await insert(
+            summaryLogFactory.submitted({
+              ...accredited(stored.current),
+              year: toYear(2026),
+              submittedAt: '2026-06-01T00:00:00.000Z'
+            })
+          )
+          await insert(
+            summaryLogFactory.submitted({
+              ...accredited(stored.current),
+              year: toYear(2027),
+              submittedAt: '2027-06-01T00:00:00.000Z'
+            })
+          )
+
+          const result = await repo.findLatestSubmitted({
+            ...stored.key,
+            year: toYear(2026),
+            accreditationNumber: stored.current.accreditationNumber
+          })
+
+          expect(result?.id).toBe(targetId)
+        })
+
+        it('finds only the accreditation the key names within the year', async () => {
+          const targetId = await insert(
+            summaryLogFactory.submitted({
+              ...registeredOnly,
+              year: toYear(2026),
+              submittedAt: '2026-06-01T00:00:00.000Z'
+            })
+          )
+          await insert(
+            summaryLogFactory.submitted({
+              ...accredited(stored.current),
+              year: toYear(2026),
+              submittedAt: '2026-07-01T00:00:00.000Z'
+            })
+          )
+
+          const result = await repo.findLatestSubmitted({
+            ...stored.key,
+            year: toYear(2026),
+            accreditationNumber: null
+          })
+
+          expect(result?.id).toBe(targetId)
+        })
+      })
+    })
+
+    describe('findAll', () => {
+      it('returns an empty array when no summary log holds the organisation number', async () => {
+        await insert(summaryLogFactory.submitted(registeredOnly))
+
+        const result = await repo.findAll({
+          ...stored.key,
+          organisationNumber: uniqueOrganisationNumber()
+        })
+
+        expect(result).toEqual([])
+      })
+
+      it("returns the registration's submitted and failed summary logs, newest first, named by their numbers", async () => {
+        const failedId = await insert(
+          summaryLogFactory.validationFailed({
+            ...accredited(stored.current),
+            createdAt: '2026-03-01T10:00:00.000Z'
+          })
+        )
+        const submittedId = await insert(
+          summaryLogFactory.submitted({
+            ...accredited(stored.previous),
+            submittedAt: '2026-02-01T10:00:00.000Z'
+          })
+        )
+        await insert(summaryLogFactory.validated(registeredOnly))
+
+        const result = await repo.findAll(stored.key)
+
+        expect(result).toMatchObject([
+          {
+            id: failedId,
+            summaryLog: {
+              organisationNumber: stored.key.organisationNumber,
+              registrationNumber: stored.key.registrationNumber,
+              accreditationNumber: stored.current.accreditationNumber
+            }
+          },
+          {
+            id: submittedId,
+            summaryLog: {
+              accreditationNumber: stored.previous.accreditationNumber
+            }
+          }
+        ])
+        expect(result.flatMap(storedIdsIn)).toEqual([])
+      })
+
+      it('returns every failure status and no status still in progress', async () => {
+        for (const build of [
+          summaryLogFactory.preprocessing,
+          summaryLogFactory.validating,
+          summaryLogFactory.validated,
+          summaryLogFactory.submitting,
+          summaryLogFactory.superseded
+        ]) {
+          await insert(build(registeredOnly))
+        }
+        for (const build of [
+          summaryLogFactory.submitted,
+          summaryLogFactory.rejected,
+          summaryLogFactory.invalid,
+          summaryLogFactory.validationFailed,
+          summaryLogFactory.submissionFailed
+        ]) {
+          await insert(build(registeredOnly))
+        }
+
+        const result = await repo.findAll(stored.key)
+
+        expect(
+          result.map(({ summaryLog }) => summaryLog.status).sort()
+        ).toEqual(
+          [
+            SUMMARY_LOG_STATUS.SUBMITTED,
+            SUMMARY_LOG_STATUS.REJECTED,
+            SUMMARY_LOG_STATUS.INVALID,
+            SUMMARY_LOG_STATUS.VALIDATION_FAILED,
+            SUMMARY_LOG_STATUS.SUBMISSION_FAILED
+          ].sort()
+        )
+      })
+
+      it("ignores another registration's summary logs", async () => {
+        const other = aRegistration()
+        const ownId = await insert(summaryLogFactory.submitted(registeredOnly))
+        await insert(summaryLogFactory.submitted(registeredOnly), {
+          ...other,
+          key: {
+            ...other.key,
+            organisationNumber: stored.key.organisationNumber
+          }
+        })
+
+        const result = await repo.findAll(stored.key)
+
+        expect(result.map(({ id }) => id)).toEqual([ownId])
+      })
+
+      it('finds only the year the key names', async () => {
+        const targetId = await insert(
+          summaryLogFactory.submitted({ ...registeredOnly, year: toYear(2026) })
+        )
+        await insert(
+          summaryLogFactory.submitted({ ...registeredOnly, year: toYear(2027) })
+        )
+
+        const result = await repo.findAll({ ...stored.key, year: toYear(2026) })
+
+        expect(result.map(({ id }) => id)).toEqual([targetId])
+      })
+
+      it('finds only the accreditation the key names', async () => {
+        await insert(summaryLogFactory.submitted(accredited(stored.previous)))
+        const currentId = await insert(
+          summaryLogFactory.submitted(accredited(stored.current))
+        )
+
+        const result = await repo.findAll({
+          ...stored.key,
+          accreditationNumber: stored.current.accreditationNumber
+        })
+
+        expect(result.map(({ id }) => id)).toEqual([currentId])
+      })
+    })
+  })
+}

@@ -29,14 +29,14 @@ import {
 import { PrnNumberConflictError } from '#packaging-recycling-notes/repository/port.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
-  createInMemoryLedgerRepository,
   buildLedgerEvent,
   buildPrnCreatedEvent,
   buildPrnIssuedEvent,
-  buildPrnRejectedEvent
+  buildPrnRejectedEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 
 const mockCdpAuditing = vi.fn()

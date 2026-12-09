@@ -1235,5 +1235,43 @@ describe('RECEIVED_LOADS_FOR_EXPORT', () => {
         })
       })
     })
+
+    describe("a load exported under the previous year's accreditation", () => {
+      const thisYears = /** @type {AccreditationValidity} */ ({
+        validFrom: '2025-01-01',
+        validTo: '2025-12-31',
+        timeline: [{ status: 'approved', at: '2025-01-01T00:00:00.000Z' }]
+      })
+      const exportedLastYear = {
+        ...completeRow,
+        DATE_RECEIVED_BY_OSR: new Date('2025-01-10')
+      }
+
+      it("checks the overseas site against the previous year's accreditation's sites", () => {
+        const result = schema.classifyForWasteBalance(exportedLastYear, {
+          accreditation: thisYears,
+          overseasSites: { '001': { validFrom: new Date('2025-01-01') } },
+          previousYearAccreditation: accreditation,
+          previousYearOverseasSites: {
+            '001': { validFrom: new Date('2024-01-01') }
+          }
+        })
+
+        expect(result.outcome).toBe(ROW_OUTCOME.INCLUDED)
+      })
+
+      it("excludes a site the previous year's accreditation does not list", () => {
+        const result = schema.classifyForWasteBalance(exportedLastYear, {
+          accreditation: thisYears,
+          overseasSites: { '001': { validFrom: new Date('2025-01-01') } },
+          previousYearAccreditation: accreditation,
+          previousYearOverseasSites: {}
+        })
+
+        expect(result.reasons).toStrictEqual([
+          { code: CLASSIFICATION_REASON.ORS_NOT_FOUND }
+        ])
+      })
+    })
   })
 })

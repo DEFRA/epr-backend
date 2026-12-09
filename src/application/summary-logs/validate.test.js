@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
@@ -13,14 +14,16 @@ import {
 } from './validate.js'
 import { createEmptyLoadValidity } from './load-counts.js'
 import {
-  createInMemoryLedgerRepository,
-  buildLedgerEvent
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  buildSummaryLogRowStateEntry
+} from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSummaryLogRowStateEntry } from '#waste-records/repository/test-data.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
@@ -910,7 +913,14 @@ describe('SummaryLogsValidator', () => {
       wasteProcessingType: 'exporter',
       year: '2026',
       approvedAt: '2026-01-01',
-      overseasSites: { 100: { status: 'approved', approvedOn: '2026-03-01' } }
+      overseasSites: {
+        100: {
+          name: 'Site 100',
+          country: 'Germany',
+          status: 'approved',
+          approvedOn: calendarDate('2026-03-01')
+        }
+      }
     })
     summaryLogExtractor.extract.mockResolvedValue(
       buildExtractedData({

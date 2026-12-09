@@ -1,12 +1,21 @@
 import { describe, beforeEach, expect } from 'vitest'
 
-import { buildSummaryLogRowStateEntry } from '../test-data.js'
+import { toYear } from '#common/helpers/dates/year.js'
+import {
+  toAccreditationNumber,
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+
+import { buildSummaryLogRowStateEntry, storedRowStates } from '../test-data.js'
+
+/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 
 const NUMBERS = Object.freeze({
-  organisationNumber: '500001',
-  registrationNumber: 'REG-1',
-  accreditationNumber: 'ACC-1',
-  year: 2026
+  organisationNumber: toOrganisationNumber('500001'),
+  registrationNumber: toRegistrationNumber('REG-1'),
+  accreditationNumber: toAccreditationNumber('ACC-1'),
+  year: toYear(2026)
 })
 
 export const testNumbersBehaviour = (it) => {
@@ -17,18 +26,25 @@ export const testNumbersBehaviour = (it) => {
       repository = summaryLogRowStatesRepository()
     })
 
+    /** @param {WasteBalanceLedgerId} [ledgerId] */
+    const storedState = async (ledgerId = NUMBERS) => {
+      const [state] = await storedRowStates(repository, ledgerId, 'log-1')
+      return state
+    }
+
     it('stores the numbers it is given', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         NUMBERS,
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
+      const state = await storedState()
       expect(state).toMatchObject(NUMBERS)
     })
 
     it('does not store the ids of the ledger', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
+      await repository.upsertSummaryLogRowStates(
         {
           ...NUMBERS,
           organisationId: 'org-1',
@@ -39,18 +55,21 @@ export const testNumbersBehaviour = (it) => {
         'log-1'
       )
 
+      const state = await storedState()
       expect(state).not.toHaveProperty('organisationId')
       expect(state).not.toHaveProperty('registrationId')
       expect(state).not.toHaveProperty('accreditationId')
     })
 
     it('stores a null accreditation number for a registered-only row', async () => {
-      const [state] = await repository.upsertSummaryLogRowStates(
-        { ...NUMBERS, accreditationNumber: null },
+      const registeredOnly = { ...NUMBERS, accreditationNumber: null }
+      await repository.upsertSummaryLogRowStates(
+        registeredOnly,
         [buildSummaryLogRowStateEntry()],
         'log-1'
       )
 
+      const state = await storedState(registeredOnly)
       expect(state.accreditationNumber).toBeNull()
     })
 

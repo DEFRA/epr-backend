@@ -11,10 +11,10 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
-  createInMemoryLedgerRepository,
-  buildLedgerEvent
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
@@ -25,7 +25,7 @@ import {
   setupAuthContext,
   cognitoJwksUrl
 } from '#vite/helpers/setup-auth-mocking.js'
-import { generateExternalApiToken } from './test-helpers.js'
+import { generateExternalApiToken } from '#vite/helpers/create-cognito-test-tokens.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 
 /** @import { PackagingRecyclingNote, PrnStatus } from '#packaging-recycling-notes/domain/model.js' */
@@ -282,6 +282,29 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     )
     expect(Object.keys(payload)).toEqual(['code', 'message'])
   })
+
+  it.each([
+    PRN_STATUS.DRAFT,
+    PRN_STATUS.AWAITING_AUTHORISATION,
+    PRN_STATUS.DELETED
+  ])(
+    'returns 404 when the PRN holding the number is %s and so not issued',
+    async (currentStatus) => {
+      await startServer(buildPrn(currentStatus))
+
+      const response = await server.inject({
+        method: 'POST',
+        url: acceptUrl,
+        headers: authHeaders
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(JSON.parse(response.payload)).toEqual({
+        code: 'NOT_FOUND',
+        message: `Packaging recycling note not found: ${prnNumber}`
+      })
+    }
+  )
 
   it('returns 404 with spec error format when the PRN does not exist', async () => {
     await startServer(null)

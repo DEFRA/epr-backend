@@ -17,14 +17,15 @@ import {
   approvedStatusFrom,
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -216,6 +217,7 @@ describe('SummaryLogsValidator integration', () => {
     })
 
     await summaryLogsRepository.insert(summaryLogId, summaryLog)
+    await settled()
 
     await validateSummaryLog(toSummaryLogId(summaryLogId)).catch((err) => err)
 

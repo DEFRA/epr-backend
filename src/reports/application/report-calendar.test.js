@@ -509,10 +509,10 @@ describe('reportingPeriodsByKind', () => {
     it('lists both kinds, split at the accreditation date', () => {
       const result = byKind(registeredSinceLastYear([approvedOn('2026-02-15')]))
 
-      expect(spans(result.registeredOnly)).toEqual([
+      expect(spans(result.kinds.registeredOnly.periods)).toEqual([
         { period: 1, startDate: '2026-01-01', endDate: '2026-02-14' }
       ])
-      expect(spans(result.accredited.slice(0, 1))).toEqual([
+      expect(spans(result.kinds.accredited.periods.slice(0, 1))).toEqual([
         { period: 2, startDate: '2026-02-15', endDate: '2026-02-28' }
       ])
       expect(result.accreditationNumber).toBe('ACC-2026')
@@ -531,24 +531,33 @@ describe('reportingPeriodsByKind', () => {
         storedMarch
       )
 
-      expect(periodNumbers(result.accredited)).toEqual([3])
-      expect(periodNumbers(result.registeredOnly)).toEqual([1, 3, 4])
+      expect(periodNumbers(result.kinds.accredited.periods)).toEqual([3])
+      expect(periodNumbers(result.kinds.registeredOnly.periods)).toEqual([
+        1, 3, 4
+      ])
     })
 
     it('lists only the current kind, in whole periods', () => {
       const result = byKind(registeredSinceLastYear([approvedOn('2026-02-15')]))
 
-      expect(result.registeredOnly).toEqual([])
-      expect(spans(result.accredited.slice(0, 1))).toEqual([
+      expect(result.kinds.registeredOnly.periods).toEqual([])
+      expect(spans(result.kinds.accredited.periods.slice(0, 1))).toEqual([
         { period: 2, startDate: '2026-02-01', endDate: '2026-02-28' }
       ])
     })
   })
 
+  it('gives registered-only a quarterly cadence and accredited a monthly one', () => {
+    const result = byKind(registeredSinceLastYear([approvedOn('2026-02-15')]))
+
+    expect(result.kinds.registeredOnly.cadence).toBe('quarterly')
+    expect(result.kinds.accredited.cadence).toBe('monthly')
+  })
+
   it('leaves out a stored accredited report with no accreditation for the year', () => {
     const result = byKind(registeredSinceLastYear(), storedMarch)
 
-    expect(result.accredited).toEqual([])
+    expect(result.kinds.accredited.periods).toEqual([])
     expect(result.accreditationNumber).toBeUndefined()
   })
 
@@ -563,8 +572,8 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(result.accredited.map(({ period }) => period)).not.toContain(3)
-        expect(result.accredited[0].period).toBe(4)
+        expect(periodNumbers(result.kinds.accredited.periods)).not.toContain(3)
+        expect(result.kinds.accredited.periods[0].period).toBe(4)
       })
 
       it('leaves out a stored report for a month approved before a re-creation', () => {
@@ -573,8 +582,8 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(result.accredited.map(({ period }) => period)).not.toContain(3)
-        expect(result.accredited[0].period).toBe(7)
+        expect(periodNumbers(result.kinds.accredited.periods)).not.toContain(3)
+        expect(result.kinds.accredited.periods[0].period).toBe(7)
       })
 
       it('lists a stored report of an accreditation cancelled since', () => {
@@ -586,7 +595,7 @@ describe('reportingPeriodsByKind', () => {
           storedMarch
         )
 
-        expect(result.accredited.map(({ period }) => period)).toContain(3)
+        expect(periodNumbers(result.kinds.accredited.periods)).toContain(3)
       })
 
       it('lists a stored registered-only report from before the accreditation', () => {
@@ -595,7 +604,7 @@ describe('reportingPeriodsByKind', () => {
           storedFirstQuarter
         )
 
-        expect(result.registeredOnly.map(({ period }) => period)).toEqual([1])
+        expect(periodNumbers(result.kinds.registeredOnly.periods)).toEqual([1])
       })
     }
   )

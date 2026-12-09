@@ -9,7 +9,7 @@ import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
 import { summaryLogMetrics } from './metrics.js'
 
 /**
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { TypedLogger } from '#common/hapi-types.js'
  */
 
