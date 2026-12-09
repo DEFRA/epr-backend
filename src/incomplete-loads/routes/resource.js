@@ -10,16 +10,8 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 
 /**
  * @import { ValidationFailure } from '#common/helpers/json-api.js'
- * @import { Year } from '#common/helpers/dates/year.js'
- * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
+ * @import { IncompleteLoadsKey } from '../application/status.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
- *
- * @typedef {{
- *   organisationNumber: OrganisationNumber,
- *   registrationNumber: RegistrationNumber,
- *   accredited: boolean,
- *   year: Year
- * }} StreamKey
  */
 
 export const RESOURCE_TYPE = 'incompleteLoads'
@@ -58,7 +50,7 @@ export const checkPath = (accredited) =>
  * Names the accreditation slot rather than the accreditation, which an empty
  * slot lacks, so the id is the same in every state and never another kind's.
  *
- * @param {StreamKey} key
+ * @param {IncompleteLoadsKey} key
  */
 export const idOf = ({
   organisationNumber,
@@ -71,7 +63,7 @@ export const idOf = ({
     .join('/')
 
 /**
- * @param {StreamKey} key
+ * @param {IncompleteLoadsKey} key
  * @param {IncompleteLoadsStatus} status
  */
 export const toResource = (key, status) => {

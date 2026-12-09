@@ -15,10 +15,9 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
  * @typedef {{
  *   organisationNumber: OrganisationNumber,
  *   registrationNumber: RegistrationNumber,
- *   registration: Registration,
  *   accredited: boolean,
  *   year: Year
- * }} IncompleteLoadsStream
+ * }} IncompleteLoadsKey
  */
 
 /**
@@ -29,7 +28,7 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
  *   organisationReadRepository: OrganisationReadRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository
  * }} repositories
- * @param {IncompleteLoadsStream} stream
+ * @param {IncompleteLoadsKey & { registration: Registration }} stream
  * @returns {Promise<IncompleteLoadsStatus>}
  */
 export const incompleteLoadsStatusOf = async (
