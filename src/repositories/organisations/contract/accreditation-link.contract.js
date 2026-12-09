@@ -14,6 +14,7 @@ import {
   getValidDateRange,
   prepareOrgUpdate
 } from './test-data.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -39,7 +40,7 @@ export const testAccreditationLinkValidation = (it) => {
     describe('validateAccreditationLinkUniqueness', () => {
       it('rejects linking two registrations to the same accreditation regardless of status', async () => {
         const organisation = buildOrganisation()
-        await repository.insert(organisation)
+        await seedOrganisations(repository, organisation)
 
         const accreditationId = organisation.accreditations[0].id
         const updatePayload = prepareOrgUpdate(organisation, {
@@ -71,7 +72,7 @@ export const testAccreditationLinkValidation = (it) => {
       it('rejects when a registration links to a non-existent accreditation', async () => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         const nonExistentId = new ObjectId().toString()
         const registrationToUpdate = {
@@ -95,7 +96,7 @@ export const testAccreditationLinkValidation = (it) => {
       it('accepts when a registration links to an existing accreditation', async () => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         const registrationToUpdate = {
           ...inserted.registrations[0],
@@ -117,7 +118,7 @@ export const testAccreditationLinkValidation = (it) => {
         const reg = buildRegistration()
         const organisation = buildOrganisation({ registrations: [reg] })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(
@@ -159,7 +160,7 @@ export const testAccreditationLinkValidation = (it) => {
           ]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))
@@ -188,7 +189,7 @@ export const testAccreditationLinkValidation = (it) => {
           ]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))
@@ -204,7 +205,7 @@ export const testAccreditationLinkValidation = (it) => {
           accreditations: [buildAccreditation({ id: accId })]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(
@@ -231,7 +232,7 @@ export const testAccreditationLinkValidation = (it) => {
           accreditations: [buildAccreditation({ id: accId })]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(
@@ -262,7 +263,7 @@ export const testAccreditationLinkValidation = (it) => {
           accreditations: [buildAccreditation({ id: accId })]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))
@@ -282,7 +283,7 @@ export const testAccreditationLinkValidation = (it) => {
           ]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))
@@ -319,7 +320,7 @@ export const testAccreditationLinkValidation = (it) => {
           ]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))
@@ -356,7 +357,7 @@ export const testAccreditationLinkValidation = (it) => {
           ]
         })
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         await expect(
           repository.replace(organisation.id, 1, prepareOrgUpdate(inserted, {}))

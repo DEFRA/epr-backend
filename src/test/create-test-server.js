@@ -4,28 +4,37 @@ import { vi } from 'vitest'
 import { mockSqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/mock.plugin.js'
 import { mockDlqAdminPlugin } from '#plugins/dlq-admin.mock.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { getConfig } from '#root/config.js'
-import { createMockExternalAccreditationsRepository } from '#test/mock-repositories.js'
 
 import { createInMemoryPublicRegisterRepositoryPlugin } from '#public-register/test-support.js'
 import { createInMemoryUploadsRepositoryPlugin } from '#adapters/repositories/uploads/inmemory.plugin.js'
 import { createInMemoryNonProdDataResetPlugin } from '#non-prod-data-reset/inmemory.plugin.js'
-import { createInMemoryOverseasSitesRepositoryPlugin } from '#overseas-sites/index.js'
-import { createInMemoryOrsImportsRepositoryPlugin } from '#overseas-sites/imports/repository/inmemory.js'
-import { createInMemoryOrganisationReadRepositoryPlugin } from '#organisation-read-model/test-support.js'
-import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+import {
+  createInMemoryOrsImportsRepositoryPlugin,
+  createInMemoryOverseasSitesRepositoryPlugin
+} from '#overseas-sites/test-support.js'
+import { createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/test-support.js'
+import {
+  createInMemoryExternalAccreditationsRepositoryPlugin,
+  createInMemoryOrganisationReadRepositoryPlugin
+} from '#organisation-read-model/test-support.js'
+import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/test-support.js'
 import { createInMemoryReportsRepositoryPlugin } from '#reports/test-support.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
-import { prnEventsPlugin } from '#packaging-recycling-notes/application/prn-events.plugin.js'
-import { createInMemoryFormSubmissionsRepositoryPlugin } from '#repositories/form-submissions/inmemory.plugin.js'
+import { prnEventsPlugin } from '#packaging-recycling-notes/plugin.js'
+import {
+  createInMemoryFormsFileUploadsRepositoryPlugin,
+  createInMemoryFormSubmissionsRepositoryPlugin
+} from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepositoryPlugin } from '#repositories/organisations/inmemory.plugin.js'
-import { createInMemorySummaryLogsRepositoryPlugin } from '#repositories/summary-logs/inmemory.plugin.js'
-import { createInMemorySystemLogsRepositoryPlugin } from '#repositories/system-logs/inmemory.plugin.js'
+import { createInMemorySummaryLogsRepositoryPlugin } from '#summary-logs/repository/inmemory.plugin.js'
+import { createInMemorySystemLogsRepositoryPlugin } from '#system-logs/test-support.js'
 import { createInMemoryWasteBalanceServicePlugin } from '#waste-balances/repository/inmemory.plugin.js'
 import { createInMemoryLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-inmemory.plugin.js'
-import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-records/repository/inmemory.plugin.js'
+import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-records/test-support.js'
 
 /** @import { Lifecycle, Plugin } from '@hapi/hapi' */
 /** @import { Db } from 'mongodb' */
@@ -150,6 +159,10 @@ const repositoryConfigs = [
     createDefault: createInMemoryFormSubmissionsRepositoryPlugin
   },
   {
+    name: 'formsFileUploadsRepository',
+    createDefault: createInMemoryFormsFileUploadsRepositoryPlugin
+  },
+  {
     name: 'summaryLogRowStatesRepository',
     createDefault: createInMemorySummaryLogRowStatesRepositoryPlugin
   },
@@ -190,6 +203,10 @@ const repositoryConfigs = [
     createDefault: createInMemoryOrsImportsRepositoryPlugin
   },
   {
+    name: 'overseasSiteMatchDecisionsRepository',
+    createDefault: createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin
+  },
+  {
     name: 'organisationReadRepository',
     createDefault: createInMemoryOrganisationReadRepositoryPlugin
   }
@@ -203,11 +220,7 @@ const devEndpointsRepositoryConfigs = [
   },
   {
     name: 'externalAccreditationsRepository',
-    createDefault: () =>
-      createRepositoryPlugin(
-        'externalAccreditationsRepository',
-        createMockExternalAccreditationsRepository()
-      )
+    createDefault: createInMemoryExternalAccreditationsRepositoryPlugin
   }
 ]
 
@@ -295,6 +308,19 @@ function attachLoggerMocks(testServer) {
 }
 
 /**
+ * Lets every in-memory secondary catch up with the writes made before a
+ * request, such as a test's fixtures, so that only the request's own writes
+ * lag its reads.
+ *
+ * @param {import('@hapi/hapi').Request} _request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ */
+const settleWritesMadeBeforeTheRequest = async (_request, h) => {
+  await settled()
+  return h.continue
+}
+
+/**
  * Creates a test server with in-memory repositories.
  * Accepts optional overrides for repositories and workers.
  *
@@ -324,6 +350,7 @@ export async function createTestServer(options = {}) {
     ...(options.db ? [createDbPlugin(options.db)] : [])
   ]
 
+  server.ext('onRequest', settleWritesMadeBeforeTheRequest)
   await server.register(serverPlugins(config, infrastructure))
   await server.initialize()
 

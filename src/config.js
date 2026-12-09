@@ -4,6 +4,7 @@ import convictFormatWithValidator from 'convict-format-with-validator'
 import { convictValidateMongoUri } from '#common/helpers/convict/validate-mongo-uri.js'
 import { convictValidateDecemberWasteWindowBound } from '#common/helpers/convict/validate-december-waste-window-bound.js'
 import { convictValidateHex256BitKey } from '#common/helpers/convict/validate-hex-256-bit-key.js'
+import { DEFAULT_CONSISTENCY_BUDGET_MS } from '#common/helpers/polling/read-at-minimum-version.js'
 
 convict.addFormat(convictValidateMongoUri)
 convict.addFormat(convictValidateDecemberWasteWindowBound)
@@ -14,13 +15,7 @@ const isProduction = process.env.NODE_ENV === 'production'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 const isTest = process.env.NODE_ENV === 'test'
 
-// Fast test values for eventual consistency retries
-const TEST_CONSISTENCY_MAX_RETRIES = 10
-const TEST_CONSISTENCY_RETRY_DELAY_MS = 10
-
-// Production-safe defaults for multi-AZ MongoDB w:majority (p99 lag: 100-200ms)
-const PRODUCTION_CONSISTENCY_MAX_RETRIES = 20
-const PRODUCTION_CONSISTENCY_RETRY_DELAY_MS = 25
+const TEST_CONSISTENCY_BUDGET_MS = 100
 
 const baseConfig = {
   serviceVersion: {
@@ -171,21 +166,13 @@ const baseConfig = {
       }
     },
     eventualConsistency: {
-      maxRetries: {
-        doc: 'Maximum number of retries when waiting for eventual consistency',
+      budgetMs: {
+        doc: 'How long in milliseconds a read waits for a write to reach the secondary it reads from',
         format: 'nat',
         default: isTest
-          ? TEST_CONSISTENCY_MAX_RETRIES
-          : PRODUCTION_CONSISTENCY_MAX_RETRIES,
-        env: 'MONGO_EVENTUAL_CONSISTENCY_MAX_RETRIES'
-      },
-      retryDelayMs: {
-        doc: 'Delay in milliseconds between eventual consistency retries',
-        format: 'nat',
-        default: isTest
-          ? TEST_CONSISTENCY_RETRY_DELAY_MS
-          : PRODUCTION_CONSISTENCY_RETRY_DELAY_MS,
-        env: 'MONGO_EVENTUAL_CONSISTENCY_RETRY_DELAY_MS'
+          ? TEST_CONSISTENCY_BUDGET_MS
+          : DEFAULT_CONSISTENCY_BUDGET_MS,
+        env: 'MONGO_EVENTUAL_CONSISTENCY_BUDGET_MS'
       }
     }
   },
@@ -329,7 +316,7 @@ const baseConfig = {
       default: '["me@example.com", "you@example.com"]'
     },
     serviceMaintainersWrite: {
-      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge). Empty in production by default; populated for dev/test.',
+      doc: 'JSON array of admin emails granted the service_maintainer_write tier (admin.read + admin.write + admin.dlq.purge + admin.overseas-site-match-decisions). Empty in production by default; populated for dev/test.',
       format: String,
       env: 'SERVICE_MAINTAINER_WRITE_EMAILS',
       default: '[]'
@@ -375,15 +362,21 @@ const baseConfig = {
       sensitive: true,
       default: '',
       env: 'REG_ACCRED_API_SHARED_SECRET'
+    },
+    accreditationsPageSize: {
+      doc: 'How many accreditations to ask Reg Accred for on each page of GET /v1/accreditations. Reg Accred serves at most 500',
+      format: 'nat',
+      default: 500,
+      env: 'REG_ACCRED_API_ACCREDITATIONS_PAGE_SIZE'
     }
   },
+  externalAccreditationSource: {
+    doc: 'Where 2027 onwards (external) accreditations are loaded from: REG_ACCRED calls the Reg Accred API, MONGO_STUB_COLLECTION reads the external-accreditations collection. Use MONGO_STUB_COLLECTION wherever Reg Accred is not available',
+    format: ['REG_ACCRED', 'MONGO_STUB_COLLECTION'],
+    default: 'REG_ACCRED',
+    env: 'EXTERNAL_ACCREDITATION_SOURCE'
+  },
   featureFlags: {
-    regAccredExternalAccreditations: {
-      doc: 'Feature Flag: Load 2027 external accreditations from Reg Accred instead of the external-accreditations collection',
-      format: Boolean,
-      default: false,
-      env: 'FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS'
-    },
     devEndpoints: {
       doc: 'Feature Flag: Enable development endpoints',
       format: Boolean,
@@ -515,7 +508,6 @@ const baseConfig = {
     cognitoTokenUrl: {
       doc: 'Override Cognito token URL (for local testing with cognito-stub)',
       format: String,
-      nullable: true,
       default:
         'https://forms-submission-api.auth.eu-west-2.amazoncognito.com/oauth2/token',
       env: 'FORMS_SUBMISSION_EXTERNAL_API_COGNITO_TOKEN_URL'
@@ -576,11 +568,11 @@ function getConfig(overrides = {}) {
   }
 
   if (
-    cfg.get('featureFlags.regAccredExternalAccreditations') &&
+    cfg.get('externalAccreditationSource') === 'REG_ACCRED' &&
     !cfg.get('regAccredApi.sharedSecret')
   ) {
     throw new Error(
-      'REG_ACCRED_API_SHARED_SECRET must be set when FEATURE_FLAG_REG_ACCRED_EXTERNAL_ACCREDITATIONS is true'
+      'REG_ACCRED_API_SHARED_SECRET must be set when EXTERNAL_ACCREDITATION_SOURCE is REG_ACCRED, its default. Without Reg Accred, set EXTERNAL_ACCREDITATION_SOURCE=MONGO_STUB_COLLECTION'
     )
   }
 

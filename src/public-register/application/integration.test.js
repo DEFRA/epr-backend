@@ -84,7 +84,8 @@ describe('generatePublicRegister', () => {
     const result = await generatePublicRegister(
       createInMemoryOrganisationReadRepository([servedOrganisation()])(),
       publicRegisterRepo,
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result.url).toBeTruthy()
@@ -102,5 +103,46 @@ describe('generatePublicRegister', () => {
         'Main place of business in UK",Appropriate Agency,Registration number,Trading name,Registered Reprocessing site (UK),Packaging Waste Category,Annex II Process,Accreditation No,Active Date,Accreditation status,Date status last changed,Tonnage Band,Jan Report,Feb Report,Mar Report,Q1 Report\n' +
         'Reprocessor,ACME ltd,AC012345,200001,"Palace of Westminster, London, SW1A 0AA",EA,REG200001,ACME ltd,"7 Glass processing site, London, SW2A 0AA",Glass-remelt,R5,ACC200001,01/01/2026,Approved,17/04/2026,"Over 10,000 tonnes",,,,N/A'
     )
+  })
+
+  describe('for a past year', () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date('2027-01-05T10:00:00.000Z'))
+    })
+
+    const generate2026 = () =>
+      generatePublicRegister(
+        createInMemoryOrganisationReadRepository([
+          buildReadApprovedOrganisation({
+            organisationNumber: toOrganisationNumber('200026'),
+            year: 2026
+          }),
+          buildReadApprovedOrganisation({
+            organisationNumber: toOrganisationNumber('200027'),
+            year: 2027
+          })
+        ])(),
+        publicRegisterRepo,
+        reportsRepo,
+        toYear(2026)
+      )
+
+    it('generates the register for the asked year only', async () => {
+      const result = await generate2026()
+
+      const csvData = await publicRegisterRepo.fetchFromPresignedUrl(result.url)
+      expect(csvData).toContain('REG200026')
+      expect(csvData).not.toContain('REG200027')
+      expect(csvData).toContain('Dec Report')
+      expect(csvData).toContain('Q4 Report')
+    })
+
+    it('names the stored file with the year', async () => {
+      const result = await generate2026()
+
+      expect(result.url).toMatch(
+        /\/public-register-2026-20270105-[0-9a-f-]{36}\.csv\//
+      )
+    })
   })
 })

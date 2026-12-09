@@ -24,7 +24,7 @@ import { uploadCompletedPayloadSchema } from './year-post.schema.js'
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { AccreditationNumber, RequiredNumbers } from '#domain/organisations/numbers.js' */
 /** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
-/** @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { SummaryLogUpload } from './year-post.schema.js' */
 

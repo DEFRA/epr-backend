@@ -13,15 +13,9 @@ import {
 } from '#domain/summary-logs/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
-import {
-  REGISTERED_ONLY_PROCESSING_TYPES,
-  SUMMARY_LOG_META_FIELDS
-} from '#domain/summary-logs/meta-fields.js'
-import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
 import { summaryLogContextOf } from './classification-context.js'
-import { fillInLinkedRows } from './fill-in-linked-rows.js'
+import { summaryLogRowIssuesOf } from './summary-log-row-checks.js'
 import {
   classifyLoads,
   fetchPeriodicReport,
@@ -29,17 +23,14 @@ import {
 } from './classify-and-persist.js'
 import { withPeriodsRequiringResubmission } from './periods-requiring-resubmission.js'
 import { logValidationIssues } from './validate-issue-logging.js'
-import { checkCrossYearRules } from './validations/cross-year/index.js'
-import { createDataSyntaxValidator } from './validations/data-syntax.js'
 import { validateMetaBusiness } from './validations/meta-business.js'
 import { validateMetaSyntax } from './validations/meta-syntax.js'
 import { capIssuesForStorage } from './cap-issues-for-storage.js'
-import { transformAndValidateData } from './transform-and-validate-data.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
 import { recordValidationMetrics } from './validation-metrics.js'
-import { config } from '#root/config.js'
 import { stageSubmission } from './stage-submission.js'
+import { loadSubmittedRowStatesByKey } from './submitted-row-states-by-key.js'
+import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
 
 export { MAX_VALIDATION_ISSUES } from './validate-issue-logging.js'
 export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
@@ -52,7 +43,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {OrganisationReadRepository} from '#organisation-read-model/index.js' */
 /** @import {SummaryLog} from '#domain/summary-logs/model.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
-/** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
+/** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
@@ -60,10 +51,9 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {Loads} from '#domain/summary-logs/loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from '#domain/summary-logs/loads-by-period-status-schema.js' */
 /** @import {ReportsService} from '#reports/application/report-service.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {SummaryLogContext} from './classification-context.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
+/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 
 /**
  * @param {{
@@ -185,25 +175,6 @@ const handleValidationFailure = (error, issues, loggingContext, logger) => {
   }
 }
 
-const markIgnoredByDateRange = (
-  /** @type ValidatedWasteRecord[] */ wasteRecords,
-  /** @type {RowClassificationContext} */ { tableSchemas, ...context }
-) => {
-  for (const wasteRecord of wasteRecords) {
-    const schema = tableSchemas[wasteRecord.tableName]
-
-    /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').WasteBalanceClassificationResult | undefined} */
-    const result = schema?.classifyForWasteBalance?.(wasteRecord.record.data, {
-      ...context,
-      overseasSites: ORS_VALIDATION_DISABLED
-    })
-
-    if (result?.outcome === ROW_OUTCOME.IGNORED) {
-      wasteRecord.outcome = ROW_OUTCOME.IGNORED
-    }
-  }
-}
-
 /**
  * Performs all validation checks on a summary log
  *
@@ -263,18 +234,6 @@ const performValidationChecks = async (params) => {
  */
 
 /**
- * @param {SubmittedSummaryLog} summaryLog
- * @param {ExtractedMeta} meta
- * @returns {SummaryLogValidationOptions}
- */
-const validationOptionsOf = (summaryLog, meta) => ({
-  summaryLogYear: summaryLog.year,
-  createdAt: new Date(summaryLog.createdAt),
-  registeredOnly: REGISTERED_ONLY_PROCESSING_TYPES.has(meta.PROCESSING_TYPE),
-  rejectsFutureDates: config.get('featureFlags.rejectFutureDates')
-})
-
-/**
  * Runs the checks in order, recording each step's outcome on `result` as it
  * goes, and stops at the first fatal issue.
  *
@@ -325,7 +284,6 @@ const runValidationChecks = async (
       registration,
       processingType: meta.PROCESSING_TYPE
     })
-  const { tableSchemas } = classificationContext
   result.classificationContext = classificationContext
   issues.merge(validateMetaBusiness({ parsed, registration, loggingContext }))
 
@@ -333,39 +291,17 @@ const runValidationChecks = async (
     return
   }
 
-  const filledIn = await fillInLinkedRows({
-    parsed,
-    tableSchemas,
-    previousYearSubmission,
-    summaryLogRowStatesRepository
-  })
-
-  const options = validationOptionsOf(summaryLog, meta)
-  // Data syntax validation returns validated data with issues attached to rows
-  const { issues: dataSyntaxIssues, validatedData } = createDataSyntaxValidator(
-    tableSchemas,
-    options
-  )(filledIn)
-  issues.merge(dataSyntaxIssues)
-  issues.merge(checkCrossYearRules({ parsed: filledIn, tableSchemas, options }))
-
-  if (issues.isFatal()) {
-    return
-  }
-
-  const dataResult = await transformAndValidateData({
+  const rowChecks = await summaryLogRowIssuesOf({
     summaryLog,
-    validatedData,
-    tableSchemas,
+    meta,
+    parsed,
+    classificationContext,
+    previousYearSubmission,
     summaryLogRowStatesRepository,
     ledgerRepository
   })
-
-  result.wasteRecords = dataResult.wasteRecords
-
-  markIgnoredByDateRange(dataResult.wasteRecords, classificationContext)
-
-  issues.merge(dataResult.issues)
+  result.wasteRecords = rowChecks.wasteRecords
+  issues.merge(rowChecks.issues)
 }
 
 /**
@@ -416,6 +352,7 @@ const logServerEvent = (logger, message, action) =>
  * @param {SummaryLogCommit | null} params.commit
  * @param {Loads | null} params.loads
  * @param {LoadsByReportingPeriod | null} params.loadsByReportingPeriod
+ * @param {AffectedLaterYearRows | null} params.affectedLaterYearRows
  * @param {ExtractedMeta | undefined} params.meta
  * @param {SummaryLogStatus} params.status
  * @param {SummaryLog} params.summaryLog
@@ -428,6 +365,7 @@ const persistValidationResult = async ({
   commit,
   loads,
   loadsByReportingPeriod,
+  affectedLaterYearRows,
   meta,
   status,
   summaryLog,
@@ -446,59 +384,28 @@ const persistValidationResult = async ({
     },
     ...(loads && { loads }),
     ...(loadsByReportingPeriod && { loadsByReportingPeriod }),
+    ...(affectedLaterYearRows && { affectedLaterYearRows }),
     ...(commit && { commit }),
     ...(meta && { meta })
   })
 }
 
 /**
- * Loads the registration's row state at its latest submitted summary log, keyed
- * by `${wasteRecordType}:${rowId}` — the baseline the check-page projections
- * classify this upload's rows against.
- *
- * @param {{
- *   ledgerRepository: WasteBalanceLedgerRepository,
- *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
- *   summaryLog: SubmittedSummaryLog
- * }} params
- * @returns {Promise<Map<string, import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState>>}
+ * What this upload changes compared with the registration's submitted rows
+ * and periodic reports, ready to persist.
  */
-const loadSubmittedRowStatesByKey = async ({
-  ledgerRepository,
-  summaryLogRowStatesRepository,
-  summaryLog
-}) => {
-  const submittedRowStates = await summaryLogRowStatesForLedger({
-    ...pickLedgerId(summaryLog),
-    ledgerRepository,
-    summaryLogRowStatesRepository
-  })
-
-  return new Map(
-    submittedRowStates.map((state) => [
-      `${state.wasteRecordType}:${state.rowId}`,
-      state
-    ])
-  )
-}
-
-/**
- * Fetches periodic reports, classifies loads, and persists the validation result.
- */
-const classifyAndPersistResult = async ({
-  issues,
+const compareWithSubmitted = async ({
   status,
   summaryLogId,
+  processingType,
   wasteBalanceRecords,
   wasteRecords,
   registration,
   classificationContext,
-  meta,
   summaryLog,
-  summaryLogsRepository,
+  organisationReadRepository,
   summaryLogRowStatesRepository,
   ledgerRepository,
-  version,
   reportsService,
   logger
 }) => {
@@ -538,6 +445,67 @@ const classifyAndPersistResult = async ({
     logger
   })
 
+  const affectedLaterYearRows = await affectedLaterYearRowsOf({
+    processingType,
+    recordChanges,
+    summaryLog,
+    organisationReadRepository,
+    ledgerRepository,
+    summaryLogRowStatesRepository
+  })
+
+  return {
+    loads,
+    loadsByReportingPeriod: withResubmissions,
+    affectedLaterYearRows,
+    recordChanges
+  }
+}
+
+/**
+ * Compares the upload with what is submitted, stages its changes and persists
+ * the validation result.
+ */
+const compareAndPersistResult = async ({
+  issues,
+  status,
+  summaryLogId,
+  processingType,
+  wasteBalanceRecords,
+  wasteRecords,
+  registration,
+  classificationContext,
+  meta,
+  summaryLog,
+  summaryLogsRepository,
+  organisationReadRepository,
+  summaryLogRowStatesRepository,
+  ledgerRepository,
+  version,
+  reportsService,
+  logger
+}) => {
+  const {
+    loads,
+    loadsByReportingPeriod,
+    affectedLaterYearRows,
+    recordChanges
+  } = await compareWithSubmitted({
+    status,
+    summaryLogId,
+    processingType,
+    wasteBalanceRecords,
+    wasteRecords,
+    registration,
+    classificationContext,
+    summaryLog,
+    organisationReadRepository,
+    summaryLogRowStatesRepository,
+    ledgerRepository,
+    reportsService,
+    logger
+  })
+
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
   const commit = recordChanges
@@ -554,7 +522,8 @@ const classifyAndPersistResult = async ({
     issues,
     commit,
     loads,
-    loadsByReportingPeriod: withResubmissions,
+    loadsByReportingPeriod,
+    affectedLaterYearRows,
     meta,
     status,
     summaryLog,
@@ -632,10 +601,11 @@ export const createSummaryLogsValidator = ({
       wasteBalanceRecords
     })
 
-    await classifyAndPersistResult({
+    await compareAndPersistResult({
       issues,
       status,
       summaryLogId,
+      processingType,
       wasteBalanceRecords,
       wasteRecords,
       registration,
@@ -643,6 +613,7 @@ export const createSummaryLogsValidator = ({
       meta,
       summaryLog,
       summaryLogsRepository,
+      organisationReadRepository,
       summaryLogRowStatesRepository,
       ledgerRepository,
       version,

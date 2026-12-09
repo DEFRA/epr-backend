@@ -10,6 +10,7 @@ import {
 } from '#domain/summary-logs/table-schemas/index.js'
 import { coerceRowData } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
+import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
   indexByLedger,
@@ -31,7 +32,7 @@ import { loadSummaryLogMap } from './load-summary-log-map.js'
 /** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
 /** @import {WasteBalanceLedgerRepository, LatestSubmittedSummaryLogPerLedger} from '#waste-balances/repository/ledger-port.js' */
-/** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
+/** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 /** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
 /** @import {ReclassificationContext} from '#waste-records/application/reclassify-waste-record-states.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
@@ -145,12 +146,10 @@ const notAccredited = (tableSchemas) => ({
  * since-cancelled accreditation or a registered-only period render as not
  * accredited but are still exported.
  *
- * @param {Map<string, LedgerAccreditation>} ledgerIndex - by `ledgerKey`
- * @param {WasteBalanceLedgerId} ledgerId
+ * @param {LedgerAccreditation | undefined} ledgerAccreditation - the partition's accreditation, if the read model serves it
  * @returns {{ accreditationNumber: AccreditationNumber | null, context: ReclassificationContext }}
  */
-const heldAccreditation = (ledgerIndex, ledgerId) => {
-  const ledgerAccreditation = ledgerIndex.get(ledgerKey(ledgerId))
+const heldAccreditation = (ledgerAccreditation) => {
   if (
     !ledgerAccreditation ||
     !HELD_ACCREDITATION_STATUSES.has(
@@ -164,6 +163,21 @@ const heldAccreditation = (ledgerIndex, ledgerId) => {
     context: ledgerClassificationContextOf(ledgerAccreditation)
   }
 }
+
+/**
+ * The overseas sites the partition's rows are named from: those of the
+ * partition's accreditation whether it is held or not, since a site's name and
+ * country do not depend on its accreditation's status, or the registration's
+ * where the partition has no accreditation.
+ *
+ * @param {Registration} registration
+ * @param {LedgerAccreditation | undefined} ledgerAccreditation
+ */
+const overseasSitesNamedFor = (registration, ledgerAccreditation) =>
+  orsDetailsOf({
+    registration,
+    accreditation: ledgerAccreditation?.accreditation ?? null
+  })
 
 /**
  * Yield one CSV row per row state of a single ledger partition, ordered by
@@ -192,10 +206,10 @@ async function* streamPartitionRows({
   dataFieldColumns,
   leftOutKeys
 }) {
-  const { accreditationNumber, context } = heldAccreditation(
-    ledgerIndex,
-    ledgerId
-  )
+  const ledgerAccreditation = ledgerIndex.get(ledgerKey(ledgerId))
+  const { accreditationNumber, context } =
+    heldAccreditation(ledgerAccreditation)
+  const orsDetailsMap = overseasSitesNamedFor(registration, ledgerAccreditation)
 
   for (const rowState of [...rowStates].sort(sortRowStates)) {
     recordLeftOutKeys(leftOutKeys, rowState.data, registrationNumber)
@@ -204,6 +218,7 @@ async function* streamPartitionRows({
         org,
         registrationNumber,
         registration,
+        orsDetailsMap,
         accreditationNumber,
         data: coerceForExport(rowState, ledgerId.year),
         wasteRecordType: rowState.wasteRecordType,

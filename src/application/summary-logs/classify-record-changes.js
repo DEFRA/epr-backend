@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
 import { RECORD_CHANGE } from './record-change.js'
+import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
@@ -26,7 +27,7 @@ import { RECORD_CHANGE } from './record-change.js'
  *   submittedRowStatesByKey: Map<string, WasteRecordState>,
  *   classificationContext: RowClassificationContext
  * }} params
- * @returns {Map<string, RecordChange>} record change keyed by `${type}:${rowId}`
+ * @returns {Map<string, RecordChange>} record change keyed by `recordKey`
  */
 export const classifyRecordChanges = ({
   wasteRecords,
@@ -36,11 +37,11 @@ export const classifyRecordChanges = ({
   const changes = new Map()
 
   for (const { record } of wasteRecords) {
-    const recordKey = `${record.type}:${record.rowId}`
-    const submitted = submittedRowStatesByKey.get(recordKey)
+    const key = recordKey(record.type, record.rowId)
+    const submitted = submittedRowStatesByKey.get(key)
 
     if (!submitted) {
-      changes.set(recordKey, RECORD_CHANGE.ADDED)
+      changes.set(key, RECORD_CHANGE.ADDED)
       continue
     }
 
@@ -52,7 +53,7 @@ export const classifyRecordChanges = ({
       isDeepStrictEqual(projected.classification, submitted.classification)
 
     changes.set(
-      recordKey,
+      key,
       unchanged ? RECORD_CHANGE.UNCHANGED : RECORD_CHANGE.ADJUSTED
     )
   }

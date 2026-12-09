@@ -4,7 +4,7 @@ import Joi from 'joi'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import { accreditedFrom } from '#reports/application/report-calendar.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
 import { periodBounds } from '#reports/domain/reporting-period.js'
 import { periodSchema } from '#reports/repository/schema.js'
 import {
@@ -58,12 +58,12 @@ const submissionParams = (cadence) => ({
 const streams = [
   {
     path: `${registrationPath}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}`,
-    params: submissionParams(CADENCE.quarterly),
+    params: submissionParams(CADENCE_BY_KIND.registeredOnly),
     accredited: false
   },
   {
     path: `${accreditationPath}/reports/{cadence}/{period}/submissions/{submissionNumber}`,
-    params: submissionParams(CADENCE.monthly),
+    params: submissionParams(CADENCE_BY_KIND.accredited),
     accredited: true
   }
 ]

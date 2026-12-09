@@ -1,6 +1,6 @@
 import { ORGANISATION_STATUS } from '#domain/organisations/model.js'
 import { prepareOrgUpdate } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createApprovedOrgBuilder } from './build-approved-org.js'
 import {
   COMPANY_1_ID,

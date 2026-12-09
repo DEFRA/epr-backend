@@ -21,7 +21,7 @@ import { registrationForSummaryLog } from './registration-for-summary-log.js'
 /** @import { SummaryLogCommit } from '#domain/summary-logs/commit.js' */
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
