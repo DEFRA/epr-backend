@@ -3,7 +3,7 @@ import Boom from '@hapi/boom'
 
 /**
  * @import { SummaryLogKeyedRequest } from './at-summary-log-keys.js'
- * @import { SummaryLogsRepository, SummaryLogVersion } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  */
 

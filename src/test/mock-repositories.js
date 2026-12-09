@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 /** @import { OrganisationsRepository } from '#repositories/organisations/port.js' */
-/** @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js' */
+/** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 /** @import {SystemLogsRepository} from '#system-logs/index.js' */
 /** @import {FormSubmissionsRepository} from '#forms-submission-data/index.js' */
 /** @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js' */

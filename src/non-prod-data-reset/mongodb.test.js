@@ -32,8 +32,8 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { createSummaryLogsRepository } from '#repositories/summary-logs/mongodb.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { createSummaryLogsRepository } from '#summary-logs/repository/mongodb.js'
 import {
   buildSystemLog,
   createMongoSystemLogsRepository

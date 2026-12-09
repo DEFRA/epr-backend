@@ -17,9 +17,9 @@ import {
   approvedStatusFrom,
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'

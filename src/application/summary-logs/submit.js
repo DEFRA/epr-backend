@@ -23,7 +23,7 @@ import { supersedeIfStale } from './supersede-if-stale.js'
  * @import { ReportsService } from '#reports/application/report-service.js'
  * @import { OnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  */

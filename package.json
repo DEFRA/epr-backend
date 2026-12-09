@@ -30,6 +30,7 @@
     "#root/*": "./src/*",
     "#routes/*": "./src/routes/*",
     "#server/*": "./src/server/*",
+    "#summary-logs/*": "./src/summary-logs/*",
     "#system-logs/*": "./src/system-logs/*",
     "#test/*": "./src/test/*",
     "#vite/*": "./.vite/*",
