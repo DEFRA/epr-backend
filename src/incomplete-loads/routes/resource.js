@@ -25,9 +25,13 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 export const RESOURCE_TYPE = 'incompleteLoads'
 
 /**
- * Asymmetric across kinds, as ADR-0053 addresses the ledger.
+ * Asymmetric across kinds, as ADR-0053 addresses the ledger. It takes
+ * placeholders too, to give the routes' paths.
  *
- * @param {StreamKey} key
+ * @param {Record<'organisationNumber' | 'registrationNumber', string> & {
+ *   accredited: boolean,
+ *   year: number | string
+ * }} key
  */
 export const addressOf = ({
   organisationNumber,
@@ -40,6 +44,15 @@ export const addressOf = ({
     ? `${registration}/accreditations/${year}/incomplete-loads`
     : `${registration}/incomplete-loads/${year}`
 }
+
+/** @param {boolean} accredited */
+export const checkPath = (accredited) =>
+  addressOf({
+    organisationNumber: '{organisationNumber}',
+    registrationNumber: '{registrationNumber}',
+    accredited,
+    year: '{year}'
+  })
 
 /**
  * Names the accreditation slot rather than the accreditation, which an empty
