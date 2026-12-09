@@ -15,7 +15,7 @@
  * @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js'
  * @import {RegistrationAccreditationAdminRepository} from '#registration-accreditation-admin/index.js'
  * @import {ReportsRepository} from '#reports/repository/port.js'
- * @import {FormSubmissionsRepository} from '#repositories/form-submissions/port.js'
+ * @import {FormSubmissionsRepository, FormsFileUploadsRepository} from '#forms-submission-data/index.js'
  * @import {OrganisationAdministrationRepository} from '#repositories/organisations/administration-port.js'
  * @import {OrganisationLinkingRepository} from '#repositories/organisations/linking-port.js'
  * @import {SummaryLogsRepository} from '#repositories/summary-logs/port.js'
@@ -140,6 +140,7 @@
  * @typedef {{
  *   externalAccreditationsRepository: ExternalAccreditationsRepository,
  *   formSubmissionsRepository: FormSubmissionsRepository,
+ *   formsFileUploadsRepository: FormsFileUploadsRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository,
  *   nonProdDataReset: NonProdDataReset,
  *   organisationAdministrationRepository: OrganisationAdministrationRepository,
