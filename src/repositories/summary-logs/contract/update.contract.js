@@ -56,6 +56,24 @@ export const testUpdateBehaviour = (it) => {
         expect(found.summaryLog.file.uri).toBe('s3://test-bucket/test-key')
       })
 
+      it('returns the version it wrote', async () => {
+        const id = `contract-update-version-${randomUUID()}`
+        const summaryLog = summaryLogFactory.preprocessing({
+          file: buildPendingFile()
+        })
+
+        await repository.insert(id, summaryLog)
+        const current = await waitForVersion(repository, id, 1)
+
+        const written = await repository.update(
+          id,
+          current.version,
+          transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATING)
+        )
+
+        expect(written).toBe(current.version + 1)
+      })
+
       it('throws not found error when updating non-existent ID', async () => {
         const id = `contract-nonexistent-${randomUUID()}`
 
