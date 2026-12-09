@@ -201,7 +201,7 @@ const performReplace = (db) => async (id, version, updates) => {
   }
 
   if (!written) {
-    throw Boom.notFound(`Organisation with id ${validatedId} not found`)
+    throw versionConflict(version, existing.version)
   }
 
   return written.version

@@ -22,7 +22,7 @@ const storedVersionIs = (version) => ({
 
 /**
  * @typedef {object} VersionedWriteTarget
- * @property {Filter<any>} filter - picks out the one document to write, whatever type its `_id` has
+ * @property {Filter<any>} filter - picks out the one document to write, whatever type its id has
  * @property {number} version - the version the caller read, which the stored
  *   document must still be at
  * @property {FindOneAndUpdateOptions} [options] - passed on to the write, such

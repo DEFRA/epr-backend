@@ -17,6 +17,7 @@ import { accreditationStatusHistoryPayloadSchema } from './accreditation-status-
 /** @typedef {import('#system-logs/index.js').SystemLogsRepository} SystemLogsRepository */
 /** @typedef {import('#domain/organisations/model.js').StoredAccreditationStatus} StoredAccreditationStatus */
 /** @import { AccreditationNumber } from '#domain/organisations/numbers.js' */
+/** @import { Organisation } from '#domain/organisations/model.js' */
 
 export const accreditationStatusHistoryPath =
   '/v1/organisations/{organisationId}/registrations/{registrationId}/accreditations/{accreditationId}/status-history'
@@ -69,6 +70,37 @@ const assertGrantAllowed = async (
   }
 }
 
+/**
+ * Finds the accreditation and the registration it belongs to. Throws 404 when
+ * either is missing or the registration is linked to another accreditation.
+ * @param {Organisation} organisation
+ * @param {string} registrationId
+ * @param {string} accreditationId
+ */
+const findAccreditationOnRegistration = (
+  organisation,
+  registrationId,
+  accreditationId
+) => {
+  const accreditation = organisation.accreditations.find(
+    (acc) => acc.id === accreditationId
+  )
+  if (!accreditation) {
+    throw Boom.notFound(`Accreditation with id ${accreditationId} not found`)
+  }
+
+  const registration = organisation.registrations.find(
+    (reg) => reg.id === registrationId
+  )
+  if (registration?.accreditationId !== accreditationId) {
+    throw Boom.notFound(
+      `Accreditation with id ${accreditationId} not found on registration ${registrationId}`
+    )
+  }
+
+  return { accreditation, registration }
+}
+
 export const accreditationStatusHistory = {
   method: 'POST',
   path: accreditationStatusHistoryPath,
@@ -117,21 +149,11 @@ export const accreditationStatusHistory = {
     const initial =
       await organisationAdministrationRepository.findById(organisationId)
 
-    const accreditation = initial.accreditations.find(
-      (acc) => acc.id === accreditationId
+    const { accreditation, registration } = findAccreditationOnRegistration(
+      initial,
+      registrationId,
+      accreditationId
     )
-    if (!accreditation) {
-      throw Boom.notFound(`Accreditation with id ${accreditationId} not found`)
-    }
-
-    const registration = initial.registrations.find(
-      (reg) => reg.id === registrationId
-    )
-    if (registration?.accreditationId !== accreditationId) {
-      throw Boom.notFound(
-        `Accreditation with id ${accreditationId} not found on registration ${registrationId}`
-      )
-    }
 
     if (accreditation.status !== fromStatus) {
       throw Boom.badData(
