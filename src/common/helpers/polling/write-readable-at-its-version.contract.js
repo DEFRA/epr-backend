@@ -14,10 +14,12 @@ import { describe, expect } from 'vitest'
 
 /**
  * Proves a repository's versioned write is readable straight away at the
- * version it returns, however far its reads lag its writes. A repository opts
- * in from its own contract with a fixture that makes the write and gives its
- * read at a minimum version. Vitest reads which fixtures the write needs from
- * the names it destructures.
+ * version it returns. A lagging in-memory adapter's run proves the read waits
+ * for the version, and a MongoDB adapter's run proves it honours the port.
+ *
+ * A repository opts in from its own contract with a fixture that makes the
+ * write and gives its read at a minimum version. Vitest reads which fixtures
+ * the write needs from the names it destructures.
  *
  * @template Fixtures
  * @param {TestAPI<Fixtures>} repositoryTest
