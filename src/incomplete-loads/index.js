@@ -8,11 +8,13 @@
  */
 
 /** Open: a client treats a status it does not know as not available. */
-export const INCOMPLETE_LOADS_STATUS = Object.freeze({
-  NOT_AN_EXPORTER: 'notAnExporter',
-  NO_ACCREDITATION: 'noAccreditation',
-  NO_SUBMITTED_SUMMARY_LOG: 'noSubmittedSummaryLog',
-  AVAILABLE: 'available'
-})
+export const INCOMPLETE_LOADS_STATUS = Object.freeze(
+  /** @type {const} */ ({
+    NOT_AN_EXPORTER: 'notAnExporter',
+    NO_ACCREDITATION: 'noAccreditation',
+    NO_SUBMITTED_SUMMARY_LOG: 'noSubmittedSummaryLog',
+    AVAILABLE: 'available'
+  })
+)
 
 /** @typedef {typeof INCOMPLETE_LOADS_STATUS[keyof typeof INCOMPLETE_LOADS_STATUS]} IncompleteLoadsStatus */
