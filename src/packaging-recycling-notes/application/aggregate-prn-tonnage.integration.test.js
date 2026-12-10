@@ -30,7 +30,7 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
 import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

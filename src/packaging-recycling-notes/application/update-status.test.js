@@ -22,7 +22,7 @@ import {
   pinClockWithinPrnYear
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import {
   createInMemoryReportsRepository,
   DEFAULT_ORG_NUMBER,
