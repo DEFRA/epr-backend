@@ -27,17 +27,13 @@ import {
   performUnlinkDefraOrganisation
 } from './inmemory.targeted-updates.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
-import { createLaggingStore, settled } from '#common/helpers/lagging-store.js'
-import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
+import {
+  createLaggingStore,
+  readSecondaryAtMinimumVersion
+} from '#common/helpers/lagging-store.js'
 
 /** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
 /** @typedef {LaggingStore<Object[]>} OrganisationStore */
-
-/**
- * The secondary catches up on the next tick, so a version that has not
- * arrived within this budget never will.
- */
-const CONSISTENCY_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
 
 const initializeItems = (items) =>
   items?.map((item) => ({
@@ -160,27 +156,17 @@ const performReplace = (store) => async (id, version, updates) => {
 
 /**
  * Reads the one organisation `predicate` matches at `minimumVersion` or later,
- * as `readAtMinimumVersion` does. Each read at a minimum version first lets
- * the store catch up, so a retry never runs ahead of the catch-up, however
- * long the event loop is blocked. A read with no minimum version still lags.
+ * as `readSecondaryAtMinimumVersion` does.
  *
  * @param {OrganisationStore} store
  * @param {(org: Object) => boolean} predicate
  * @param {number} [minimumVersion]
  */
 const findOneAtMinimumVersion = async (store, predicate, minimumVersion) => {
-  const findInSecondary = () => store.secondary().find(predicate) ?? null
-  const found =
-    minimumVersion === undefined
-      ? findInSecondary()
-      : await readAtMinimumVersion(
-          async () => {
-            await settled()
-            return findInSecondary()
-          },
-          minimumVersion,
-          CONSISTENCY_BUDGET
-        )
+  const found = await readSecondaryAtMinimumVersion(
+    () => store.secondary().find(predicate) ?? null,
+    minimumVersion
+  )
   return found && mapDocumentWithCurrentStatuses(structuredClone(found))
 }
 

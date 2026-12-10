@@ -1,3 +1,5 @@
+import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
+
 /**
  * @template T
  * @typedef {{
@@ -16,6 +18,36 @@
  * @returns {Promise<void>}
  */
 export const settled = () => new Promise((resolve) => setImmediate(resolve))
+
+/**
+ * A secondary catches up on the next tick, so a version that has not arrived
+ * within this budget never will.
+ */
+const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
+
+/**
+ * Reads from a lagging store's secondary at `minimumVersion` or later, as
+ * `readAtMinimumVersion` does. Each read at a minimum version first lets the
+ * store catch up, so a retry never runs ahead of the catch-up, however long
+ * the event loop is blocked. A read with no minimum version reads once, and
+ * still lags.
+ *
+ * @template {{ version: number }} T
+ * @param {() => T | null} read
+ * @param {number} [minimumVersion]
+ * @returns {Promise<T | null>}
+ */
+export const readSecondaryAtMinimumVersion = async (read, minimumVersion) =>
+  minimumVersion === undefined
+    ? read()
+    : readAtMinimumVersion(
+        async () => {
+          await settled()
+          return read()
+        },
+        minimumVersion,
+        CATCH_UP_BUDGET
+      )
 
 /**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB

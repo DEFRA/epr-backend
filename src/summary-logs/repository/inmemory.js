@@ -7,8 +7,10 @@ import {
   SUMMARY_LOG_STATUS
 } from '#domain/summary-logs/status.js'
 import Boom from '@hapi/boom'
-import { createLaggingStore, settled } from '#common/helpers/lagging-store.js'
-import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
+import {
+  createLaggingStore,
+  readSecondaryAtMinimumVersion
+} from '#common/helpers/lagging-store.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { keyedBy, submittedKeyedBy } from './natural-keys.js'
 import { readStoredSummaryLog } from './stored-accreditation.js'
@@ -20,12 +22,6 @@ import {
 } from './validation.js'
 
 const FAILURE_STATUS = new Set(SUMMARY_LOG_FAILURE_STATUS)
-
-/**
- * The secondary catches up on the next tick, so a version that has not
- * arrived within this budget never will.
- */
-const CONSISTENCY_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */
 const insert = (store) => async (id, summaryLog) => {
@@ -108,14 +104,7 @@ const toVersion = (id, doc) =>
 const holdingFile = (secondary, fileId) =>
   [...secondary].find(([, held]) => held?.summaryLog?.file?.id === fileId) ?? []
 
-/**
- * Reads the summary log at `minimumVersion` or later, as `readAtMinimumVersion`
- * does. Each read at a minimum version first lets the store catch up, so a
- * retry never runs ahead of the catch-up, however long the event loop is
- * blocked. A read with no minimum version still lags.
- *
- * @param {LaggingStore<SummaryLogStore>} store
- */
+/** @param {LaggingStore<SummaryLogStore>} store */
 const findById =
   (store) =>
   /**
@@ -124,19 +113,10 @@ const findById =
    */
   async (id, minimumVersion) => {
     const validatedId = validateId(id)
-    const findInSecondary = () =>
-      toVersion(validatedId, store.secondary().get(validatedId))
-
-    return minimumVersion === undefined
-      ? findInSecondary()
-      : readAtMinimumVersion(
-          async () => {
-            await settled()
-            return findInSecondary()
-          },
-          minimumVersion,
-          CONSISTENCY_BUDGET
-        )
+    return readSecondaryAtMinimumVersion(
+      () => toVersion(validatedId, store.secondary().get(validatedId)),
+      minimumVersion
+    )
   }
 
 /** @param {LaggingStore<SummaryLogStore>} store */
