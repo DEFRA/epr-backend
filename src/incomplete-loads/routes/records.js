@@ -45,7 +45,7 @@ import { recordsPath, refuseInvalidRequest } from './resource.js'
 const REFUSALS = Object.freeze({
   [INCOMPLETE_LOADS_STATUS.NOT_AN_EXPORTER]: {
     code: 'not-an-exporter',
-    title: 'The registration is a reprocessor’s, which has no loads to link'
+    title: "The registration is a reprocessor's, which has no loads to link"
   },
   [INCOMPLETE_LOADS_STATUS.NO_ACCREDITATION]: {
     code: 'no-accreditation',
