@@ -222,8 +222,8 @@ const encodeRow = async (cells) =>
  * @returns {AsyncGenerator<string>}
  */
 export async function* streamIncompleteLoadsCsv({ header, rows }) {
-  yield await encodeRow(header)
+  yield encodeRow(header)
   for (const row of rows) {
-    yield await encodeRow(row)
+    yield encodeRow(row)
   }
 }
