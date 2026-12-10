@@ -181,7 +181,7 @@ describe('Validation saves what submission will commit', () => {
     expect(pending.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
     await expect(
-      env.validateSummaryLog(toSummaryLogId('sl-retried'), pending.version)
+      env.redeliverValidation(toSummaryLogId('sl-retried'))
     ).rejects.toBeInstanceOf(PermanentError)
   })
 })

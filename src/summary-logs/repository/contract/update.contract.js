@@ -72,23 +72,6 @@ export const testUpdateBehaviour = (it) => {
         expect(written.version).toBe(current.version + 1)
       })
 
-      it('returns the summary log as a read at its version finds it', async () => {
-        const id = `contract-update-document-${randomUUID()}`
-        const summaryLog = summaryLogFactory.preprocessing({
-          file: buildPendingFile()
-        })
-
-        const current = await seedSummaryLog(repository, id, summaryLog)
-
-        const written = await repository.update(
-          id,
-          current.version,
-          transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATING)
-        )
-
-        expect(written).toEqual(await repository.findById(id, written.version))
-      })
-
       it('throws not found error when updating non-existent ID', async () => {
         const id = `contract-nonexistent-${randomUUID()}`
 

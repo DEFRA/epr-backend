@@ -34,6 +34,12 @@ import {
 } from '#summary-logs/repository/contract/test-data.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import {
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/repository/contract/test-helpers.js'
+
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -54,13 +60,16 @@ vi.mock('#application/summary-logs/metrics.js', () => ({
   }
 }))
 
-const seedValidatingSummaryLog = async (repository, id, overrides = {}) => {
-  await repository.insert(id, summaryLogFactory.validating(overrides))
-  return repository.findById(id, 1)
-}
+/**
+ * @param {SummaryLogsRepository} repository
+ * @param {string} id
+ * @param {Record<string, unknown>} [overrides]
+ */
+const seedValidatingSummaryLog = (repository, id, overrides = {}) =>
+  seedSummaryLog(repository, id, summaryLogFactory.validating(overrides))
 
 /**
- * @param {*} repository
+ * @param {SummaryLogsRepository} repository
  * @param {string} id
  * @param {Record<string, unknown>} [overrides]
  * @param {import('#domain/summary-logs/commit.js').SummaryLogCommit | null} [commit] - `null` for a log validated before commits were saved
@@ -78,17 +87,19 @@ const seedValidatedSummaryLog = async (
     },
     ...overrides
   })
-  await repository.update(id, inserted.version, {
+  return seedSummaryLogUpdate(repository, id, inserted.version, {
     ...transitionStatus(inserted.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
     ...(commit && { commit })
   })
-  return repository.findById(id, inserted.version + 1)
 }
 
-const seedSubmittedSummaryLog = async (repository, id, overrides = {}) => {
-  await repository.insert(id, summaryLogFactory.submitted(overrides))
-  return repository.findById(id, 1)
-}
+/**
+ * @param {SummaryLogsRepository} repository
+ * @param {string} id
+ * @param {Record<string, unknown>} [overrides]
+ */
+const seedSubmittedSummaryLog = (repository, id, overrides = {}) =>
+  seedSummaryLog(repository, id, summaryLogFactory.submitted(overrides))
 
 describe('POST /organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/submit', () => {
   setupAuthContext()

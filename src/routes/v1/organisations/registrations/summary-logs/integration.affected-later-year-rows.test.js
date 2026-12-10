@@ -302,10 +302,7 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
 
       failing.mockRestore()
       // As the queue would on redelivery.
-      await env.validateSummaryLog(
-        toSummaryLogId('log-2026-corrected'),
-        afterFailure.version
-      )
+      await env.redeliverValidation(toSummaryLogId('log-2026-corrected'))
       await pollForValidation(env.server, 'log-2026-corrected')
 
       const response = await env.server.inject({

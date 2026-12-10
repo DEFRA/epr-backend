@@ -1260,10 +1260,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
 
     // As the queue would on redelivery.
     const infoMessages = captureInfoMessages(env)
-    await env.validateSummaryLog(
-      toSummaryLogId('sl-retry'),
-      afterFailure.version
-    )
+    await env.redeliverValidation(toSummaryLogId('sl-retry'))
     await pollForValidation(env.server, 'sl-retry')
 
     const loadsByReportingPeriod = await getLoadsByReportingPeriod(

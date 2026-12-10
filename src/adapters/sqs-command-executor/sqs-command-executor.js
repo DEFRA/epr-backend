@@ -14,6 +14,7 @@ import { ORS_IMPORT_COMMAND } from '#overseas-sites/index.js'
  * @import { TypedLogger } from '#common/hapi-types.js'
  * @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js'
  * @import { OrsImportsCommandExecutor } from '#overseas-sites/index.js'
+ * @import { SubmitCommandPayload, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js'
  */
 
 /**
@@ -123,7 +124,10 @@ export const createSqsCommandExecutor = async (deps) => {
           sqsClient,
           logger,
           SUMMARY_LOG_COMMAND.VALIDATE,
-          { summaryLogId, version },
+          /** @satisfies {ValidateCommandPayload} */ ({
+            summaryLogId,
+            version
+          }),
           `summaryLogId=${summaryLogId}`
         )
       },
@@ -133,7 +137,11 @@ export const createSqsCommandExecutor = async (deps) => {
           sqsClient,
           logger,
           SUMMARY_LOG_COMMAND.SUBMIT,
-          { summaryLogId, version, user: extractUser(request) },
+          /** @satisfies {SubmitCommandPayload} */ ({
+            summaryLogId,
+            version,
+            user: extractUser(request)
+          }),
           `summaryLogId=${summaryLogId}`
         )
       }

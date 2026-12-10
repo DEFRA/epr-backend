@@ -7,15 +7,16 @@ import { describe, expect } from 'vitest'
  * write changed.
  *
  * @typedef {object} VersionedWrite
- * @property {number} version - the version the write returned
+ * @property {{ version: number }} written - what the write returned
  * @property {(minimumVersion: number) => Promise<{ version: number } | null>} readAt -
  *   the repository's read of the record at a minimum version
  */
 
 /**
  * Proves a repository's versioned write is readable straight away at the
- * version it returns. A lagging in-memory adapter's run proves the read waits
- * for the version, and a MongoDB adapter's run proves it honours the port.
+ * version it returns, as the write returned it. A lagging in-memory adapter's
+ * run proves the read waits for the version, and a MongoDB adapter's run
+ * proves it honours the port.
  *
  * A repository opts in from its own contract with a fixture that makes the
  * write and gives its read at a minimum version. Vitest reads which fixtures
@@ -32,12 +33,10 @@ export const testWriteReadableAtItsVersion = (
   const it = repositoryTest.extend({ versionedWrite })
 
   describe('a versioned write', () => {
-    it('is readable straight away at the version it returns', async ({
-      versionedWrite: { version, readAt }
+    it('is readable straight away at the version it returns, as it returned it', async ({
+      versionedWrite: { written, readAt }
     }) => {
-      const found = await readAt(version)
-
-      expect(found?.version).toBe(version)
+      expect(await readAt(written.version)).toEqual(written)
     })
   })
 }

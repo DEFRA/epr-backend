@@ -36,13 +36,13 @@ export const testSummaryLogsRepositoryContract = (repositoryFactory) => {
         const summaryLog = summaryLogFactory.validating()
         await seedSummaryLog(repository, id, summaryLog)
 
-        const { version } = await repository.update(
+        const written = await repository.update(
           id,
           1,
           transitionStatus(summaryLog, SUMMARY_LOG_STATUS.VALIDATED)
         )
         await use({
-          version,
+          written,
           readAt: (minimumVersion) => repository.findById(id, minimumVersion)
         })
       }
