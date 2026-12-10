@@ -510,7 +510,6 @@ const compareAndPersistResult = async ({
     reportsService,
     logger
   })
-  await recordAffectedLaterYearRowsMetric(affectedLaterYearRows, processingType)
 
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
@@ -524,7 +523,7 @@ const compareAndPersistResult = async ({
       })
     : null
 
-  return persistValidationResult({
+  const writtenSummaryLog = await persistValidationResult({
     issues,
     commit,
     loads,
@@ -537,6 +536,9 @@ const compareAndPersistResult = async ({
     summaryLogsRepository,
     version
   })
+  // After the status update, so a redelivered validation does not count again
+  await recordAffectedLaterYearRowsMetric(affectedLaterYearRows, processingType)
+  return writtenSummaryLog
 }
 
 /**

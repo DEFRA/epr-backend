@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import {
   WASTE_RECORD_TYPE,
@@ -212,7 +213,7 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       )
 
       expect(recordAffectedLaterYearRows).toHaveBeenCalledExactlyOnceWith(
-        { processingType: 'EXPORTER' },
+        { processingType: PROCESSING_TYPES.EXPORTER },
         1
       )
       expect(recordLinkedRows).not.toHaveBeenCalled()

@@ -51,9 +51,12 @@ describe('rejectedLinkedRowsByErrorCode', () => {
     {
       behaviour: 'counts a cross-year rejection under its error code',
       issues: [
-        crossYearIssue({ row: 8, errorCode: 'PREVIOUS_YEAR_ROW_NOT_FOUND' })
+        crossYearIssue({
+          row: 8,
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_NOT_FOUND
+        })
       ],
-      expected: { PREVIOUS_YEAR_ROW_NOT_FOUND: 1 }
+      expected: { [VALIDATION_CODE.PREVIOUS_YEAR_ROW_NOT_FOUND]: 1 }
     },
     {
       behaviour:
@@ -61,11 +64,14 @@ describe('rejectedLinkedRowsByErrorCode', () => {
       issues: [
         crossYearIssue({
           row: 8,
-          errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS'
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS
         }),
-        crossYearIssue({ row: 8, errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS' })
+        crossYearIssue({
+          row: 8,
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS
+        })
       ],
-      expected: { PREVIOUS_YEAR_ROW_VALUE_DIFFERS: 1 }
+      expected: { [VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS]: 1 }
     },
     {
       behaviour:
@@ -73,13 +79,16 @@ describe('rejectedLinkedRowsByErrorCode', () => {
       issues: [
         crossYearIssue({
           row: 8,
-          errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS'
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS
         }),
-        crossYearIssue({ row: 8, errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA' })
+        crossYearIssue({
+          row: 8,
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA
+        })
       ],
       expected: {
-        PREVIOUS_YEAR_ROW_VALUE_DIFFERS: 1,
-        PREVIOUS_YEAR_ROW_MISSING_DATA: 1
+        [VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS]: 1,
+        [VALIDATION_CODE.PREVIOUS_YEAR_ROW_MISSING_DATA]: 1
       }
     },
     {

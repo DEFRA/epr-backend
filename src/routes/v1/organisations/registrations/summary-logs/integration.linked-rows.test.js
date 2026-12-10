@@ -3,11 +3,13 @@ import { http, HttpResponse } from 'msw'
 
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
+import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { MATERIAL } from '#domain/organisations/model.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { aggregateWasteBalanceTable } from '#market-insights/application/waste-balance-table.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -679,7 +681,7 @@ describe('2027 rows linked to a 2026 row', () => {
         )
 
         expect(recordLinkedRows).toHaveBeenCalledExactlyOnceWith(
-          { processingType: 'EXPORTER' },
+          { processingType: PROCESSING_TYPES.EXPORTER },
           1
         )
         expect(recordRejectedLinkedRows).not.toHaveBeenCalled()
@@ -705,8 +707,8 @@ describe('2027 rows linked to a 2026 row', () => {
 
         expect(recordRejectedLinkedRows).toHaveBeenCalledExactlyOnceWith(
           {
-            processingType: 'EXPORTER',
-            errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS'
+            processingType: PROCESSING_TYPES.EXPORTER,
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS
           },
           1
         )

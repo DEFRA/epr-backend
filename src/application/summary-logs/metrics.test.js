@@ -3,8 +3,9 @@ import { StorageResolution, Unit } from 'aws-embedded-metrics'
 import { config } from '#root/config.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
-  VALIDATION_SEVERITY,
-  VALIDATION_CATEGORY
+  VALIDATION_CATEGORY,
+  VALIDATION_CODE,
+  VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
@@ -363,7 +364,7 @@ describe('summaryLogMetrics', () => {
       await summaryLogMetrics.recordRejectedLinkedRows(
         {
           processingType: PROCESSING_TYPES.EXPORTER,
-          errorCode: 'PREVIOUS_YEAR_ROW_NOT_FOUND'
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_NOT_FOUND
         },
         1
       )

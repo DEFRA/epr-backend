@@ -199,9 +199,9 @@ async function recordRowOutcome({ outcome, processingType }, count) {
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordWasteRecordsCreated - Records count of waste records created
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordWasteRecordsUpdated - Records count of waste records updated
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordDecemberWasteRows - Records count of December-attributable changed rows
- * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordLinkedRows - Records count of linked rows
- * @property {(dimensions: RejectedLinkedRowDimensions, count: number) => Promise<void>} recordRejectedLinkedRows - Records count of linked rows one error code rejects
- * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordAffectedLaterYearRows - Records count of later-year rows a previous-year upload affects
+ * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordLinkedRows
+ * @property {(dimensions: RejectedLinkedRowDimensions, count: number) => Promise<void>} recordRejectedLinkedRows
+ * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordAffectedLaterYearRows
  * @property {(dimensions: ProcessingTypeDimensions, durationMs: number) => Promise<void>} recordValidationDuration - Records validation duration metric
  * @property {<T>(dimensions: ProcessingTypeDimensions, fn: () => Promise<T> | T) => Promise<T>} timedSubmission - Executes function and records submission duration
  * @property {(dimensions: ValidationIssueDimensions, count: number) => Promise<void>} recordValidationIssues - Records validation issues metric
