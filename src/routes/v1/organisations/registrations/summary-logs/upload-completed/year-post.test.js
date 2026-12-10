@@ -323,6 +323,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     const updated = await summaryLogsRepository.findById(summaryLogId, 2)
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
     expect(updated.summaryLog.year).toBe(2026)
+    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId, 2)
   })
 
   it('returns 422 for an invalid year', async () => {
