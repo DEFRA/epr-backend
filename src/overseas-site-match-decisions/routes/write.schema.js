@@ -113,15 +113,12 @@ const pointerTo = (path) =>
  * Refuses a document that is not a decision, with an error for each value at
  * fault.
  *
- * @param {unknown} _request
- * @param {unknown} _h
- * @param {Error | undefined} error
+ * @param {ValidationError} failure
  */
-export const refuseInvalidDocument = (_request, _h, error) => {
-  const details = /** @type {ValidationError} */ (error).details
+export const refuseInvalidDocument = (failure) => {
   throw jsonApiFailure(
     StatusCodes.BAD_REQUEST,
-    details.map(({ message, path }) => ({
+    failure.details.map(({ message, path }) => ({
       code: 'invalid-value',
       title: 'A value in the document is not valid',
       detail: message,
