@@ -35,7 +35,7 @@ import {
 } from '#vite/helpers/create-defra-id-test-tokens.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
 import {
   ACCREDITED_HEADER,
   REGISTERED_ONLY_HEADER
