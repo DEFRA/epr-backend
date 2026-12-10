@@ -1,5 +1,9 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
+import {
+  SUMMARY_LOG_STATUS,
+  transitionStatus
+} from '#domain/summary-logs/status.js'
 import { summaryLogFactory } from './test-data.js'
 import { seedSummaryLog } from './test-helpers.js'
 
@@ -69,6 +73,56 @@ export const testFindBehaviour = (it) => {
         const result = await repository.findById(idA)
 
         expect(result.summaryLog.organisationNumber).toBe('org-1')
+      })
+
+      it('reads a log it has just inserted at the inserted version', async () => {
+        const id = `contract-summary-${randomUUID()}`
+
+        await repository.insert(
+          id,
+          summaryLogFactory.validating({ organisationNumber: 'org-inserted' })
+        )
+        const result = await repository.findById(id, 1)
+
+        expect(result.version).toBe(1)
+        expect(result.summaryLog.organisationNumber).toBe('org-inserted')
+      })
+
+      it('reads a log it has just updated at the version the update returns', async () => {
+        const id = `contract-summary-${randomUUID()}`
+        const summaryLog = summaryLogFactory.validating()
+        await seedSummaryLog(repository, id, summaryLog)
+
+        const written = await repository.update(
+          id,
+          1,
+          transitionStatus(summaryLog, SUMMARY_LOG_STATUS.VALIDATED)
+        )
+        const result = await repository.findById(id, written)
+
+        expect(result.version).toBe(written)
+        expect(result.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+      })
+
+      it('throws a consistency timeout when the minimum version never arrives', async () => {
+        const id = `contract-summary-${randomUUID()}`
+        await seedSummaryLog(repository, id, summaryLogFactory.validating())
+
+        await expect(repository.findById(id, 999)).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 500 },
+          message: 'Consistency timeout waiting for minimum version'
+        })
+      })
+
+      it('throws a consistency timeout when a log read at a minimum version never appears', async () => {
+        const id = `contract-nonexistent-${randomUUID()}`
+
+        await expect(repository.findById(id, 1)).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 500 },
+          message: 'Consistency timeout waiting for minimum version'
+        })
       })
     })
 

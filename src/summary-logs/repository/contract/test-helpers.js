@@ -9,12 +9,12 @@ export { waitForVersion }
  *
  * @param {{
  *   insert(id: string, summaryLog: object): Promise<unknown>,
- *   findById(id: string): Promise<{ version: number } | null>
+ *   findById(id: string, minimumVersion: number): Promise<unknown>
  * }} repository
  * @param {string} id
  * @param {object} summaryLog
  */
 export const seedSummaryLog = async (repository, id, summaryLog) => {
   await repository.insert(id, summaryLog)
-  await waitForVersion(repository, id, 1)
+  await repository.findById(id, 1)
 }

@@ -12,6 +12,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import Boom from '@hapi/boom'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { writeAtVersion } from '#common/helpers/write-at-version.js'
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { buildDownloadDisposition } from './download-disposition.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { normaliseStoredSummaryLog } from './normalise-load-row-ids.js'
@@ -172,6 +173,7 @@ const update = (db, logger) => async (id, version, updates) => {
  *
  * @import { StoredSummaryLog } from './port.js'
  * @import { TypedLogger } from '#common/hapi-types.js'
+ * @import { ConsistencyBudget } from '#common/helpers/polling/read-at-minimum-version.js'
  *
  * @typedef {StoredSummaryLog & { _id: SummaryLogId, version: number }} SummaryLogDocument
  */
@@ -206,10 +208,21 @@ const summaryLogs = (db) =>
 /**
  * @param {Db} db
  * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} [minimumVersion]
+ * @param {ConsistencyBudget} [consistencyBudget]
  * @returns {Promise<SummaryLogVersion | null>}
  */
-const findOneVersion = async (db, filter) => {
-  const doc = await summaryLogs(db).findOne(recorded(filter))
+const findOneVersion = async (
+  db,
+  filter,
+  minimumVersion,
+  consistencyBudget
+) => {
+  const doc = await readAtMinimumVersion(
+    () => summaryLogs(db).findOne(recorded(filter)),
+    minimumVersion,
+    consistencyBudget
+  )
   if (!doc) {
     return null
   }
@@ -217,9 +230,23 @@ const findOneVersion = async (db, filter) => {
   return { version, summaryLog: fromStored(_id, summaryLog) }
 }
 
-/** @param {Db} db */
-const findById = (db) => async (/** @type {SummaryLogId} */ id) =>
-  findOneVersion(db, { _id: validateId(id) })
+/**
+ * @param {Db} db
+ * @param {ConsistencyBudget} consistencyBudget
+ */
+const findById =
+  (db, consistencyBudget) =>
+  /**
+   * @param {SummaryLogId} id
+   * @param {number} [minimumVersion]
+   */
+  async (id, minimumVersion) =>
+    findOneVersion(
+      db,
+      { _id: validateId(id) },
+      minimumVersion,
+      consistencyBudget
+    )
 
 /** @param {Db} db */
 const findByFileId = (db) => async (/** @type {SummaryLogFileId} */ fileId) =>
@@ -500,15 +527,21 @@ const getDownloadUrlByFileId =
 /**
  * @param {import('mongodb').Db} db - MongoDB database instance
  * @param {SummaryLogsS3Config} s3Config - S3 configuration for download URLs
+ * @param {ConsistencyBudget} [consistencyBudget] - how long a read waits for
+ *   a version to reach the secondary
  * @returns {Promise<import('./port.js').SummaryLogsRepositoryFactory>}
  */
-export const createSummaryLogsRepository = async (db, s3Config) => {
+export const createSummaryLogsRepository = async (
+  db,
+  s3Config,
+  consistencyBudget = {}
+) => {
   await ensureCollection(db)
 
   return (logger) => ({
     insert: insert(db),
     update: update(db, logger),
-    findById: findById(db),
+    findById: findById(db, consistencyBudget),
     findByFileId: findByFileId(db),
     findLatestSubmitted: findLatestSubmitted(db),
     findAll: findAll(db),
