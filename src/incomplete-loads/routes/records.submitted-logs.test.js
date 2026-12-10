@@ -109,6 +109,12 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
             ...EXPORTED_IN_DECEMBER_2026,
             wasteRefused: 'Yes',
             dateRepatriated: '2026-12-31'
+          },
+          {
+            rowId: 1503,
+            ...EXPORTED_IN_DECEMBER_2026,
+            wasteStopped: 'Yes',
+            dateRepatriated: '2026-12-31'
           }
         ])
       )
@@ -209,6 +215,14 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
               ROW_ID: 2002,
               WAS_THE_WASTE_REFUSED: 'Yes',
               WAS_THE_WASTE_STOPPED: 'No'
+            },
+            {
+              ...REGISTERED_ONLY_EXPORTED_ROW,
+              ROW_ID: 2004,
+              WAS_THE_WASTE_REFUSED: 'No',
+              WAS_THE_WASTE_STOPPED: 'Yes',
+              DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED:
+                '2026-12-30T00:00:00.000Z'
             }
           ])
         }
