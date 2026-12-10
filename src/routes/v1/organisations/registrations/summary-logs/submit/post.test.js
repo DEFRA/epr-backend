@@ -33,7 +33,6 @@ import {
   summaryLogFactory
 } from '#summary-logs/repository/contract/test-data.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
@@ -57,7 +56,7 @@ vi.mock('#application/summary-logs/metrics.js', () => ({
 
 const seedValidatingSummaryLog = async (repository, id, overrides = {}) => {
   await repository.insert(id, summaryLogFactory.validating(overrides))
-  return waitForVersion(repository, id, 1)
+  return repository.findById(id, 1)
 }
 
 /**
@@ -83,12 +82,12 @@ const seedValidatedSummaryLog = async (
     ...transitionStatus(inserted.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
     ...(commit && { commit })
   })
-  return waitForVersion(repository, id, inserted.version + 1)
+  return repository.findById(id, inserted.version + 1)
 }
 
 const seedSubmittedSummaryLog = async (repository, id, overrides = {}) => {
   await repository.insert(id, summaryLogFactory.submitted(overrides))
-  return waitForVersion(repository, id, 1)
+  return repository.findById(id, 1)
 }
 
 describe('POST /organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/submit', () => {
@@ -193,8 +192,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     expect(JSON.parse(response.payload)).toEqual({ status: 'submitting' })
     expect(response.headers.location).toBe(`${summaryLogs}/${summaryLogId}`)
 
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       validated.version + 1
     )
@@ -265,8 +263,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       validated.version + 1
     )
@@ -428,8 +425,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       reason: 'newer_submission'
     })
 
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       validated.version + 2
     )
@@ -467,8 +463,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         'This summary log can no longer be submitted as validated. Please re-upload.',
       reason: 'no_commit'
     })
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       validated.version + 2
     )
@@ -505,8 +500,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         'This summary log can no longer be submitted as validated. Please re-upload.',
       reason: 'context_changed'
     })
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       validated.version + 2
     )

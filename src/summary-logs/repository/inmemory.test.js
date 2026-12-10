@@ -4,7 +4,6 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { createInMemorySummaryLogsRepository } from './inmemory.js'
 import { testSummaryLogsRepositoryContract } from './port.contract.js'
 import { summaryLogFactory } from './contract/test-data.js'
-import { waitForVersion } from './contract/test-helpers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 
 /** @import { SummaryLogsRepository, SummaryLogsRepositoryFactory } from './port.js' */
@@ -48,19 +47,17 @@ describe('In-memory summary logs repository', () => {
         summaryLogFactory.validating({ file: { name: 'original.xlsx' } })
       )
 
-      const retrieved = await waitForVersion(repository, toSummaryLogId(id), 1)
-      retrieved.summaryLog.file.name = 'modified.xlsx'
-      retrieved.summaryLog.file.uri = 's3://hacked-bucket/hacked-key'
+      const retrieved = await repository.findById(toSummaryLogId(id), 1)
+      Object.assign(retrieved.summaryLog.file, {
+        name: 'modified.xlsx',
+        uri: 's3://hacked-bucket/hacked-key'
+      })
 
-      const retrievedAgain = await waitForVersion(
-        repository,
-        toSummaryLogId(id),
-        1
-      )
-      expect(retrievedAgain.summaryLog.file.name).toBe('original.xlsx')
-      expect(retrievedAgain.summaryLog.file.uri).toBe(
-        's3://test-bucket/test-key'
-      )
+      const retrievedAgain = await repository.findById(toSummaryLogId(id), 1)
+      expect(retrievedAgain.summaryLog.file).toMatchObject({
+        name: 'original.xlsx',
+        uri: 's3://test-bucket/test-key'
+      })
     })
 
     it('stores independent copies that cannot be modified by input mutation', async () => {
@@ -77,9 +74,11 @@ describe('In-memory summary logs repository', () => {
       summaryLog.file.name = 'mutated.xlsx'
       summaryLog.file.uri = 's3://mutated-bucket/mutated-key'
 
-      const retrieved = await waitForVersion(repository, toSummaryLogId(id), 1)
-      expect(retrieved.summaryLog.file.name).toBe('original.xlsx')
-      expect(retrieved.summaryLog.file.uri).toBe('s3://test-bucket/test-key')
+      const retrieved = await repository.findById(toSummaryLogId(id), 1)
+      expect(retrieved.summaryLog.file).toMatchObject({
+        name: 'original.xlsx',
+        uri: 's3://test-bucket/test-key'
+      })
     })
 
     it('stores independent copies on update', async () => {
@@ -111,9 +110,11 @@ describe('In-memory summary logs repository', () => {
       updates.file.name = 'mutated.xlsx'
       updates.file.uri = 's3://evil-bucket/evil-key'
 
-      const retrieved = await waitForVersion(repository, toSummaryLogId(id), 2)
-      expect(retrieved.summaryLog.file.name).toBe('updated.xlsx')
-      expect(retrieved.summaryLog.file.uri).toBe('s3://test-bucket/test-key')
+      const retrieved = await repository.findById(toSummaryLogId(id), 2)
+      expect(retrieved.summaryLog.file).toMatchObject({
+        name: 'updated.xlsx',
+        uri: 's3://test-bucket/test-key'
+      })
     })
   })
 })

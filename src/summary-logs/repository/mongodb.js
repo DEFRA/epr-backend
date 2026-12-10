@@ -208,18 +208,29 @@ const summaryLogs = (db) =>
   /** @type {Collection<SummaryLogDocument>} */ (db.collection(COLLECTION_NAME))
 
 /**
+ * @overload
+ * @param {Db} db
+ * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} minimumVersion
+ * @param {ConsistencyBudget} [consistencyBudget]
+ * @returns {Promise<SummaryLogVersion>}
+ */
+/**
+ * @overload
  * @param {Db} db
  * @param {Filter<SummaryLogDocument>} filter
  * @param {number} [minimumVersion]
  * @param {ConsistencyBudget} [consistencyBudget]
  * @returns {Promise<SummaryLogVersion | null>}
  */
-const findOneVersion = async (
-  db,
-  filter,
-  minimumVersion,
-  consistencyBudget
-) => {
+/**
+ * @param {Db} db
+ * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} [minimumVersion]
+ * @param {ConsistencyBudget} [consistencyBudget]
+ * @returns {Promise<SummaryLogVersion | null>}
+ */
+async function findOneVersion(db, filter, minimumVersion, consistencyBudget) {
   const doc = await readAtMinimumVersion(
     () => summaryLogs(db).findOne(recorded(filter)),
     minimumVersion,
@@ -236,19 +247,32 @@ const findOneVersion = async (
  * @param {Db} db
  * @param {ConsistencyBudget} consistencyBudget
  */
-const findById =
-  (db, consistencyBudget) =>
+const findById = (db, consistencyBudget) => {
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @returns {Promise<SummaryLogVersion | null>}
+   */
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @param {number} minimumVersion
+   * @returns {Promise<SummaryLogVersion>}
+   */
   /**
    * @param {SummaryLogId} id
    * @param {number} [minimumVersion]
    */
-  async (id, minimumVersion) =>
-    findOneVersion(
+  async function findSummaryLogById(id, minimumVersion) {
+    return findOneVersion(
       db,
       { _id: validateId(id) },
       minimumVersion,
       consistencyBudget
     )
+  }
+  return findSummaryLogById
+}
 
 /** @param {Db} db */
 const findByFileId = (db) => async (/** @type {SummaryLogFileId} */ fileId) =>

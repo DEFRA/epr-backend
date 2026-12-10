@@ -17,7 +17,6 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
@@ -122,7 +121,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog).toMatchObject({
       status: SUMMARY_LOG_STATUS.VALIDATING,
       year: 2026,
@@ -223,8 +222,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         const response = await completeAccreditedUpload(year, summaryLogId)
 
         expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-        const stored = await waitForVersion(
-          accreditedSummaryLogsRepository,
+        const stored = await accreditedSummaryLogsRepository.findById(
           summaryLogId,
           1
         )
@@ -287,7 +285,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.PREPROCESSING)
     expect(summaryLogsWorker.validate).not.toHaveBeenCalled()
   })
@@ -312,7 +310,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         numberOfRejectedFiles: 0
       }
     })
-    await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    await summaryLogsRepository.findById(summaryLogId, 1)
 
     const response = await server.inject({
       method: 'POST',
@@ -321,7 +319,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const updated = await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+    const updated = await summaryLogsRepository.findById(summaryLogId, 2)
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
     expect(updated.summaryLog.year).toBe(2026)
   })
@@ -375,8 +373,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
 
         expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-        const { summaryLog } = await waitForVersion(
-          summaryLogsRepository,
+        const { summaryLog } = await summaryLogsRepository.findById(
           summaryLogId,
           1
         )

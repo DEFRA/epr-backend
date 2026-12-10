@@ -1,6 +1,3 @@
-// Re-export from shared location for backwards compatibility with tests
-export { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
-
 /**
  * Seeds a summary log a test needs to exist, and waits until it can be read,
  * so the test body reads it as usual.

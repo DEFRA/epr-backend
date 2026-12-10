@@ -31,7 +31,6 @@ import {
   buildSummaryLogCommitFor,
   summaryLogFactory
 } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
 import { config } from '#root/config.js'
@@ -193,7 +192,7 @@ describe('summary-log routes by natural key', () => {
     )
     return {
       summaryLogId,
-      ...(await waitForVersion(summaryLogsRepository, summaryLogId, 1))
+      ...(await summaryLogsRepository.findById(summaryLogId, 1))
     }
   }
 
@@ -213,7 +212,7 @@ describe('summary-log routes by natural key', () => {
       meta: { PROCESSING_TYPE: PROCESSING_TYPES.REPROCESSOR_INPUT },
       commit
     })
-    await waitForVersion(summaryLogsRepository, summaryLogId, version + 1)
+    await summaryLogsRepository.findById(summaryLogId, version + 1)
     return summaryLogId
   }
 
@@ -247,11 +246,7 @@ describe('summary-log routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-        const stored = await waitForVersion(
-          summaryLogsRepository,
-          summaryLogId,
-          1
-        )
+        const stored = await summaryLogsRepository.findById(summaryLogId, 1)
         expect(stored.summaryLog).toMatchObject({
           organisationNumber,
           registrationNumber,
@@ -320,7 +315,7 @@ describe('summary-log routes by natural key', () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog).toMatchObject({
       registrationNumber: REPROCESSOR_NUMBER,
       accreditationNumber: null
@@ -339,7 +334,7 @@ describe('summary-log routes by natural key', () => {
       payload: uploadCompletedFor(REPROCESSOR_NUMBER)
     })
 
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog.validatedAgainstSummaryLogId).toBe(
       NO_PRIOR_SUBMISSION
     )

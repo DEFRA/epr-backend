@@ -18,7 +18,6 @@ import {
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
@@ -221,7 +220,7 @@ describe('SummaryLogsValidator integration', () => {
 
     await validateSummaryLog(toSummaryLogId(summaryLogId)).catch((err) => err)
 
-    const updated = await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+    const updated = await summaryLogsRepository.findById(summaryLogId, 2)
 
     return {
       summaryLogId,

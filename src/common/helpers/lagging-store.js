@@ -33,12 +33,26 @@ const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
  * still lags.
  *
  * @template {{ version: number }} T
+ * @overload
+ * @param {() => T | null} read
+ * @param {number} minimumVersion
+ * @returns {Promise<T>}
+ */
+/**
+ * @template {{ version: number }} T
+ * @overload
  * @param {() => T | null} read
  * @param {number} [minimumVersion]
  * @returns {Promise<T | null>}
  */
-export const readSecondaryAtMinimumVersion = async (read, minimumVersion) =>
-  minimumVersion === undefined
+/**
+ * @template {{ version: number }} T
+ * @param {() => T | null} read
+ * @param {number} [minimumVersion]
+ * @returns {Promise<T | null>}
+ */
+export async function readSecondaryAtMinimumVersion(read, minimumVersion) {
+  return minimumVersion === undefined
     ? read()
     : readAtMinimumVersion(
         async () => {
@@ -48,6 +62,7 @@ export const readSecondaryAtMinimumVersion = async (read, minimumVersion) =>
         minimumVersion,
         CATCH_UP_BUDGET
       )
+}
 
 /**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB

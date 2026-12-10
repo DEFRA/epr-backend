@@ -107,19 +107,31 @@ const holdingFile = (secondary, fileId) =>
   [...secondary].find(([, held]) => held?.summaryLog?.file?.id === fileId) ?? []
 
 /** @param {LaggingStore<SummaryLogStore>} store */
-const findById =
-  (store) =>
+const findById = (store) => {
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @returns {Promise<SummaryLogVersion | null>}
+   */
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @param {number} minimumVersion
+   * @returns {Promise<SummaryLogVersion>}
+   */
   /**
    * @param {SummaryLogId} id
    * @param {number} [minimumVersion]
    */
-  async (id, minimumVersion) => {
+  async function findSummaryLogById(id, minimumVersion) {
     const validatedId = validateId(id)
     return readSecondaryAtMinimumVersion(
       () => toVersion(validatedId, store.secondary().get(validatedId)),
       minimumVersion
     )
   }
+  return findSummaryLogById
+}
 
 /** @param {LaggingStore<SummaryLogStore>} store */
 const findByFileId =

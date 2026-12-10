@@ -5,17 +5,16 @@ import {
   transitionStatus
 } from '#domain/summary-logs/status.js'
 import { buildFile, buildPendingFile, summaryLogFactory } from './test-data.js'
-import { waitForVersion } from './test-helpers.js'
 
 const createAndInsertSummaryLog = async (repository, idPrefix, summaryLog) => {
   const id = `${idPrefix}-${randomUUID()}`
   await repository.insert(id, summaryLog)
-  return { id, initial: await waitForVersion(repository, id, 1) }
+  return { id, initial: await repository.findById(id, 1) }
 }
 
 const updateAndFetch = async (repository, id, version, updates) => {
   await repository.update(id, version, updates)
-  return waitForVersion(repository, id, version + 1)
+  return repository.findById(id, version + 1)
 }
 
 export const testOptimisticConcurrency = (it) => {
@@ -85,7 +84,7 @@ export const testOptimisticConcurrency = (it) => {
           output: { statusCode: 409 }
         })
 
-        const final = await waitForVersion(repository, id, 2)
+        const final = await repository.findById(id, 2)
         expect(final.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
         expect(final.version).toBe(2)
       })
@@ -173,7 +172,7 @@ export const testOptimisticConcurrency = (it) => {
           }
         })
 
-        const final = await waitForVersion(repository, id, 2)
+        const final = await repository.findById(id, 2)
         expect(final.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
         expect(final.version).toBe(2)
       })
@@ -210,7 +209,7 @@ export const testOptimisticConcurrency = (it) => {
           output: { statusCode: 409 }
         })
 
-        const final = await waitForVersion(repository, id, 2)
+        const final = await repository.findById(id, 2)
         expect(final.version).toBe(2)
         expect([
           SUMMARY_LOG_STATUS.VALIDATING,

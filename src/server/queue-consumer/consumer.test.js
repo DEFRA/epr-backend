@@ -36,7 +36,6 @@ import {
   PROCESSING_TYPES,
   SUMMARY_LOG_META_FIELDS
 } from '#domain/summary-logs/meta-fields.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { settled } from '#common/helpers/lagging-store.js'
 
@@ -72,7 +71,7 @@ const insertSubmitting = async (repository, id, overrides) => {
     expiresAt: calculateExpiresAt(SUMMARY_LOG_STATUS.SUBMITTING),
     commit: buildSummaryLogCommit()
   })
-  await waitForVersion(repository, summaryLogId, 2)
+  await repository.findById(summaryLogId, 2)
 }
 
 const REGISTERED_ONLY_META = {
@@ -379,8 +378,7 @@ describe('createCommandQueueConsumer', () => {
 
       await eventHandlers.timeout_error(error, message)
 
-      const { summaryLog } = await waitForVersion(
-        summaryLogsRepository,
+      const { summaryLog } = await summaryLogsRepository.findById(
         'summary-123',
         2
       )
@@ -407,8 +405,7 @@ describe('createCommandQueueConsumer', () => {
 
       await eventHandlers.timeout_error(error, message)
 
-      const { summaryLog } = await waitForVersion(
-        summaryLogsRepository,
+      const { summaryLog } = await summaryLogsRepository.findById(
         'summary-123',
         2
       )
@@ -840,8 +837,7 @@ describe('createCommandQueueConsumer', () => {
 
           await handleMessage(message)
 
-          const { summaryLog } = await waitForVersion(
-            summaryLogsRepository,
+          const { summaryLog } = await summaryLogsRepository.findById(
             'log-123',
             2
           )
@@ -1041,8 +1037,7 @@ describe('createCommandQueueConsumer', () => {
             'Database timeout'
           )
 
-          const { summaryLog } = await waitForVersion(
-            summaryLogsRepository,
+          const { summaryLog } = await summaryLogsRepository.findById(
             'log-123',
             2
           )
@@ -1132,8 +1127,7 @@ describe('createCommandQueueConsumer', () => {
 
         await handleMessage(message)
 
-        const { summaryLog } = await waitForVersion(
-          summaryLogsRepository,
+        const { summaryLog } = await summaryLogsRepository.findById(
           'log-123',
           3
         )
@@ -1264,8 +1258,7 @@ describe('createCommandQueueConsumer', () => {
             })
           })
 
-          const { summaryLog } = await waitForVersion(
-            summaryLogsRepository,
+          const { summaryLog } = await summaryLogsRepository.findById(
             'log-123',
             3
           )
@@ -1378,8 +1371,7 @@ describe('createCommandQueueConsumer', () => {
 
           await expect(handleMessage(message)).rejects.toThrow('Sync failed')
 
-          const { summaryLog } = await waitForVersion(
-            summaryLogsRepository,
+          const { summaryLog } = await summaryLogsRepository.findById(
             'log-123',
             3
           )

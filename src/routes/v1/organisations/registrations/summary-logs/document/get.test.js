@@ -3,7 +3,6 @@ import { ObjectId } from 'mongodb'
 
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -139,7 +138,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       await summaryLogsRepository.update(summaryLogId, 1, {
         loadsByReportingPeriod
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 

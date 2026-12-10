@@ -15,7 +15,7 @@ import {
  * Wait for the inmemory repository's stale cache to sync.
  * The repository uses setImmediate for cache updates.
  *
- * Note: We can't use waitForVersion here because createEprOrganisationScenarios
+ * Note: We can't read at a minimum version here because createEprOrganisationScenarios
  * doesn't return the created organisations, and we query by organisation number
  * rather than findById().
  */

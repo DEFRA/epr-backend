@@ -13,7 +13,7 @@ import {
   buildSummaryLogCommit,
   summaryLogFactory
 } from './test-data.js'
-import { waitForVersion, seedSummaryLog } from './test-helpers.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 export const testUpdateBehaviour = (it) => {
   describe('update', () => {
@@ -37,7 +37,7 @@ export const testUpdateBehaviour = (it) => {
         })
 
         await repository.insert(id, summaryLog)
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         await repository.update(id, current.version, {
           ...transitionStatus(
@@ -50,7 +50,7 @@ export const testUpdateBehaviour = (it) => {
           })
         })
 
-        const found = await waitForVersion(repository, id, current.version + 1)
+        const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
         expect(found.summaryLog.file.status).toBe('complete')
         expect(found.summaryLog.file.uri).toBe('s3://test-bucket/test-key')
@@ -63,7 +63,7 @@ export const testUpdateBehaviour = (it) => {
         })
 
         await repository.insert(id, summaryLog)
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         const written = await repository.update(
           id,
@@ -99,7 +99,7 @@ export const testUpdateBehaviour = (it) => {
             file: buildPendingFile()
           })
         )
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         await repository.update(
           id,
@@ -107,7 +107,7 @@ export const testUpdateBehaviour = (it) => {
           transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.REJECTED)
         )
 
-        const found = await waitForVersion(repository, id, current.version + 1)
+        const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog.status).toBe(SUMMARY_LOG_STATUS.REJECTED)
         expect(found.summaryLog.organisationNumber).toBe('500123')
         expect(found.summaryLog.registrationNumber).toBe('R25SR500010456PL')
@@ -117,7 +117,7 @@ export const testUpdateBehaviour = (it) => {
         const id = `contract-update-without-ids-${randomUUID()}`
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -125,7 +125,7 @@ export const testUpdateBehaviour = (it) => {
           registrationId: 'reg-456'
         })
 
-        const found = await waitForVersion(repository, id, current.version + 1)
+        const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog).not.toHaveProperty('organisationId')
         expect(found.summaryLog).not.toHaveProperty('registrationId')
       })
@@ -139,14 +139,14 @@ export const testUpdateBehaviour = (it) => {
         })
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
           commit
         })
 
-        const found = await waitForVersion(repository, id, current.version + 1)
+        const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog.commit).toEqual(commit)
       })
 
@@ -155,14 +155,14 @@ export const testUpdateBehaviour = (it) => {
         const affectedLaterYearRows = buildAffectedLaterYearRows()
 
         await repository.insert(id, summaryLogFactory.validating())
-        const current = await waitForVersion(repository, id, 1)
+        const current = await repository.findById(id, 1)
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
           affectedLaterYearRows
         })
 
-        const found = await waitForVersion(repository, id, current.version + 1)
+        const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog.affectedLaterYearRows).toEqual(
           affectedLaterYearRows
         )
@@ -222,7 +222,7 @@ export const testUpdateBehaviour = (it) => {
         it('strips unknown fields from updates', async () => {
           const id = `contract-strip-update-${randomUUID()}`
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(
@@ -233,11 +233,7 @@ export const testUpdateBehaviour = (it) => {
             evilField: 'rm -rf /'
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.hackerField).toBeUndefined()
           expect(found.summaryLog.evilField).toBeUndefined()
           expect(found.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
@@ -246,7 +242,7 @@ export const testUpdateBehaviour = (it) => {
         it('leaves periodsRequiringResubmission absent when an update omits it', async () => {
           const id = `contract-no-resubmission-periods-${randomUUID()}`
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
           const { periodsRequiringResubmission: _omitted, ...loads } =
             emptyLoadsByReportingPeriod()
 
@@ -258,11 +254,7 @@ export const testUpdateBehaviour = (it) => {
             loadsByReportingPeriod: loads
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.loadsByReportingPeriod).toBeDefined()
           expect(found.summaryLog.loadsByReportingPeriod).not.toHaveProperty(
             'periodsRequiringResubmission'
@@ -316,7 +308,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-validation-counts-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -326,11 +318,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
 
           expect(found.summaryLog.validation.counts).toEqual({
             fatal: 22,
@@ -344,7 +332,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-validation-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -360,11 +348,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.validation.issues).toHaveLength(1)
           expect(found.summaryLog.validation.issues[0]).toMatchObject({
             severity: 'fatal',
@@ -378,7 +362,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-validation-empty-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(
@@ -390,11 +374,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.validation.issues).toEqual([])
         })
 
@@ -402,7 +382,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-validation-multiple-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -424,11 +404,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.validation.issues).toHaveLength(2)
           expect(found.summaryLog.validation.issues[0].category).toBe(
             'business'
@@ -442,7 +418,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-validation-code-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          const current = await waitForVersion(repository, id, 1)
+          const current = await repository.findById(id, 1)
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -459,11 +435,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.validation.issues[0]).toMatchObject({
             severity: 'fatal',
             category: 'technical',
@@ -477,7 +449,7 @@ export const testUpdateBehaviour = (it) => {
           const id = `contract-preserve-validation-${randomUUID()}`
 
           await repository.insert(id, summaryLogFactory.validating())
-          let current = await waitForVersion(repository, id, 1)
+          let current = await repository.findById(id, 1)
 
           // First update: add validation issues
           await repository.update(id, current.version, {
@@ -494,7 +466,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          current = await waitForVersion(repository, id, current.version + 1)
+          current = await repository.findById(id, current.version + 1)
 
           // Second update: update file name only
           await repository.update(id, current.version, {
@@ -504,11 +476,7 @@ export const testUpdateBehaviour = (it) => {
             }
           })
 
-          const found = await waitForVersion(
-            repository,
-            id,
-            current.version + 1
-          )
+          const found = await repository.findById(id, current.version + 1)
           expect(found.summaryLog.file.name).toBe('updated-filename.xlsx')
           expect(found.summaryLog.validation.issues).toHaveLength(1)
           expect(found.summaryLog.validation.issues[0].message).toBe(

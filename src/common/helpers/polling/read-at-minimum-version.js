@@ -48,19 +48,35 @@ const consistencyTimeout = (minimumVersion, lastRead) =>
  * timeout. A later request will likely succeed, once the secondary catches up.
  *
  * @template {{ version: number }} T
+ * @overload
+ * @param {() => Promise<T | null>} read
+ * @param {number} minimumVersion
+ * @param {ConsistencyBudget} [budget]
+ * @returns {Promise<T>}
+ */
+/**
+ * @template {{ version: number }} T
+ * @overload
  * @param {() => Promise<T | null>} read
  * @param {number | undefined} minimumVersion
  * @param {ConsistencyBudget} [budget]
  * @returns {Promise<T | null>}
  */
-export const readAtMinimumVersion = async (
+/**
+ * @template {{ version: number }} T
+ * @param {() => Promise<T | null>} read
+ * @param {number | undefined} minimumVersion
+ * @param {ConsistencyBudget} [budget]
+ * @returns {Promise<T | null>}
+ */
+export async function readAtMinimumVersion(
   read,
   minimumVersion,
   {
     budgetMs = DEFAULT_CONSISTENCY_BUDGET_MS,
     firstWaitMs = DEFAULT_FIRST_WAIT_MS
   } = {}
-) => {
+) {
   if (minimumVersion === undefined) {
     return read()
   }

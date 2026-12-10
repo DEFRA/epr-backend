@@ -29,7 +29,6 @@ import {
   submitSummaryLogCommand,
   validateSummaryLogCommand
 } from '#server/queue-consumer/summary-log-commands.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import {
   summaryLogContentParamsSchema,
   summaryLogContentPayloadSchema
@@ -245,14 +244,10 @@ const submitValidatedLog = async (request, submitPayload, deps) => {
     accreditationNumber
   })
 
-  await waitForVersion(summaryLogsRepository, summaryLogId, transition.version)
+  await summaryLogsRepository.findById(summaryLogId, transition.version)
   await runCommand(submitSummaryLogCommand, submitPayload, deps)
 
-  return waitForVersion(
-    summaryLogsRepository,
-    summaryLogId,
-    transition.version + 1
-  )
+  return summaryLogsRepository.findById(summaryLogId, transition.version + 1)
 }
 
 export const devSummaryLogsSubmitPath =
@@ -337,16 +332,11 @@ export const devSummaryLogsSubmit = {
     }
 
     try {
-      await waitForVersion(
-        summaryLogsRepository,
-        summaryLogId,
-        INSERTED_VERSION
-      )
+      await summaryLogsRepository.findById(summaryLogId, INSERTED_VERSION)
       await runCommand(validateSummaryLogCommand, { summaryLogId }, deps)
 
       /** @type {SummaryLogVersion} */
-      const validated = await waitForVersion(
-        summaryLogsRepository,
+      const validated = await summaryLogsRepository.findById(
         summaryLogId,
         VALIDATED_VERSION
       )

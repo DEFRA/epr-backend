@@ -17,7 +17,6 @@ import {
   buildAffectedLaterYearRows,
   summaryLogFactory
 } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -149,7 +148,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       await summaryLogsRepository.update(summaryLogId, 1, {
         loads
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -190,7 +189,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       await summaryLogsRepository.update(summaryLogId, 1, {
         affectedLaterYearRows
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -230,7 +229,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           MATERIAL: 'Paper_and_board'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -253,7 +252,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           ACCREDITATION_NUMBER: '87654321'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -274,7 +273,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           MATERIAL: 'Glass'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -315,7 +314,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       await summaryLogsRepository.update(summaryLogId, 1, {
         meta: dirtyMeta
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 

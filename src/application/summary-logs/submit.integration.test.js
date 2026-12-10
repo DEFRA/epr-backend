@@ -40,7 +40,6 @@ import {
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
@@ -295,7 +294,7 @@ const setupSubmit = async ({
   }
 
   await createSummaryLogsValidator(deps)(summaryLogId)
-  const validated = await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+  const validated = await summaryLogsRepository.findById(summaryLogId, 2)
   expect(validated.summaryLog.validation?.issues).toEqual([])
   expect(validated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
 
@@ -304,14 +303,14 @@ const setupSubmit = async ({
     await summaryLogsRepository.update(summaryLogId, validated.version, {
       loadsByReportingPeriod
     })
-    await waitForVersion(summaryLogsRepository, summaryLogId, 3)
+    await summaryLogsRepository.findById(summaryLogId, 3)
   }
 
   const submitting =
     await summaryLogsRepository.transitionToSubmittingExclusive(summaryLogId)
   expect(submitting.success).toBe(true)
   const submittingVersion = submitting.version
-  await waitForVersion(summaryLogsRepository, summaryLogId, submittingVersion)
+  await summaryLogsRepository.findById(summaryLogId, submittingVersion)
 
   return {
     deps,
@@ -357,8 +356,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
     )
 
     // The guard throws before any write, so the log is untouched.
-    const { summaryLog, version } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog, version } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion
     )
@@ -388,8 +386,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
 
     await submitSummaryLog(summaryLogId, deps)
 
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion + 1
     )
@@ -428,8 +425,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       '1002'
     ])
 
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion + 1
     )
@@ -459,8 +455,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
 
     await submitSummaryLog(summaryLogId, deps)
 
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion + 1
     )
@@ -769,8 +764,7 @@ describe('submitSummaryLog commits what validation saved', () => {
 
     await submitSummaryLog(validatedBeforeRelease, deps)
 
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       validatedBeforeRelease,
       2
     )
@@ -808,8 +802,7 @@ describe('submitSummaryLog commits what validation saved', () => {
 
     await submitSummaryLog(summaryLogId, deps)
 
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion + 1
     )

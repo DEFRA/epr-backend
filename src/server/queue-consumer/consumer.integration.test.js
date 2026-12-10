@@ -17,7 +17,6 @@ import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 
@@ -513,8 +512,7 @@ describe('SQS command queue consumer integration', () => {
         )
 
         // Summary log should be marked as failed on the final attempt
-        const { summaryLog } = await waitForVersion(
-          summaryLogsRepository,
+        const { summaryLog } = await summaryLogsRepository.findById(
           summaryLogId,
           2
         )

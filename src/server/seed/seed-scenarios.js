@@ -30,7 +30,6 @@ import {
   prepareOrgUpdate,
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -230,7 +229,7 @@ async function buildApprovedOrgForSeed(
     })
   )
 
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
+  return organisationAdministrationRepository.findById(org.id, written)
 }
 
 /**
@@ -280,7 +279,7 @@ async function buildActiveOrgForSeed(
     })
   )
 
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
+  return organisationAdministrationRepository.findById(org.id, written)
 }
 
 /**
@@ -329,7 +328,7 @@ async function buildActiveOrgWithSuspendedAccreditation(
     })
   )
 
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
+  return organisationAdministrationRepository.findById(org.id, written)
 }
 
 /**
