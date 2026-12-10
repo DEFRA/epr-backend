@@ -23,6 +23,7 @@ import {
   createDocumentSchema
 } from './write.schema.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
@@ -63,6 +64,7 @@ export const overseasSiteMatchDecisionPost = {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
+    /** @type {RouteOptionsValidate} */
     validate: validatedByJoi(
       {
         query: noQuerySchema,

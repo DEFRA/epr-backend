@@ -17,6 +17,7 @@ import {
   toResource
 } from './resource.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
@@ -26,6 +27,7 @@ export const overseasSiteMatchDecisionGet = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
+    /** @type {RouteOptionsValidate} */
     validate: validatedByJoi(
       { params: decisionKeySchema, query: noQuerySchema },
       refuseInvalidRequest

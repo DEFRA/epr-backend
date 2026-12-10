@@ -10,6 +10,7 @@ import {
 import { decisionsResponseSchema } from './response.schema.js'
 import { decisionsPath, refuseInvalidRequest, toResource } from './resource.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
@@ -23,6 +24,7 @@ export const overseasSiteMatchDecisionsList = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
+    /** @type {RouteOptionsValidate} */
     validate: validatedByJoi({ query: noQuerySchema }, refuseInvalidRequest),
     response: { status: { 200: decisionsResponseSchema } }
   },

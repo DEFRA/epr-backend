@@ -23,6 +23,7 @@ import {
 } from './resource.js'
 
 /**
+ * @import { RouteOptionsValidate } from '@hapi/hapi'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
@@ -39,6 +40,7 @@ const checkAt = (accredited) => ({
       onPreAuth: { method: negotiateJsonApi },
       onPreResponse: { method: respondWithJsonApiErrors }
     },
+    /** @type {RouteOptionsValidate} */
     validate: validatedByJoi(
       {
         params: Joi.object({
