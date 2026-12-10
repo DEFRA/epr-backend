@@ -54,8 +54,11 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-update-status-expires-at-${randomUUID()}`
         const newExpiresAt = new Date('2024-12-26T12:00:00.000Z')
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await repository.update(id, current.version, {
           status: SUMMARY_LOG_STATUS.VALIDATED,
@@ -70,8 +73,11 @@ export const testExpiresAtBehaviour = (it) => {
       it('updates status and expiresAt to null together', async () => {
         const id = `contract-update-expires-at-null-${randomUUID()}`
 
-        await repository.insert(id, summaryLogFactory.submitting())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.submitting()
+        )
 
         await repository.update(id, current.version, {
           status: SUMMARY_LOG_STATUS.SUBMITTED,
@@ -87,8 +93,11 @@ export const testExpiresAtBehaviour = (it) => {
         const id = `contract-preserve-expires-at-${randomUUID()}`
         const expiresAt = new Date('2024-12-26T12:00:00.000Z')
 
-        await repository.insert(id, summaryLogFactory.validating({ expiresAt }))
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating({ expiresAt })
+        )
 
         await repository.update(id, current.version, {
           meta: { MATERIAL: 'Paper' }
@@ -101,8 +110,11 @@ export const testExpiresAtBehaviour = (it) => {
       it('rejects update with status but without expiresAt', async () => {
         const id = `contract-status-without-expires-at-${randomUUID()}`
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await expect(
           repository.update(id, current.version, {
@@ -114,8 +126,11 @@ export const testExpiresAtBehaviour = (it) => {
       it('rejects update with expiresAt but without status', async () => {
         const id = `contract-expires-at-without-status-${randomUUID()}`
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await expect(
           repository.update(id, current.version, {

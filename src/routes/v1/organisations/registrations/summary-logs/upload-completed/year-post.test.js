@@ -22,6 +22,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { readSettledSetup } from '#test/read-settled-setup.js'
 
 const mockRecordStatusTransition = vi.fn()
 
@@ -310,7 +311,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         numberOfRejectedFiles: 0
       }
     })
-    await summaryLogsRepository.findById(summaryLogId, 1)
+    await readSettledSetup(summaryLogsRepository, summaryLogId, 1)
 
     const response = await server.inject({
       method: 'POST',

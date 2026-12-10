@@ -61,6 +61,8 @@ import {
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { settled } from '#common/helpers/lagging-store.js'
+import { seedSummaryLogUpdate } from '#summary-logs/repository/contract/test-helpers.js'
+import { readSettledSetup } from '#test/read-settled-setup.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -300,17 +302,21 @@ const setupSubmit = async ({
 
   // Seeded after validation, which computes its own, so the test controls it.
   if (loadsByReportingPeriod) {
-    await summaryLogsRepository.update(summaryLogId, validated.version, {
-      loadsByReportingPeriod
-    })
-    await summaryLogsRepository.findById(summaryLogId, 3)
+    await seedSummaryLogUpdate(
+      summaryLogsRepository,
+      summaryLogId,
+      validated.version,
+      {
+        loadsByReportingPeriod
+      }
+    )
   }
 
   const submitting =
     await summaryLogsRepository.transitionToSubmittingExclusive(summaryLogId)
   expect(submitting.success).toBe(true)
   const submittingVersion = submitting.version
-  await summaryLogsRepository.findById(summaryLogId, submittingVersion)
+  await readSettledSetup(summaryLogsRepository, summaryLogId, submittingVersion)
 
   return {
     deps,

@@ -38,6 +38,10 @@ import {
 } from '#domain/summary-logs/meta-fields.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { settled } from '#common/helpers/lagging-store.js'
+import {
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/repository/contract/test-helpers.js'
 
 vi.mock('sqs-consumer')
 vi.mock('@aws-sdk/client-sqs', () => ({
@@ -58,7 +62,8 @@ vi.mock('#application/summary-logs/metrics.js')
  */
 const insertSubmitting = async (repository, id, overrides) => {
   const summaryLogId = toSummaryLogId(id)
-  await repository.insert(
+  await seedSummaryLog(
+    repository,
     summaryLogId,
     summaryLogFactory.validating({
       organisationNumber: DEFAULT_ORG_NUMBER,
@@ -66,12 +71,11 @@ const insertSubmitting = async (repository, id, overrides) => {
       ...overrides
     })
   )
-  await repository.update(summaryLogId, 1, {
+  await seedSummaryLogUpdate(repository, summaryLogId, 1, {
     status: SUMMARY_LOG_STATUS.SUBMITTING,
     expiresAt: calculateExpiresAt(SUMMARY_LOG_STATUS.SUBMITTING),
     commit: buildSummaryLogCommit()
   })
-  await repository.findById(summaryLogId, 2)
 }
 
 const REGISTERED_ONLY_META = {

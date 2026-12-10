@@ -8,6 +8,7 @@ import {
   addOrUpdateOrganisationUser,
   ORGANISATION_USER_RESULTS
 } from './add-or-update-organisation-user.js'
+import { seedOrganisations } from '#repositories/organisations/contract/seed-organisations.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -131,8 +132,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await organisationsStore.findById(org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({
@@ -199,8 +199,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await organisationsStore.findById(org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({
@@ -261,8 +260,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await organisationsStore.findById(org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({

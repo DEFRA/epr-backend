@@ -13,7 +13,7 @@ import {
   buildSummaryLogCommit,
   summaryLogFactory
 } from './test-data.js'
-import { seedSummaryLog } from './test-helpers.js'
+import { seedSummaryLog, seedSummaryLogUpdate } from './test-helpers.js'
 
 export const testUpdateBehaviour = (it) => {
   describe('update', () => {
@@ -36,8 +36,7 @@ export const testUpdateBehaviour = (it) => {
           file: buildPendingFile({ name: 'scanning.xlsx' })
         })
 
-        await repository.insert(id, summaryLog)
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(repository, id, summaryLog)
 
         await repository.update(id, current.version, {
           ...transitionStatus(
@@ -62,8 +61,7 @@ export const testUpdateBehaviour = (it) => {
           file: buildPendingFile()
         })
 
-        await repository.insert(id, summaryLog)
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(repository, id, summaryLog)
 
         const written = await repository.update(
           id,
@@ -91,7 +89,8 @@ export const testUpdateBehaviour = (it) => {
       it('preserves existing fields not included in update', async () => {
         const id = `contract-preserve-${randomUUID()}`
 
-        await repository.insert(
+        const current = await seedSummaryLog(
+          repository,
           id,
           summaryLogFactory.preprocessing({
             organisationNumber: '500123',
@@ -99,7 +98,6 @@ export const testUpdateBehaviour = (it) => {
             file: buildPendingFile()
           })
         )
-        const current = await repository.findById(id, 1)
 
         await repository.update(
           id,
@@ -116,8 +114,11 @@ export const testUpdateBehaviour = (it) => {
       it('stores no organisation or registration ids an update names', async () => {
         const id = `contract-update-without-ids-${randomUUID()}`
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -138,8 +139,11 @@ export const testUpdateBehaviour = (it) => {
           counts: { created: 2, updated: 1, decemberWasteRowCount: 1 }
         })
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
@@ -154,8 +158,11 @@ export const testUpdateBehaviour = (it) => {
         const id = `contract-update-affected-later-year-rows-${randomUUID()}`
         const affectedLaterYearRows = buildAffectedLaterYearRows()
 
-        await repository.insert(id, summaryLogFactory.validating())
-        const current = await repository.findById(id, 1)
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
 
         await repository.update(id, current.version, {
           ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
@@ -221,8 +228,11 @@ export const testUpdateBehaviour = (it) => {
       describe('updates parameter', () => {
         it('strips unknown fields from updates', async () => {
           const id = `contract-strip-update-${randomUUID()}`
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(
@@ -241,8 +251,11 @@ export const testUpdateBehaviour = (it) => {
 
         it('leaves periodsRequiringResubmission absent when an update omits it', async () => {
           const id = `contract-no-resubmission-periods-${randomUUID()}`
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
           const { periodsRequiringResubmission: _omitted, ...loads } =
             emptyLoadsByReportingPeriod()
 
@@ -307,8 +320,11 @@ export const testUpdateBehaviour = (it) => {
         it('updates and retrieves validation counts', async () => {
           const id = `contract-validation-counts-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -331,8 +347,11 @@ export const testUpdateBehaviour = (it) => {
         it('updates and retrieves validation issues', async () => {
           const id = `contract-validation-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -361,8 +380,11 @@ export const testUpdateBehaviour = (it) => {
         it('updates and retrieves validation with empty issues array', async () => {
           const id = `contract-validation-empty-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(
@@ -381,8 +403,11 @@ export const testUpdateBehaviour = (it) => {
         it('updates and retrieves validation with multiple issues', async () => {
           const id = `contract-validation-multiple-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -417,8 +442,11 @@ export const testUpdateBehaviour = (it) => {
         it('updates and retrieves validation issues with optional code field', async () => {
           const id = `contract-validation-code-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          const current = await repository.findById(id, 1)
+          const current = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           await repository.update(id, current.version, {
             ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
@@ -448,25 +476,34 @@ export const testUpdateBehaviour = (it) => {
         it('preserves validation issues when updating other fields', async () => {
           const id = `contract-preserve-validation-${randomUUID()}`
 
-          await repository.insert(id, summaryLogFactory.validating())
-          let current = await repository.findById(id, 1)
+          const seeded = await seedSummaryLog(
+            repository,
+            id,
+            summaryLogFactory.validating()
+          )
 
           // First update: add validation issues
-          await repository.update(id, current.version, {
-            ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.INVALID),
-            validation: {
-              issues: [
-                {
-                  severity: 'fatal',
-                  category: 'business',
-                  message: 'Original error',
-                  context: {}
-                }
-              ]
+          const current = await seedSummaryLogUpdate(
+            repository,
+            id,
+            seeded.version,
+            {
+              ...transitionStatus(
+                seeded.summaryLog,
+                SUMMARY_LOG_STATUS.INVALID
+              ),
+              validation: {
+                issues: [
+                  {
+                    severity: 'fatal',
+                    category: 'business',
+                    message: 'Original error',
+                    context: {}
+                  }
+                ]
+              }
             }
-          })
-
-          current = await repository.findById(id, current.version + 1)
+          )
 
           // Second update: update file name only
           await repository.update(id, current.version, {

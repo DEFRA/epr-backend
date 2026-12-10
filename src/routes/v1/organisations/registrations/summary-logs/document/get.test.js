@@ -18,6 +18,10 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { asServiceMaintainer, asUnscopedAdminUser } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import {
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/repository/contract/test-helpers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -124,7 +128,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   describe('when the summary log exists', () => {
     it('returns the whole stored document, without its database ids, including fields the operator view strips', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.submitted({
           organisationId: organisation.id,
@@ -135,10 +140,9 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
       // loadsByReportingPeriod is added by update at validation time, not at
       // insert, so seed it the same way it reaches a real document.
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         loadsByReportingPeriod
       })
-      await summaryLogsRepository.findById(summaryLogId, 2)
 
       const response = await makeRequest(server)
 
