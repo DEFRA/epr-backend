@@ -11,6 +11,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import Boom from '@hapi/boom'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { writeAtVersion } from '#common/helpers/write-at-version.js'
 import { buildDownloadDisposition } from './download-disposition.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { normaliseStoredSummaryLog } from './normalise-load-row-ids.js'
@@ -119,41 +120,47 @@ const insert = (db) => async (id, summaryLog) => {
 // Older summary logs hold these; an update drops them.
 const DATABASE_IDS = { organisationId: '', registrationId: '' }
 
+/**
+ * Logs a stale update to a summary log, and gives the 409 to throw.
+ *
+ * @param {TypedLogger} logger
+ * @param {SummaryLogId} id
+ * @param {number} version
+ * @returns {(currentVersion: number) => Error}
+ */
+const versionConflict = (logger, id, version) => (currentVersion) => {
+  const conflictError = new Error(
+    `Version conflict: attempted to update with version ${version} but current version is ${currentVersion}`
+  )
+  logger.error({
+    err: conflictError,
+    message: `Version conflict detected for summary log ${id}`,
+    event: {
+      category: LOGGING_EVENT_CATEGORIES.DB,
+      action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
+      reference: id
+    }
+  })
+  return Boom.conflict(conflictError.message)
+}
+
 const update = (db, logger) => async (id, version, updates) => {
   const validatedId = validateId(id)
   const validatedUpdates = validateSummaryLogUpdate(updates)
 
-  /** @type {any} */
-  const filter = { _id: validatedId, version }
-  const result = await db.collection(COLLECTION_NAME).updateOne(filter, {
-    $set: validatedUpdates,
-    $unset: DATABASE_IDS,
-    $inc: { version: 1 }
+  const written = await writeAtVersion(db.collection(COLLECTION_NAME), {
+    filter: { _id: validatedId },
+    version,
+    update: { $set: validatedUpdates, $unset: DATABASE_IDS },
+    options: { projection: { version: 1 } },
+    conflict: versionConflict(logger, validatedId, version)
   })
 
-  if (result.matchedCount === 0) {
-    /** @type {any} */
-    const findFilter = { _id: validatedId }
-    const existing = await db.collection(COLLECTION_NAME).findOne(findFilter)
-
-    if (!existing) {
-      throw Boom.notFound(`Summary log with id ${validatedId} not found`)
-    }
-
-    const conflictError = new Error(
-      `Version conflict: attempted to update with version ${version} but current version is ${existing.version}`
-    )
-    logger.error({
-      err: conflictError,
-      message: `Version conflict detected for summary log ${validatedId}`,
-      event: {
-        category: LOGGING_EVENT_CATEGORIES.DB,
-        action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
-        reference: validatedId
-      }
-    })
-    throw Boom.conflict(conflictError.message)
+  if (!written) {
+    throw Boom.notFound(`Summary log with id ${validatedId} not found`)
   }
+
+  return written.version
 }
 
 /**
@@ -164,6 +171,7 @@ const update = (db, logger) => async (id, version, updates) => {
  * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
+ * @import { TypedLogger } from '#common/hapi-types.js'
  *
  * @typedef {StoredSummaryLog & { _id: SummaryLogId, version: number }} SummaryLogDocument
  */

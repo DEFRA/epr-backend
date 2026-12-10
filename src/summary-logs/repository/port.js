@@ -86,7 +86,7 @@
 /**
  * @typedef {Object} SummaryLogsRepository
  * @property {(id: SummaryLogId, summaryLog: SummaryLog) => Promise<void>} insert
- * @property {(id: SummaryLogId, version: number, summaryLog: Partial<SummaryLog>) => Promise<void>} update
+ * @property {(id: SummaryLogId, version: number, summaryLog: Partial<SummaryLog>) => Promise<number>} update - Writes the summary log at `version` and returns the version written. Throws 404 when it does not exist and 409 when it is at another version
  * @property {(id: SummaryLogId) => Promise<SummaryLogVersion|null>} findById
  * @property {(fileId: SummaryLogFileId) => Promise<SummaryLogVersion|null>} findByFileId - The summary log holding the uploaded file, whose id is the one the waste balance ledger records
  * @property {(key: SummaryLogKey) => Promise<KeyedSubmittedSummaryLogWithId|null>} findLatestSubmitted - The latest submitted, in the key's year when it names one

@@ -92,6 +92,18 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
         ])
       })
 
+      it('returns the version it wrote', async () => {
+        const approved = await insertApprovedOrg()
+
+        const written = await repository.linkDefraOrganisation(
+          approved.organisationNumber,
+          2,
+          aLink()
+        )
+
+        expect(written).toBe(3)
+      })
+
       it('changes nothing else on the organisation', async () => {
         const approved = await insertApprovedOrg()
 
@@ -210,6 +222,22 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
         expect(unlinked.linkedDefraOrganisation).toBeUndefined()
         expect(unlinked.status).toBe(ORGANISATION_STATUS.ACTIVE)
         expect(unlinked.statusHistory).toHaveLength(3)
+      })
+
+      it('returns the version it wrote', async () => {
+        const approved = await insertApprovedOrg()
+        await repository.linkDefraOrganisation(
+          approved.organisationNumber,
+          2,
+          aLink()
+        )
+
+        const written = await repository.unlinkDefraOrganisation(
+          approved.organisationNumber,
+          3
+        )
+
+        expect(written).toBe(4)
       })
 
       it('makes the organisation linkable again', async () => {

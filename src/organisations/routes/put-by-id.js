@@ -376,10 +376,14 @@ export const makePutOrganisationHandler =
       updates.registrations
     )
 
-    await organisationAdministrationRepository.replace(id, version, updates)
+    const written = await organisationAdministrationRepository.replace(
+      id,
+      version,
+      updates
+    )
     const updated = await organisationAdministrationRepository.findById(
       id,
-      version + 1
+      written
     )
     if (!devSeeding) {
       await auditOrganisationUpdate(request, id, initial, updated)
