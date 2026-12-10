@@ -119,17 +119,17 @@ const databaseHoldingProjectionWrite = (database, release) => {
   /**
    * @param {import('mongodb').Collection} collection
    */
-  const collectionHoldingReplace = (collection) => {
-    const findOneAndReplace = collection.findOneAndReplace.bind(collection)
+  const collectionHoldingWrite = (collection) => {
+    const findOneAndUpdate = collection.findOneAndUpdate.bind(collection)
     return new Proxy(collection, {
       get: (target, property) =>
-        property === 'findOneAndReplace'
+        property === 'findOneAndUpdate'
           ? async (
-              /** @type {Parameters<typeof findOneAndReplace>} */ ...args
+              /** @type {Parameters<typeof findOneAndUpdate>} */ ...args
             ) => {
               reached.settle()
               await release
-              return findOneAndReplace(...args)
+              return findOneAndUpdate(...args)
             }
           : passThrough(target, property)
     })
@@ -140,7 +140,7 @@ const databaseHoldingProjectionWrite = (database, release) => {
       property === 'collection'
         ? (/** @type {string} */ name) =>
             name === PRNS_COLLECTION
-              ? collectionHoldingReplace(target.collection(name))
+              ? collectionHoldingWrite(target.collection(name))
               : target.collection(name)
         : passThrough(target, property)
   })

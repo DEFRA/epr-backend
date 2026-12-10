@@ -58,6 +58,19 @@ export const testReplaceBehaviour = (it) => {
         })
       })
 
+      it('returns the version it wrote', async () => {
+        const orgData = buildOrganisation()
+        await seedOrganisations(repository, orgData)
+
+        const written = await repository.replace(
+          orgData.id,
+          1,
+          prepareOrgUpdate(orgData, { wasteProcessingTypes: ['reprocessor'] })
+        )
+
+        expect(written).toBe(2)
+      })
+
       it('refuses to give an organisation a number another organisation holds', async () => {
         const first = buildOrganisation()
         const second = buildOrganisation()

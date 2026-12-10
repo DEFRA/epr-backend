@@ -94,11 +94,12 @@ export const organisationsLink = {
       linkedAt: new Date().toISOString()
     }
 
-    await organisationLinkingRepository.linkDefraOrganisation(
-      organisationNumber,
-      currentVersion,
-      linkedDefraOrg
-    )
+    const linkedVersion =
+      await organisationLinkingRepository.linkDefraOrganisation(
+        organisationNumber,
+        currentVersion,
+        linkedDefraOrg
+      )
 
     await auditOrganisationLinking(
       request,
@@ -113,7 +114,7 @@ export const organisationsLink = {
     const updatedOrganisation =
       await organisationLinkingRepository.findByOrganisationNumber(
         organisationNumber,
-        currentVersion + 1
+        linkedVersion
       )
     if (!updatedOrganisation?.linkedDefraOrganisation) {
       throw Boom.internal('Linked organisation could not be read back')
