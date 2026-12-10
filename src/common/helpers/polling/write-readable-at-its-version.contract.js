@@ -1,0 +1,41 @@
+import { describe, expect } from 'vitest'
+
+/** @import { TestAPI } from 'vitest' */
+
+/**
+ * One versioned write a repository has made, and its read of the record the
+ * write changed.
+ *
+ * @typedef {object} VersionedWrite
+ * @property {number} version - the version the write returned
+ * @property {(minimumVersion: number) => Promise<{ version: number } | null>} readAt -
+ *   the repository's read of the record at a minimum version
+ */
+
+/**
+ * Proves a repository's versioned write is readable straight away at the
+ * version it returns, however far its reads lag its writes. A repository opts
+ * in from its own contract with a fixture that makes the write and gives its
+ * read at a minimum version. Vitest reads which fixtures the write needs from
+ * the names it destructures.
+ *
+ * @template Fixtures
+ * @param {TestAPI<Fixtures>} repositoryTest
+ * @param {(fixtures: Fixtures, use: (write: VersionedWrite) => Promise<void>) => Promise<void>} versionedWrite
+ */
+export const testWriteReadableAtItsVersion = (
+  repositoryTest,
+  versionedWrite
+) => {
+  const it = repositoryTest.extend({ versionedWrite })
+
+  describe('a versioned write', () => {
+    it('is readable straight away at the version it returns', async ({
+      versionedWrite: { version, readAt }
+    }) => {
+      const found = await readAt(version)
+
+      expect(found?.version).toBe(version)
+    })
+  })
+}
