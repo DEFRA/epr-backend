@@ -12,7 +12,7 @@ import {
   testWhatReachesTheRoute
 } from '#test/json-api-route-tests.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOrsIdCorrection } from '../repository/contract/test-data.js'
+import { buildPendingCorrection } from '../repository/contract/test-data.js'
 import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
@@ -106,7 +106,7 @@ describe('POST /ors-id-correction-previews', () => {
       })
     )
     const { server, repository } = await createServerWithCorrections()
-    await repository.create(buildOrsIdCorrection(key))
+    await repository.create(buildPendingCorrection(key))
 
     const response = await server.inject({
       ...previewRequest(document),

@@ -7,10 +7,17 @@ import {
   testWhatReachesTheRoute
 } from '#test/json-api-route-tests.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOrsIdCorrection } from '../repository/contract/test-data.js'
+import {
+  buildConfirmedCorrection,
+  buildOrsIdCorrection,
+  buildPendingCorrection,
+  storeCorrection
+} from '../repository/contract/test-data.js'
 import { createServerWithCorrections } from './route-test-helpers.js'
 
 const correction = buildOrsIdCorrection()
+
+const confirmed = buildConfirmedCorrection()
 
 const url = `/organisations/${correction.organisationNumber}/registrations/${correction.registrationNumber}/ors-id-correction`
 
@@ -20,41 +27,65 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   testWhatReachesTheRoute(
     async () => {
       const { server, repository } = await createServerWithCorrections()
-      await repository.create(correction)
+      await storeCorrection(repository, correction)
       return server
     },
     { method: 'GET', url },
     StatusCodes.OK
   )
 
-  it("reads the registration's correction", async () => {
-    const { server, repository } = await createServerWithCorrections()
-    await repository.create(correction)
+  it.for([
+    {
+      status: 'pending',
+      stored: buildPendingCorrection(),
+      outcome: {}
+    },
+    {
+      status: 'corrected',
+      stored: correction,
+      outcome: { sites: correction.sites }
+    },
+    {
+      status: 'confirmed',
+      stored: confirmed,
+      outcome: {
+        orsIdsFound: confirmed.orsIdsFound,
+        confirmedBy: confirmed.confirmedBy,
+        confirmedAt: '2026-12-10T11:00:00.000Z'
+      }
+    }
+  ])(
+    "reads the registration's $status correction, with what its status holds",
+    async ({ status, stored, outcome }) => {
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, stored)
 
-    const response = await server.inject({
-      method: 'GET',
-      url,
-      ...asServiceMaintainerRead()
-    })
+      const response = await server.inject({
+        method: 'GET',
+        url,
+        ...asServiceMaintainerRead()
+      })
 
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    expect(jsonApiBodyOf(response)).toStrictEqual({
-      data: {
-        type: 'orsIdCorrections',
-        id: `${correction.organisationNumber}/${correction.registrationNumber}`,
-        links: { self: url },
-        attributes: {
-          organisationNumber: correction.organisationNumber,
-          registrationNumber: correction.registrationNumber,
-          changes: correction.changes,
-          sites: correction.sites,
-          correctedBy: correction.correctedBy,
-          correctedAt: correction.correctedAt.toISOString()
-        }
-      },
-      links: { self: url }
-    })
-  })
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(jsonApiBodyOf(response)).toStrictEqual({
+        data: {
+          type: 'orsIdCorrections',
+          id: `${stored.organisationNumber}/${stored.registrationNumber}`,
+          links: { self: url },
+          attributes: {
+            organisationNumber: stored.organisationNumber,
+            registrationNumber: stored.registrationNumber,
+            status,
+            changes: stored.changes,
+            correctedBy: stored.correctedBy,
+            correctedAt: stored.correctedAt.toISOString(),
+            ...outcome
+          }
+        },
+        links: { self: url }
+      })
+    }
+  )
 
   it('answers 404 for a registration not corrected', async () => {
     const { server } = await createServerWithCorrections()

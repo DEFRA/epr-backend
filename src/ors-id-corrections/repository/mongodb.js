@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { CorrectionKey, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory, SiteOutcome } from './port.js' */
+/** @import { CorrectionKey, CorrectionSent, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory, OrsIdFound, RecordedChange, SiteOutcome } from './port.js' */
 
 export const ORS_ID_CORRECTIONS_COLLECTION_NAME = 'ors-id-corrections'
 
@@ -53,24 +53,66 @@ const toSiteOutcome = ({ siteId, previousOrsId, orsId, outcome }) => ({
 })
 
 /**
- * @param {WithId<OrsIdCorrection>} document
- * @returns {OrsIdCorrection}
+ * @param {RecordedChange} change
+ * @returns {RecordedChange}
  */
-const toCorrection = ({
+const toRecordedChange = (change) => ({
+  ...toChange(change),
+  previousOrsId: change.previousOrsId
+})
+
+/**
+ * @param {OrsIdFound} found
+ * @returns {OrsIdFound}
+ */
+const toOrsIdFound = ({ copy, orsId }) => ({
+  copy: toChange({ copy, newOrsId: null }).copy,
+  orsId
+})
+
+/**
+ * @param {WithId<OrsIdCorrection>} document
+ * @returns {CorrectionSent}
+ */
+const toCorrectionSent = ({
   organisationNumber,
   registrationNumber,
   changes,
-  sites,
   correctedBy,
   correctedAt
 }) => ({
   organisationNumber,
   registrationNumber,
-  changes: changes.map(toChange),
-  sites: sites.map(toSiteOutcome),
+  changes: changes.map(toRecordedChange),
   correctedBy,
   correctedAt
 })
+
+/**
+ * @param {WithId<OrsIdCorrection>} document
+ * @returns {OrsIdCorrection}
+ */
+const toCorrection = (document) => {
+  const sent = toCorrectionSent(document)
+  switch (document.status) {
+    case 'pending':
+      return { status: 'pending', ...sent }
+    case 'corrected':
+      return {
+        status: 'corrected',
+        ...sent,
+        sites: document.sites.map(toSiteOutcome)
+      }
+    case 'confirmed':
+      return {
+        status: 'confirmed',
+        ...sent,
+        orsIdsFound: document.orsIdsFound.map(toOrsIdFound),
+        confirmedBy: document.confirmedBy,
+        confirmedAt: document.confirmedAt
+      }
+  }
+}
 
 /**
  * Creates the collection's unique key index, then returns the repository
@@ -99,6 +141,14 @@ export const createMongoOrsIdCorrectionsRepository = async (db) => {
         }
         throw error
       }
+    },
+
+    complete: async (correction) => {
+      await collection.replaceOne(keyFilter(correction), { ...correction })
+    },
+
+    remove: async (key) => {
+      await collection.deleteOne(keyFilter(key))
     },
 
     find: async (key) => {

@@ -5,7 +5,10 @@ import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { createMockDb } from '#test/mock-db.js'
 import { invalidArg } from '#test/type-helpers.js'
-import { buildOrsIdCorrection } from './contract/test-data.js'
+import {
+  buildOrsIdCorrection,
+  buildPendingCorrection
+} from './contract/test-data.js'
 import {
   createMongoOrsIdCorrectionsRepository,
   ORS_ID_CORRECTIONS_COLLECTION_NAME
@@ -96,7 +99,7 @@ describe('MongoDB ORS ID corrections repository', () => {
     )
 
     await expect(
-      createRepository(invalidArg(null)).create(buildOrsIdCorrection())
+      createRepository(invalidArg(null)).create(buildPendingCorrection())
     ).rejects.toThrow('The connection was lost')
   })
 })

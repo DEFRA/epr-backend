@@ -5,6 +5,7 @@ import {
 import { portAdapter } from '#plugins/port-adapter.js'
 import { createMongoOrsIdCorrectionsRepository } from './repository/mongodb.js'
 import { orsIdCorrectionGet } from './routes/get.js'
+import { orsIdCorrectionCompletionPost } from './routes/completion.js'
 import { orsIdCorrectionsList } from './routes/list.js'
 import { orsIdCorrectionPost } from './routes/post.js'
 import { orsIdCorrectionPreviewPost } from './routes/preview.js'
@@ -40,7 +41,8 @@ export const orsIdCorrectionsRoutesPlugin = {
       orsIdCorrectionsList,
       orsIdCorrectionPost({ regAccredApi }),
       orsIdCorrectionGet,
-      orsIdCorrectionPreviewPost({ regAccredApi })
+      orsIdCorrectionPreviewPost({ regAccredApi }),
+      orsIdCorrectionCompletionPost({ regAccredApi })
     ])
   }
 }

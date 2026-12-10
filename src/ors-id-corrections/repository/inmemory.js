@@ -37,6 +37,14 @@ export const createInMemoryOrsIdCorrectionsRepository = () => {
       return { outcome: 'created' }
     },
 
+    complete: async (correction) => {
+      corrections.set(storageKeyOf(correction), structuredClone(correction))
+    },
+
+    remove: async (key) => {
+      corrections.delete(storageKeyOf(key))
+    },
+
     find: async (key) => {
       const correction = corrections.get(storageKeyOf(key))
       return correction ? structuredClone(correction) : null

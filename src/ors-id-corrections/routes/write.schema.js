@@ -47,7 +47,10 @@ const changes = Joi.array().items(orsIdChange).min(1).unique(changeTheSameCopy)
 export const CORRECTOR_ATTRIBUTES = ['correctedBy', 'correctedAt']
 
 /** Members JSON:API lets any request document carry, which the server ignores. */
-const optionalDocumentMembers = { meta: Joi.object(), jsonapi: Joi.object() }
+export const optionalDocumentMembers = {
+  meta: Joi.object(),
+  jsonapi: Joi.object()
+}
 
 /**
  * The JSON:API document that corrects a registration, or asks what that would

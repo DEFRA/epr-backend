@@ -73,6 +73,66 @@ export const serveOrsIds = (
   return requests
 }
 
+const REGISTRATION_URL = `${regAccredApi.baseUrl}/v1/organisations/:organisationNumber/registrations/:registrationNumber`
+
+/**
+ * The ORS ID each changed site has before the changes, by siteId.
+ *
+ * @type {Record<number, string>}
+ */
+export const orsIdsBefore = { 7: '002', 9: '004' }
+
+/** The changes, as a correction records them. */
+export const recordedChanges = changes.map((change) => ({
+  ...change,
+  previousOrsId: orsIdsBefore[change.copy.siteId]
+}))
+
+/**
+ * The registration as the stand-in registration service holds it, with its
+ * sites at the ORS IDs given.
+ *
+ * @param {Record<number, string | null>} orsIds - each site's ORS ID, by siteId
+ */
+export const registrationHolding = (orsIds) => ({
+  organisationNumber: Number(ORGANISATION_NUMBER),
+  registrationNumber: REGISTRATION_NUMBER,
+  applications: [
+    {
+      year: 2027,
+      applicationReference: 'APP-0001',
+      applicationStatus: 'submitted',
+      overseasSites: Object.entries(orsIds).map(([siteId, orsId]) => ({
+        siteId: Number(siteId),
+        orsId,
+        siteName: `Site ${siteId}`,
+        selected: true
+      }))
+    }
+  ]
+})
+
+/**
+ * Has the stand-in registration service answer every read of the
+ * registration with `respond`, and counts the reads.
+ *
+ * @param {SetupServer} mswServer
+ * @param {() => Response} [respond]
+ */
+export const serveRegistration = (
+  mswServer,
+  respond = () => HttpResponse.json(registrationHolding(orsIdsBefore))
+) => {
+  const reads = { count: 0 }
+  mswServer.use(
+    http.get(REGISTRATION_URL, () => {
+      reads.count += 1
+      return respond()
+    })
+  )
+  return reads
+}
+
 /**
  * @param {number} status
  * @param {object} problem

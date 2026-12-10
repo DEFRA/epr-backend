@@ -14,13 +14,15 @@ import {
   RegistrationServiceRefusal,
   setRegistrationServiceOrsIds
 } from '../registration-service-ors-ids.js'
+import { fetchRegistrationServiceApplications } from '#overseas-sites/index.js'
 import { failedPartOf, refuseInvalidRequest } from './resource.js'
 import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { Corrector, OrsIdChange } from '../repository/port.js' */
+/** @import { CorrectionKey, Corrector, OrsIdChange, SiteCopy } from '../repository/port.js' */
+/** @import { RegistrationServiceApplication } from '#overseas-sites/index.js' */
 /** @import { OrsIdCorrectionRequest, RegistrationServiceOutcome } from '../registration-service-ors-ids.js' */
 /** @import { ValidationFailure } from './resource.js' */
 
@@ -184,9 +186,87 @@ const indistinct = ({ siteIds }, changes) =>
     siteIds
   )
 
-/** A live call that fails may still have been applied, which a dry run shows. */
+/** A live call that fails may still have been applied, which a completion finds out. */
 const MAY_HAVE_CORRECTED =
-  'Whether it corrected the ORS IDs is not known. Preview the correction to find out before trying again.'
+  'Whether it corrected the ORS IDs is not known. The correction stays pending until a completion finds out.'
+
+/**
+ * Refuses with a 503 where the connection to the registration service is not
+ * configured.
+ *
+ * @param {RegAccredApiConfig} regAccredApi
+ */
+export const assertRegistrationServiceConfigured = (regAccredApi) => {
+  if (!regAccredApi.sharedSecret) {
+    throw jsonApiFailure(StatusCodes.SERVICE_UNAVAILABLE, [
+      {
+        code: 'registration-service-not-configured',
+        title: 'The connection to the registration service is not configured'
+      }
+    ])
+  }
+}
+
+/**
+ * What a read of the registration service found for one change's copy: the
+ * ORS ID the copy has, or that it holds no such copy.
+ *
+ * @typedef {{ found: true, orsId: string | null } | { found: false }} CopyRead
+ */
+
+/**
+ * @param {RegistrationServiceApplication[]} applications
+ * @param {SiteCopy} copy
+ * @returns {CopyRead}
+ */
+const readCopy = (applications, { year, applicationReference, siteId }) => {
+  const site = applications
+    .find(
+      (application) =>
+        application.year === year &&
+        application.applicationReference === applicationReference
+    )
+    ?.overseasSites.find((overseasSite) => overseasSite.siteId === siteId)
+  return site ? { found: true, orsId: site.orsId } : { found: false }
+}
+
+/**
+ * Reads from the registration service the ORS ID each change's copy has now,
+ * changing nothing. A failure becomes a 502.
+ *
+ * @param {RegAccredApiConfig} regAccredApi
+ * @param {CorrectionKey} key
+ * @param {OrsIdChange[]} changes
+ * @param {TypedLogger} logger
+ * @returns {Promise<CopyRead[]>}
+ */
+export const readCopies = async (regAccredApi, key, changes, logger) => {
+  /** @type {RegistrationServiceApplication[] | null} */
+  let applications
+  try {
+    applications = await fetchRegistrationServiceApplications(
+      regAccredApi,
+      key.organisationNumber,
+      key.registrationNumber
+    )
+  } catch (error) {
+    logger.error({
+      err: /** @type {Error} */ (error),
+      message: `The registration service failed the read of registration ${key.registrationNumber}`,
+      event: {
+        category: LOGGING_EVENT_CATEGORIES.SERVER,
+        action: LOGGING_EVENT_ACTIONS.RESPONSE_FAILURE
+      }
+    })
+    throw jsonApiFailure(StatusCodes.BAD_GATEWAY, [
+      {
+        code: 'registration-service-failed',
+        title: 'The registration service did not answer as it should'
+      }
+    ])
+  }
+  return changes.map(({ copy }) => readCopy(applications ?? [], copy))
+}
 
 /**
  * Asks the registration service to set the ORS IDs, or with `dryRun` what
@@ -203,14 +283,7 @@ export const askRegistrationService = async (
   correction,
   { dryRun, logger }
 ) => {
-  if (!regAccredApi.sharedSecret) {
-    throw jsonApiFailure(StatusCodes.SERVICE_UNAVAILABLE, [
-      {
-        code: 'registration-service-not-configured',
-        title: 'The connection to the registration service is not configured'
-      }
-    ])
-  }
+  assertRegistrationServiceConfigured(regAccredApi)
   try {
     return await setRegistrationServiceOrsIds(regAccredApi, correction, {
       dryRun

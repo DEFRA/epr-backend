@@ -8,7 +8,11 @@ import {
   testWhatReachesTheRoute
 } from '#test/json-api-route-tests.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOrsIdCorrection } from '../repository/contract/test-data.js'
+import {
+  buildOrsIdCorrection,
+  buildPendingCorrection,
+  storeCorrection
+} from '../repository/contract/test-data.js'
 import { createServerWithCorrections } from './route-test-helpers.js'
 
 const request = { method: 'GET', url: '/ors-id-corrections' }
@@ -27,11 +31,11 @@ describe('GET /ors-id-corrections', () => {
     const later = buildOrsIdCorrection({
       registrationNumber: toRegistrationNumber('R27EX0000000002PL')
     })
-    const earlier = buildOrsIdCorrection({
+    const earlier = buildPendingCorrection({
       registrationNumber: toRegistrationNumber('R27EX0000000001PL')
     })
-    await repository.create(later)
-    await repository.create(earlier)
+    await storeCorrection(repository, later)
+    await storeCorrection(repository, earlier)
 
     const response = await server.inject({
       ...request,
@@ -40,7 +44,10 @@ describe('GET /ors-id-corrections', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(jsonApiBodyOf(response)).toStrictEqual({
-      data: [earlier, later].map((correction) => ({
+      data: [
+        { correction: earlier, outcome: {} },
+        { correction: later, outcome: { sites: later.sites } }
+      ].map(({ correction, outcome }) => ({
         type: 'orsIdCorrections',
         id: `500001/${correction.registrationNumber}`,
         links: {
@@ -49,10 +56,11 @@ describe('GET /ors-id-corrections', () => {
         attributes: {
           organisationNumber: '500001',
           registrationNumber: correction.registrationNumber,
+          status: correction.status,
           changes: correction.changes,
-          sites: correction.sites,
           correctedBy: correction.correctedBy,
-          correctedAt: '2026-12-10T10:00:00.000Z'
+          correctedAt: '2026-12-10T10:00:00.000Z',
+          ...outcome
         }
       })),
       links: { self: '/ors-id-corrections' }

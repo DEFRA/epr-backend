@@ -5,7 +5,7 @@ import { describe, expect } from 'vitest'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { orsIdCorrectionsRepositoryPlugin } from './plugin.js'
-import { buildOrsIdCorrection } from './repository/contract/test-data.js'
+import { buildPendingCorrection } from './repository/contract/test-data.js'
 
 /** @import { ServerApp } from '#common/hapi-types.js' */
 
@@ -31,7 +31,7 @@ describe('the ORS ID corrections MongoDB adapter plugin', () => {
     await server.initialize()
     const repository = /** @type {ServerApp} */ (server.app)
       .orsIdCorrectionsRepository
-    const correction = buildOrsIdCorrection({
+    const correction = buildPendingCorrection({
       registrationNumber: toRegistrationNumber('R27EXPLUGIN')
     })
 

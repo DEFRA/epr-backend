@@ -1,3 +1,4 @@
+import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
@@ -19,15 +20,18 @@ import {
 import {
   askRegistrationService,
   assertIsCorrection,
+  assertRegistrationServiceConfigured,
   correctorOf,
+  readCopies,
   refuseInvalidWrite
 } from './write.js'
 import { correctionDocumentSchema } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionKey, OrsIdCorrectionsRepository } from '../repository/port.js' */
-/** @import { CorrectionDocument } from './write.js' */
+/** @import { AnsweredCorrection, CorrectionKey, OrsIdChange, OrsIdCorrectionsRepository, PendingCorrection, RecordedChange } from '../repository/port.js' */
+/** @import { RegistrationServiceOutcome } from '../registration-service-ors-ids.js' */
+/** @import { CopyRead, CorrectionDocument } from './write.js' */
 
 /** @param {CorrectionKey} key */
 const correctionExists = (key) =>
@@ -40,9 +44,45 @@ const correctionExists = (key) =>
   ])
 
 /**
+ * Each change with the ORS ID its copy has now, or a 422 naming each change
+ * whose copy the registration service does not hold.
+ *
+ * @param {OrsIdChange[]} changes
+ * @param {CopyRead[]} reads - what was read for each change, in order
+ * @returns {RecordedChange[]}
+ */
+const recordedChangesOf = (changes, reads) => {
+  /** @type {RecordedChange[]} */
+  const recorded = []
+  /** @type {number[]} */
+  const unheld = []
+  reads.forEach((read, index) => {
+    if (read.found) {
+      recorded.push({ ...changes[index], previousOrsId: read.orsId })
+    } else {
+      unheld.push(index)
+    }
+  })
+  if (unheld.length > 0) {
+    throw jsonApiFailure(
+      StatusCodes.UNPROCESSABLE_ENTITY,
+      unheld.map((index) => ({
+        code: 'copy-not-held',
+        title: 'The registration service holds no such copy of the site',
+        source: { pointer: `/data/attributes/changes/${index}` }
+      }))
+    )
+  }
+  return recorded
+}
+
+/**
  * The route that has the registration service correct one registration's ORS
- * IDs, and records that it has. A registration is corrected once, so the
- * registration service is not asked again once its correction is recorded.
+ * IDs, and records that it has. It records the changes as pending before it
+ * calls, with the ORS ID each copy has then, so a second request is refused
+ * rather than sent. A refusal removes the record, so the changes can be sent
+ * again. Any other failure leaves it pending, for a person to complete once
+ * they know the outcome.
  *
  * @param {{ regAccredApi: RegAccredApiConfig }} options - the registration service's settings
  */
@@ -73,27 +113,45 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
     assertIsCorrection(data, RESOURCE_TYPE)
     const key = keyOf(data.attributes)
     const correctedBy = correctorOf(auth.credentials)
+    assertRegistrationServiceConfigured(regAccredApi)
     if (await orsIdCorrectionsRepository.find(key)) {
       throw correctionExists(key)
     }
 
     const { changes } = data.attributes
-    const { sites } = await askRegistrationService(
-      regAccredApi,
-      { registrationNumber: key.registrationNumber, changes, correctedBy },
-      { dryRun: false, logger }
-    )
-    const correction = {
+    /** @type {PendingCorrection} */
+    const pending = {
+      status: 'pending',
       ...key,
-      changes,
-      sites,
+      changes: recordedChangesOf(
+        changes,
+        await readCopies(regAccredApi, key, changes, logger)
+      ),
       correctedBy,
       correctedAt: new Date()
     }
-    const { outcome } = await orsIdCorrectionsRepository.create(correction)
+    const { outcome } = await orsIdCorrectionsRepository.create(pending)
     if (outcome === 'correction-exists') {
       throw correctionExists(key)
     }
+
+    /** @type {RegistrationServiceOutcome} */
+    let answer
+    try {
+      answer = await askRegistrationService(
+        regAccredApi,
+        { registrationNumber: key.registrationNumber, changes, correctedBy },
+        { dryRun: false, logger }
+      )
+    } catch (error) {
+      if (Boom.isBoom(error, StatusCodes.UNPROCESSABLE_ENTITY)) {
+        await orsIdCorrectionsRepository.remove(key)
+      }
+      throw error
+    }
+    /** @type {AnsweredCorrection} */
+    const correction = { ...pending, status: 'corrected', sites: answer.sites }
+    await orsIdCorrectionsRepository.complete(correction)
 
     return jsonApiResponse(
       h,
