@@ -39,6 +39,7 @@ export const getReportSubmissions = {
                 .valid(...Object.values(REGULATOR_DISPLAY))
                 .required(),
               organisationName: Joi.string().required(),
+              organisationNumber: Joi.string().required(),
               submitterPhone: Joi.string().required(),
               approvedPersonsPhone: Joi.string().required(),
               submitterEmail: Joi.string().required(),

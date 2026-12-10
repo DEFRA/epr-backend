@@ -86,6 +86,7 @@ describe('generateReportSubmissions (integration)', () => {
     /** @param {import('#organisation-read-model/index.js').Organisation} org */
     const rowFor = (org) => ({
       ...baseRow,
+      organisationNumber: org.organisationNumber,
       registrationNumber: `REG${org.organisationNumber}`,
       accreditationNumber: `ACC${org.organisationNumber}`,
       resubmissionStatus: '',
