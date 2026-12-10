@@ -91,13 +91,15 @@ const orsIdsFoundOf = (changes, reads) => {
   return found
 }
 
+const RECORDING_MARGIN_MS = 60_000
+
 /**
  * How long after a correction is sent its call to the registration service
  * may still be under way: the call's timeout, and a margin for recording its
  * answer. A completion within it could remove a correction the call is about
  * to answer.
  */
-const SEND_WINDOW_MS = REG_ACCRED_REQUEST_TIMEOUT_MS + 60_000
+const SEND_WINDOW_MS = REG_ACCRED_REQUEST_TIMEOUT_MS + RECORDING_MARGIN_MS
 
 const sendInProgress = () =>
   jsonApiFailure(StatusCodes.CONFLICT, [
