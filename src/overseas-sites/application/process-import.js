@@ -6,10 +6,8 @@ import {
 } from '#common/enums/index.js'
 import {
   ORS_FILE_RESULT_STATUS,
-  ORS_IMPORT_STATUS,
-  isOrsImportStatusTerminal
+  ORS_IMPORT_STATUS
 } from '../domain/import-status.js'
-import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { processImportFile } from './process-import-file.js'
 
 /**
@@ -30,6 +28,7 @@ import { processImportFile } from './process-import-file.js'
  * Per-file failure isolation: a failure on one file does not block others.
  *
  * @param {string} importId
+ * @param {OrsImportFile[]} files - the files the import's upload added
  * @param {object} deps
  * @param {OrsImportsRepository} deps.orsImportsRepository
  * @param {UploadsRepository} deps.uploadsRepository
@@ -40,17 +39,16 @@ import { processImportFile } from './process-import-file.js'
  * @param {OrsImportMetrics} deps.orsImportMetrics
  * @param {SystemLogHumanActor} deps.user
  */
-export const processOrsImport = async (importId, deps) => {
+export const processOrsImport = async (importId, files, deps) => {
   const { orsImportsRepository, logger, orsImportMetrics } = deps
 
-  const importDoc = await orsImportsRepository.findById(importId)
-  if (!importDoc) {
-    throw new PermanentError(`ORS import ${importId} not found`)
-  }
-
-  if (isOrsImportStatusTerminal(importDoc.status)) {
+  const started = await orsImportsRepository.updateStatus(
+    importId,
+    ORS_IMPORT_STATUS.PROCESSING
+  )
+  if (!started) {
     logger.info({
-      message: `ORS import ${importId} already in terminal status ${importDoc.status}; skipping duplicate command`,
+      message: `ORS import ${importId} is missing or already finished; skipping the command`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.PROCESS_SUCCESS
@@ -60,10 +58,6 @@ export const processOrsImport = async (importId, deps) => {
   }
 
   await orsImportMetrics.timedImport(async () => {
-    await orsImportsRepository.updateStatus(
-      importId,
-      ORS_IMPORT_STATUS.PROCESSING
-    )
     await orsImportMetrics.recordStatusTransition({
       status: ORS_IMPORT_STATUS.PROCESSING
     })
@@ -71,11 +65,10 @@ export const processOrsImport = async (importId, deps) => {
     const results = []
     /** @type {ImportedSiteIds} */
     const importedSiteIds = new Map()
-    for (let i = 0; i < importDoc.files.length; i++) {
-      const file = importDoc.files[i]
+    for (const file of files) {
       const result = await processFile(file, deps, importedSiteIds)
 
-      await orsImportsRepository.recordFileResult(importId, i, result)
+      await orsImportsRepository.recordFileResult(importId, file.fileId, result)
       await orsImportMetrics.recordFileResult({ status: result.status })
       await orsImportMetrics.recordSitesCreated(result.sitesCreated)
       results.push(result)

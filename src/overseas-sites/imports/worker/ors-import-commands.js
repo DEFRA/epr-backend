@@ -14,7 +14,7 @@ import { SYSTEM_USER } from '#root/auditing/helpers.js'
 
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */
 /** @import {UploadsRepository} from '#domain/uploads/repository/port.js' */
-/** @import {OrsImportsRepository} from '../repository/port.js' */
+/** @import {OrsImportFile, OrsImportsRepository} from '../repository/port.js' */
 /** @import {OverseasSitesRepository} from '../../repository/port.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */
 /** @import {SystemLogsRepository, SystemLogHumanActor} from '#system-logs/index.js' */
@@ -25,6 +25,12 @@ const userSchema = Joi.object({
   email: Joi.string().required(),
   scope: Joi.array().items(Joi.string()).required(),
   role: Joi.string().allow(null).required()
+})
+
+const fileSchema = Joi.object({
+  fileId: Joi.string().required(),
+  fileName: Joi.string().required(),
+  s3Uri: Joi.string().required()
 })
 
 /**
@@ -40,6 +46,7 @@ const userSchema = Joi.object({
 /**
  * @typedef {object} OrsImportPayload
  * @property {string} importId
+ * @property {OrsImportFile[]} files
  * @property {SystemLogHumanActor} [user]
  */
 
@@ -48,13 +55,14 @@ export const importOverseasSitesHandler = {
   command: ORS_IMPORT_COMMAND.IMPORT_OVERSEAS_SITES,
   payloadSchema: Joi.object({
     importId: Joi.string().required(),
+    files: Joi.array().items(fileSchema).min(1).required(),
     user: userSchema.optional()
   }),
   execute: async (
     /** @type {OrsImportPayload} */ payload,
     /** @type {OrsImportHandlerDeps} */ deps
   ) => {
-    await processOrsImport(payload.importId, {
+    await processOrsImport(payload.importId, payload.files, {
       orsImportsRepository: deps.orsImportsRepository,
       uploadsRepository: deps.uploadsRepository,
       overseasSitesRepository: deps.overseasSitesRepository,

@@ -61,12 +61,12 @@ export const createMongoOrsImportsRepository = async (db) => {
       return result.matchedCount > 0
     },
 
-    async recordFileResult(id, fileIndex, result) {
+    async recordFileResult(id, fileId, result) {
       await collection.updateOne(
-        { _id: id },
+        { _id: id, 'files.fileId': fileId },
         {
           $set: {
-            [`files.${fileIndex}.result`]: result,
+            'files.$.result': result,
             updatedAt: new Date().toISOString()
           }
         }

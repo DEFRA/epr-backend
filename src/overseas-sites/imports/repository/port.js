@@ -23,7 +23,7 @@
  * @property {(id: string) => Promise<OrsImport|null>} findById
  * @property {(id: string, files: OrsImportFile[]) => Promise<void>} addFiles
  * @property {(id: string, status: string) => Promise<boolean>} updateStatus
- * @property {(id: string, fileIndex: number, result: object) => Promise<void>} recordFileResult
+ * @property {(id: string, fileId: string, result: object) => Promise<void>} recordFileResult
  */
 
 /**

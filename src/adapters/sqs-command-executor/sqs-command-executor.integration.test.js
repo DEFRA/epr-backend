@@ -218,8 +218,16 @@ describe('SQS command executor integration', () => {
   })
 
   describe('importOverseasSites', () => {
+    const files = [
+      {
+        fileId: 'file-1',
+        fileName: 'sites.xlsx',
+        s3Uri: 's3://re-ex-overseas-sites/overseas-sites/imports/file-1'
+      }
+    ]
+
     it(
-      'sends import-overseas-sites command message to queue',
+      'sends an import-overseas-sites command carrying its files to the queue',
       { timeout: TEST_TIMEOUT },
       async ({ sqsClient }) => {
         const executor = await createSqsCommandExecutor({
@@ -229,7 +237,7 @@ describe('SQS command executor integration', () => {
         })
 
         const importId = `import-test-${Date.now()}`
-        await executor.orsImportsWorker.importOverseasSites(importId)
+        await executor.orsImportsWorker.importOverseasSites(importId, files)
 
         const { QueueUrl: queueUrl } = await sqsClient.send(
           new GetQueueUrlCommand({ QueueName: sqsClient.queueName })
@@ -247,7 +255,8 @@ describe('SQS command executor integration', () => {
         const message = parseSingleMessageBody(response)
         expect(message).toEqual({
           command: 'import-overseas-sites',
-          importId
+          importId,
+          files
         })
       }
     )
@@ -269,7 +278,11 @@ describe('SQS command executor integration', () => {
           scope: ['serviceMaintainer'],
           role: 'service_maintainer'
         }
-        await executor.orsImportsWorker.importOverseasSites(importId, user)
+        await executor.orsImportsWorker.importOverseasSites(
+          importId,
+          files,
+          user
+        )
 
         const { QueueUrl: queueUrl } = await sqsClient.send(
           new GetQueueUrlCommand({ QueueName: sqsClient.queueName })
@@ -288,6 +301,7 @@ describe('SQS command executor integration', () => {
         expect(message).toEqual({
           command: 'import-overseas-sites',
           importId,
+          files,
           user
         })
       }

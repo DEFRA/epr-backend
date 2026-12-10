@@ -12,6 +12,10 @@ vi.mock('../../metrics/ors-imports.js')
 const { processOrsImport } = await import('../../application/process-import.js')
 const { orsImportMetrics } = await import('../../metrics/ors-imports.js')
 
+const files = [
+  { fileId: 'file-1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/file-1' }
+]
+
 const seedImport = (orsImportsRepository, _id, status) =>
   orsImportsRepository.create({ _id, status, files: [] })
 
@@ -48,21 +52,40 @@ describe('orsImportCommandHandlers', () => {
     describe('payloadSchema', () => {
       it('accepts a valid payload', () => {
         const { error } = handler.payloadSchema.validate({
-          importId: 'import-123'
+          importId: 'import-123',
+          files
         })
 
         expect(error).toBeUndefined()
       })
 
       it('requires importId', () => {
-        const { error } = handler.payloadSchema.validate({})
+        const { error } = handler.payloadSchema.validate({ files })
 
         expect(error?.message).toBe('"importId" is required')
+      })
+
+      it('requires the files to import', () => {
+        const { error } = handler.payloadSchema.validate({
+          importId: 'import-123'
+        })
+
+        expect(error?.message).toBe('"files" is required')
+      })
+
+      it('refuses a command with no files to import', () => {
+        const { error } = handler.payloadSchema.validate({
+          importId: 'import-123',
+          files: []
+        })
+
+        expect(error?.message).toBe('"files" must contain at least 1 items')
       })
 
       it('rejects unknown fields', () => {
         const { error } = handler.payloadSchema.validate({
           importId: 'import-123',
+          files,
           extra: true
         })
 
@@ -72,6 +95,7 @@ describe('orsImportCommandHandlers', () => {
       it('accepts a user carrying a resolved role', () => {
         const { error } = handler.payloadSchema.validate({
           importId: 'import-123',
+          files,
           user: {
             id: 'user-1',
             email: 'maintainer@example.com',
@@ -86,6 +110,7 @@ describe('orsImportCommandHandlers', () => {
       it('accepts a user with a null role', () => {
         const { error } = handler.payloadSchema.validate({
           importId: 'import-123',
+          files,
           user: {
             id: 'user-1',
             email: 'operator@example.com',
@@ -100,6 +125,7 @@ describe('orsImportCommandHandlers', () => {
       it('rejects a user without a role', () => {
         const { error } = handler.payloadSchema.validate({
           importId: 'import-123',
+          files,
           user: {
             id: 'user-1',
             email: 'operator@example.com',
@@ -112,7 +138,7 @@ describe('orsImportCommandHandlers', () => {
     })
 
     describe('execute', () => {
-      it('passes the payload user through to processOrsImport', async () => {
+      it('passes the payload files and user through to processOrsImport', async () => {
         const user = {
           id: 'user-1',
           email: 'maintainer@example.com',
@@ -120,9 +146,9 @@ describe('orsImportCommandHandlers', () => {
           role: 'service_maintainer'
         }
 
-        await handler.execute({ importId: 'import-123', user }, deps)
+        await handler.execute({ importId: 'import-123', files, user }, deps)
 
-        expect(processOrsImport).toHaveBeenCalledWith('import-123', {
+        expect(processOrsImport).toHaveBeenCalledWith('import-123', files, {
           orsImportsRepository: deps.orsImportsRepository,
           uploadsRepository: deps.uploadsRepository,
           overseasSitesRepository: deps.overseasSitesRepository,
@@ -135,9 +161,9 @@ describe('orsImportCommandHandlers', () => {
       })
 
       it('defaults to the system user when the payload carries none', async () => {
-        await handler.execute({ importId: 'import-123' }, deps)
+        await handler.execute({ importId: 'import-123', files }, deps)
 
-        expect(processOrsImport).toHaveBeenCalledWith('import-123', {
+        expect(processOrsImport).toHaveBeenCalledWith('import-123', files, {
           orsImportsRepository: deps.orsImportsRepository,
           uploadsRepository: deps.uploadsRepository,
           overseasSitesRepository: deps.overseasSitesRepository,

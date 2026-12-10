@@ -232,7 +232,9 @@ describe('MongoDB ORS imports repository', () => {
     expect(found.status).toBe(ORS_IMPORT_STATUS.FAILED)
   })
 
-  it('records a file result by index', async ({ repository }) => {
+  it('records a file result against the file it names', async ({
+    repository
+  }) => {
     await repository.create({
       _id: 'import-test-3',
       status: ORS_IMPORT_STATUS.PROCESSING,
@@ -250,12 +252,28 @@ describe('MongoDB ORS imports repository', () => {
       errors: []
     }
 
-    await repository.recordFileResult('import-test-3', 1, result)
+    await repository.recordFileResult('import-test-3', 'f2', result)
 
     const found = await repository.findById('import-test-3')
     assertPresent(found)
 
     expect(found.files[0].result).toBeUndefined()
     expect(found.files[1].result).toEqual(result)
+  })
+
+  it('leaves the import unchanged when it holds no file of that id', async ({
+    repository
+  }) => {
+    const created = await repository.create({
+      _id: 'import-test-4',
+      status: ORS_IMPORT_STATUS.PROCESSING,
+      files: [{ fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }]
+    })
+
+    await repository.recordFileResult('import-test-4', 'f2', {
+      status: 'success'
+    })
+
+    expect(await repository.findById('import-test-4')).toEqual(created)
   })
 })

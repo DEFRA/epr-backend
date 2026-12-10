@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import Boom from '@hapi/boom'
 
 import { processOrsImport } from './process-import.js'
-import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import {
   ORS_FILE_RESULT_STATUS,
@@ -29,7 +28,6 @@ describe('processOrsImport', () => {
     vi.clearAllMocks()
 
     orsImportsRepository = {
-      findById: vi.fn(),
       updateStatus: vi.fn().mockResolvedValue(true),
       recordFileResult: vi.fn()
     }
@@ -74,15 +72,10 @@ describe('processOrsImport', () => {
   })
 
   it('processes all files in the import batch', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
 
     uploadsRepository.findByLocation
       .mockResolvedValueOnce(Buffer.from('file1'))
@@ -97,7 +90,7 @@ describe('processOrsImport', () => {
     }
     vi.mocked(processImportFile).mockResolvedValue(successResult)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportsRepository.updateStatus).toHaveBeenCalledWith(
       'import-123',
@@ -115,12 +108,12 @@ describe('processOrsImport', () => {
 
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       successResult
     )
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      1,
+      'f2',
       successResult
     )
 
@@ -131,14 +124,10 @@ describe('processOrsImport', () => {
   })
 
   it('shares the sites it has imported across every file of the import', async () => {
-    orsImportsRepository.findById.mockResolvedValue({
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    })
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('file'))
     vi.mocked(processImportFile).mockResolvedValue({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -148,7 +137,7 @@ describe('processOrsImport', () => {
       errors: []
     })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     const [first, second] = vi
       .mocked(processImportFile)
@@ -158,14 +147,9 @@ describe('processOrsImport', () => {
   })
 
   it('records status transition metrics throughout processing', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('file1'))
 
     const successResult = {
@@ -177,7 +161,7 @@ describe('processOrsImport', () => {
     }
     vi.mocked(processImportFile).mockResolvedValue(successResult)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportMetrics.recordStatusTransition).toHaveBeenCalledWith({
       status: ORS_IMPORT_STATUS.PROCESSING
@@ -188,15 +172,10 @@ describe('processOrsImport', () => {
   })
 
   it('records file result and sites created metrics per file', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
 
     uploadsRepository.findByLocation
       .mockResolvedValueOnce(Buffer.from('file1'))
@@ -218,7 +197,7 @@ describe('processOrsImport', () => {
         errors: [{ field: 'file', message: 'bad data' }]
       })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportMetrics.recordFileResult).toHaveBeenCalledWith({
       status: ORS_FILE_RESULT_STATUS.SUCCESS
@@ -231,14 +210,9 @@ describe('processOrsImport', () => {
   })
 
   it('wraps processing in timedImport for duration metrics', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('file1'))
     vi.mocked(processImportFile).mockResolvedValue({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -248,7 +222,7 @@ describe('processOrsImport', () => {
       errors: []
     })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportMetrics.timedImport).toHaveBeenCalledWith(
       expect.any(Function)
@@ -256,17 +230,12 @@ describe('processOrsImport', () => {
   })
 
   it('records file result metrics even when file cannot be retrieved', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(null)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportMetrics.recordFileResult).toHaveBeenCalledWith({
       status: ORS_FILE_RESULT_STATUS.FAILURE
@@ -275,15 +244,10 @@ describe('processOrsImport', () => {
   })
 
   it('deletes files from S3 after successful processing', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
     vi.mocked(processImportFile).mockResolvedValue({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -293,7 +257,7 @@ describe('processOrsImport', () => {
       errors: []
     })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(uploadsRepository.deleteByLocation).toHaveBeenCalledWith(
       's3://bucket/f1'
@@ -304,28 +268,20 @@ describe('processOrsImport', () => {
   })
 
   it('does not delete file from S3 when file could not be retrieved', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(null)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(uploadsRepository.deleteByLocation).not.toHaveBeenCalled()
   })
 
   it('still records result when S3 deletion fails', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
     uploadsRepository.deleteByLocation.mockRejectedValue(
       new Error('S3 access denied')
@@ -338,11 +294,11 @@ describe('processOrsImport', () => {
       errors: []
     })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       expect.objectContaining({ status: ORS_FILE_RESULT_STATUS.SUCCESS })
     )
     expect(logger.warn).toHaveBeenCalledWith(
@@ -354,27 +310,11 @@ describe('processOrsImport', () => {
     )
   })
 
-  it('throws PermanentError when import not found', async () => {
-    orsImportsRepository.findById.mockResolvedValue(null)
-
-    await expect(processOrsImport('missing-id', deps())).rejects.toThrow(
-      PermanentError
-    )
-    await expect(processOrsImport('missing-id', deps())).rejects.toThrow(
-      'ORS import missing-id not found'
-    )
-  })
-
   it('isolates file failures — one failure does not block others', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'bad.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'good.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'bad.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'good.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
 
     uploadsRepository.findByLocation
       .mockResolvedValueOnce(Buffer.from('bad'))
@@ -398,18 +338,18 @@ describe('processOrsImport', () => {
       .mockResolvedValueOnce(failResult)
       .mockResolvedValueOnce(successResult)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     // Both files processed despite first failure
     expect(processImportFile).toHaveBeenCalledTimes(2)
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       failResult
     )
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      1,
+      'f2',
       successResult
     )
 
@@ -420,21 +360,16 @@ describe('processOrsImport', () => {
   })
 
   it('records failure when file cannot be fetched from S3', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'missing.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(null)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       {
         status: ORS_FILE_RESULT_STATUS.FAILURE,
         sitesCreated: 0,
@@ -464,23 +399,20 @@ describe('processOrsImport', () => {
   })
 
   it('catches unexpected errors from file processing and records them', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [{ fileId: 'f1', fileName: 'crash.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'crash.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
 
     vi.mocked(processImportFile).mockRejectedValue(
       new Error('Unexpected DB error')
     )
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       {
         status: ORS_FILE_RESULT_STATUS.FAILURE,
         sitesCreated: 0,
@@ -508,14 +440,9 @@ describe('processOrsImport', () => {
   })
 
   it('logs Boom 422 data validation errors as warnings, not errors', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'bad-date.xlsx', s3Uri: 's3://bucket/f1' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'bad-date.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
 
     vi.mocked(processImportFile).mockRejectedValue(
@@ -524,11 +451,11 @@ describe('processOrsImport', () => {
       )
     )
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportsRepository.recordFileResult).toHaveBeenCalledWith(
       'import-123',
-      0,
+      'f1',
       {
         status: ORS_FILE_RESULT_STATUS.FAILURE,
         sitesCreated: 0,
@@ -558,12 +485,9 @@ describe('processOrsImport', () => {
   })
 
   it('passes systemLogsRepository and user from deps to processImportFile', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
     vi.mocked(processImportFile).mockResolvedValue({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -573,7 +497,7 @@ describe('processOrsImport', () => {
       errors: []
     })
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(processImportFile).toHaveBeenCalledWith(
       Buffer.from('data'),
@@ -589,12 +513,9 @@ describe('processOrsImport', () => {
   })
 
   it('does not record final status metric when terminal update was blocked by another worker', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }
+    ]
     uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('data'))
     vi.mocked(processImportFile).mockResolvedValue({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -607,7 +528,7 @@ describe('processOrsImport', () => {
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(orsImportMetrics.recordStatusTransition).toHaveBeenCalledWith({
       status: ORS_IMPORT_STATUS.PROCESSING
@@ -622,50 +543,36 @@ describe('processOrsImport', () => {
     )
   })
 
-  it('bails out without processing when import is already COMPLETED', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.COMPLETED,
-      files: [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+  it('bails out without processing when the import is missing or already finished', async () => {
+    orsImportsRepository.updateStatus.mockResolvedValue(false)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport(
+      'import-123',
+      [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }],
+      deps()
+    )
 
+    expect(orsImportsRepository.updateStatus).toHaveBeenCalledExactlyOnceWith(
+      'import-123',
+      ORS_IMPORT_STATUS.PROCESSING
+    )
     expect(uploadsRepository.findByLocation).not.toHaveBeenCalled()
     expect(processImportFile).not.toHaveBeenCalled()
-    expect(orsImportsRepository.updateStatus).not.toHaveBeenCalled()
     expect(orsImportsRepository.recordFileResult).not.toHaveBeenCalled()
     expect(orsImportMetrics.timedImport).not.toHaveBeenCalled()
-  })
-
-  it('bails out without processing when import is already FAILED', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.FAILED,
-      files: [{ fileId: 'f1', fileName: 'sites.xlsx', s3Uri: 's3://bucket/f1' }]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
-
-    await processOrsImport('import-123', deps())
-
-    expect(uploadsRepository.findByLocation).not.toHaveBeenCalled()
-    expect(processImportFile).not.toHaveBeenCalled()
-    expect(orsImportsRepository.updateStatus).not.toHaveBeenCalled()
-    expect(orsImportsRepository.recordFileResult).not.toHaveBeenCalled()
-    expect(orsImportMetrics.timedImport).not.toHaveBeenCalled()
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message:
+          'ORS import import-123 is missing or already finished; skipping the command'
+      })
+    )
   })
 
   it('sets FAILED when all files in a multi-file batch fail', async () => {
-    const importDoc = {
-      _id: 'import-123',
-      status: ORS_IMPORT_STATUS.PREPROCESSING,
-      files: [
-        { fileId: 'f1', fileName: 'bad1.xlsx', s3Uri: 's3://bucket/f1' },
-        { fileId: 'f2', fileName: 'bad2.xlsx', s3Uri: 's3://bucket/f2' }
-      ]
-    }
-    orsImportsRepository.findById.mockResolvedValue(importDoc)
+    const files = [
+      { fileId: 'f1', fileName: 'bad1.xlsx', s3Uri: 's3://bucket/f1' },
+      { fileId: 'f2', fileName: 'bad2.xlsx', s3Uri: 's3://bucket/f2' }
+    ]
 
     uploadsRepository.findByLocation
       .mockResolvedValueOnce(Buffer.from('bad1'))
@@ -680,7 +587,7 @@ describe('processOrsImport', () => {
     }
     vi.mocked(processImportFile).mockResolvedValue(failResult)
 
-    await processOrsImport('import-123', deps())
+    await processOrsImport('import-123', files, deps())
 
     expect(processImportFile).toHaveBeenCalledTimes(2)
     expect(orsImportsRepository.updateStatus).toHaveBeenCalledWith(

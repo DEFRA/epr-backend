@@ -159,7 +159,11 @@ export const orsUploadCompleted = ({ orsBucket }) => ({
       }
 
       if (hasCompletedFiles(uploads)) {
-        await orsImportsWorker.importOverseasSites(id, existing.createdBy)
+        await orsImportsWorker.importOverseasSites(
+          id,
+          completedFiles,
+          existing.createdBy
+        )
       } else {
         await orsImportsRepository.updateStatus(id, ORS_IMPORT_STATUS.FAILED)
       }

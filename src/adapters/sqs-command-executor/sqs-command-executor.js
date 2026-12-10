@@ -139,8 +139,8 @@ export const createSqsCommandExecutor = async (deps) => {
       }
     },
     orsImportsWorker: {
-      importOverseasSites: async (importId, user) => {
-        const payload = user ? { importId, user } : { importId }
+      importOverseasSites: async (importId, files, user) => {
+        const payload = user ? { importId, files, user } : { importId, files }
 
         await sendCommandMessage(
           queueUrl,

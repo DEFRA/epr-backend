@@ -45,18 +45,14 @@ export const mockSqsCommandExecutorPlugin = {
   register: (server, options = {}) => {
     const { validate, submit } =
       options.summaryLogsWorker ?? createNoOpSummaryLogsExecutor()
-    const { importOverseasSites } =
-      options.orsImportsWorker ?? createNoOpOrsImportsExecutor()
 
     /** @type {import('#domain/summary-logs/worker/port.js').SummaryLogsCommandExecutor} */
     const summaryLogsWorker = {
       validate: afterTheSendersWrites(validate),
       submit: afterTheSendersWrites(submit)
     }
-    /** @type {import('#overseas-sites/index.js').OrsImportsCommandExecutor} */
-    const orsImportsWorker = {
-      importOverseasSites: afterTheSendersWrites(importOverseasSites)
-    }
+    const orsImportsWorker =
+      options.orsImportsWorker ?? createNoOpOrsImportsExecutor()
 
     server.decorate('request', 'summaryLogsWorker', () => summaryLogsWorker, {
       apply: true

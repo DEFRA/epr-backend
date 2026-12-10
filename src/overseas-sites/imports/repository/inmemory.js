@@ -75,8 +75,11 @@ export function createInMemoryOrsImportsRepository() {
       })
     },
 
-    async recordFileResult(id, fileIndex, result) {
-      if (!storage.primary.get(id)?.files[fileIndex]) {
+    async recordFileResult(id, fileId, result) {
+      const fileIndex =
+        storage.primary.get(id)?.files.findIndex((f) => f.fileId === fileId) ??
+        -1
+      if (fileIndex === -1) {
         return
       }
       updateImport(storage, id, (doc) => {

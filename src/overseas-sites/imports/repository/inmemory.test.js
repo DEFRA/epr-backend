@@ -184,7 +184,7 @@ describe('In-memory ORS imports repository', () => {
   })
 
   describe('recordFileResult', () => {
-    it('sets the result on the specified file by index', async () => {
+    it('sets the result on the file it names', async () => {
       await repository.create({
         _id: 'import-1',
         status: ORS_IMPORT_STATUS.PROCESSING,
@@ -202,7 +202,7 @@ describe('In-memory ORS imports repository', () => {
         errors: []
       }
 
-      await repository.recordFileResult('import-1', 1, result)
+      await repository.recordFileResult('import-1', 'f2', result)
       await timePassesBetweenRequests()
 
       const doc = await repository.findById('import-1')
@@ -211,11 +211,26 @@ describe('In-memory ORS imports repository', () => {
     })
 
     it('does nothing when recording result for nonexistent import', async () => {
-      await repository.recordFileResult('nonexistent', 0, { status: 'success' })
+      await repository.recordFileResult('nonexistent', 'f1', {
+        status: 'success'
+      })
       await timePassesBetweenRequests()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
+    })
+
+    it('leaves the import unchanged when it holds no file of that id', async () => {
+      const created = await repository.create({
+        _id: 'import-1',
+        status: ORS_IMPORT_STATUS.PROCESSING,
+        files: [{ fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }]
+      })
+
+      await repository.recordFileResult('import-1', 'f2', { status: 'success' })
+      await timePassesBetweenRequests()
+
+      expect(await repository.findById('import-1')).toEqual(created)
     })
   })
 

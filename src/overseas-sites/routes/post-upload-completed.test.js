@@ -149,7 +149,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
     expect(doc.files[1].fileId).toBe('file-2')
   })
 
-  it('enqueues an import-overseas-sites command with the initiating user', async () => {
+  it('enqueues an import-overseas-sites command with the files it added and the initiating user', async () => {
     const createdBy = {
       id: 'user-123',
       email: 'maintainer@defra.gov.uk',
@@ -171,6 +171,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
 
     expect(orsImportsWorker.importOverseasSites).toHaveBeenCalledWith(
       importId,
+      [{ fileId, fileName: filename, s3Uri: `s3://${s3Bucket}/${s3Key}` }],
       createdBy
     )
   })
@@ -292,6 +293,14 @@ describe(`${orsUploadCompletedPath} route`, () => {
     expect(doc.status).toBe(ORS_IMPORT_STATUS.PREPROCESSING)
     expect(orsImportsWorker.importOverseasSites).toHaveBeenCalledWith(
       importId,
+      [
+        {
+          fileId: 'file-1',
+          fileName: 'sites-a.xlsx',
+          s3Uri:
+            's3://re-ex-overseas-sites//overseas-sites/imports/import-123/upload-1/file-1'
+        }
+      ],
       createdBy
     )
   })
