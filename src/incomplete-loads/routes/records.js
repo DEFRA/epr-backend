@@ -96,7 +96,7 @@ const recordsAt = (accredited) => ({
     const loads = await incompleteLoadsOf(request, { ledgerId, summaryLog })
 
     request.logger.info({
-      message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,
+      message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber ?? 'none'}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.REQUEST_SUCCESS,

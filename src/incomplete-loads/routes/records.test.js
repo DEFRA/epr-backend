@@ -263,6 +263,18 @@ describe('GET the incomplete loads records', () => {
   })
 
   describe('for a registered-only stream', () => {
+    it('logs the download, with no accreditation', async () => {
+      await submit(registeredOnlyLedgerId)
+
+      await get(registeredOnlyRecords(REGISTERED_ONLY_NUMBER))
+
+      expect(server.loggerMocks.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: `Incomplete loads downloaded: organisationNumber=${organisationNumber}, registrationNumber=${REGISTERED_ONLY_NUMBER}, accreditationNumber=none, year=${YEAR}, summaryLogId=log-1`
+        })
+      )
+    })
+
     it('is not found, as having no submitted summary log, when only the registration’s accredited stream has one', async () => {
       await submit(accreditedLedgerId)
 
