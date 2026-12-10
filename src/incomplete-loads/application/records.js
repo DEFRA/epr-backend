@@ -126,9 +126,10 @@ export const incompleteLoadsOf = async (
  * @param {IncompleteLoadsTable} table
  * @returns {Promise<string>}
  */
-export const incompleteLoadsCsv = async ({ header, rows }) =>
-  `${await writeToString(
+export const incompleteLoadsCsv = ({ header, rows }) =>
+  writeToString(
     [header, ...rows].map((cells) =>
       cells.map((cell) => sanitiseFormulaInjection(cell ?? ''))
-    )
-  )}\n`
+    ),
+    { includeEndRowDelimiter: true }
+  )
