@@ -1,4 +1,5 @@
 import { VALIDATION_SEVERITY } from '#common/enums/validation.js'
+import { errorCodeOf } from '#common/validation/validation-issues.js'
 
 /** @import {Validation} from '#domain/summary-logs/model.js' */
 
@@ -11,7 +12,7 @@ import { VALIDATION_SEVERITY } from '#common/enums/validation.js'
 const transformFatalIssue = (issue) => {
   const result = {
     code: issue.code,
-    errorCode: issue.context?.errorCode ?? issue.code
+    errorCode: errorCodeOf(issue)
   }
 
   if (issue.context?.location) {
@@ -65,7 +66,7 @@ const transformDataIssue = (issue) => {
   const result = {
     type: getIssueType(issue.severity),
     code: issue.code,
-    errorCode: issue.context?.errorCode ?? issue.code,
+    errorCode: errorCodeOf(issue),
     header: issue.context?.location?.header,
     column: issue.context?.location?.column
   }

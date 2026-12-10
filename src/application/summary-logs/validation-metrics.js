@@ -1,10 +1,12 @@
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
-import { VALIDATION_SEVERITY } from '#common/enums/index.js'
+import {
+  errorCodeOf,
+  isFatalIssue
+} from '#common/validation/validation-issues.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {ValidationSeverity} from '#common/enums/validation.js' */
 /** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 /** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 /** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
@@ -93,21 +95,6 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
   )
 }
 
-/** @type {ReadonlySet<ValidationSeverity>} */
-const REJECTING_SEVERITIES = new Set([
-  VALIDATION_SEVERITY.FATAL,
-  VALIDATION_SEVERITY.ERROR
-])
-
-/**
- * `code` is the generic category; `errorCode`, when given, names the rule.
- *
- * @param {ValidationIssue} issue
- * @returns {string}
- */
-const errorCodeOf = ({ code, context }) =>
-  typeof context?.errorCode === 'string' ? context.errorCode : code
-
 /** @param {ValidationIssueLocation} location */
 const rowKeyOf = ({ table, row }) => `${table}:${row}`
 
@@ -115,7 +102,8 @@ const rowKeyOf = ({ table, row }) => `${table}:${row}`
 const rowKeyOfIssue = (issue) => rowKeyOf(issue.context?.location ?? {})
 
 /**
- * How many linked rows each error code rejects; a row counts once per code.
+ * How many linked rows each fatal error code rejects; a row counts once per code.
+ * Error-severity issues only exclude a row, so they are not rejections.
  *
  * @param {{ linkedRows: readonly LinkedRowPosition[], issues: readonly ValidationIssue[] }} params
  * @returns {Map<string, number>}
@@ -123,9 +111,7 @@ const rowKeyOfIssue = (issue) => rowKeyOf(issue.context?.location ?? {})
 export const rejectedLinkedRowCountByErrorCode = ({ linkedRows, issues }) => {
   const linkedRowKeys = new Set(linkedRows.map(rowKeyOf))
   const rejectionsOfLinkedRows = issues.filter(
-    (issue) =>
-      REJECTING_SEVERITIES.has(issue.severity) &&
-      linkedRowKeys.has(rowKeyOfIssue(issue))
+    (issue) => isFatalIssue(issue) && linkedRowKeys.has(rowKeyOfIssue(issue))
   )
   return new Map(
     [...Map.groupBy(rejectionsOfLinkedRows, errorCodeOf)].map(

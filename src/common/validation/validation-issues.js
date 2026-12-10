@@ -36,6 +36,7 @@ export const LOCATION_KEYS = /** @type {const} */ ([
  *   location?: ValidationIssueLocation,
  *   expected?: unknown,
  *   actual?: unknown,
+ *   errorCode?: string,
  *   [key: string]: unknown
  * }} ValidationIssueContext
  */
@@ -76,6 +77,18 @@ export const LOCATION_KEYS = /** @type {const} */ ([
  *   meta?: Record<string, unknown>
  * }} HttpValidationError
  */
+
+/** @param {ValidationIssue} issue */
+export const isFatalIssue = ({ severity }) =>
+  severity === VALIDATION_SEVERITY.FATAL
+
+/**
+ * `code` is the generic category; `errorCode`, when given, names the rule.
+ *
+ * @param {ValidationIssue} issue
+ * @returns {string}
+ */
+export const errorCodeOf = ({ code, context }) => context?.errorCode ?? code
 
 /**
  * Collector returned by createValidationIssues. Accumulates issues and exposes
@@ -221,8 +234,7 @@ const createIssueQueries = (issues) => {
   }
 
   return {
-    isFatal: () =>
-      issues.some((issue) => issue.severity === VALIDATION_SEVERITY.FATAL),
+    isFatal: () => issues.some(isFatalIssue),
     isValid: () =>
       !issues.some(
         (issue) =>

@@ -37,7 +37,7 @@ const rowIssue = ({
   row,
   code,
   errorCode,
-  severity = VALIDATION_SEVERITY.ERROR
+  severity = VALIDATION_SEVERITY.FATAL
 }) => ({
   severity,
   category: VALIDATION_CATEGORY.TECHNICAL,
@@ -105,9 +105,21 @@ describe('rejectedLinkedRowCountByErrorCode', () => {
     },
     {
       behaviour:
-        'counts a missing required field on a linked row under its code, having no error code',
-      issues: [rowIssue({ row: 8, code: VALIDATION_CODE.FIELD_REQUIRED })],
-      expected: { [VALIDATION_CODE.FIELD_REQUIRED]: 1 }
+        'counts a field check on a linked row under its code when it has no error code',
+      issues: [rowIssue({ row: 8, code: VALIDATION_CODE.INVALID_TYPE })],
+      expected: { [VALIDATION_CODE.INVALID_TYPE]: 1 }
+    },
+    {
+      behaviour:
+        'does not count a linked row excluded by an error, such as a missing required field',
+      issues: [
+        rowIssue({
+          row: 8,
+          code: VALIDATION_CODE.FIELD_REQUIRED,
+          severity: VALIDATION_SEVERITY.ERROR
+        })
+      ],
+      expected: {}
     },
     {
       behaviour: 'does not count a linked row with only a warning',
