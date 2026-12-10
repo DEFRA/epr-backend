@@ -227,7 +227,7 @@ describe('GET the incomplete loads records', () => {
       })
     })
 
-    it('serves the header alone for a year whose loads no later year links to', async () => {
+    it('fails, rather than guess at headings, for a year whose loads no later year links to yet', async () => {
       await submit({
         ...accreditedLedgerId,
         accreditationNumber: LATER_ACCREDITATION_NUMBER,
@@ -236,8 +236,7 @@ describe('GET the incomplete loads records', () => {
 
       const response = await get(accreditedRecords(EXPORTER_NUMBER, LATER_YEAR))
 
-      expect(response.statusCode).toBe(StatusCodes.OK)
-      expect(response.payload).toBe(ACCREDITED_HEADER)
+      expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
     })
   })
 

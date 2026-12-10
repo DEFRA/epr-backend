@@ -111,9 +111,12 @@ const recordsAt = (accredited) => ({
     const name = ledgerId.accreditationNumber ?? ledgerId.registrationNumber
     return h
       .response(
-        Readable.from(streamIncompleteLoadsCsv({ accredited, loads }), {
-          objectMode: false
-        })
+        Readable.from(
+          streamIncompleteLoadsCsv({ year: ledgerId.year, accredited, loads }),
+          {
+            objectMode: false
+          }
+        )
       )
       .type('text/csv; charset=utf-8')
       .header(
