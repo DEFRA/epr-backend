@@ -12,7 +12,7 @@ import {
   summaryLogFactory,
   withoutAccreditationId
 } from './test-data.js'
-import { waitForVersion } from './test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 export const testInsertBehaviour = (it) => {
   describe('insert', () => {

@@ -4,7 +4,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { createInMemorySummaryLogsRepository } from './inmemory.js'
 import { testSummaryLogsRepositoryContract } from './port.contract.js'
 import { summaryLogFactory } from './contract/test-data.js'
-import { waitForVersion } from './contract/test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 
 /** @import { SummaryLogsRepository, SummaryLogsRepositoryFactory } from './port.js' */
