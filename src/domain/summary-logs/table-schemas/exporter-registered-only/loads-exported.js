@@ -133,7 +133,12 @@ export const LOADS_EXPORTED_2027 = {
     suppliableOnLinkedRow: [
       FIELDS.WAS_THE_WASTE_REFUSED,
       FIELDS.WAS_THE_WASTE_STOPPED,
-      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
+      // No report reads them, so a linked row may give what the 2026 row left blank
+      FIELDS.OSR_NAME,
+      FIELDS.OSR_COUNTRY,
+      FIELDS.CUSTOMS_CODES,
+      FIELDS.CONTAINER_NUMBER
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,

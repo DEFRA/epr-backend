@@ -1485,6 +1485,90 @@ describe('2027 rows linked to a 2026 row', () => {
       )
       expect((await getWasteBalance(env)).amount).toBe(0)
     })
+
+    describe('a weighbridge ticket the 2027 row gives', () => {
+      /**
+       * @param {string | null} previousYearWeighbridgeTicket
+       */
+      const setupWith2026WeighbridgeTicket = async (
+        previousYearWeighbridgeTicket
+      ) => {
+        const env = await setup()
+        await submitted(
+          env,
+          PREVIOUS_YEAR,
+          'log-2026',
+          accredited2026Log({
+            weighbridgeTicket: previousYearWeighbridgeTicket
+          })
+        )
+        return env
+      }
+
+      const linkedWithWeighbridgeTicket = accredited2027Log([
+        linkedRow({ weighbridgeTicket: 'WB2027' })
+      ])
+
+      it('keeps a weighbridge ticket the 2027 row gives where the 2026 row has none', async () => {
+        beforeThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket(null)
+
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+        expect(row?.data.WEIGHBRIDGE_TICKET).toBe('WB2027')
+        expect(row?.link?.suppliedFields).toContain('WEIGHBRIDGE_TICKET')
+      })
+
+      it('rejects a weighbridge ticket the 2027 row gives differently from the 2026 row, until 27 February 2027', async () => {
+        beforeThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket('WB123')
+
+        const validated = await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+        expect(validated.validation.failures).toStrictEqual([
+          expect.objectContaining({
+            errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS',
+            actual: 'WB2027',
+            expected: 2026,
+            previousYearRowId: '1500',
+            deadline: '2027-02-27',
+            location: expect.objectContaining({
+              rowId: '1001',
+              header: 'WEIGHBRIDGE_TICKET'
+            })
+          })
+        ])
+      })
+
+      it('uses a weighbridge ticket the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
+        afterThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket('WB123')
+
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        expect(
+          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
+            .WEIGHBRIDGE_TICKET
+        ).toBe('WB2027')
+      })
+    })
   })
 
   describe('an accredited exporter also accredited in 2025, on the 2026 template', () => {
@@ -1584,7 +1668,13 @@ describe('2027 rows linked to a 2026 row', () => {
         expect.objectContaining({
           year: PREVIOUS_YEAR,
           rowId: '2001',
-          suppliedFields: ['WAS_THE_WASTE_REFUSED']
+          suppliedFields: [
+            'CONTAINER_NUMBER',
+            'CUSTOMS_CODES',
+            'OSR_COUNTRY',
+            'OSR_NAME',
+            'WAS_THE_WASTE_REFUSED'
+          ]
         })
       )
     })
@@ -1684,6 +1774,81 @@ describe('2027 rows linked to a 2026 row', () => {
             table: 'LOADS_EXPORTED',
             rowId: '2002',
             header: 'CONTAINER_NUMBER'
+          })
+        })
+      ])
+    })
+
+    it('keeps an overseas reprocessor name the 2027 row gives where the 2026 row has none', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({ OSR_NAME: null })
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ OSR_NAME: 'Overseas Reprocessor B' })
+      )
+
+      const row = await storedRow(
+        env,
+        ledgerIdOf({ ...env, accreditationNumber: null }),
+        'log-2027',
+        '2002'
+      )
+      expect(row?.data.OSR_NAME).toBe('Overseas Reprocessor B')
+      expect(row?.link?.suppliedFields).toContain('OSR_NAME')
+    })
+
+    it('uses an overseas reprocessor name the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
+      uploadOn('2027-03-21T00:00:00.000Z')
+      const env = await setupRegisteredOnlyWith2026Row({
+        OSR_NAME: 'Overseas Reprocessor A'
+      })
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ OSR_NAME: 'Overseas Reprocessor B' })
+      )
+
+      expect(
+        (
+          await storedRow(
+            env,
+            ledgerIdOf({ ...env, accreditationNumber: null }),
+            'log-2027',
+            '2002'
+          )
+        )?.data.OSR_NAME
+      ).toBe('Overseas Reprocessor B')
+    })
+
+    it('rejects a Basel export code the 2027 row gives for a 2026 export with none, on that cell, until 20 March 2027', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({
+        BASEL_EXPORT_CODE: null
+      })
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ BASEL_EXPORT_CODE: 'B3020' })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          actual: 'B3020',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          location: expect.objectContaining({
+            table: 'LOADS_EXPORTED',
+            rowId: '2002',
+            header: 'BASEL_EXPORT_CODE'
           })
         })
       ])
