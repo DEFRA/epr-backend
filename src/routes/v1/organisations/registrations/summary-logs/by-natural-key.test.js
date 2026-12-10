@@ -29,9 +29,9 @@ import {
 import {
   buildSummaryLogCommit,
   buildSummaryLogCommitFor,
-  summaryLogFactory
-} from '#summary-logs/repository/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+  summaryLogFactory,
+  createInMemorySummaryLogsRepository
+} from '#summary-logs/test-support.js'
 import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
 import { config } from '#root/config.js'
 import { createTestServer } from '#test/create-test-server.js'

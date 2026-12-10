@@ -30,7 +30,7 @@ import {
   createInMemoryFormSubmissionsRepositoryPlugin
 } from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepositoryPlugin } from '#repositories/organisations/inmemory.plugin.js'
-import { createInMemorySummaryLogsRepositoryPlugin } from '#summary-logs/repository/inmemory.plugin.js'
+import { createInMemorySummaryLogsRepositoryPlugin } from '#summary-logs/test-support.js'
 import { createInMemorySystemLogsRepositoryPlugin } from '#system-logs/test-support.js'
 import {
   createInMemoryLedgerRepositoryPlugin,

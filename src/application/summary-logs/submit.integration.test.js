@@ -38,8 +38,11 @@ import {
   createStandardMeta,
   tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import {
+  summaryLogFactory,
+  createInMemorySummaryLogsRepository,
+  seedSummaryLogUpdate
+} from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
@@ -60,7 +63,6 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { seedSummaryLogUpdate } from '#summary-logs/repository/contract/test-helpers.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 

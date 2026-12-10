@@ -12,20 +12,18 @@ import {
   buildReadOrganisationWithNumbersOf
 } from '#organisation-read-model/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import {
+  createInMemorySummaryLogsRepository,
   buildAffectedLaterYearRows,
-  summaryLogFactory
-} from '#summary-logs/repository/contract/test-data.js'
+  summaryLogFactory,
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import {
-  seedSummaryLog,
-  seedSummaryLogUpdate
-} from '#summary-logs/repository/contract/test-helpers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 describe('GET /organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}', () => {

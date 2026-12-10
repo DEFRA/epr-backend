@@ -15,7 +15,13 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import {
+  createInMemorySummaryLogsRepository,
+  buildSummaryLogCommit,
+  summaryLogFactory,
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/test-support.js'
 import {
   createInMemoryReportsRepository,
   DEFAULT_ORG_ID,
@@ -27,10 +33,6 @@ import {
 import { createReportsService } from '#reports/application/report-service.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { nextYear, toYear } from '#common/helpers/dates/year.js'
-import {
-  buildSummaryLogCommit,
-  summaryLogFactory
-} from '#summary-logs/repository/contract/test-data.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import {
   PROCESSING_TYPES,
@@ -38,10 +40,6 @@ import {
 } from '#domain/summary-logs/meta-fields.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { settled } from '#common/helpers/lagging-store.js'
-import {
-  seedSummaryLog,
-  seedSummaryLogUpdate
-} from '#summary-logs/repository/contract/test-helpers.js'
 
 vi.mock('sqs-consumer')
 vi.mock('@aws-sdk/client-sqs', () => ({

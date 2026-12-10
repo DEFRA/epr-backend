@@ -30,14 +30,12 @@ import { createOrganisationBuilders } from '#repositories/organisations/contract
 import {
   buildSummaryLogCommit,
   buildSummaryLogCommitFor,
-  summaryLogFactory
-} from '#summary-logs/repository/contract/test-data.js'
-import { currentUtcYear } from '#common/helpers/dates/year.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import {
+  summaryLogFactory,
+  createInMemorySummaryLogsRepository,
   seedSummaryLog,
   seedSummaryLogUpdate
-} from '#summary-logs/repository/contract/test-helpers.js'
+} from '#summary-logs/test-support.js'
+import { currentUtcYear } from '#common/helpers/dates/year.js'
 
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 import { createMockLogger } from '#test/mock-logger.js'

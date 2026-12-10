@@ -1,8 +1,12 @@
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory,
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from '#summary-logs/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -18,10 +22,6 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { asServiceMaintainer, asUnscopedAdminUser } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import {
-  seedSummaryLog,
-  seedSummaryLogUpdate
-} from '#summary-logs/repository/contract/test-helpers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
