@@ -32,7 +32,16 @@ import {
   createInMemoryReportsRepository,
   reportKeyOf
 } from '#reports/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import {
+  createReportForPeriod,
+  createReportsService
+} from '#reports/application/report-service.js'
+import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
+import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
+import {
+  REPORT_STATUS,
+  REPORT_STATUS_SLOT
+} from '#reports/domain/report-status.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
@@ -49,7 +58,7 @@ import {
   withStandingThrough
 } from '#organisation-read-model/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { partialMock } from '#test/type-helpers.js'
+import { assertPresent, partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
 import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
@@ -870,6 +879,61 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
   expect((await submitAndWait(env, summaryLogId)).status).toBe(
     SUMMARY_LOG_STATUS.SUBMITTED
   )
+}
+
+const REPORT_CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
+
+/**
+ * Creates the report for a period from the submitted summary logs and submits
+ * it, closing the period. A monthly period reports under the accreditation
+ * for its year; a quarterly one is registered-only.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {{ year: Year, cadence: 'monthly' | 'quarterly', period: number }} period
+ */
+export const submitReport = async (env, { year, cadence, period }) => {
+  const organisation =
+    await env.organisationReadRepository.findByOrganisationNumber(
+      env.reportKey.organisationNumber
+    )
+  assertPresent(organisation)
+  const registration =
+    organisation.registrations[env.reportKey.registrationNumber]
+  const accreditation =
+    cadence === 'monthly' ? registration.accreditations[year] : null
+
+  const report = await createReportForPeriod({
+    reportsRepository: env.reportsRepository,
+    summaryLogsRepository: env.summaryLogsRepository,
+    summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+    packagingRecyclingNotesRepository: env.packagingRecyclingNotesRepository,
+    numbers: env.reportKey,
+    reportRegistration: { registration, accreditation },
+    year,
+    cadenceAccreditation: cadenceAccreditationFor(
+      cadence,
+      accreditation?.accreditationNumber ?? null
+    ),
+    period,
+    submissionNumber: 1,
+    requiredPeriods: generateAllPeriodsForYear(cadence, year),
+    changedBy: REPORT_CHANGED_BY
+  })
+  await env.reportsRepository.updateReportStatus({
+    reportId: report.id,
+    version: report.version,
+    status: REPORT_STATUS.READY_TO_SUBMIT,
+    slot: REPORT_STATUS_SLOT.READY,
+    changedBy: REPORT_CHANGED_BY
+  })
+  await env.reportsRepository.updateReportStatus({
+    reportId: report.id,
+    version: report.version + 1,
+    status: REPORT_STATUS.SUBMITTED,
+    slot: REPORT_STATUS_SLOT.SUBMITTED,
+    changedBy: REPORT_CHANGED_BY,
+    submissionDeclaredBy: 'Test User'
+  })
 }
 
 export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
