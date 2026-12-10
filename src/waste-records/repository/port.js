@@ -31,7 +31,6 @@
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteRecordType } from '#waste-records/domain/model.js' */
 /** @import { PeriodFilter } from './period-filter.js' */
-/** @import { RegistrationTonnage } from '#application/tonnage-monitoring/aggregate-tonnage.js' */
 
 /**
  * A row as it was submitted, carrying no waste-balance classification.
@@ -83,6 +82,20 @@
 
 /**
  * @typedef {() => SummaryLogRowStatesRepository} SummaryLogRowStatesRepositoryFactory
+ */
+
+/**
+ * One registration's tonnage for one month and operator type.
+ *
+ * @typedef {{
+ *   organisationNumber: OrganisationNumber
+ *   registrationNumber: RegistrationNumber
+ *   year: number
+ *   monthNumber: number
+ *   month: string
+ *   type: string
+ *   totalTonnage: number
+ * }} RegistrationTonnage
  */
 
 /**

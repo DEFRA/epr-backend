@@ -49,6 +49,10 @@ describe('summary-log-row-states repository registration', () => {
     expect(server.app.summaryLogRowStatesRepository).toBeDefined()
   })
 
+  it('provides the tonnage query over the row states collection', async () => {
+    expect(await server.app.tonnageQuery([])).toEqual([])
+  })
+
   it('creates the empty collection with its indexes', async () => {
     const indexes = await server.db
       .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)

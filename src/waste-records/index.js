@@ -25,6 +25,7 @@ export {
 /** @typedef {import('./repository/period-filter.js').PeriodFilter} PeriodFilter */
 /** @typedef {import('./repository/port.js').SubmittedRowState} SubmittedRowState */
 /** @typedef {import('./repository/port.js').SummaryLogRowStatesRepository} SummaryLogRowStatesRepository */
+/** @typedef {import('./repository/port.js').RegistrationTonnage} RegistrationTonnage */
 /** @typedef {import('./repository/port.js').TonnageQuery} TonnageQuery */
 /** @typedef {import('./repository/schema.js').RowClassification} RowClassification */
 /** @typedef {import('./repository/schema.js').RowStateLink} RowStateLink */

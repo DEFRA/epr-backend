@@ -143,14 +143,16 @@ const createDbPlugin = (db) => ({
 
 /**
  * The tonnage query has no in-memory adapter, so a test that reads it passes a
- * real one through `repositories`. Without one, the query rejects.
+ * factory that returns a real one through `repositories`. The test server
+ * calls a function override with the request's logger, so the query itself
+ * cannot be passed. Without one, the query rejects.
  *
  * @returns {import('@hapi/hapi').Plugin<void>}
  */
 const createMissingTonnageQueryPlugin = () =>
   createRepositoryPlugin('tonnageQuery', () => async () => {
     throw new Error(
-      'The test server has no in-memory tonnage query. Pass one in repositories.tonnageQuery.'
+      'The test server has no in-memory tonnage query. Pass a factory that returns one in repositories.tonnageQuery.'
     )
   })
 
