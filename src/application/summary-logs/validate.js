@@ -542,6 +542,36 @@ const compareAndPersistResult = async ({
 }
 
 /**
+ * @param {{
+ *   summaryLogId: SummaryLogId,
+ *   minimumVersion: number,
+ *   summaryLogsRepository: SummaryLogsRepository,
+ *   logger: TypedLogger
+ * }} params
+ */
+const startValidation = async ({
+  summaryLogId,
+  minimumVersion,
+  summaryLogsRepository,
+  logger
+}) => {
+  const { version, summaryLog } = assertValidatingStatus(
+    await summaryLogsRepository.findById(summaryLogId, minimumVersion),
+    summaryLogId
+  )
+  const { id: fileId, name: filename } = summaryLog.file
+  const loggingContext = `summaryLogId=${summaryLogId}, fileId=${fileId}, filename=${filename}`
+
+  logServerEvent(
+    logger,
+    `Summary log validation started: ${loggingContext}`,
+    LOGGING_EVENT_ACTIONS.START_SUCCESS
+  )
+
+  return { version, summaryLog, loggingContext }
+}
+
+/**
  * Creates a summary logs validator function.
  *
  * @param {{
@@ -568,18 +598,12 @@ export const createSummaryLogsValidator = ({
   summaryLogExtractor
 }) => {
   return async (summaryLogId, minimumVersion) => {
-    const { version, summaryLog } = assertValidatingStatus(
-      await summaryLogsRepository.findById(summaryLogId, minimumVersion),
-      summaryLogId
-    )
-    const { id: fileId, name: filename } = summaryLog.file
-    const loggingContext = `summaryLogId=${summaryLogId}, fileId=${fileId}, filename=${filename}`
-
-    logServerEvent(
-      logger,
-      `Summary log validation started: ${loggingContext}`,
-      LOGGING_EVENT_ACTIONS.START_SUCCESS
-    )
+    const { version, summaryLog, loggingContext } = await startValidation({
+      summaryLogId,
+      minimumVersion,
+      summaryLogsRepository,
+      logger
+    })
 
     const validationStart = Date.now()
     const {
