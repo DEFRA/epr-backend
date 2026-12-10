@@ -136,10 +136,14 @@ describe('summaryLogCommandHandlers', () => {
 
     describe('onFailure', () => {
       it('calls markAsValidationFailed', async () => {
-        await handler.onFailure({ summaryLogId: 'log-123' }, deps)
+        await handler.onFailure(
+          { summaryLogId: 'log-123', version: QUEUED_VERSION },
+          deps
+        )
 
         expect(markAsValidationFailed).toHaveBeenCalledWith(
           'log-123',
+          QUEUED_VERSION,
           deps.summaryLogsRepository,
           deps.logger
         )
@@ -332,10 +336,14 @@ describe('summaryLogCommandHandlers', () => {
 
     describe('onFailure', () => {
       it('calls markAsSubmissionFailed', async () => {
-        await handler.onFailure({ summaryLogId: 'log-123' }, deps)
+        await handler.onFailure(
+          { summaryLogId: 'log-123', version: QUEUED_VERSION },
+          deps
+        )
 
         expect(markAsSubmissionFailed).toHaveBeenCalledWith(
           'log-123',
+          QUEUED_VERSION,
           deps.summaryLogsRepository,
           deps.logger
         )

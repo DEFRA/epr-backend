@@ -494,11 +494,11 @@ describe('SQS command queue consumer integration', () => {
         const executor = await createExecutor(sqsClient)
 
         const summaryLogId = toSummaryLogId(`transient-test-${Date.now()}`)
-        await summaryLogsRepository.insert(
+        const insertedVersion = await summaryLogsRepository.insert(
           summaryLogId,
           summaryLogFactory.validating()
         )
-        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
+        await executor.summaryLogsWorker.validate(summaryLogId, insertedVersion)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -516,7 +516,7 @@ describe('SQS command queue consumer integration', () => {
         // Summary log should be marked as failed on the final attempt
         const { summaryLog } = await summaryLogsRepository.findById(
           summaryLogId,
-          2
+          insertedVersion + 1
         )
         expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATION_FAILED)
 

@@ -870,12 +870,10 @@ describe('createCommandQueueConsumer', () => {
           expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATION_FAILED)
         })
 
-        it('logs warning when summary log not found during failure handling', async () => {
+        it('logs an error when the summary log never reaches its version during failure handling', async () => {
           const mockValidator = vi
             .fn()
-            .mockRejectedValue(
-              new PermanentError('Summary log not found: summaryLogId=log-123')
-            )
+            .mockRejectedValue(new PermanentError('Validation failed'))
           vi.mocked(createSummaryLogsValidator).mockReturnValue(mockValidator)
 
           const message = {
@@ -889,9 +887,12 @@ describe('createCommandQueueConsumer', () => {
 
           await handleMessage(message)
 
-          expect(logger.warn).toHaveBeenCalledWith({
+          expect(logger.error).toHaveBeenCalledWith({
+            err: expect.objectContaining({
+              message: 'Consistency timeout waiting for minimum version'
+            }),
             message:
-              'Cannot mark as validation_failed: summary log not found, summaryLogId=log-123'
+              'Failed to mark summary log as validation_failed, summaryLogId=log-123'
           })
         })
 

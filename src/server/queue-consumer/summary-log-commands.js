@@ -101,6 +101,7 @@ export const validateSummaryLogCommand = {
   ) => {
     await markAsValidationFailed(
       payload.summaryLogId,
+      payload.version,
       deps.summaryLogsRepository,
       deps.logger
     )
@@ -132,6 +133,7 @@ export const submitSummaryLogCommand = {
   ) => {
     await markAsSubmissionFailed(
       payload.summaryLogId,
+      payload.version,
       deps.summaryLogsRepository,
       deps.logger
     )
