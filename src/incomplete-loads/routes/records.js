@@ -28,11 +28,20 @@ import { recordsPath, refuseInvalidRequest } from './resource.js'
 /**
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
+ * @import { JsonApiError } from '#common/helpers/json-api.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { IncompleteLoadsStatus } from '../index.js'
  */
 
-/** Why there are no records to serve, by the check's status. */
+/**
+ * Why there are no records to serve, by the check's status.
+ *
+ * @type {Readonly<Record<
+ *   Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>,
+ *   Omit<JsonApiError, 'status'>
+ * >>}
+ */
 const REFUSALS = Object.freeze({
   [INCOMPLETE_LOADS_STATUS.NOT_AN_EXPORTER]: {
     code: 'not-an-exporter',
