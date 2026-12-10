@@ -5,16 +5,11 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
-  jsonApiResponse
-} from './json-api.js'
+  jsonApiResponse,
+  noQuerySchema
+} from '#common/helpers/json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
-import {
-  addressOf,
-  decisionsPath,
-  keyOf,
-  noQuerySchema,
-  toResource
-} from './resource.js'
+import { addressOf, decisionsPath, keyOf, toResource } from './resource.js'
 import {
   assertIsDecision,
   assertSetsNone,
