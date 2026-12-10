@@ -249,7 +249,7 @@ describe('GET the incomplete loads records', () => {
       })
     })
 
-    it('fails, rather than guess at headings, for a year whose loads no later year links to yet', async () => {
+    it('is not found, as not linkable, for a year no later template links to, even with a submitted log', async () => {
       await submit({
         ...accreditedLedgerId,
         accreditationNumber: LATER_ACCREDITATION_NUMBER,
@@ -258,7 +258,12 @@ describe('GET the incomplete loads records', () => {
 
       const response = await get(accreditedRecords(EXPORTER_NUMBER, LATER_YEAR))
 
-      expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(documentOf(response)).toEqual({
+        errors: [
+          expect.objectContaining({ status: '404', code: 'not-linkable' })
+        ]
+      })
     })
   })
 

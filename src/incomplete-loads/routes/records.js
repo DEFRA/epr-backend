@@ -47,6 +47,10 @@ const REFUSALS = Object.freeze({
     code: 'not-an-exporter',
     title: "The registration is a reprocessor's, which has no loads to link"
   },
+  [INCOMPLETE_LOADS_STATUS.NOT_LINKABLE]: {
+    code: 'not-linkable',
+    title: "No later year's summary log can link to the year's loads"
+  },
   [INCOMPLETE_LOADS_STATUS.NO_ACCREDITATION]: {
     code: 'no-accreditation',
     title: 'The registration held no accreditation in the year'
@@ -92,8 +96,12 @@ const recordsAt = (accredited) => ({
     if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
       throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
     }
-    const { ledgerId, summaryLog } = standing
-    const loads = await incompleteLoadsOf(request, { ledgerId, summaryLog })
+    const { ledgerId, summaryLog, linking } = standing
+    const loads = await incompleteLoadsOf(request, {
+      ledgerId,
+      summaryLog,
+      linking
+    })
 
     request.logger.info({
       message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber ?? 'none'}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,

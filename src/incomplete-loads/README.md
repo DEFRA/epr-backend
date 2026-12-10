@@ -23,6 +23,7 @@ A check answers 200 for any exporter or reprocessor registration, any kind and a
 | Status                  | When                                                          |
 | ----------------------- | ------------------------------------------------------------- |
 | `notAnExporter`         | The registration is a reprocessor's                           |
+| `notLinkable`           | No later year's template links to the year's loads            |
 | `noAccreditation`       | The registration held no accreditation in the year            |
 | `noSubmittedSummaryLog` | The stream has no submitted summary log                       |
 | `available`             | The stream has one, and the resource carries a `records` link |
@@ -41,8 +42,8 @@ An `available` resource's `records` link serves the loads as CSV, at the check's
 
 - `200 text/csv; charset=utf-8`, as an attachment named `{accreditationNumber}-{year}-incomplete-loads.csv`, or `{registrationNumber}-{year}-incomplete-loads.csv` for a registered-only stream.
 - One line per load of the stream's latest submitted log that the next year's linking table can still link to, by the rule validation refuses a link to a complete row with, in row ID order. A header alone when there is none.
-- Each load gives its row ID, the ID of the row in the next year's latest submitted log that links to it, if any, and the template columns that name it.
-- `404` for every other status, as a JSON:API error document whose `code` is `not-an-exporter`, `no-accreditation` or `no-submitted-summary-log`.
+- Each load gives its row ID, the ID of the row in the next year's latest submitted log that links to it, if any, and the identifying columns its table schema declares, under the template's headings.
+- `404` for every other status, as a JSON:API error document whose `code` is `not-an-exporter`, `not-linkable`, `no-accreditation` or `no-submitted-summary-log`.
 
 Each download is logged.
 

@@ -12,6 +12,7 @@
 export const INCOMPLETE_LOADS_STATUS = Object.freeze(
   /** @type {const} */ ({
     NOT_AN_EXPORTER: 'notAnExporter',
+    NOT_LINKABLE: 'notLinkable',
     NO_ACCREDITATION: 'noAccreditation',
     NO_SUBMITTED_SUMMARY_LOG: 'noSubmittedSummaryLog',
     AVAILABLE: 'available'
