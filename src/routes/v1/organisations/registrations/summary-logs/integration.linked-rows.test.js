@@ -1539,6 +1539,7 @@ describe('2027 rows linked to a 2026 row', () => {
           expect.objectContaining({
             errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS',
             actual: 'WB2027',
+            expected: 2026,
             previousYearRowId: '1500',
             deadline: '2027-02-27',
             location: expect.objectContaining({
@@ -1799,7 +1800,9 @@ describe('2027 rows linked to a 2026 row', () => {
 
     it('uses an overseas reprocessor name the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
       uploadOn('2027-03-21T00:00:00.000Z')
-      const env = await setupRegisteredOnlyWith2026Row()
+      const env = await setupRegisteredOnlyWith2026Row({
+        OSR_NAME: 'Overseas Reprocessor A'
+      })
 
       await submitted(
         env,
