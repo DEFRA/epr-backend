@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
+import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
@@ -190,6 +191,51 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       )
 
       expect(validated.affectedLaterYearRows).toEqual(affected(YEAR, []))
+    })
+
+    it('records the 2027 rows a corrected 2026 upload affects, and no linked rows for 2026', async () => {
+      const env = await with2027RowLinkedTo1500()
+      const recordAffectedLaterYearRows = vi.spyOn(
+        summaryLogMetrics,
+        'recordAffectedLaterYearRows'
+      )
+      const recordLinkedRows = vi.spyOn(summaryLogMetrics, 'recordLinkedRows')
+
+      await upload(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026-corrected',
+        accredited2026LogOf([
+          { rowId: PREVIOUS_YEAR_ROW_ID, ...CORRECTED },
+          { rowId: 1501 }
+        ])
+      )
+
+      expect(recordAffectedLaterYearRows).toHaveBeenCalledExactlyOnceWith(
+        { processingType: 'EXPORTER' },
+        1
+      )
+      expect(recordLinkedRows).not.toHaveBeenCalled()
+    })
+
+    it('records no affected 2027 rows when the correction leaves the linked 2026 row as it was', async () => {
+      const env = await with2027RowLinkedTo1500()
+      const recordAffectedLaterYearRows = vi.spyOn(
+        summaryLogMetrics,
+        'recordAffectedLaterYearRows'
+      )
+
+      await upload(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026-corrected',
+        accredited2026LogOf([
+          { rowId: PREVIOUS_YEAR_ROW_ID },
+          { rowId: 1501, ...CORRECTED }
+        ])
+      )
+
+      expect(recordAffectedLaterYearRows).not.toHaveBeenCalled()
     })
 
     it('lists nothing when no 2027 log has been submitted', async () => {

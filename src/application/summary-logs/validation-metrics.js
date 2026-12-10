@@ -1,8 +1,12 @@
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { VALIDATION_SEVERITY } from '#common/enums/index.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
-/** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
+/** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
+/** @import {ValidationSeverity} from '#common/enums/validation.js' */
+/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import {LinkedRowAt} from './validations/cross-year/index.js' */
 /** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
 
@@ -89,6 +93,98 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
   )
 }
 
+/** @type {ReadonlySet<ValidationSeverity>} */
+const REJECTING_SEVERITIES = new Set([
+  VALIDATION_SEVERITY.FATAL,
+  VALIDATION_SEVERITY.ERROR
+])
+
+/**
+ * `code` is the generic category; `errorCode`, when given, names the rule.
+ *
+ * @param {ValidationIssue} issue
+ * @returns {string}
+ */
+const errorCodeOf = ({ code, context }) =>
+  typeof context?.errorCode === 'string' ? context.errorCode : code
+
+/** @param {ValidationIssueLocation} location */
+const rowKeyOf = ({ table, row }) => `${table}:${row}`
+
+/**
+ * How many linked rows each error code rejects; a row counts once per code.
+ *
+ * @param {{ linkedRows: readonly LinkedRowAt[], issues: readonly ValidationIssue[] }} params
+ * @returns {Map<string, number>}
+ */
+export const rejectedLinkedRowsByErrorCode = ({ linkedRows, issues }) => {
+  const linked = new Set(linkedRows.map(rowKeyOf))
+  const errorCodeByRejection = new Map(
+    issues
+      .filter(({ severity }) => REJECTING_SEVERITIES.has(severity))
+      .flatMap((issue) => {
+        const rowKey = rowKeyOf(issue.context?.location ?? {})
+        const errorCode = errorCodeOf(issue)
+        return linked.has(rowKey) ? [[`${errorCode}|${rowKey}`, errorCode]] : []
+      })
+  )
+  return new Map(
+    [
+      ...Map.groupBy(errorCodeByRejection.values(), (errorCode) => errorCode)
+    ].map(([errorCode, rejections]) => [errorCode, rejections.length])
+  )
+}
+
+/**
+ * @param {{
+ *   linkedRows: readonly LinkedRowAt[],
+ *   issues: ValidationIssuesCollector,
+ *   processingType: ProcessingType
+ * }} params
+ */
+const recordLinkedRowMetrics = async ({
+  linkedRows,
+  issues,
+  processingType
+}) => {
+  if (linkedRows.length === 0) {
+    return
+  }
+  await summaryLogMetrics.recordLinkedRows(
+    { processingType },
+    linkedRows.length
+  )
+  const rejected = rejectedLinkedRowsByErrorCode({
+    linkedRows,
+    issues: issues.getAllIssues()
+  })
+  await Promise.all(
+    [...rejected].map(([errorCode, count]) =>
+      summaryLogMetrics.recordRejectedLinkedRows(
+        { processingType, errorCode },
+        count
+      )
+    )
+  )
+}
+
+/**
+ * @param {AffectedLaterYearRows | null} affectedLaterYearRows
+ * @param {ProcessingType} processingType
+ */
+export const recordAffectedLaterYearRowsMetric = async (
+  affectedLaterYearRows,
+  processingType
+) => {
+  if (!affectedLaterYearRows?.count) {
+    return
+  }
+  await summaryLogMetrics.recordAffectedLaterYearRows(
+    { processingType },
+    affectedLaterYearRows.count
+  )
+}
+
 /**
  * Records all validation-related metrics.
  *
@@ -98,13 +194,15 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
  * @param {SummaryLogStatus} params.status
  * @param {number} params.validationDurationMs
  * @param {ValidatedWasteRecord[]} params.wasteBalanceRecords
+ * @param {readonly LinkedRowAt[]} params.linkedRows
  */
 export const recordValidationMetrics = async ({
   issues,
   processingType,
   status,
   validationDurationMs,
-  wasteBalanceRecords
+  wasteBalanceRecords,
+  linkedRows
 }) => {
   await summaryLogMetrics.recordValidationDuration(
     { processingType },
@@ -113,4 +211,5 @@ export const recordValidationMetrics = async ({
   await summaryLogMetrics.recordStatusTransition({ status, processingType })
   await recordValidationIssueMetrics(issues, processingType)
   await recordRowOutcomeMetrics(wasteBalanceRecords, processingType)
+  await recordLinkedRowMetrics({ linkedRows, issues, processingType })
 }

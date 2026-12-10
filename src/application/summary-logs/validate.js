@@ -27,7 +27,10 @@ import { validateMetaBusiness } from './validations/meta-business.js'
 import { validateMetaSyntax } from './validations/meta-syntax.js'
 import { capIssuesForStorage } from './cap-issues-for-storage.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
-import { recordValidationMetrics } from './validation-metrics.js'
+import {
+  recordAffectedLaterYearRowsMetric,
+  recordValidationMetrics
+} from './validation-metrics.js'
 import { stageSubmission } from './stage-submission.js'
 import { loadSubmittedRowStatesByKey } from './submitted-row-states-by-key.js'
 import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
@@ -54,6 +57,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogContext} from './classification-context.js' */
 /** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
 /** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import {LinkedRowAt} from './validations/cross-year/index.js' */
 
 /**
  * @param {{
@@ -123,6 +127,7 @@ const fetchRegistration = async ({
  * @typedef {Object} ValidationResult
  * @property {ValidationIssuesCollector} issues - Validation issues object with methods like getAllIssues(), isFatal()
  * @property {ValidatedWasteRecord[]|null} wasteRecords - Waste records with validation issues (null if transformation not reached)
+ * @property {LinkedRowAt[]} linkedRows - The rows that name a previous year's row (empty if the row checks were not reached)
  * @property {ExtractedMeta} [meta] - Extracted metadata values (only present after successful extraction)
  * @property {SummaryLogRegistration} [registration] - Registration fetched during validation
  * @property {SummaryLogContext} [classificationContext] - What the rows are read against, once meta syntax has chosen the template and the registration is read
@@ -205,7 +210,11 @@ const handleValidationFailure = (error, issues, loggingContext, logger) => {
  */
 const performValidationChecks = async (params) => {
   /** @type {ValidationResult} */
-  const result = { issues: createValidationIssues(), wasteRecords: null }
+  const result = {
+    issues: createValidationIssues(),
+    wasteRecords: null,
+    linkedRows: []
+  }
 
   try {
     await runValidationChecks(params, result)
@@ -301,6 +310,7 @@ const runValidationChecks = async (
     ledgerRepository
   })
   result.wasteRecords = rowChecks.wasteRecords
+  result.linkedRows = rowChecks.linkedRows
   issues.merge(rowChecks.issues)
 }
 
@@ -500,6 +510,7 @@ const compareAndPersistResult = async ({
     reportsService,
     logger
   })
+  await recordAffectedLaterYearRowsMetric(affectedLaterYearRows, processingType)
 
   // Last before the status update: a retry after the row write fails
   // permanently, so nothing else that can fail belongs between the two.
@@ -569,16 +580,22 @@ export const createSummaryLogsValidator = ({
     )
 
     const validationStart = Date.now()
-    const { issues, wasteRecords, meta, registration, classificationContext } =
-      await performValidationChecks({
-        summaryLog,
-        loggingContext,
-        logger,
-        summaryLogExtractor,
-        organisationReadRepository,
-        summaryLogRowStatesRepository,
-        ledgerRepository
-      })
+    const {
+      issues,
+      wasteRecords,
+      linkedRows,
+      meta,
+      registration,
+      classificationContext
+    } = await performValidationChecks({
+      summaryLog,
+      loggingContext,
+      logger,
+      summaryLogExtractor,
+      organisationReadRepository,
+      summaryLogRowStatesRepository,
+      ledgerRepository
+    })
 
     logValidationIssues({ summaryLogId, summaryLog, issues, logger })
 
@@ -596,7 +613,8 @@ export const createSummaryLogsValidator = ({
       processingType,
       status,
       validationDurationMs: Date.now() - validationStart,
-      wasteBalanceRecords
+      wasteBalanceRecords,
+      linkedRows
     })
 
     const validated = await compareAndPersistResult({

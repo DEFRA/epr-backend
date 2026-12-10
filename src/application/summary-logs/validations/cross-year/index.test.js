@@ -14,9 +14,10 @@ import {
   createDateFieldSchema,
   isDateNoLaterThan
 } from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
+import { SKIP_HEADER_ROW_TEXT } from '#domain/summary-logs/markers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
-import { checkCrossYearRules } from './index.js'
+import { checkCrossYearRules, linkedRowsIn } from './index.js'
 
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
@@ -1939,5 +1940,53 @@ describe('checkCrossYearRules', () => {
         previousSubmission: null
       }).getAllIssues()
     ).toStrictEqual([])
+  })
+})
+
+describe('linkedRowsIn', () => {
+  it('lists each row naming a previous year row, found or not, and only in tables that link years', () => {
+    const unlinkedRow = { rowNumber: 10, values: rowOf({ ROW_ID: 1003 }) }
+    const headerDescriptionRow = {
+      rowNumber: 7,
+      values: rowOf({
+        ROW_ID: `${SKIP_HEADER_ROW_TEXT} (auto-generated)`,
+        PREVIOUS_YEAR_ROW_ID: 'Previous year row ID'
+      }),
+      previousYearLink: /** @type {const} */ ({
+        status: PREVIOUS_YEAR_LINK_STATUS.NOT_FOUND,
+        previousYearRowId: 'Previous year row ID'
+      })
+    }
+    const section = (rows) => ({
+      location: { sheet: 'Exported', row: 6, column: 'B' },
+      headers: HEADERS,
+      rows
+    })
+
+    expect(
+      linkedRowsIn({
+        parsed: {
+          meta: {},
+          data: {
+            LOADS: section([
+              headerDescriptionRow,
+              filledInRow({ rowNumber: 8, dateOfExport: '2027-01-04' }),
+              unmatchedRow({ rowNumber: 9, previousYearRowId: 9999 }),
+              unlinkedRow
+            ]),
+            SENT_ON: section([
+              unmatchedRow({ rowNumber: 8, previousYearRowId: 1500 })
+            ])
+          }
+        },
+        tableSchemas: {
+          ...tableSchemas,
+          SENT_ON: { ...tableSchemas.LOADS, linking: undefined }
+        }
+      })
+    ).toEqual([
+      { table: 'LOADS', row: 8 },
+      { table: 'LOADS', row: 9 }
+    ])
   })
 })

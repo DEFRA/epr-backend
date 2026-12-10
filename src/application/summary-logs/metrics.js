@@ -34,6 +34,12 @@ import {
  */
 
 /**
+ * @typedef {Object} RejectedLinkedRowDimensions
+ * @property {ProcessingType} processingType
+ * @property {string} errorCode - the issue's `errorCode`, or its `code` when it has none
+ */
+
+/**
  * @typedef {Object} RowOutcomeDimensions
  * @property {RowOutcome} outcome
  * @property {ProcessingType} processingType
@@ -85,6 +91,46 @@ async function recordWasteRecordsUpdated({ processingType }, count) {
 async function recordDecemberWasteRows({ processingType }, count) {
   await incrementCounter(
     'summaryLog.decemberWasteRows',
+    buildDimensions({ processingType }),
+    count
+  )
+}
+
+/**
+ * Records how many rows of an upload name a previous year's row
+ * @param {ProcessingTypeDimensions} dimensions
+ * @param {number} count
+ */
+async function recordLinkedRows({ processingType }, count) {
+  await incrementCounter(
+    'summaryLog.linkedRows',
+    buildDimensions({ processingType }),
+    count
+  )
+}
+
+/**
+ * Records how many linked rows of an upload one error code rejects
+ * @param {RejectedLinkedRowDimensions} dimensions
+ * @param {number} count
+ */
+async function recordRejectedLinkedRows({ processingType, errorCode }, count) {
+  await incrementCounter(
+    'summaryLog.linkedRows.rejected',
+    buildDimensions({ processingType, errorCode }),
+    count
+  )
+}
+
+/**
+ * Records how many submitted later-year rows link to rows a previous-year
+ * upload adjusts (ADR-0062)
+ * @param {ProcessingTypeDimensions} dimensions
+ * @param {number} count
+ */
+async function recordAffectedLaterYearRows({ processingType }, count) {
+  await incrementCounter(
+    'summaryLog.affectedLaterYearRows',
     buildDimensions({ processingType }),
     count
   )
@@ -153,6 +199,9 @@ async function recordRowOutcome({ outcome, processingType }, count) {
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordWasteRecordsCreated - Records count of waste records created
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordWasteRecordsUpdated - Records count of waste records updated
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordDecemberWasteRows - Records count of December-attributable changed rows
+ * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordLinkedRows - Records count of linked rows
+ * @property {(dimensions: RejectedLinkedRowDimensions, count: number) => Promise<void>} recordRejectedLinkedRows - Records count of linked rows one error code rejects
+ * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordAffectedLaterYearRows - Records count of later-year rows a previous-year upload affects
  * @property {(dimensions: ProcessingTypeDimensions, durationMs: number) => Promise<void>} recordValidationDuration - Records validation duration metric
  * @property {<T>(dimensions: ProcessingTypeDimensions, fn: () => Promise<T> | T) => Promise<T>} timedSubmission - Executes function and records submission duration
  * @property {(dimensions: ValidationIssueDimensions, count: number) => Promise<void>} recordValidationIssues - Records validation issues metric
@@ -165,6 +214,9 @@ export const summaryLogMetrics = {
   recordWasteRecordsCreated,
   recordWasteRecordsUpdated,
   recordDecemberWasteRows,
+  recordLinkedRows,
+  recordRejectedLinkedRows,
+  recordAffectedLaterYearRows,
   recordValidationDuration,
   timedSubmission,
   recordValidationIssues,

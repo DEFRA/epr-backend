@@ -41,6 +41,8 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
 
 /** @typedef {{ rowNumber: number, rowObject: Record<string, unknown>, previousYearLink: PreviousYearLink }} RowWithPreviousYearRowId */
 
+/** @typedef {{ table: string, row: number }} LinkedRowAt */
+
 /**
  * @template {PreviousYearLink} Link
  * @typedef {{
@@ -277,3 +279,24 @@ export const checkCrossYearRules = ({
       }
     )
   )
+
+/**
+ * Where each row that names a previous year's row sits, found or not.
+ *
+ * @param {{
+ *   parsed: ParsedSummaryLog,
+ *   tableSchemas: Record<string, Pick<CrossYearTableSchema, 'rowIdField' | 'linking'>>
+ * }} params
+ * @returns {LinkedRowAt[]}
+ */
+export const linkedRowsIn = ({ parsed, tableSchemas }) =>
+  Object.entries(parsed.data).flatMap(([tableName, { headers, rows }]) => {
+    const schema = tableSchemas[tableName]
+    return schema?.linking
+      ? rowsWithPreviousYearRowId({
+          rows,
+          headerToIndexMap: buildHeaderToIndexMap(headers),
+          rowIdField: schema.rowIdField
+        }).map(({ rowNumber }) => ({ table: tableName, row: rowNumber }))
+      : []
+  })

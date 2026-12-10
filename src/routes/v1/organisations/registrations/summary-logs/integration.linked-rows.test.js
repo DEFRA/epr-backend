@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
+import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
 import { toYear } from '#common/helpers/dates/year.js'
@@ -658,6 +659,58 @@ describe('2027 rows linked to a 2026 row', () => {
       )
 
       expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+    })
+
+    describe('metrics', () => {
+      it('records the linked rows of a 2027 upload, and no rejection when they pass', async () => {
+        const recordLinkedRows = vi.spyOn(summaryLogMetrics, 'recordLinkedRows')
+        const recordRejectedLinkedRows = vi.spyOn(
+          summaryLogMetrics,
+          'recordRejectedLinkedRows'
+        )
+        const env = await setup()
+        await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+        await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([linkedRow(), { rowId: 1002 }])
+        )
+
+        expect(recordLinkedRows).toHaveBeenCalledExactlyOnceWith(
+          { processingType: 'EXPORTER' },
+          1
+        )
+        expect(recordRejectedLinkedRows).not.toHaveBeenCalled()
+      })
+
+      it('records a linked row rejected for giving different values once under that error code', async () => {
+        beforeThe2026CorrectionDeadline()
+        const recordRejectedLinkedRows = vi.spyOn(
+          summaryLogMetrics,
+          'recordRejectedLinkedRows'
+        )
+        const env = await setup()
+        await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+        await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([
+            linkedRow({ dateReceived: '2027-01-02', grossWeight: 600 })
+          ])
+        )
+
+        expect(recordRejectedLinkedRows).toHaveBeenCalledExactlyOnceWith(
+          {
+            processingType: 'EXPORTER',
+            errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS'
+          },
+          1
+        )
+      })
     })
 
     it('rejects a linked row that records a load exported in December 2026 as refused, on that cell, while 2026 can still be corrected', async () => {

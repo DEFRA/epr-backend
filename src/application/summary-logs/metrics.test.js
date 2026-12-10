@@ -341,6 +341,63 @@ describe('summaryLogMetrics', () => {
     })
   })
 
+  describe('cross-year link metrics', () => {
+    it('recordLinkedRows records the count by processingType', async () => {
+      await summaryLogMetrics.recordLinkedRows(
+        { processingType: PROCESSING_TYPES.EXPORTER },
+        2
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.linkedRows',
+        2,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+
+    it('recordRejectedLinkedRows records the count by processingType and errorCode', async () => {
+      await summaryLogMetrics.recordRejectedLinkedRows(
+        {
+          processingType: PROCESSING_TYPES.EXPORTER,
+          errorCode: 'PREVIOUS_YEAR_ROW_NOT_FOUND'
+        },
+        1
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter',
+        errorCode: 'previous_year_row_not_found'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.linkedRows.rejected',
+        1,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+
+    it('recordAffectedLaterYearRows records the count by processingType', async () => {
+      await summaryLogMetrics.recordAffectedLaterYearRows(
+        { processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY },
+        3
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter_registered_only'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.affectedLaterYearRows',
+        3,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+  })
+
   describe('recordValidationDuration', () => {
     it('records duration with processingType dimension', async () => {
       await summaryLogMetrics.recordValidationDuration(
