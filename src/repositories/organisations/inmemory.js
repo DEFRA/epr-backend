@@ -111,9 +111,10 @@ const performInsert = (store) => async (organisation) => {
     'inserting'
   )
 
+  const version = 1
   const newOrg = structuredClone({
     _id: id,
-    version: 1,
+    version,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     statusHistory: createInitialStatusHistory(),
     users: [],
@@ -123,6 +124,7 @@ const performInsert = (store) => async (organisation) => {
   })
 
   store.write((primary) => primary.push(newOrg))
+  return version
 }
 
 /** @param {OrganisationStore} store */

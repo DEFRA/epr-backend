@@ -115,10 +115,11 @@ const performInsert = (db) => async (organisation) => {
       statusHistory: createInitialStatusHistory()
     })) || []
 
+  const version = 1
   try {
     await db.collection(COLLECTION_NAME).insertOne({
       _id: ObjectId.createFromHexString(id),
-      version: 1,
+      version,
       schemaVersion: CURRENT_SCHEMA_VERSION,
       statusHistory: createInitialStatusHistory(),
       ...orgFields,
@@ -135,6 +136,7 @@ const performInsert = (db) => async (organisation) => {
     }
     throw error
   }
+  return version
 }
 
 /**

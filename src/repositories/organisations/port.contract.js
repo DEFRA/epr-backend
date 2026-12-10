@@ -22,7 +22,6 @@ import {
   createOrganisationBuilders,
   prepareOrgUpdate
 } from './contract/test-data.js'
-import { seedOrganisations } from './contract/seed-organisations.js'
 import { testWriteReadableAtItsVersion } from '#common/helpers/polling/write-readable-at-its-version.contract.js'
 
 /** @import { TestAPI } from 'vitest' */
@@ -68,8 +67,8 @@ export const testOrganisationsRepositoryContract = (repositoryFactory) => {
     async ({ organisationsRepository, organisationBuilders }, use) => {
       const repository = organisationsRepository()
       const organisation = organisationBuilders.buildOrganisation()
-      await seedOrganisations(repository, organisation)
-      const stored = await repository.findById(organisation.id, 1)
+      const inserted = await repository.insert(organisation)
+      const stored = await repository.findById(organisation.id, inserted)
 
       const version = await repository.replace(
         organisation.id,
