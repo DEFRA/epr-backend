@@ -1,18 +1,21 @@
 import { isNil } from '#common/helpers/is-nil.js'
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
 import { portAdapter } from '#plugins/port-adapter.js'
 import { ObjectId } from 'mongodb'
 import { validateOverseasSiteInsert } from './validation.js'
 
 /** @import { OverseasSite, FindByPropertiesParams } from './port.js' */
 
-/** @typedef {Map<string, OverseasSite>} Storage */
+/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+
+/** @typedef {LaggingStore<Map<string, OverseasSite>>} Storage */
 
 /**
  * @param {Storage} storage
  * @returns {(id: string) => Promise<OverseasSite | null>}
  */
 const performFindById = (storage) => async (id) => {
-  const site = storage.get(id)
+  const site = storage.secondary().get(id)
   return site ? structuredClone(site) : null
 }
 
@@ -22,7 +25,7 @@ const performFindById = (storage) => async (id) => {
  */
 const performFindByIds = (storage) => async (ids) =>
   ids.flatMap((id) => {
-    const site = storage.get(id)
+    const site = storage.secondary().get(id)
     return site ? [structuredClone(site)] : []
   })
 
@@ -34,7 +37,7 @@ const performCreate = (storage) => async (site) => {
   const validated = validateOverseasSiteInsert(site)
   const id = new ObjectId().toHexString()
   const siteWithId = { ...validated, id }
-  storage.set(id, structuredClone(siteWithId))
+  storage.write((primary) => primary.set(id, structuredClone(siteWithId)))
   return structuredClone(siteWithId)
 }
 
@@ -43,11 +46,11 @@ const performCreate = (storage) => async (site) => {
  * @returns {(id: string) => Promise<OverseasSite | null>}
  */
 const performRemove = (storage) => async (id) => {
-  const site = storage.get(id)
+  const site = storage.primary.get(id)
   if (!site) {
     return null
   }
-  storage.delete(id)
+  storage.write((primary) => primary.delete(id))
   return structuredClone(site)
 }
 
@@ -103,7 +106,7 @@ const siteMatchesProperties = (site, properties) =>
  * @returns {(properties: FindByPropertiesParams) => Promise<OverseasSite | null>}
  */
 const performFindByProperties = (storage) => async (properties) => {
-  for (const site of storage.values()) {
+  for (const site of storage.secondary().values()) {
     if (siteMatchesProperties(site, properties)) {
       return structuredClone(site)
     }
@@ -116,19 +119,25 @@ const performFindByProperties = (storage) => async (properties) => {
  * @returns {() => Promise<OverseasSite[]>}
  */
 const performFindAll = (storage) => async () =>
-  [...storage.values()].map((site) => structuredClone(site))
+  [...storage.secondary().values()].map((site) => structuredClone(site))
 
 /**
+ * Create an in-memory overseas sites repository, whose reads lag every write
+ * as reads from a MongoDB secondary do. `initialData` can be read straight
+ * away.
+ *
  * @param {Array<OverseasSite & {_id?: import('mongodb').ObjectId}>} [initialData]
  */
 export function createInMemoryOverseasSitesRepository(initialData = []) {
   /** @type {Storage} */
-  const storage = new Map()
-
-  for (const site of initialData) {
-    const id = site._id?.toString() ?? site.id
-    storage.set(id, structuredClone({ ...site, id }))
-  }
+  const storage = createLaggingStore(
+    new Map(
+      initialData.map((site) => {
+        const id = site._id?.toString() ?? site.id
+        return [id, structuredClone({ ...site, id })]
+      })
+    )
+  )
 
   return () => ({
     create: performCreate(storage),

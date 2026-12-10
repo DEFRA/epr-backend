@@ -1,3 +1,6 @@
+// Node's own timers, which keep running when a test fakes timers.
+import { setImmediate } from 'node:timers'
+
 /**
  * @template T
  * @typedef {{
@@ -16,6 +19,9 @@
  * @returns {Promise<void>}
  */
 export const settled = () => new Promise((resolve) => setImmediate(resolve))
+
+/** The test assumes time passed between a write and a later read, and could in principle fail without it. */
+export const timePassesBetweenRequests = () => settled()
 
 /**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB
