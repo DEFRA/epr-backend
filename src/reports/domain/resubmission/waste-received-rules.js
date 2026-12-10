@@ -4,7 +4,6 @@ import {
   TONNAGE_RECEIVED_FIELD_BY_OPERATOR_CATEGORY
 } from '../aggregation/fields-by-operator-category.js'
 import { formatAddress } from '../aggregation/helpers.js'
-import { REPORTED_DATA_FIELDS } from './reported-data-equivalence.js'
 import { sectionRules } from './section-rules.js'
 
 /**
@@ -13,7 +12,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const SUPPLIER = REPORTED_DATA_FIELDS.recyclingActivity.suppliers[0]
+const SUPPLIER = 'recyclingActivity.suppliers'
 
 /**
  * @param {OperatorCategory} operatorCategory
@@ -30,22 +29,22 @@ export const wasteReceivedRules = (operatorCategory, period) => {
     period,
     countsInReport: (row) => countsTowardsWasteReceived(row, tonnageField),
     sources: [
-      [SUPPLIER.supplierName, { rowFields: ['SUPPLIER_NAME'] }],
+      [`${SUPPLIER}.supplierName`, { rowFields: ['SUPPLIER_NAME'] }],
       [
-        SUPPLIER.facilityType,
+        `${SUPPLIER}.facilityType`,
         { rowFields: ['ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'] }
       ],
       [
-        SUPPLIER.supplierAddress,
+        `${SUPPLIER}.supplierAddress`,
         {
           rowFields: ['SUPPLIER_ADDRESS', 'SUPPLIER_POSTCODE'],
           read: (data) =>
             formatAddress(data.SUPPLIER_ADDRESS, data.SUPPLIER_POSTCODE)
         }
       ],
-      [SUPPLIER.supplierPhone, { rowFields: ['SUPPLIER_PHONE_NUMBER'] }],
-      [SUPPLIER.supplierEmail, { rowFields: ['SUPPLIER_EMAIL'] }],
-      [SUPPLIER.tonnageReceived, { rowFields: [tonnageField] }]
+      [`${SUPPLIER}.supplierPhone`, { rowFields: ['SUPPLIER_PHONE_NUMBER'] }],
+      [`${SUPPLIER}.supplierEmail`, { rowFields: ['SUPPLIER_EMAIL'] }],
+      [`${SUPPLIER}.tonnageReceived`, { rowFields: [tonnageField] }]
     ]
   })
 }

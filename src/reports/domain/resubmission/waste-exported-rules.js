@@ -4,7 +4,6 @@ import {
   zeroPadOrsId
 } from '../aggregation/aggregate-waste-exported.js'
 import { SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY } from '../aggregation/fields-by-operator-category.js'
-import { REPORTED_DATA_FIELDS } from './reported-data-equivalence.js'
 import { sectionRules } from './section-rules.js'
 
 /**
@@ -13,7 +12,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const EXPORT = REPORTED_DATA_FIELDS.exportActivity
+const EXPORT = 'exportActivity'
 const TONNAGE = 'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED'
 const REFUSED = 'WAS_THE_WASTE_REFUSED'
 const STOPPED = 'WAS_THE_WASTE_STOPPED'
@@ -42,29 +41,29 @@ export const wasteExportedRules = (operatorCategory, period) =>
     countsInReport: countsTowardsWasteExported,
     sources: [
       [
-        EXPORT.overseasSites[0].orsId,
+        `${EXPORT}.overseasSites.orsId`,
         {
           rowFields: ['OSR_ID'],
           read: ({ OSR_ID }) => (OSR_ID ? zeroPadOrsId(OSR_ID) : null)
         }
       ],
-      [EXPORT.totalTonnageExported, { rowFields: [TONNAGE] }],
+      [`${EXPORT}.totalTonnageExported`, { rowFields: [TONNAGE] }],
       [
-        EXPORT.tonnageRefusedAtDestination,
+        `${EXPORT}.tonnageRefusedAtDestination`,
         {
           rowFields: [REFUSED, TONNAGE],
           read: tonnageWhen((data) => isYes(data[REFUSED]))
         }
       ],
       [
-        EXPORT.tonnageStoppedDuringExport,
+        `${EXPORT}.tonnageStoppedDuringExport`,
         {
           rowFields: [STOPPED, TONNAGE],
           read: tonnageWhen((data) => isYes(data[STOPPED]))
         }
       ],
       [
-        EXPORT.totalTonnageRefusedOrStopped,
+        `${EXPORT}.totalTonnageRefusedOrStopped`,
         {
           rowFields: [REFUSED, STOPPED, TONNAGE],
           read: tonnageWhen(
@@ -89,5 +88,5 @@ export const wasteRepatriatedRules = (operatorCategory, period) =>
         .wasteRepatriated,
     period,
     countsInReport: countsTowardsWasteExported,
-    sources: [[EXPORT.tonnageRepatriated, { rowFields: [TONNAGE] }]]
+    sources: [[`${EXPORT}.tonnageRepatriated`, { rowFields: [TONNAGE] }]]
   })

@@ -1,7 +1,6 @@
 import { countsTowardsWasteSentOn } from '../aggregation/aggregate-waste-sent-on.js'
 import { SECTION_DATE_FIELDS_BY_OPERATOR_CATEGORY } from '../aggregation/fields-by-operator-category.js'
 import { formatAddress } from '../aggregation/helpers.js'
-import { REPORTED_DATA_FIELDS } from './reported-data-equivalence.js'
 import { sectionRules } from './section-rules.js'
 
 /**
@@ -10,7 +9,7 @@ import { sectionRules } from './section-rules.js'
  * @import { SectionRules } from './row-differences.js'
  */
 
-const DESTINATION = REPORTED_DATA_FIELDS.wasteSent.finalDestinations[0]
+const DESTINATION = 'wasteSent.finalDestinations'
 
 /**
  * @param {OperatorCategory} operatorCategory
@@ -24,13 +23,16 @@ export const wasteSentOnRules = (operatorCategory, period) =>
     period,
     countsInReport: countsTowardsWasteSentOn,
     sources: [
-      [DESTINATION.recipientName, { rowFields: ['FINAL_DESTINATION_NAME'] }],
       [
-        DESTINATION.facilityType,
+        `${DESTINATION}.recipientName`,
+        { rowFields: ['FINAL_DESTINATION_NAME'] }
+      ],
+      [
+        `${DESTINATION}.facilityType`,
         { rowFields: ['FINAL_DESTINATION_FACILITY_TYPE'] }
       ],
       [
-        DESTINATION.address,
+        `${DESTINATION}.address`,
         {
           rowFields: [
             'FINAL_DESTINATION_ADDRESS',
@@ -44,7 +46,7 @@ export const wasteSentOnRules = (operatorCategory, period) =>
         }
       ],
       [
-        DESTINATION.tonnageSentOn,
+        `${DESTINATION}.tonnageSentOn`,
         { rowFields: ['TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON'] }
       ]
     ]

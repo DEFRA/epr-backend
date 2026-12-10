@@ -76,7 +76,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       requestedAt: '2026-12-02T10:14:00.000Z'
     })
 
-  it('says who asked for resubmission and when', async () => {
+  it('says who asked for resubmission and when, naming them as a report does', async () => {
     const { server, reportsRepository, key, url } =
       await createServerWithSubmittedReport()
     await requestByOperator(reportsRepository, key)
@@ -87,12 +87,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     expect(JSON.parse(response.payload).flaggedBecause).toEqual({
       operatorRequested: {
         requestedAt: '2026-12-02T10:14:00.000Z',
-        requestedBy: REQUESTED_BY
+        requestedBy: {
+          name: REQUESTED_BY.name,
+          position: REQUESTED_BY.position
+        }
       }
     })
+    expect(response.payload).not.toContain(REQUESTED_BY.email)
+    expect(response.payload).not.toContain(REQUESTED_BY.id)
   })
 
-  it('says why no comparison is possible when the report has no stored source rows, with no latest submitted summary log', async () => {
+  it('says why no comparison is possible when the report has no stored source rows, and still names the report source', async () => {
     const { server, reportsRepository, key, url } =
       await createServerWithSubmittedReport()
     await requestByOperator(reportsRepository, key)
@@ -101,6 +106,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     expect(JSON.parse(response.payload).changesSinceSubmission).toEqual({
       cannotCompare: 'its source submission has no row states',
+      reportSource: { summaryLogId: null, fileId: 'sl-1', submittedAt: null },
       latest: null
     })
   })

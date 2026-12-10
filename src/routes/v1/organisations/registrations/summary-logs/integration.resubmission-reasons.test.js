@@ -1,34 +1,20 @@
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
 import { StatusCodes } from 'http-status-codes'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
-import { createReportForPeriod } from '#reports/application/report-service.js'
-import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
-import {
-  REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { asSupport } from '#test/inject-auth.js'
-import { assertPresent } from '#test/type-helpers.js'
 
 import {
-  buildPostUrl,
-  buildSubmitUrl,
   createReprocessorReceivedRowValues,
   createWasteBalanceMeta,
-  asOperator,
-  pollForValidation,
-  pollWhileStatus,
+  fileIdOf,
   REPROCESSOR_RECEIVED_HEADERS,
   setupWasteBalanceIntegrationEnvironment,
+  submitReport,
+  submitted,
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
@@ -36,7 +22,11 @@ import {
 const TABLE_HEADER_ROW = 7
 const FIRST_DATA_ROW = TABLE_HEADER_ROW + 1
 const YEAR = toYear(2026)
-const CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
+const JANUARY_MONTHLY = {
+  year: YEAR,
+  cadence: /** @type {const} */ ('monthly'),
+  period: MONTHLY_PERIODS.January
+}
 
 const reasonsUrl = (/** @type {number} */ period = MONTHLY_PERIODS.January) =>
   `/organisations/${TEST_ORGANISATION_NUMBER}/registrations/${TEST_REGISTRATION_NUMBER}/accreditations/${YEAR}/reports/monthly/${period}/submissions/1/resubmission-reasons`
@@ -66,93 +56,8 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
     }
   })
 
-  const upload = async (env, summaryLogId, fileId, uploadData) => {
-    const { server, fileDataMap, organisationId, registrationId } = env
-    fileDataMap[fileId] = { meta, data: uploadData }
-
-    await server.inject({
-      method: 'POST',
-      url: buildPostUrl(summaryLogId, { accredited: env.accredited }),
-      payload: {
-        uploadStatus: 'ready',
-        metadata: { organisationId, registrationId },
-        form: {
-          summaryLogUpload: {
-            fileId,
-            filename: 'waste-data.xlsx',
-            fileStatus: UPLOAD_STATUS.COMPLETE,
-            contentType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            contentLength: 12345,
-            checksumSha256: 'abc123',
-            detectedContentType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            s3Bucket: 're-ex-summary-logs',
-            s3Key: `/organisations/${TEST_ORGANISATION_NUMBER}/registrations/${TEST_REGISTRATION_NUMBER}/${fileId}/waste-data.xlsx`
-          }
-        },
-        numberOfRejectedFiles: 0
-      }
-    })
-
-    await pollForValidation(server, summaryLogId)
-  }
-
-  const submitAndPoll = async (env, summaryLogId) => {
-    await env.server.inject({
-      method: 'POST',
-      url: buildSubmitUrl(summaryLogId),
-      ...asOperator()
-    })
-    await pollWhileStatus(env.server, summaryLogId, {
-      waitWhile: SUMMARY_LOG_STATUS.SUBMITTING,
-      maxAttempts: 10
-    })
-  }
-
-  const generateAndSubmitJanuaryReport = async (env) => {
-    const organisation =
-      await env.organisationReadRepository.findByOrganisationNumber(
-        env.reportKey.organisationNumber
-      )
-    assertPresent(organisation)
-    const registration =
-      organisation.registrations[env.reportKey.registrationNumber]
-    const accreditation = registration.accreditations[YEAR]
-
-    const report = await createReportForPeriod({
-      reportsRepository: env.reportsRepository,
-      summaryLogsRepository: env.summaryLogsRepository,
-      summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
-      packagingRecyclingNotesRepository: env.packagingRecyclingNotesRepository,
-      numbers: env.reportKey,
-      reportRegistration: { registration, accreditation },
-      year: YEAR,
-      cadenceAccreditation: cadenceAccreditationFor(
-        'monthly',
-        accreditation?.accreditationNumber ?? null
-      ),
-      period: MONTHLY_PERIODS.January,
-      submissionNumber: 1,
-      requiredPeriods: generateAllPeriodsForYear('monthly', YEAR),
-      changedBy: CHANGED_BY
-    })
-    await env.reportsRepository.updateReportStatus({
-      reportId: report.id,
-      version: report.version,
-      status: REPORT_STATUS.READY_TO_SUBMIT,
-      slot: REPORT_STATUS_SLOT.READY,
-      changedBy: CHANGED_BY
-    })
-    await env.reportsRepository.updateReportStatus({
-      reportId: report.id,
-      version: report.version + 1,
-      status: REPORT_STATUS.SUBMITTED,
-      slot: REPORT_STATUS_SLOT.SUBMITTED,
-      changedBy: CHANGED_BY,
-      submissionDeclaredBy: 'Test User'
-    })
-  }
+  const submit = (env, summaryLogId, data) =>
+    submitted(env, YEAR, summaryLogId, { meta, data })
 
   const setUpClosedJanuary = async () => {
     const env = await setupWasteBalanceIntegrationEnvironment({
@@ -160,16 +65,14 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
       organisationId: new ObjectId().toString(),
       registrationId: new ObjectId().toString()
     })
-    await upload(
+    await submit(
       env,
       'sl-first',
-      'file-first',
       createUploadData([
         { rowId: 1001, tonnageReceived: 100, yourReference: 'REF-ORIGINAL' }
       ])
     )
-    await submitAndPoll(env, 'sl-first')
-    await generateAndSubmitJanuaryReport(env)
+    await submitReport(env, JANUARY_MONTHLY)
     return env
   }
 
@@ -178,15 +81,13 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
 
   it('says which upload restated the closed period and which fields changed since the report was submitted', async () => {
     const env = await setUpClosedJanuary()
-    await upload(
+    await submit(
       env,
       'sl-restated',
-      'file-restated',
       createUploadData([
         { rowId: 1001, tonnageReceived: 500, bailingWire: 'No' }
       ])
     )
-    await submitAndPoll(env, 'sl-restated')
 
     const response = await getReasons(env)
 
@@ -195,18 +96,21 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
       flaggedBecause: {
         closedPeriodRestated: {
           uploadedAt: expect.any(String),
-          summaryLog: { summaryLogId: 'sl-restated', fileId: 'file-restated' }
+          summaryLog: {
+            summaryLogId: 'sl-restated',
+            fileId: fileIdOf('sl-restated')
+          }
         }
       },
       changesSinceSubmission: {
         reportSource: {
           summaryLogId: 'sl-first',
-          fileId: 'file-first',
+          fileId: fileIdOf('sl-first'),
           submittedAt: expect.any(String)
         },
         latest: {
           summaryLogId: 'sl-restated',
-          fileId: 'file-restated',
+          fileId: fileIdOf('sl-restated'),
           submittedAt: expect.any(String)
         },
         changedFields: expect.arrayContaining([
@@ -256,11 +160,9 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
         organisationId: new ObjectId().toString(),
         registrationId: new ObjectId().toString()
       })
-      await upload(env, 'sl-first', 'file-first', createUploadData(firstRows))
-      await submitAndPoll(env, 'sl-first')
-      await generateAndSubmitJanuaryReport(env)
-      await upload(env, 'sl-later', 'file-later', createUploadData(laterRows))
-      await submitAndPoll(env, 'sl-later')
+      await submit(env, 'sl-first', createUploadData(firstRows))
+      await submitReport(env, JANUARY_MONTHLY)
+      await submit(env, 'sl-later', createUploadData(laterRows))
       const response = await getReasons(env)
       expect(response.statusCode).toBe(StatusCodes.OK)
       return JSON.parse(response.payload).changesSinceSubmission.sections
@@ -406,34 +308,30 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
 
   it('reports the latest submitted summary log, not the upload that flagged the report', async () => {
     const env = await setUpClosedJanuary()
-    await upload(
+    await submit(
       env,
       'sl-restated',
-      'file-restated',
       createUploadData([
         { rowId: 1001, tonnageReceived: 500, bailingWire: 'No' }
       ])
     )
-    await submitAndPoll(env, 'sl-restated')
-    await upload(
+    await submit(
       env,
       'sl-later',
-      'file-later',
       createUploadData([
         { rowId: 1001, tonnageReceived: 500, bailingWire: 'No' }
       ])
     )
-    await submitAndPoll(env, 'sl-later')
 
     const body = JSON.parse((await getReasons(env)).payload)
 
     expect(body.flaggedBecause.closedPeriodRestated.summaryLog).toEqual({
       summaryLogId: 'sl-restated',
-      fileId: 'file-restated'
+      fileId: fileIdOf('sl-restated')
     })
     expect(body.changesSinceSubmission.latest).toMatchObject({
       summaryLogId: 'sl-later',
-      fileId: 'file-later'
+      fileId: fileIdOf('sl-later')
     })
   })
 

@@ -1,15 +1,35 @@
 import { isDateInRange } from '../aggregation/filter-records-by-date.js'
-import { isExcluded } from './reported-data-equivalence.js'
+import { isExcluded, reportFieldSpec } from './reported-data-equivalence.js'
 
 /**
  * @import { ReportingPeriod } from '../reporting-period.js'
  * @import { ComparableRow, CountedField, SectionRules } from './row-differences.js'
- * @import { FieldSpec } from './reported-data-equivalence.js'
  *
- * A report field's classification in `REPORTED_DATA_FIELDS` with the row
- * fields that feed it.
- * @typedef {[FieldSpec, Omit<CountedField, 'kind'>]} ReportFieldSource
+ * A report field's dotted path in `REPORTED_DATA_FIELDS` with the row fields
+ * that feed it.
+ * @typedef {[string, Omit<CountedField, 'kind'>]} ReportFieldSource
  */
+
+/**
+ * Compared report fields that no row feeds directly: each is computed from
+ * the fields rows do feed, so a change to it always follows from one of them.
+ */
+export const DERIVED_REPORT_FIELDS = {
+  'recyclingActivity.totalTonnageReceived':
+    "Sum of the suppliers' tonnage received",
+  'exportActivity.overseasSites.tonnageExported':
+    'Per-site sum of the exported tonnage, grouped by the site id',
+  'exportActivity.unapprovedOverseasSites.orsId':
+    'The overseas site ids the registry does not approve, from the same id',
+  'exportActivity.unapprovedOverseasSites.tonnageExported':
+    'Per-site sum of the exported tonnage, grouped by the site id',
+  'wasteSent.tonnageSentToReprocessor':
+    'Sum of the sent-on tonnage by the destination facility type',
+  'wasteSent.tonnageSentToExporter':
+    'Sum of the sent-on tonnage by the destination facility type',
+  'wasteSent.tonnageSentToAnotherSite':
+    'Sum of the sent-on tonnage by the destination facility type'
+}
 
 /**
  * Rules for one report section: the fields the resubmission check counts,
@@ -32,10 +52,11 @@ export const sectionRules = ({
   dateField,
   isDatedInPeriod: ({ data }) => isDateInRange(data[dateField], period),
   countsInReport,
-  countedFields: sources
-    .filter(([spec]) => !isExcluded(spec))
-    .map(([spec, source]) => ({
-      ...source,
-      kind: spec === 'text' ? 'text' : 'exact'
-    }))
+  reportFields: sources.map(([path]) => path),
+  countedFields: sources.flatMap(([path, source]) => {
+    const spec = reportFieldSpec(path)
+    return isExcluded(spec)
+      ? []
+      : [{ ...source, kind: spec === 'text' ? 'text' : 'exact' }]
+  })
 })

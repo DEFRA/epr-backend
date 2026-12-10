@@ -19,6 +19,7 @@ import { canonicalise, normaliseText } from './reported-data-equivalence.js'
  *   dateField: string,
  *   isDatedInPeriod: (row: ComparableRow) => boolean,
  *   countsInReport: (row: ComparableRow) => boolean,
+ *   reportFields: string[],
  *   countedFields: CountedField[]
  * }} SectionRules
  *

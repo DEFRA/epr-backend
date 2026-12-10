@@ -1,13 +1,14 @@
+import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { compareSectionRows } from './row-differences.js'
 
 /** @import { ComparableRow, SectionRules } from './row-differences.js' */
-/** @import { WasteRecordType } from '#domain/waste-records/model.js' */
 
 /** @type {SectionRules} */
 const RULES = {
   dateField: 'DATE',
   isDatedInPeriod: ({ data }) => data.DATE === 'in',
   countsInReport: ({ data }) => data.TONNAGE > 0,
+  reportFields: [],
   countedFields: [
     { rowFields: ['NAME'], kind: 'text' },
     { rowFields: ['TONNAGE'], kind: 'exact' }
@@ -21,7 +22,7 @@ const RULES = {
  */
 const row = (rowId, data) => ({
   rowId,
-  wasteRecordType: /** @type {WasteRecordType} */ ('received'),
+  wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
   data: { DATE: 'in', NAME: 'a', TONNAGE: 1, ...data }
 })
 

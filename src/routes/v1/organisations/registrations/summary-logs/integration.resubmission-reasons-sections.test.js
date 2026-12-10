@@ -1,37 +1,22 @@
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
 import { StatusCodes } from 'http-status-codes'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
-import { createReportForPeriod } from '#reports/application/report-service.js'
-import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
-import {
-  REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { asSupport } from '#test/inject-auth.js'
-import { assertPresent } from '#test/type-helpers.js'
 
 import {
-  asOperator,
-  buildPostUrl,
-  buildSubmitUrl,
   createExporterRowValues,
   createRegisteredOnlyMeta,
   createRegisteredOnlyReceivedRow,
   createReprocessorSentOnRowValues,
   createWasteBalanceMeta,
   EXPORTER_HEADERS,
-  pollForValidation,
-  pollWhileStatus,
   REPROCESSOR_SENT_ON_HEADERS,
   setupWasteBalanceIntegrationEnvironment,
+  submitReport,
+  submitted,
   tableOf,
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER
@@ -40,7 +25,6 @@ import {
 const TABLE_HEADER_ROW = 7
 const FIRST_DATA_ROW = TABLE_HEADER_ROW + 1
 const YEAR = toYear(2026)
-const CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
 
 const JANUARY = { cadence: 'monthly', period: 1 }
 const FEBRUARY = { cadence: 'monthly', period: 2 }
@@ -87,95 +71,11 @@ describe('resubmission reasons: row differences by report section (from real upl
     }
   })
 
-  const upload = async (env, summaryLogId, fileId, meta, data) => {
-    const { server, fileDataMap, organisationId, registrationId } = env
-    fileDataMap[fileId] = { meta, data }
+  const submit = (env, summaryLogId, meta, data) =>
+    submitted(env, YEAR, summaryLogId, { meta, data })
 
-    await server.inject({
-      method: 'POST',
-      url: buildPostUrl(summaryLogId, { accredited: env.accredited }),
-      payload: {
-        uploadStatus: 'ready',
-        metadata: { organisationId, registrationId },
-        form: {
-          summaryLogUpload: {
-            fileId,
-            filename: 'waste-data.xlsx',
-            fileStatus: UPLOAD_STATUS.COMPLETE,
-            contentType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            contentLength: 12345,
-            checksumSha256: 'abc123',
-            detectedContentType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            s3Bucket: 're-ex-summary-logs',
-            s3Key: `/organisations/${TEST_ORGANISATION_NUMBER}/registrations/${TEST_REGISTRATION_NUMBER}/${fileId}/waste-data.xlsx`
-          }
-        },
-        numberOfRejectedFiles: 0
-      }
-    })
-
-    await pollForValidation(server, summaryLogId)
-  }
-
-  const submit = async (env, summaryLogId, fileId, meta, data) => {
-    await upload(env, summaryLogId, fileId, meta, data)
-    await env.server.inject({
-      method: 'POST',
-      url: buildSubmitUrl(summaryLogId),
-      ...asOperator()
-    })
-    await pollWhileStatus(env.server, summaryLogId, {
-      waitWhile: SUMMARY_LOG_STATUS.SUBMITTING,
-      maxAttempts: 10
-    })
-  }
-
-  const closeReport = async (env, { cadence, period }) => {
-    const organisation =
-      await env.organisationReadRepository.findByOrganisationNumber(
-        env.reportKey.organisationNumber
-      )
-    assertPresent(organisation)
-    const registration =
-      organisation.registrations[env.reportKey.registrationNumber]
-    const accreditation =
-      cadence === 'monthly' ? registration.accreditations[YEAR] : null
-
-    const report = await createReportForPeriod({
-      reportsRepository: env.reportsRepository,
-      summaryLogsRepository: env.summaryLogsRepository,
-      summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
-      packagingRecyclingNotesRepository: env.packagingRecyclingNotesRepository,
-      numbers: env.reportKey,
-      reportRegistration: { registration, accreditation },
-      year: YEAR,
-      cadenceAccreditation: cadenceAccreditationFor(
-        cadence,
-        accreditation?.accreditationNumber ?? null
-      ),
-      period,
-      submissionNumber: 1,
-      requiredPeriods: generateAllPeriodsForYear(cadence, YEAR),
-      changedBy: CHANGED_BY
-    })
-    await env.reportsRepository.updateReportStatus({
-      reportId: report.id,
-      version: report.version,
-      status: REPORT_STATUS.READY_TO_SUBMIT,
-      slot: REPORT_STATUS_SLOT.READY,
-      changedBy: CHANGED_BY
-    })
-    await env.reportsRepository.updateReportStatus({
-      reportId: report.id,
-      version: report.version + 1,
-      status: REPORT_STATUS.SUBMITTED,
-      slot: REPORT_STATUS_SLOT.SUBMITTED,
-      changedBy: CHANGED_BY,
-      submissionDeclaredBy: 'Test User'
-    })
-  }
+  const closeReport = (env, { cadence, period }) =>
+    submitReport(env, { year: YEAR, cadence, period })
 
   const sectionsOf = async (env, { cadence, period }) => {
     const base = `/organisations/${TEST_ORGANISATION_NUMBER}/registrations/${TEST_REGISTRATION_NUMBER}`
@@ -216,7 +116,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-first',
-        'file-first',
         exporterMeta,
         exporterData([receivedJanuaryExportedFebruary])
       )
@@ -226,7 +125,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-later',
-        'file-later',
         exporterMeta,
         exporterData([
           {
@@ -287,7 +185,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-first',
-        'file-first',
         exporterMeta,
         exporterData([refusedInJanuaryRepatriatedInFebruary])
       )
@@ -297,7 +194,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-later',
-        'file-later',
         exporterMeta,
         exporterData([
           { ...refusedInJanuaryRepatriatedInFebruary, exportTonnage: 6 }
@@ -334,7 +230,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-first',
-        'file-first',
         exporterMeta,
         exporterData([exportedInJanuary])
       )
@@ -343,7 +238,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-later',
-        'file-later',
         exporterMeta,
         exporterData([
           {
@@ -382,7 +276,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-first',
-        'file-first',
         sentOnMeta,
         sentOnData([{ rowId: 5001, destinationName: 'Dest A' }])
       )
@@ -391,7 +284,6 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-later',
-        'file-later',
         sentOnMeta,
         sentOnData([{ rowId: 5001, destinationName: 'Dest B' }])
       )
@@ -433,13 +325,12 @@ describe('resubmission reasons: row differences by report section (from real upl
       await submit(
         env,
         'sl-first',
-        'file-first',
         registeredOnlyMeta,
         receivedData({ month: '2026-01-01' })
       )
       await closeReport(env, Q1)
 
-      await submit(env, 'sl-later', 'file-later', registeredOnlyMeta, {
+      await submit(env, 'sl-later', registeredOnlyMeta, {
         RECEIVED_LOADS_FOR_REPROCESSING: tableOf('Received', [
           {
             ...createRegisteredOnlyReceivedRow({

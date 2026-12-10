@@ -111,6 +111,51 @@ export const REPORTED_DATA_FIELDS = {
 }
 
 /**
+ * The classification at a dotted path of `REPORTED_DATA_FIELDS`, looking
+ * through list fields to their item (e.g. `recyclingActivity.suppliers.supplierName`).
+ *
+ * @param {string} path
+ * @returns {FieldSpec}
+ */
+export const reportFieldSpec = (path) => {
+  const spec = path
+    .split('.')
+    .reduce(
+      (parent, key) =>
+        /** @type {*} */ (Array.isArray(parent) ? parent[0] : parent)?.[key],
+      /** @type {*} */ (REPORTED_DATA_FIELDS)
+    )
+  if (spec === undefined) {
+    throw new Error(`Unknown report field: ${path}`)
+  }
+  return spec
+}
+
+/**
+ * The dotted paths of every compared (not excluded) leaf of
+ * `REPORTED_DATA_FIELDS`.
+ *
+ * @param {FieldSpec} [fieldSpec]
+ * @param {string} [path]
+ * @returns {string[]}
+ */
+export const comparedReportFieldPaths = (
+  fieldSpec = REPORTED_DATA_FIELDS,
+  path = ''
+) => {
+  if (isExcluded(fieldSpec)) {
+    return []
+  }
+  const block = Array.isArray(fieldSpec) ? fieldSpec[0] : fieldSpec
+  if (typeof block !== 'object') {
+    return [path]
+  }
+  return Object.entries(block).flatMap(([field, spec]) =>
+    comparedReportFieldPaths(spec, joinPath(path, field))
+  )
+}
+
+/**
  * @param {FieldSpec} fieldSpec
  * @returns {fieldSpec is ExcludedField}
  */

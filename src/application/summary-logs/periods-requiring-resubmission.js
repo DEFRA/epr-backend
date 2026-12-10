@@ -98,7 +98,8 @@ const aggregatePeriodFigures = (
  * sourceSummaryLogId is undefined when the report records no source at all.
  *
  * @typedef {{ reportId: string, submissionNumber: number, sourceSummaryLogId?: SummaryLogFileId | null }} Baseline
- * @typedef {{ baseline: Baseline, changedFields: string[] } | { baseline: Baseline, cannotCompare: string }} Comparison
+ * @typedef {Baseline & { sourceSummaryLogId: SummaryLogFileId | null }} SourcedBaseline
+ * @typedef {{ baseline: SourcedBaseline, changedFields: string[] } | { baseline: Baseline, cannotCompare: string }} Comparison
  */
 
 /**

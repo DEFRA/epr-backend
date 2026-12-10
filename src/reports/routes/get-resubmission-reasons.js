@@ -6,6 +6,7 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { fetchReportBySubmissionNumber } from '#reports/application/report-service.js'
 import { resubmissionReasonsFor } from '#reports/application/resubmission-reasons.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
+import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
 
 /**
  * Why a report requires resubmission and which of its reported fields have
@@ -32,8 +33,7 @@ export const reportsGetResubmissionReasons = {
       summaryLogRowStatesRepository,
       params
     } = request
-    const { organisationNumber, registrationNumber, year, cadence, period } =
-      params
+    const { year, cadence, period } = params
     const { registration, accreditation } = request.app
 
     const report = await fetchReportBySubmissionNumber(
@@ -45,22 +45,19 @@ export const reportsGetResubmissionReasons = {
       params.submissionNumber
     )
 
-    if (!report || !isResubmissionRequired(report.resubmissionRequired)) {
+    const resubmissionRequired = report?.resubmissionRequired
+    if (!report || !isResubmissionRequired(resubmissionRequired)) {
       throw Boom.notFound('Report does not require resubmission')
     }
 
     return h
       .response(
         await resubmissionReasonsFor({
-          report: /** @type {FlaggedReport} */ (report),
+          report,
+          resubmissionRequired,
           period: { year, cadence, period },
           reportRegistration: { registration, accreditation },
-          ledgerId: {
-            organisationNumber,
-            registrationNumber,
-            accreditationNumber: accreditation?.accreditationNumber ?? null,
-            year
-          },
+          ledgerId: ledgerIdAtPath(params, accreditation),
           summaryLogsRepository,
           summaryLogRowStatesRepository
         })
@@ -71,10 +68,8 @@ export const reportsGetResubmissionReasons = {
 
 /**
  * @import { HapiResponseToolkit } from '#common/hapi-types.js'
- * @import { Report, ReportResubmissionRequired, ReportsRepository } from '#reports/repository/port.js'
+ * @import { ReportsRepository } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { ReportRequest } from './shared.js'
- *
- * @typedef {Report & { resubmissionRequired: ReportResubmissionRequired }} FlaggedReport
  */

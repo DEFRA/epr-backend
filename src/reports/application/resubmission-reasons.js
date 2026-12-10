@@ -3,6 +3,7 @@ import {
   compareSubmittedReport
 } from '#application/summary-logs/periods-requiring-resubmission.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
+import { toPerson } from '#reports/domain/person.js'
 import { sectionDifferences } from '#reports/domain/resubmission/section-differences.js'
 import { wasteRecordStatesForHead } from '#waste-records/application/read-summary-log-row-states.js'
 
@@ -15,7 +16,7 @@ import { wasteRecordStatesForHead } from '#waste-records/application/read-summar
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  *
- * @typedef {{ summaryLogId: SummaryLogId | null, fileId: SummaryLogFileId, submittedAt: string | null | undefined }} SummaryLogReference
+ * @typedef {{ summaryLogId: SummaryLogId | null, fileId: SummaryLogFileId, submittedAt: string | null }} SummaryLogReference
  */
 
 /**
@@ -23,7 +24,8 @@ import { wasteRecordStatesForHead } from '#waste-records/application/read-summar
  * submitted. Worked out on demand: nothing is stored.
  *
  * @param {object} params
- * @param {Report & { resubmissionRequired: ReportResubmissionRequired }} params.report
+ * @param {Report} params.report
+ * @param {ReportResubmissionRequired} params.resubmissionRequired
  * @param {PeriodRef} params.period
  * @param {ReportRegistration} params.reportRegistration
  * @param {WasteBalanceLedgerId} params.ledgerId
@@ -32,6 +34,7 @@ import { wasteRecordStatesForHead } from '#waste-records/application/read-summar
  */
 export const resubmissionReasonsFor = async ({
   report,
+  resubmissionRequired,
   period,
   reportRegistration,
   ledgerId,
@@ -60,21 +63,22 @@ export const resubmissionReasonsFor = async ({
     })
   })
 
-  const flagged = flaggedBecause(report.resubmissionRequired, referenceTo)
+  const flagged = flaggedBecause(resubmissionRequired, referenceTo)
   if ('cannotCompare' in comparison) {
     return {
       flaggedBecause: flagged,
       changesSinceSubmission: {
         cannotCompare: comparison.cannotCompare,
+        reportSource: sourceReference(
+          comparison.baseline.sourceSummaryLogId,
+          referenceTo
+        ),
         latest
       }
     }
   }
 
-  // A comparison is only made once the report records a source.
-  const sourceFileId = /** @type {SummaryLogFileId | null} */ (
-    comparison.baseline.sourceSummaryLogId
-  )
+  const sourceFileId = comparison.baseline.sourceSummaryLogId
   return {
     flaggedBecause: flagged,
     changesSinceSubmission: {
@@ -114,7 +118,7 @@ const summaryLogReferencer = async (summaryLogsRepository, ledgerId) => {
     return {
       summaryLogId: found?.id ?? null,
       fileId,
-      submittedAt: found?.summaryLog.submittedAt
+      submittedAt: found?.summaryLog.submittedAt ?? null
     }
   }
 }
@@ -136,11 +140,11 @@ const latestSubmittedReference = async (summaryLogsRepository, ledgerId) => {
 }
 
 /**
- * @param {SummaryLogFileId | null} fileId - null when the report was built from no summary log
+ * @param {SummaryLogFileId | null | undefined} fileId - none when the report was built from no summary log
  * @param {(fileId: SummaryLogFileId) => SummaryLogReference} referenceTo
  */
 const sourceReference = (fileId, referenceTo) =>
-  fileId === null ? null : referenceTo(fileId)
+  fileId ? referenceTo(fileId) : null
 
 /** @param {SummaryLogReference} reference */
 const restatingSummaryLog = ({ summaryLogId, fileId }) => ({
@@ -149,20 +153,35 @@ const restatingSummaryLog = ({ summaryLogId, fileId }) => ({
 })
 
 /**
+ * How each reason a report can require resubmission is served. A reason added
+ * to `ReportResubmissionRequired` fails the type check until it has one here.
+ *
+ * @type {{
+ *   [Reason in keyof ReportResubmissionRequired]-?: (
+ *     value: NonNullable<ReportResubmissionRequired[Reason]>,
+ *     referenceTo: (fileId: SummaryLogFileId) => SummaryLogReference
+ *   ) => object
+ * }}
+ */
+const REASON_PRESENTERS = {
+  closedPeriodRestated: ({ uploadedAt, summaryLogId }, referenceTo) => ({
+    uploadedAt,
+    summaryLog: restatingSummaryLog(referenceTo(summaryLogId))
+  }),
+  operatorRequested: ({ requestedAt, requestedBy }) => ({
+    requestedAt,
+    requestedBy: toPerson(requestedBy)
+  })
+}
+
+/**
  * @param {ReportResubmissionRequired} resubmissionRequired
  * @param {(fileId: SummaryLogFileId) => SummaryLogReference} referenceTo
  */
-const flaggedBecause = (
-  { closedPeriodRestated, operatorRequested },
-  referenceTo
-) => ({
-  ...(closedPeriodRestated && {
-    closedPeriodRestated: {
-      uploadedAt: closedPeriodRestated.uploadedAt,
-      summaryLog: restatingSummaryLog(
-        referenceTo(closedPeriodRestated.summaryLogId)
-      )
-    }
-  }),
-  ...(operatorRequested && { operatorRequested })
-})
+const flaggedBecause = (resubmissionRequired, referenceTo) =>
+  Object.fromEntries(
+    Object.entries(resubmissionRequired).map(([reason, value]) => [
+      reason,
+      REASON_PRESENTERS[reason](value, referenceTo)
+    ])
+  )
