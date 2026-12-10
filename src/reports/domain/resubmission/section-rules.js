@@ -10,6 +10,10 @@ import { isExcluded, reportFieldSpec } from './reported-data-equivalence.js'
  * @typedef {[string, Omit<CountedField, 'kind'>]} ReportFieldSource
  */
 
+const BY_FACILITY_TYPE =
+  'Sum of the sent-on tonnage by the destination facility type'
+const BY_SITE = 'Per-site sum of the exported tonnage, grouped by the site id'
+
 /**
  * Compared report fields that no row feeds directly: each is computed from
  * the fields rows do feed, so a change to it always follows from one of them.
@@ -17,18 +21,13 @@ import { isExcluded, reportFieldSpec } from './reported-data-equivalence.js'
 export const DERIVED_REPORT_FIELDS = {
   'recyclingActivity.totalTonnageReceived':
     "Sum of the suppliers' tonnage received",
-  'exportActivity.overseasSites.tonnageExported':
-    'Per-site sum of the exported tonnage, grouped by the site id',
+  'exportActivity.overseasSites.tonnageExported': BY_SITE,
   'exportActivity.unapprovedOverseasSites.orsId':
     'The overseas site ids the registry does not approve, from the same id',
-  'exportActivity.unapprovedOverseasSites.tonnageExported':
-    'Per-site sum of the exported tonnage, grouped by the site id',
-  'wasteSent.tonnageSentToReprocessor':
-    'Sum of the sent-on tonnage by the destination facility type',
-  'wasteSent.tonnageSentToExporter':
-    'Sum of the sent-on tonnage by the destination facility type',
-  'wasteSent.tonnageSentToAnotherSite':
-    'Sum of the sent-on tonnage by the destination facility type'
+  'exportActivity.unapprovedOverseasSites.tonnageExported': BY_SITE,
+  'wasteSent.tonnageSentToReprocessor': BY_FACILITY_TYPE,
+  'wasteSent.tonnageSentToExporter': BY_FACILITY_TYPE,
+  'wasteSent.tonnageSentToAnotherSite': BY_FACILITY_TYPE
 }
 
 /**
