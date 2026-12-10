@@ -111,7 +111,7 @@ export const refuseInvalidRequest = (_request, _h, error) => {
     : jsonApiFailure(StatusCodes.BAD_REQUEST, [
         {
           code: 'invalid-path',
-          title: 'The path does not name a registration’s stream for a year',
+          title: "The path does not name a registration's stream for a year",
           detail: /** @type {Error} */ (error).message
         }
       ])
