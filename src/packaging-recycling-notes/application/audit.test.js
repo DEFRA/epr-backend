@@ -4,7 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { TEST_ORGANISATION_NUMBER } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createMockIssuedPrn } from '#packaging-recycling-notes/routes/test-helpers.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -57,7 +57,6 @@ describe('auditPrnStatusTransition', () => {
   })
 
   const findStoredLog = async () => {
-    await settled()
     const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
     return systemLogs[0]
   }
@@ -94,6 +93,7 @@ describe('auditPrnStatusTransition', () => {
 
     await auditPrnStatusTransition(request, prnId, previousPrn, nextPrn)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),
@@ -150,6 +150,7 @@ describe('auditPrnStatusTransition', () => {
     })
 
     // System log should still receive full payload
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationNumber: TEST_ORGANISATION_NUMBER,

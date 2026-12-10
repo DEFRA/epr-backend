@@ -1,7 +1,11 @@
 import { setImmediate as nextTick } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createLaggingStore, settled } from './lagging-store.js'
+import {
+  createLaggingStore,
+  settled,
+  timePassesBetweenRequests
+} from './lagging-store.js'
 
 describe('createLaggingStore', () => {
   it('serves what it was created with on the secondary at once', () => {
@@ -85,5 +89,16 @@ describe('createLaggingStore', () => {
 
       expect(store.secondary().get('a')).toEqual({ version: 1 })
     })
+  })
+})
+
+describe('timePassesBetweenRequests', () => {
+  it('lets a later request read what an earlier one wrote', async () => {
+    const store = createLaggingStore(new Map())
+
+    store.write((primary) => primary.set('a', { version: 1 }))
+    await timePassesBetweenRequests()
+
+    expect(store.secondary().get('a')).toEqual({ version: 1 })
   })
 })

@@ -15,7 +15,7 @@ import { randomUUID } from 'crypto'
 import { StatusCodes } from 'http-status-codes'
 import { describe, expect, it } from 'vitest'
 import { logger } from '#common/helpers/logging/logger.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const organisationBuilders = createOrganisationBuilders()
 const { buildOrganisation } = organisationBuilders
@@ -602,7 +602,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await settled()
+      await timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10
@@ -642,7 +642,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
 
-      await settled()
+      await timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10

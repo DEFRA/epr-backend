@@ -15,7 +15,7 @@ import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { overseasSiteDeletePath } from './delete-by-id.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockCdpAuditing = vi.fn()
 
@@ -73,7 +73,7 @@ describe(`${overseasSiteDeletePath} route`, () => {
           ...asServiceMaintainer()
         })
 
-        await settled()
+        await timePassesBetweenRequests()
         const found = await overseasSitesRepository.findById(created.id)
         expect(found).toBeNull()
       })

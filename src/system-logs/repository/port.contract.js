@@ -1,12 +1,22 @@
 import { describe, expect } from 'vitest'
 import { randomUUID } from 'crypto'
 
-import { settled } from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { buildSystemLog } from './contract/test-data.js'
+import { seedSystemLogs } from './contract/seed-system-logs.js'
 
 /** @import {SystemLog, SystemLogsRepository} from './port.js' */
 
 const DEFAULT_LIMIT = 100
+
+/**
+ * @param {string} userId
+ * @param {number} count
+ */
+const buildSystemLogsFor = (userId, count) =>
+  Array.from({ length: count }, (_, index) =>
+    buildSystemLog({ userId, id: index + 1 })
+  )
 
 export const testSystemLogsRepositoryContract = (it) => {
   describe('find', () => {
@@ -19,9 +29,11 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        await repository.insert(buildSystemLog({ userId, id: 1 }))
-        await repository.insert(buildSystemLog({ userId: randomUUID(), id: 2 }))
-        await settled()
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ userId, id: 1 }),
+          buildSystemLog({ userId: randomUUID(), id: 2 })
+        )
 
         const result = await repository.find({ userId, limit: DEFAULT_LIMIT })
 
@@ -37,14 +49,14 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const subCategory = `Reconciliation-${randomUUID()}`
 
-        await repository.insert(buildSystemLog({ subCategory, id: 1 }))
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ subCategory, id: 1 }),
           buildSystemLog({
             subCategory: `Organisations-${randomUUID()}`,
             id: 2
           })
         )
-        await settled()
 
         const result = await repository.find({
           subCategory,
@@ -63,11 +75,11 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const organisationId = randomUUID()
 
-        await repository.insert(buildSystemLog({ organisationId, id: 1 }))
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ organisationId, id: 1 }),
           buildSystemLog({ organisationId: randomUUID(), id: 2 })
         )
-        await settled()
 
         const result = await repository.find({
           organisationId,
@@ -86,11 +98,11 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const organisationNumber = randomUUID()
 
-        await repository.insert(buildSystemLog({ organisationNumber, id: 1 }))
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ organisationNumber, id: 1 }),
           buildSystemLog({ organisationNumber: randomUUID(), id: 2 })
         )
-        await settled()
 
         const result = await repository.find({
           organisationNumber,
@@ -109,16 +121,16 @@ export const testSystemLogsRepositoryContract = (it) => {
         const organisationId = randomUUID()
         const organisationNumber = randomUUID()
 
-        await repository.insert(buildSystemLog({ organisationId, id: 1 }))
-        await repository.insert(buildSystemLog({ organisationNumber, id: 2 }))
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ organisationId, id: 1 }),
+          buildSystemLog({ organisationNumber, id: 2 }),
           buildSystemLog({
             organisationId: randomUUID(),
             organisationNumber: randomUUID(),
             id: 3
           })
         )
-        await settled()
 
         const result = await repository.find({
           organisationId,
@@ -139,18 +151,15 @@ export const testSystemLogsRepositoryContract = (it) => {
         const userId = randomUUID()
         const subCategory = `Reconciliation-${randomUUID()}`
 
-        await repository.insert(
-          buildSystemLog({ organisationId, userId, subCategory, id: 1 })
-        )
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ organisationId, userId, subCategory, id: 1 }),
           buildSystemLog({
             organisationId,
             userId: randomUUID(),
             subCategory,
             id: 2
-          })
-        )
-        await repository.insert(
+          }),
           buildSystemLog({
             organisationId,
             userId,
@@ -158,7 +167,6 @@ export const testSystemLogsRepositoryContract = (it) => {
             id: 3
           })
         )
-        await settled()
 
         const result = await repository.find({
           organisationId,
@@ -197,21 +205,19 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
           buildSystemLog({
             userId,
             createdAt: new Date('2025-01-01'),
             id: 'older'
-          })
-        )
-        await repository.insert(
+          }),
           buildSystemLog({
             userId,
             createdAt: new Date('2025-01-02'),
             id: 'newer'
           })
         )
-        await settled()
 
         const result = await repository.find({ userId, limit: DEFAULT_LIMIT })
 
@@ -227,10 +233,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const result = await repository.find({ userId, limit: 2 })
 
@@ -245,10 +248,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const result = await repository.find({ userId, limit: 2 })
 
@@ -264,9 +264,11 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        await repository.insert(buildSystemLog({ userId, id: 1 }))
-        await repository.insert(buildSystemLog({ userId, id: 2 }))
-        await settled()
+        await seedSystemLogs(
+          repository,
+          buildSystemLog({ userId, id: 1 }),
+          buildSystemLog({ userId, id: 2 })
+        )
 
         const result = await repository.find({ userId, limit: 10 })
 
@@ -283,10 +285,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const result = await repository.find({ userId, limit: 2 })
 
@@ -302,10 +301,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const page1 = await repository.find({ userId, limit: 1 })
         const page2 = await repository.find({
@@ -331,13 +327,11 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 5; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await repository.insert(
+        await seedSystemLogs(
+          repository,
+          ...buildSystemLogsFor(userId, 5),
           buildSystemLog({ userId: randomUUID(), id: 99 })
         )
-        await settled()
 
         const seen = []
         let cursor
@@ -370,10 +364,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 5; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 5))
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -402,10 +393,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const page1 = await repository.find({ userId, limit: 1 })
         const page2 = await repository.find({
@@ -432,10 +420,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 4; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 4))
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -462,10 +447,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 6; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 6))
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -502,10 +484,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         const userId = randomUUID()
 
-        for (let i = 1; i <= 3; i++) {
-          await repository.insert(buildSystemLog({ userId, id: i }))
-        }
-        await settled()
+        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
 
         const newestPage = await repository.find({ userId, limit: 1 })
         const result = await repository.find({
@@ -531,7 +510,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
-      await repository.insert(
+      await seedSystemLogs(
+        repository,
         buildSystemLog({
           userId: 'user-1',
           email: 'alice@example.com',
@@ -540,7 +520,6 @@ export const testSystemLogsRepositoryContract = (it) => {
           summaryLogId: 'doc-1'
         })
       )
-      await settled()
 
       const actors = await repository.findSummaryLogSubmitActors(['doc-1'])
 
@@ -563,35 +542,29 @@ export const testSystemLogsRepositoryContract = (it) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
-      await repository.insert(
+      await seedSystemLogs(
+        repository,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'upload',
           summaryLogId: 'doc-upload'
-        })
-      )
-      await repository.insert(
+        }),
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'download',
           summaryLogId: 'doc-download'
-        })
-      )
-      await repository.insert(
+        }),
         buildSystemLog({
           subCategory: 'organisations',
           action: 'submit',
           summaryLogId: 'doc-other-sub'
-        })
-      )
-      await repository.insert(
+        }),
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
           summaryLogId: 'doc-keep'
         })
       )
-      await settled()
 
       const actors = await repository.findSummaryLogSubmitActors([
         'doc-upload',
@@ -609,21 +582,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
-      await repository.insert(
+      await seedSystemLogs(
+        repository,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
           summaryLogId: 'mine'
-        })
-      )
-      await repository.insert(
+        }),
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
           summaryLogId: 'theirs'
         })
       )
-      await settled()
 
       const actors = await repository.findSummaryLogSubmitActors(['mine'])
 
@@ -647,14 +618,14 @@ export const testSystemLogsRepositoryContract = (it) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
-      await repository.insert(
+      await seedSystemLogs(
+        repository,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
           summaryLogId: 'doc-1'
         })
       )
-      await settled()
 
       const actors = await repository.findSummaryLogSubmitActors([])
 
@@ -667,15 +638,14 @@ export const testSystemLogsRepositoryContract = (it) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
-      await repository.insert(
+      await seedSystemLogs(
+        repository,
         buildSystemLog({
           userId: 'first-user',
           subCategory: 'summary-log',
           action: 'submit',
           summaryLogId: 'doc-1'
-        })
-      )
-      await repository.insert(
+        }),
         buildSystemLog({
           userId: 'latest-user',
           subCategory: 'summary-log',
@@ -683,7 +653,6 @@ export const testSystemLogsRepositoryContract = (it) => {
           summaryLogId: 'doc-1'
         })
       )
-      await settled()
 
       const actors = await repository.findSummaryLogSubmitActors(['doc-1'])
 
@@ -702,7 +671,7 @@ export const testSystemLogsRepositoryContract = (it) => {
         buildSystemLog({ userId, id: 1 }),
         buildSystemLog({ userId, id: 2 })
       ])
-      await settled()
+      await timePassesBetweenRequests()
 
       const result = await repository.find({ userId, limit: DEFAULT_LIMIT })
 
@@ -746,7 +715,7 @@ export const testSystemLogsRepositoryContract = (it) => {
         const userId = randomUUID()
 
         await write(repository, withUndefinedNumber(userId))
-        await settled()
+        await timePassesBetweenRequests()
 
         const { systemLogs } = await repository.find({
           userId,

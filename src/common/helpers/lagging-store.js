@@ -22,6 +22,17 @@ import { setImmediate } from 'node:timers'
 export const settled = () => new Promise((resolve) => setImmediate(resolve))
 
 /**
+ * Stands for time passing between a request that writes and a later request
+ * that reads, by which time every lagging store has caught up. A test that
+ * calls it assumes that time passed between the two requests. Without that,
+ * the read could miss the write, so the test could in principle fail. Code
+ * under test never relies on this.
+ *
+ * @returns {Promise<void>}
+ */
+export const timePassesBetweenRequests = () => settled()
+
+/**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB
  * secondary do. Every write goes to the primary, and the secondary catches up
  * with all of them on the next tick, inserts and deletes included.

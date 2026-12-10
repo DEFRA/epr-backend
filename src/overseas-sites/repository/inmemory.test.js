@@ -1,6 +1,7 @@
 import { it as base, describe, expect } from 'vitest'
 import { settled } from '#common/helpers/lagging-store.js'
 import { buildOverseasSite } from './contract/test-data.js'
+import { seedOverseasSites } from './contract/seed-overseas-sites.js'
 import { createInMemoryOverseasSitesRepository } from './inmemory.plugin.js'
 import { testOverseasSitesRepositoryContract } from './port.contract.js'
 
@@ -44,8 +45,10 @@ describe('In-memory overseas sites repository', () => {
     it('still finds a removed site straight away', async ({
       overseasSitesRepository
     }) => {
-      const created = await overseasSitesRepository.create(buildOverseasSite())
-      await settled()
+      const [created] = await seedOverseasSites(
+        overseasSitesRepository,
+        buildOverseasSite()
+      )
 
       await overseasSitesRepository.remove(created.id)
 

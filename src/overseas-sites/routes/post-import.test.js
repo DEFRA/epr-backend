@@ -19,7 +19,7 @@ import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { orsImportCreatePath } from './post-import.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockCdpAuditing = vi.fn()
 
@@ -93,7 +93,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await settled()
+        await timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored).not.toBeNull()
@@ -112,7 +112,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await settled()
+        await timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored.createdBy).toEqual({
