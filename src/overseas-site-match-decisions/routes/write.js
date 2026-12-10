@@ -1,17 +1,13 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import { jsonApiFailure } from './json-api.js'
-import {
-  RESOURCE_TYPE,
-  failedPartOf,
-  refuseInvalidRequest
-} from './resource.js'
+import { failedPartOf, jsonApiFailure } from '#common/helpers/json-api.js'
+import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'
 import { refuseInvalidDocument } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
 /** @import { DecisionMaker } from '../repository/port.js' */
-/** @import { ValidationFailure } from './resource.js' */
+/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 
 /**
  * The 409 for a counterpart that holds a copy another decision has chosen.

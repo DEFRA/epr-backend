@@ -2,12 +2,12 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { noQuerySchema } from '#common/helpers/json-api.js'
 import {
   decisionKeySchema,
   keyOf,
   decisionPath,
   noDecision,
-  noQuerySchema,
   refuseInvalidRequest
 } from './resource.js'
 

@@ -5,7 +5,7 @@ import { overseasSiteMatchDecisionGet } from './routes/get.js'
 import {
   negotiateJsonApi,
   respondWithJsonApiErrors
-} from './routes/json-api.js'
+} from '#common/helpers/json-api.js'
 import { overseasSiteMatchDecisionsList } from './routes/list.js'
 import { overseasSiteMatchDecisionPatch } from './routes/patch.js'
 import { overseasSiteMatchDecisionPost } from './routes/post.js'

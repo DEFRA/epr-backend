@@ -12,7 +12,10 @@ import {
 import { createTestServer } from '#test/create-test-server.js'
 import { invalidArg } from '#test/type-helpers.js'
 import { createInMemoryOverseasSiteMatchDecisionsRepository } from '../repository/inmemory.js'
-import { JSON_API_MEDIA_TYPE, jsonApiErrorsSchema } from './json-api.js'
+import {
+  JSON_API_MEDIA_TYPE,
+  jsonApiErrorsSchema
+} from '#common/helpers/json-api.js'
 
 /** @import { OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory } from '../repository/port.js' */
 
