@@ -45,6 +45,12 @@ export const registrationServiceResult = {
   applications: [{ applicationReference: 'APP-0001', year: 2027 }]
 }
 
+/** What the registration service says became of each site, as the module holds it. */
+export const appliedSites = [
+  { siteId: 7, previousOrsId: '002', orsId: '004', outcome: 'corrected' },
+  { siteId: 9, previousOrsId: '004', orsId: '011', outcome: 'generated' }
+]
+
 /**
  * Has the stand-in registration service answer every ORS ID call with
  * `respond`, and collects each request it receives.

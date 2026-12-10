@@ -50,6 +50,7 @@ describe('GET /ors-id-corrections', () => {
           organisationNumber: '500001',
           registrationNumber: correction.registrationNumber,
           changes: correction.changes,
+          sites: correction.sites,
           correctedBy: correction.correctedBy,
           correctedAt: '2026-12-10T10:00:00.000Z'
         }

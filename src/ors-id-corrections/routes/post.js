@@ -78,7 +78,7 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
     }
 
     const { changes } = data.attributes
-    await askRegistrationService(
+    const { sites } = await askRegistrationService(
       regAccredApi,
       { registrationNumber: key.registrationNumber, changes, correctedBy },
       { dryRun: false, logger }
@@ -86,6 +86,7 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
     const correction = {
       ...key,
       changes,
+      sites,
       correctedBy,
       correctedAt: new Date()
     }

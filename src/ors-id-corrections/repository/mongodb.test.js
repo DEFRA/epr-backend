@@ -76,6 +76,10 @@ describe('MongoDB ORS ID corrections repository', () => {
           ...change,
           siteName: 'Example Reprocessing Ltd',
           copy: { ...change.copy, orsId: '002' }
+        })),
+        sites: correction.sites.map((site) => ({
+          ...site,
+          siteName: 'Example Reprocessing Ltd'
         }))
       })
 

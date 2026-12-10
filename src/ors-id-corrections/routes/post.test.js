@@ -18,6 +18,7 @@ import { createInMemoryOrsIdCorrectionsRepository } from '../repository/inmemory
 import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
+  appliedSites,
   changes,
   correctionDocumentOf,
   createServerWithCorrections,
@@ -77,7 +78,7 @@ describe('POST /ors-id-corrections', () => {
     )
   })
 
-  it('has the registration service correct the ORS IDs, then records and returns the correction, with where it lives', async () => {
+  it('has the registration service correct the ORS IDs, then records and returns the correction with what became of each site, with where it lives', async () => {
     const requests = serveOrsIds(mswServer)
     const { server, repository } = await createServerWithCorrections()
 
@@ -89,6 +90,7 @@ describe('POST /ors-id-corrections', () => {
     const correction = {
       ...key,
       changes,
+      sites: appliedSites,
       correctedBy: person,
       correctedAt: now
     }
@@ -103,6 +105,7 @@ describe('POST /ors-id-corrections', () => {
           organisationNumber: ORGANISATION_NUMBER,
           registrationNumber: REGISTRATION_NUMBER,
           changes,
+          sites: appliedSites,
           correctedBy: person,
           correctedAt: now.toISOString()
         }
@@ -258,7 +261,9 @@ describe('POST /ors-id-corrections', () => {
         {
           status: '502',
           code: 'registration-service-failed',
-          title: 'The registration service did not correct the ORS IDs'
+          title: 'The registration service did not answer as it should',
+          detail:
+            'Whether it corrected the ORS IDs is not known. Preview the correction to find out before trying again.'
         }
       ]
     })

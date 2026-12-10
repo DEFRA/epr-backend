@@ -2,7 +2,7 @@
 
 This module has the registration service correct the ORS IDs of one registration's overseas sites at a time, and keeps, for a time, a record of each registration it has corrected. The admin UI builds each registration's changes from the overseas site match decisions, previews them, then applies them, one registration at a time. The record lets it see which registrations are done, so a run that stops part way resumes without asking the registration service again for any of them.
 
-A correction names the registration by its organisation number and registration number, and lists one change for each registration service copy of a site whose ORS ID changes. A copy is named by its application's year, the application's reference where it has one, and its site ID, because a site ID is unique only within one application. A change's new ORS ID is three digits, or `null` to have the registration service give the copy a new one. The correction also says who made it and when.
+A correction names the registration by its organisation number and registration number, and lists one change for each registration service copy of a site whose ORS ID changes. A copy is named by its application's year, the application's reference where it has one, and its site ID, because a site ID is unique only within one application. A change's new ORS ID is three digits, or `null` to have the registration service give the copy a new one. The correction also says who made it and when, and holds what the registration service says became of each site. That gives the ORS ID it chose for a `null` change, and can name sites the changes did not.
 
 The collection is temporary. Once the registration service has corrected its ORS IDs in production, nothing needs it, and the whole module goes, with its wiring.
 
@@ -29,7 +29,7 @@ A client sends a correction or a preview as the same attributes, under the type 
 
 A registration is corrected once. A correction for a registration that already has one gets a 409 with code `correction-exists`, and the registration service is not asked again. Where the registration service corrected the IDs but the record was not written, asking again sends the same IDs, which the registration service treats as no change. A preview is not kept, so it answers 200 and has no address.
 
-Where the registration service refuses a correction, the route answers 422 with code `registration-service-refused`, and the detail gives the registration service's own code. Where the refusal names sites, each change for those sites gets an error that points at it. Any other failure of the registration service answers 502 and records nothing. Without the registration service's credentials configured, the routes answer 503.
+Where the registration service refuses a correction, the route answers 422 with code `registration-service-refused`, and the detail gives the registration service's own code. Where the refusal names sites, each change for those sites gets an error that points at it. Any other failure of the registration service answers 502 and records nothing. A live call that fails may still have been applied, so its 502 says to preview before trying again. Without the registration service's credentials configured, the routes answer 503.
 
 ## The registration service's endpoint
 

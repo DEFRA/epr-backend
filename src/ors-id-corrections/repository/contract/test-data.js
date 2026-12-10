@@ -21,6 +21,10 @@ export const buildOrsIdCorrection = (overrides = {}) => ({
     },
     { copy: { year: 2027, siteId: 2 }, newOrsId: null }
   ],
+  sites: [
+    { siteId: 1, previousOrsId: '002', orsId: '004', outcome: 'corrected' },
+    { siteId: 2, previousOrsId: '004', orsId: '011', outcome: 'generated' }
+  ],
   correctedBy: { id: 'user-1', email: 'admin@example.com', name: 'An Admin' },
   correctedAt: new Date('2026-12-10T10:00:00.000Z'),
   ...overrides

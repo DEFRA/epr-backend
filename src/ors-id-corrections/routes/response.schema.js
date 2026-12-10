@@ -10,9 +10,17 @@ const registration = {
   registrationNumber: Joi.string().required()
 }
 
+/** What became of one site, as the registration service says. */
+const siteOutcome = Joi.object({
+  siteId: Joi.number().integer().required(),
+  previousOrsId: Joi.string().allow(null).required(),
+  orsId: Joi.string().required(),
+  outcome: Joi.string().required()
+})
+
 /**
  * A correction as a JSON:API resource object. `changes` keeps the order the
- * correction was made in.
+ * correction was made in, and `sites` the registration service's order.
  */
 const correctionResource = Joi.object({
   type: Joi.valid(RESOURCE_TYPE).required(),
@@ -21,6 +29,7 @@ const correctionResource = Joi.object({
   attributes: Joi.object({
     ...registration,
     changes: Joi.array().items(orsIdChange).required(),
+    sites: Joi.array().items(siteOutcome).required(),
     correctedBy: Joi.object({
       id: Joi.string().required(),
       email: Joi.string().required(),
@@ -53,16 +62,7 @@ export const previewResponseSchema = Joi.object({
     attributes: Joi.object({
       ...registration,
       changed: Joi.boolean().required(),
-      sites: Joi.array()
-        .items(
-          Joi.object({
-            siteId: Joi.number().integer().required(),
-            previousOrsId: Joi.string().allow(null).required(),
-            orsId: Joi.string().required(),
-            outcome: Joi.string().required()
-          })
-        )
-        .required()
+      sites: Joi.array().items(siteOutcome).required()
     }).required()
   }).required()
 })

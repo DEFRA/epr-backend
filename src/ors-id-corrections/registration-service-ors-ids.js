@@ -9,7 +9,7 @@ import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
 
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
-/** @import { Corrector, OrsIdChange } from './repository/port.js' */
+/** @import { Corrector, OrsIdChange, SiteOutcome } from './repository/port.js' */
 
 /**
  * One registration's ORS ID changes, and the person who makes them.
@@ -19,17 +19,6 @@ import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
  *   changes: OrsIdChange[]
  *   correctedBy: Corrector
  * }} OrsIdCorrectionRequest
- */
-
-/**
- * What became of one site, as the registration service says.
- *
- * @typedef {{
- *   siteId: number
- *   previousOrsId: string | null
- *   orsId: string
- *   outcome: string
- * }} SiteOutcome
  */
 
 /**

@@ -184,6 +184,10 @@ const indistinct = ({ siteIds }, changes) =>
     siteIds
   )
 
+/** A live call that fails may still have been applied, which a dry run shows. */
+const MAY_HAVE_CORRECTED =
+  'Whether it corrected the ORS IDs is not known. Preview the correction to find out before trying again.'
+
 /**
  * Asks the registration service to set the ORS IDs, or with `dryRun` what
  * that would change. Its refusal becomes a 422 that says why, and any other
@@ -229,7 +233,8 @@ export const askRegistrationService = async (
     throw jsonApiFailure(StatusCodes.BAD_GATEWAY, [
       {
         code: 'registration-service-failed',
-        title: 'The registration service did not correct the ORS IDs'
+        title: 'The registration service did not answer as it should',
+        ...(dryRun ? {} : { detail: MAY_HAVE_CORRECTED })
       }
     ])
   }

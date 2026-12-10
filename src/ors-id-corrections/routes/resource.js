@@ -51,6 +51,7 @@ export const toResource = (correction) => ({
     organisationNumber: correction.organisationNumber,
     registrationNumber: correction.registrationNumber,
     changes: correction.changes,
+    sites: correction.sites,
     correctedBy: correction.correctedBy,
     correctedAt: correction.correctedAt.toISOString()
   }

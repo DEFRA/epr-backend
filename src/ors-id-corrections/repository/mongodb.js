@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { CorrectionKey, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory } from './port.js' */
+/** @import { CorrectionKey, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory, SiteOutcome } from './port.js' */
 
 export const ORS_ID_CORRECTIONS_COLLECTION_NAME = 'ors-id-corrections'
 
@@ -42,6 +42,17 @@ const toChange = ({
 })
 
 /**
+ * @param {SiteOutcome} site
+ * @returns {SiteOutcome}
+ */
+const toSiteOutcome = ({ siteId, previousOrsId, orsId, outcome }) => ({
+  siteId,
+  previousOrsId,
+  orsId,
+  outcome
+})
+
+/**
  * @param {WithId<OrsIdCorrection>} document
  * @returns {OrsIdCorrection}
  */
@@ -49,12 +60,14 @@ const toCorrection = ({
   organisationNumber,
   registrationNumber,
   changes,
+  sites,
   correctedBy,
   correctedAt
 }) => ({
   organisationNumber,
   registrationNumber,
   changes: changes.map(toChange),
+  sites: sites.map(toSiteOutcome),
   correctedBy,
   correctedAt
 })

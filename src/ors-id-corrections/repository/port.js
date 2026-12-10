@@ -21,6 +21,17 @@
  * @typedef {{ copy: SiteCopy, newOrsId: string | null }} OrsIdChange
  */
 
+/**
+ * What became of one site, as the registration service says.
+ *
+ * @typedef {{
+ *   siteId: number
+ *   previousOrsId: string | null
+ *   orsId: string
+ *   outcome: string
+ * }} SiteOutcome
+ */
+
 /** @typedef {{ id: string, email: string, name?: string }} Corrector */
 
 /**
@@ -34,10 +45,13 @@
 
 /**
  * The ORS ID changes the registration service has applied to one
- * registration, who applied them and when.
+ * registration, who applied them and when. `sites` is what the registration
+ * service says became of each site, which gives the ORS ID it chose for a
+ * `null` change and can name sites the changes did not.
  *
  * @typedef {CorrectionKey & {
  *   changes: OrsIdChange[]
+ *   sites: SiteOutcome[]
  *   correctedBy: Corrector
  *   correctedAt: Date
  * }} OrsIdCorrection

@@ -146,6 +146,27 @@ describe('POST /ors-id-correction-previews', () => {
     ])
   })
 
+  it('answers 502 when the registration service fails, with no doubt about whether it changed anything', async () => {
+    serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
+    const { server } = await createServerWithCorrections()
+
+    const response = await server.inject({
+      ...previewRequest(document),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_GATEWAY)
+    expect(jsonApiBodyOf(response)).toStrictEqual({
+      errors: [
+        {
+          status: '502',
+          code: 'registration-service-failed',
+          title: 'The registration service did not answer as it should'
+        }
+      ]
+    })
+  })
+
   it('refuses a correction sent as a preview', async () => {
     const { server } = await createServerWithCorrections()
 

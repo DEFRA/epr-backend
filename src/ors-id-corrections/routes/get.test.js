@@ -47,6 +47,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           organisationNumber: correction.organisationNumber,
           registrationNumber: correction.registrationNumber,
           changes: correction.changes,
+          sites: correction.sites,
           correctedBy: correction.correctedBy,
           correctedAt: correction.correctedAt.toISOString()
         }
