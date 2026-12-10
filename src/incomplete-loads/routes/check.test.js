@@ -174,7 +174,7 @@ describe('GET the incomplete loads check', () => {
       })
     })
 
-    it('has no submitted summary log when only another accreditation’s stream of the year has one', async () => {
+    it("has no submitted summary log when only another accreditation's stream of the year has one", async () => {
       await submit({
         ...accreditedLedgerId,
         accreditationNumber: LATER_ACCREDITATION_NUMBER
@@ -241,7 +241,7 @@ describe('GET the incomplete loads check', () => {
       })
     })
 
-    it('has no submitted summary log when only the registration’s accredited stream has one', async () => {
+    it("has no submitted summary log when only the registration's accredited stream has one", async () => {
       await submit(accreditedLedgerId)
 
       const response = await get(registeredOnlyCheck(EXPORTER_NUMBER))
@@ -259,7 +259,7 @@ describe('GET the incomplete loads check', () => {
     ['an accreditation', accreditedCheck(REPROCESSOR_NUMBER)],
     ['a registered-only stream', registeredOnlyCheck(REPROCESSOR_NUMBER)]
   ])(
-    'is not an exporter for a reprocessor’s %s, even with a submitted log',
+    "is not an exporter for a reprocessor's %s, even with a submitted log",
     async (_stream, url) => {
       await submit({
         organisationNumber,

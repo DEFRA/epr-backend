@@ -21,6 +21,7 @@ import {
 } from '#routes/organisations/natural-keys.js'
 import { naturalKeyLedgerResponseSchema } from '#routes/v1/organisations/registrations/waste-balance-ledger-response.schema.js'
 import { readLedger } from '#waste-balances/application/read-ledger.js'
+import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
 import { toBalanceBody } from './balance-body.js'
 import { wasteBalanceSchema } from './response.schema.js'
 
@@ -102,15 +103,8 @@ const atLedgerKeys = (route, path, { accredited = false } = {}) =>
  * @param {LedgerRequest} request
  * @returns {WasteBalanceLedgerId}
  */
-const ledgerIdOf = ({
-  params: { organisationNumber, registrationNumber, year },
-  app: { accreditation }
-}) => ({
-  organisationNumber,
-  registrationNumber,
-  accreditationNumber: accreditation?.accreditationNumber ?? null,
-  year
-})
+const ledgerIdOf = ({ params, app: { accreditation } }) =>
+  ledgerIdAtPath(params, accreditation)
 
 /**
  * @param {LedgerRequest} request

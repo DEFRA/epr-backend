@@ -2,6 +2,8 @@ import { describe, expect, it as base } from 'vitest'
 import { createInMemorySystemLogsRepository } from './inmemory.js'
 import { testSystemLogsRepositoryContract } from './port.contract.js'
 import { invalidArg } from '#test/type-helpers.js'
+import { settled } from '#common/helpers/lagging-store.js'
+import { buildSystemLog } from './contract/test-data.js'
 
 /** @import {SystemLogsRepository} from './port.js' */
 /** @import {TestAPI} from 'vitest' */
@@ -26,5 +28,46 @@ describe('In memory system logs repository', () => {
 
   describe('system logs repository contract', () => {
     testSystemLogsRepositoryContract(it)
+  })
+
+  describe('reads lag writes', () => {
+    const userId = 'user-reading-its-own-write'
+
+    it('does not find an inserted log straight away', async ({
+      systemLogsRepository
+    }) => {
+      const repository = systemLogsRepository()
+
+      await repository.insert(buildSystemLog({ userId, id: 1 }))
+
+      const result = await repository.find({ userId, limit: 10 })
+      expect(result.systemLogs).toEqual([])
+    })
+
+    it('does not find logs inserted together straight away', async ({
+      systemLogsRepository
+    }) => {
+      const repository = systemLogsRepository()
+
+      await repository.insertMany([
+        buildSystemLog({ userId, id: 1 }),
+        buildSystemLog({ userId, id: 2 })
+      ])
+
+      const result = await repository.find({ userId, limit: 10 })
+      expect(result.systemLogs).toEqual([])
+    })
+
+    it('finds an inserted log once the write has settled', async ({
+      systemLogsRepository
+    }) => {
+      const repository = systemLogsRepository()
+
+      await repository.insert(buildSystemLog({ userId, id: 1 }))
+      await settled()
+
+      const result = await repository.find({ userId, limit: 10 })
+      expect(result.systemLogs).toHaveLength(1)
+    })
   })
 })
