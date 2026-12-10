@@ -85,7 +85,7 @@
 
 /**
  * @typedef {Object} SummaryLogsRepository
- * @property {(id: SummaryLogId, summaryLog: SummaryLog) => Promise<void>} insert
+ * @property {(id: SummaryLogId, summaryLog: SummaryLog) => Promise<number>} insert - Writes a new summary log and returns the version written. Throws 409 when one with this id exists
  * @property {(id: SummaryLogId, version: number, summaryLog: Partial<SummaryLog>) => Promise<number>} update - Writes the summary log at `version` and returns the version written. Throws 404 when it does not exist and 409 when it is at another version
  * @property {(id: SummaryLogId, minimumVersion?: number) => Promise<SummaryLogVersion|null>} findById - With `minimumVersion`, waits for that version to be readable, and throws 500 if it never is
  * @property {(fileId: SummaryLogFileId) => Promise<SummaryLogVersion|null>} findByFileId - The summary log holding the uploaded file, whose id is the one the waste balance ledger records

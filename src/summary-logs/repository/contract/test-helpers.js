@@ -8,13 +8,13 @@ export { waitForVersion }
  * so the test body reads it as usual.
  *
  * @param {{
- *   insert(id: string, summaryLog: object): Promise<unknown>,
+ *   insert(id: string, summaryLog: object): Promise<number>,
  *   findById(id: string, minimumVersion: number): Promise<unknown>
  * }} repository
  * @param {string} id
  * @param {object} summaryLog
  */
 export const seedSummaryLog = async (repository, id, summaryLog) => {
-  await repository.insert(id, summaryLog)
-  await repository.findById(id, 1)
+  const version = await repository.insert(id, summaryLog)
+  await repository.findById(id, version)
 }

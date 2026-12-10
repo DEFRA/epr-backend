@@ -32,12 +32,14 @@ const insert = (store) => async (id, summaryLog) => {
     throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
   }
 
+  const version = 1
   store.write((primary) =>
     primary.set(validatedId, {
-      version: 1,
+      version,
       summaryLog: structuredClone(validatedSummaryLog)
     })
   )
+  return version
 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */

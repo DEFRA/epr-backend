@@ -38,6 +38,18 @@ export const testInsertBehaviour = (it) => {
         expect(found).toBeTruthy()
       })
 
+      it('returns the version it wrote', async () => {
+        const id = `contract-insert-version-${randomUUID()}`
+
+        const written = await repository.insert(
+          id,
+          summaryLogFactory.validating()
+        )
+
+        const found = await repository.findById(id, written)
+        expect(found.version).toBe(written)
+      })
+
       it('stores a summary log by its numbers, without organisation, registration or accreditation ids', async () => {
         const id = `contract-without-ids-${randomUUID()}`
 

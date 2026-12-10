@@ -106,16 +106,18 @@ const insert = (db) => async (id, summaryLog) => {
   const validatedId = validateId(id)
   const validatedSummaryLog = validateSummaryLogInsert(summaryLog)
 
+  const version = 1
   try {
     await db
       .collection(COLLECTION_NAME)
-      .insertOne({ _id: validatedId, version: 1, ...validatedSummaryLog })
+      .insertOne({ _id: validatedId, version, ...validatedSummaryLog })
   } catch (error) {
     if (error.code === MONGODB_DUPLICATE_KEY_ERROR_CODE) {
       throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
     }
     throw error
   }
+  return version
 }
 
 // Older summary logs hold these; an update drops them.

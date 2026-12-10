@@ -75,16 +75,16 @@ export const testFindBehaviour = (it) => {
         expect(result.summaryLog.organisationNumber).toBe('org-1')
       })
 
-      it('reads a log it has just inserted at the inserted version', async () => {
+      it('reads a log it has just inserted at the version the insert returns', async () => {
         const id = `contract-summary-${randomUUID()}`
 
-        await repository.insert(
+        const written = await repository.insert(
           id,
           summaryLogFactory.validating({ organisationNumber: 'org-inserted' })
         )
-        const result = await repository.findById(id, 1)
+        const result = await repository.findById(id, written)
 
-        expect(result.version).toBe(1)
+        expect(result.version).toBe(written)
         expect(result.summaryLog.organisationNumber).toBe('org-inserted')
       })
 
