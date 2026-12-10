@@ -29,11 +29,11 @@ A client sends a correction or a preview as the same attributes, under the type 
 
 A registration is corrected once. A correction for a registration that already has one gets a 409 with code `correction-exists`, and the registration service is not asked again. Where the registration service corrected the IDs but the record was not written, asking again sends the same IDs, which the registration service treats as no change. A preview is not kept, so it answers 200 and has no address.
 
-Where the registration service refuses a correction, the route answers 422 with code `registration-service-refused`, and the detail gives the registration service's own code. Where the refusal names sites, each change for those sites gets an error that points at it. Any other failure of the registration service answers 502 and records nothing.
+Where the registration service refuses a correction, the route answers 422 with code `registration-service-refused`, and the detail gives the registration service's own code. Where the refusal names sites, each change for those sites gets an error that points at it. Any other failure of the registration service answers 502 and records nothing. Without the registration service's credentials configured, the routes answer 503.
 
 ## The registration service's endpoint
 
-The registration service has yet to publish its endpoint, so `registration-service-ors-ids.js` calls the draft in RA-867 and is the one place that changes when the endpoint is published. It names each site by its site ID for now, while the registration service decides what names a site.
+The registration service has yet to publish its endpoint, so `registration-service-ors-ids.js` calls the draft in RA-867. It is the one source file that changes when the endpoint is published, along with its tests and the stand-in the route tests serve. The draft names each site by its site ID alone, while the registration service decides what names a site. A site ID is unique only within one application, so a correction that changes copies on different applications with the same site ID gets a 422 with code `indistinct-sites`, and nothing is sent.
 
 ## Shape
 

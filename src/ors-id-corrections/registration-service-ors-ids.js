@@ -68,6 +68,36 @@ export class RegistrationServiceRefusal extends Error {
   }
 }
 
+/**
+ * A correction this client cannot send, because it changes copies on
+ * different applications that share a siteId, and the draft names a site by
+ * its siteId alone. Nothing was sent.
+ */
+export class IndistinctSites extends Error {
+  /** @param {number[]} siteIds - each siteId more than one copy shares */
+  constructor(siteIds) {
+    super(
+      `The registration service cannot yet tell apart the copies of sites ${siteIds.join(', ')}`
+    )
+    this.name = 'IndistinctSites'
+    this.siteIds = siteIds
+  }
+}
+
+/**
+ * The siteIds that more than one of the changes' copies share.
+ *
+ * @param {OrsIdChange[]} changes
+ */
+const sharedSiteIdsOf = (changes) => {
+  const siteIds = changes.map(({ copy }) => copy.siteId)
+  return [
+    ...new Set(
+      siteIds.filter((siteId, index) => siteIds.indexOf(siteId) !== index)
+    )
+  ]
+}
+
 /** Why every correction is made, for the registration service's audit entry. */
 const REASON = 'Regulator-approved ORS ID alignment'
 
@@ -108,6 +138,17 @@ const resultSchema = Joi.object({
     )
     .required()
 }).unknown(true)
+
+/**
+ * A problem in RA-867's draft, in the fields this client reads.
+ *
+ * @typedef {{
+ *   code: string
+ *   title: string
+ *   detail?: string
+ *   siteRefs?: string[]
+ * }} DraftProblem
+ */
 
 const problemSchema = Joi.object({
   code: Joi.string().required(),
@@ -159,20 +200,23 @@ const refusalOf = async (response) => {
   if (error) {
     return null
   }
+  /** @type {DraftProblem} */
+  const problem = value
   return new RegistrationServiceRefusal({
     status: response.status,
-    code: value.code,
-    title: value.title,
-    ...(value.detail === undefined ? {} : { detail: value.detail }),
-    ...(value.siteRefs === undefined
+    code: problem.code,
+    title: problem.title,
+    ...(problem.detail === undefined ? {} : { detail: problem.detail }),
+    ...(problem.siteRefs === undefined
       ? {}
-      : { siteIds: value.siteRefs.map(Number) })
+      : { siteIds: problem.siteRefs.map(Number) })
   })
 }
 
 /**
  * Sets the ORS IDs of one registration's sites in the registration service,
- * or with `dryRun` asks what that would change. Fails with a
+ * or with `dryRun` asks what that would change. Fails with `IndistinctSites`,
+ * sending nothing, where the draft cannot name each copy apart. Fails with a
  * `RegistrationServiceRefusal` where the registration service finds the
  * correction at fault, and with an `Error` where it fails for any other
  * reason or does not answer within `timeoutMs`.
@@ -188,6 +232,10 @@ export const setRegistrationServiceOrsIds = async (
   { dryRun, timeoutMs = REG_ACCRED_REQUEST_TIMEOUT_MS }
 ) => {
   const { registrationNumber } = correction
+  const sharedSiteIds = sharedSiteIdsOf(correction.changes)
+  if (sharedSiteIds.length > 0) {
+    throw new IndistinctSites(sharedSiteIds)
+  }
   const { url, body } = draftRequestOf(config, correction, dryRun)
   const response = await fetch(url, {
     method: 'PUT',

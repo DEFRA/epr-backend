@@ -10,6 +10,7 @@ import {
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
 import {
+  IndistinctSites,
   RegistrationServiceRefusal,
   setRegistrationServiceOrsIds
 } from '../registration-service-ors-ids.js'
@@ -17,6 +18,7 @@ import { failedPartOf, refuseInvalidRequest } from './resource.js'
 import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
+/** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { Corrector, OrsIdChange } from '../repository/port.js' */
 /** @import { OrsIdCorrectionRequest, RegistrationServiceOutcome } from '../registration-service-ors-ids.js' */
@@ -131,20 +133,16 @@ export const refuseInvalidWrite =
   }
 
 /**
- * The 422 for a correction the registration service refused, with an error
- * for each change the refusal names, or one for the whole correction.
+ * A 422 with the error on each change whose copy has one of the siteIds, or
+ * once for the whole correction where none has.
  *
- * @param {RegistrationServiceRefusal} refusal
+ * @param {Omit<JsonApiError, 'status' | 'source'>} error
  * @param {OrsIdChange[]} changes
+ * @param {number[]} [siteIds]
  */
-const refused = (refusal, changes) => {
-  const error = {
-    code: 'registration-service-refused',
-    title: 'The registration service refused the correction',
-    detail: `${refusal.code}: ${refusal.detail ?? refusal.title}`
-  }
+const unprocessable = (error, changes, siteIds = []) => {
   const named = changes.flatMap(({ copy }, index) =>
-    refusal.siteIds?.includes(copy.siteId) ? [index] : []
+    siteIds.includes(copy.siteId) ? [index] : []
   )
   return jsonApiFailure(
     StatusCodes.UNPROCESSABLE_ENTITY,
@@ -156,6 +154,35 @@ const refused = (refusal, changes) => {
       : [error]
   )
 }
+
+/**
+ * @param {RegistrationServiceRefusal} refusal
+ * @param {OrsIdChange[]} changes
+ */
+const refused = (refusal, changes) =>
+  unprocessable(
+    {
+      code: 'registration-service-refused',
+      title: 'The registration service refused the correction',
+      detail: `${refusal.code}: ${refusal.detail ?? refusal.title}`
+    },
+    changes,
+    refusal.siteIds
+  )
+
+/**
+ * @param {IndistinctSites} indistinct
+ * @param {OrsIdChange[]} changes
+ */
+const indistinct = ({ siteIds }, changes) =>
+  unprocessable(
+    {
+      code: 'indistinct-sites',
+      title: 'The registration service cannot yet tell these copies apart'
+    },
+    changes,
+    siteIds
+  )
 
 /**
  * Asks the registration service to set the ORS IDs, or with `dryRun` what
@@ -187,6 +214,9 @@ export const askRegistrationService = async (
   } catch (error) {
     if (error instanceof RegistrationServiceRefusal) {
       throw refused(error, correction.changes)
+    }
+    if (error instanceof IndistinctSites) {
+      throw indistinct(error, correction.changes)
     }
     logger.error({
       err: /** @type {Error} */ (error),

@@ -21,10 +21,15 @@ export const orsIdChange = Joi.object({
 })
 
 /**
- * @param {OrsIdChange} a
- * @param {OrsIdChange} b
+ * Joi compares the items even when one has no copy, which the item schema
+ * has already refused.
+ *
+ * @param {Partial<OrsIdChange> | null} a
+ * @param {Partial<OrsIdChange> | null} b
  */
 const changeTheSameCopy = (a, b) =>
+  a?.copy !== undefined &&
+  b?.copy !== undefined &&
   a.copy.year === b.copy.year &&
   a.copy.applicationReference === b.copy.applicationReference &&
   a.copy.siteId === b.copy.siteId

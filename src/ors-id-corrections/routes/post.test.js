@@ -414,6 +414,16 @@ describe('POST /ors-id-corrections', () => {
         given: 'two changes to one copy',
         changes: [changes[0], { ...changes[0], newOrsId: '005' }],
         pointer: '/data/attributes/changes/1'
+      },
+      {
+        given: 'a change that is not an object, after a valid one',
+        changes: [changes[0], null],
+        pointer: '/data/attributes/changes/1'
+      },
+      {
+        given: 'a change with no copy, after a valid one',
+        changes: [changes[0], { newOrsId: '005' }],
+        pointer: '/data/attributes/changes/1/copy'
       }
     ])(
       'refuses $given, pointing at it',
@@ -442,8 +452,8 @@ describe('POST /ors-id-corrections', () => {
       }
     )
 
-    it('keeps two changes to copies with the same siteId on different applications', async () => {
-      serveOrsIds(mswServer)
+    it('refuses, with an error on each, copies on different applications that share a siteId, until the registration service can tell them apart', async () => {
+      const requests = serveOrsIds(mswServer)
       const { server, repository } = await createServerWithCorrections()
       const onTwoApplications = [
         changes[0],
@@ -464,10 +474,20 @@ describe('POST /ors-id-corrections', () => {
         ...asServiceMaintainerWrite(person)
       })
 
-      expect(response.statusCode).toBe(StatusCodes.CREATED)
-      expect((await repository.find(key))?.changes).toStrictEqual(
-        onTwoApplications
-      )
+      const error = {
+        status: '422',
+        code: 'indistinct-sites',
+        title: 'The registration service cannot yet tell these copies apart'
+      }
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expect(jsonApiBodyOf(response)).toStrictEqual({
+        errors: [
+          { ...error, source: { pointer: '/data/attributes/changes/0' } },
+          { ...error, source: { pointer: '/data/attributes/changes/1' } }
+        ]
+      })
+      expect(requests).toHaveLength(0)
+      expect(await repository.find(key)).toBeNull()
     })
   })
 })

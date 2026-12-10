@@ -5,6 +5,7 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { setupMsw } from '#vite/setup-msw.js'
 
 import {
+  IndistinctSites,
   RegistrationServiceRefusal,
   setRegistrationServiceOrsIds
 } from './registration-service-ors-ids.js'
@@ -118,6 +119,28 @@ describe('setRegistrationServiceOrsIds', () => {
         changedBy: { userId: 'user-1', displayName: 'An Admin' },
         reason: 'Regulator-approved ORS ID alignment'
       })
+    })
+
+    it('refuses, without sending anything, copies on different applications that share a siteId, which the draft cannot tell apart', async () => {
+      const requests = serveOrsIds(() => HttpResponse.json(result))
+
+      const failure = await setRegistrationServiceOrsIds(
+        config,
+        {
+          ...correction,
+          changes: [
+            ...correction.changes,
+            {
+              copy: { year: 2028, applicationReference: 'APP-0002', siteId: 7 },
+              newOrsId: '004'
+            }
+          ]
+        },
+        { dryRun: false }
+      ).catch((/** @type {unknown} */ error) => error)
+
+      expect(failure).toStrictEqual(new IndistinctSites([7]))
+      expect(requests).toHaveLength(0)
     })
 
     it('gives the person by their email where they have no name', async () => {
