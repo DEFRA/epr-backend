@@ -4,21 +4,21 @@ import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shar
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { config } from '#root/config.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
-import { latestSubmittedSummaryLogRowStates } from '#waste-records/application/read-summary-log-row-states.js'
+import { latestSubmittedSummaryLogRowStates } from '#waste-records/index.js'
 
 import { fillInLinkedRows } from './fill-in-linked-rows.js'
 import { transformAndValidateData } from './transform-and-validate-data.js'
 import { checkCrossYearRules } from './validations/cross-year/index.js'
 import { createDataSyntaxValidator } from './validations/data-syntax.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
 /** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
-/** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
+/** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {PreviousYearSubmission, SummaryLogContext} from './classification-context.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {ExtractedMeta} from './validate.js' */

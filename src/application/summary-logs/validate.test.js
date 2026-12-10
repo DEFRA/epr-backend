@@ -56,7 +56,7 @@ const FIXTURE_LEDGER = {
  * @param {string} params.summaryLogId
  * @param {number} params.number - the submission's ledger position
  * @param {{ rowId: string, wasteRecordType?: string }[]} params.rows
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} params.ledgerRepository
  */
 const seedSubmittedSummaryLog = async ({

@@ -7,7 +7,7 @@ import {
   buildLedgerId,
   buildPrnCreatedEvent,
   buildPrnCancelledAfterIssueEvent
-} from '../ledger-test-data.js'
+} from '../ledger-test-helpers.js'
 
 export const testFindEventsByPrnIdAfterBehaviour = (it) => {
   describe('findEventsByPrnIdAfter', () => {

@@ -20,8 +20,8 @@ import {
   isYes,
   ANSWERED_LATER_ON_LINKED_ROW
 } from '../shared/index.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 const ALL_FIELDS = Object.values(FIELDS)
@@ -133,7 +133,12 @@ export const LOADS_EXPORTED_2027 = {
     suppliableOnLinkedRow: [
       FIELDS.WAS_THE_WASTE_REFUSED,
       FIELDS.WAS_THE_WASTE_STOPPED,
-      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
+      // No report reads them, so a linked row may give what the 2026 row left blank
+      FIELDS.OSR_NAME,
+      FIELDS.OSR_COUNTRY,
+      FIELDS.CUSTOMS_CODES,
+      FIELDS.CONTAINER_NUMBER
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,

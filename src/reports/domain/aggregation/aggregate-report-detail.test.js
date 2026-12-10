@@ -2,7 +2,7 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { describe, expect, it } from 'vitest'
 import { assertPresent } from '#test/type-helpers.js'
 
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { CADENCE } from '../cadence.js'
 import { OPERATOR_CATEGORY } from '../operator-category.js'

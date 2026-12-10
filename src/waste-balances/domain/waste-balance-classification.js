@@ -5,7 +5,7 @@ import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipel
  * @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js'
  * @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
  * @import {WasteBalanceClassificationReason} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
- * @import {WasteRecord} from '#domain/waste-records/model.js'
+ * @import {WasteRecord} from '#waste-records/index.js'
  */
 
 /**

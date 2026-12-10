@@ -39,7 +39,7 @@ import {
   buildLedgerEvent,
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
-} from '#waste-balances/repository/ledger-test-data.js'
+} from '#waste-balances/repository/ledger-test-helpers.js'
 import {
   buildAccreditationSnapshot,
   createInMemoryPackagingRecyclingNotesRepository,

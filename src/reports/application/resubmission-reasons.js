@@ -5,7 +5,7 @@ import {
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { toPerson } from '#reports/domain/person.js'
 import { sectionDifferences } from '#reports/domain/resubmission/section-differences.js'
-import { wasteRecordStatesForHead } from '#waste-records/application/read-summary-log-row-states.js'
+import { wasteRecordStatesForHead } from '#waste-records/index.js'
 
 /**
  * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
@@ -13,7 +13,7 @@ import { wasteRecordStatesForHead } from '#waste-records/application/read-summar
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { Report, ReportResubmissionRequired } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  *
  * @typedef {{ summaryLogId: SummaryLogId | null, fileId: SummaryLogFileId, submittedAt: string | null }} SummaryLogReference

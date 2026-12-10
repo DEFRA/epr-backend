@@ -35,7 +35,10 @@ import { mongoSummaryLogsRepositoryPlugin } from '#summary-logs/repository/mongo
 import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
-import { mongoSummaryLogRowStatesRepositoryPlugin } from '#waste-records/repository/mongodb.plugin.js'
+import {
+  mongoSummaryLogRowStatesRepositoryPlugin,
+  tonnageQueryPlugin
+} from '#waste-records/plugin.js'
 import { mongoReportsRepositoryPlugin } from '#reports/repository/mongodb.plugin.js'
 import { getConfig } from '#root/config.js'
 import { commandQueueConsumerPlugin } from '#server/queue-consumer/queue-consumer.plugin.js'
@@ -146,6 +149,7 @@ function getProductionPlugins(config) {
     },
     orsImportsRepositoryPlugin,
     mongoSummaryLogRowStatesRepositoryPlugin,
+    tonnageQueryPlugin,
     {
       plugin: packagingRecyclingNotesRepositoryPlugin,
       options: { excludeOrganisationNumbers: TEST_ORGANISATION_NUMBERS }

@@ -18,7 +18,7 @@ import { streamSubmissionCsvToReadable } from '#waste-records-export/index.js'
 /** @import { KeyedSummaryLog, KeyedSummaryLogWithId, SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { SystemLogsRepository } from '#system-logs/index.js' */
-/** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
+/** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
 
 const CSV_EXTENSION = 'csv'
 

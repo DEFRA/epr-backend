@@ -13,7 +13,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
 
 /** @import {ClassifyForWasteBalance} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @typedef {import('joi').ObjectSchema} JoiObjectSchema */
-/** @import {WasteRecordType} from '#domain/waste-records/model.js' */
+/** @import {WasteRecordType} from '#waste-records/index.js' */
 /**
  * How a table's rows link to the previous year's (ADR-0060).
  *

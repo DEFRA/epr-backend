@@ -1245,7 +1245,7 @@ export const createTestInfrastructure = async (
  *   year?: Year,
  *   config?: NonNullable<Parameters<typeof createTestServer>[0]>['config'],
  *   ledgerRepository?: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
- *   summaryLogRowStatesRepository?: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository
+ *   summaryLogRowStatesRepository?: import('#waste-records/index.js').SummaryLogRowStatesRepository
  * }} WasteBalanceEnvironmentOptions
  */
 

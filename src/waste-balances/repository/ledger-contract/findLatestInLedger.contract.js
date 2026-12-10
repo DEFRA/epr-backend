@@ -2,7 +2,7 @@ import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-data.js'
+import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
 
 export const testFindLatestInLedgerBehaviour = (it) => {
   describe('findLatestInLedger', () => {

@@ -1,7 +1,6 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-later-year-rows-schema.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 
 import { partialMock } from '#test/type-helpers.js'
 
@@ -16,7 +15,7 @@ const YEAR = toYear(2026)
 /**
  * @param {string} rowId
  * @param {string} linkedRowId
- * @param {import('#domain/waste-records/model.js').WasteRecordType} [wasteRecordType]
+ * @param {import('#waste-records/index.js').WasteRecordType} [wasteRecordType]
  */
 const laterYearRow = (
   rowId,
