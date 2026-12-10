@@ -16,9 +16,8 @@ import { accreditationHeldIn } from '#application/summary-logs/classification-co
  */
 export const ledgerIdOf = async (
   organisationReadRepository,
-  { organisationNumber, registrationNumber, accredited, year }
+  { accredited, ...registrationKeys }
 ) => {
-  const registrationKeys = { organisationNumber, registrationNumber, year }
   if (!accredited) {
     return { ...registrationKeys, accreditationNumber: null }
   }
