@@ -27,12 +27,18 @@ export const orsIdChange = Joi.object({
  * @param {Partial<OrsIdChange> | null} a
  * @param {Partial<OrsIdChange> | null} b
  */
-const changeTheSameCopy = (a, b) =>
-  a?.copy !== undefined &&
-  b?.copy !== undefined &&
-  a.copy.year === b.copy.year &&
-  a.copy.applicationReference === b.copy.applicationReference &&
-  a.copy.siteId === b.copy.siteId
+const changeTheSameCopy = (a, b) => {
+  const first = a?.copy
+  const second = b?.copy
+  if (first === undefined || second === undefined) {
+    return false
+  }
+  return (
+    first.year === second.year &&
+    first.applicationReference === second.applicationReference &&
+    first.siteId === second.siteId
+  )
+}
 
 /** A registration's changes, at most one for each copy. */
 const changes = Joi.array().items(orsIdChange).min(1).unique(changeTheSameCopy)

@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes'
 import { withTraceId } from '@defra/hapi-tracing'
 import Joi from 'joi'
 
@@ -91,7 +92,12 @@ const sharedSiteIdsOf = (changes) => {
 const REASON = 'Regulator-approved ORS ID alignment'
 
 /** The statuses with which the registration service finds the request at fault. */
-const REFUSAL_STATUSES = new Set([400, 404, 409, 422])
+const REFUSAL_STATUSES = new Set([
+  StatusCodes.BAD_REQUEST,
+  StatusCodes.NOT_FOUND,
+  StatusCodes.CONFLICT,
+  StatusCodes.UNPROCESSABLE_ENTITY
+])
 
 /** The registration service names a site by a string, which is its siteId. */
 const siteRef = Joi.string().pattern(/^\d+$/)
