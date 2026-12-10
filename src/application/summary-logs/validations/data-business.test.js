@@ -6,7 +6,7 @@ import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
 
-/** @import { ValidatedWasteRecord } from '#application/waste-records/transform-from-summary-log.js' */
+/** @import { ValidatedWasteRecord } from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import { PreviousSubmission, WasteRecordState } from '#waste-records/index.js' */
 
 const tableSchemas = tableSchemasOf(

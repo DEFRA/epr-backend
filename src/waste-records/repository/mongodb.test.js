@@ -482,7 +482,7 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
     PROCESSING_TYPES.REPROCESSOR_INPUT
   )
 
-  /** @type {import('#application/waste-records/transform-from-summary-log.js').ValidatedWasteRecord} */
+  /** @type {import('#application/summary-logs/transform-from-summary-log.js').ValidatedWasteRecord} */
   const currentUpload = {
     record: zeroTonnageSentOn,
     outcome: ROW_OUTCOME.INCLUDED,

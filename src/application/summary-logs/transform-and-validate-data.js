@@ -1,7 +1,7 @@
-import { transformFromSummaryLog } from '#application/waste-records/transform-from-summary-log.js'
+import { transformFromSummaryLog } from '#application/summary-logs/transform-from-summary-log.js'
 import { validateDataBusiness } from './validations/data-business.js'
 
-/** @import {ValidatedSummaryLog, ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedSummaryLog, ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {PreviousSubmission} from '#waste-records/index.js' */

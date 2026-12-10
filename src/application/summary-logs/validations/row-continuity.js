@@ -6,7 +6,7 @@ import {
 import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
 import { recordKey } from '#waste-records/index.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {PreviousSubmission} from '#waste-records/index.js' */
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */

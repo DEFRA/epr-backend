@@ -9,7 +9,7 @@ import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
 /** @import {PeriodicReport, Report, ReportPerPeriod} from '#reports/repository/port.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */

@@ -4,7 +4,7 @@ import { projectSummaryLogRowState } from '#application/summary-logs/project-sum
 import { recordKey } from '#waste-records/index.js'
 import { RECORD_CHANGE } from './record-change.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {RecordChange} from './record-change.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */

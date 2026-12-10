@@ -11,7 +11,7 @@ import { transformAndValidateData } from './transform-and-validate-data.js'
 import { checkCrossYearRules } from './validations/cross-year/index.js'
 import { createDataSyntaxValidator } from './validations/data-syntax.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
 /** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */

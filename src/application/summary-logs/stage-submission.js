@@ -4,7 +4,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { submissionCommitOf } from './submission-commit.js'
 
 /**
- * @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js'
+ * @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js'
  * @import {SummaryLogCommit} from '#domain/summary-logs/commit.js'
  * @import {SummaryLogContext} from './classification-context.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'

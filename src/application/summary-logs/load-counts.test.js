@@ -8,7 +8,7 @@ import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipel
 import { RECORD_CHANGE } from './record-change.js'
 
 /**
- * @typedef {import('#application/waste-records/transform-from-summary-log.js').ValidatedWasteRecord} ValidatedWasteRecord
+ * @typedef {import('#application/summary-logs/transform-from-summary-log.js').ValidatedWasteRecord} ValidatedWasteRecord
  * @typedef {import('./record-change.js').RecordChange} RecordChange
  */
 
