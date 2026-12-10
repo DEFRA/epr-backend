@@ -9,7 +9,8 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import {
   jsonApiFailure,
   noQuerySchema,
-  respondWithJsonApiErrors
+  respondWithJsonApiErrors,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import {
@@ -25,6 +26,7 @@ import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 import { recordsPath, refuseInvalidRequest } from './resource.js'
 
 /**
+ * @import { RouteOptionsValidate } from '@hapi/hapi'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { JsonApiError } from '#common/helpers/json-api.js'
@@ -68,14 +70,17 @@ const recordsAt = (accredited) => ({
     auth: { scope: [SCOPES.organisationRead] },
     tags: ['api'],
     ext: { onPreResponse: { method: respondWithJsonApiErrors } },
-    validate: {
-      params: Joi.object({
-        ...registrationParams,
-        year: yearSchema().required()
-      }),
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    }
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      {
+        params: Joi.object({
+          ...registrationParams,
+          year: yearSchema().required()
+        }),
+        query: noQuerySchema
+      },
+      refuseInvalidRequest
+    )
   },
   /**
    * @param {HapiRequest & {
