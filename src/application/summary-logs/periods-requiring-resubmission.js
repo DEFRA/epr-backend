@@ -3,8 +3,8 @@ import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { latestSubmitted } from '#reports/domain/build-calendar-periods.js'
 import { findPeriodSlot } from '#reports/domain/find-period-slot.js'
 import { diffReports } from '#reports/domain/resubmission/reported-data-equivalence.js'
-import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
-import { wasteRecordStatesForHead } from '#waste-records/application/read-summary-log-row-states.js'
+import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
+import { wasteRecordStatesForHead } from '#waste-records/index.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
@@ -18,9 +18,9 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 /** @import {Cadence} from '#reports/domain/cadence.js' */
 /** @import {OperatorCategory} from '#reports/domain/operator-category.js' */
 /** @import {OrsDetails} from '#reports/domain/ors-details.js' */
-/** @import {WasteRecordType} from '#domain/waste-records/model.js' */
+/** @import {WasteRecordType} from '#waste-records/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
-/** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
+/** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
 /** @import {LoadsByReportingPeriod} from '#domain/summary-logs/loads-by-period-status-schema.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */

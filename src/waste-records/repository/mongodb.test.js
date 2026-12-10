@@ -3,11 +3,11 @@ import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
+import { recordKey } from '#waste-records/domain/record-key.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
-import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
+import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
 import { classifyRecordChanges } from '#application/summary-logs/classify-record-changes.js'
 import { RECORD_CHANGE } from '#application/summary-logs/record-change.js'
 
@@ -466,7 +466,7 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
   // not preserve `-0` (it reads back `+0`), so without normalisation the fresh
   // projection never deep-equals its stored copy and the identical resubmission
   // is reported as an endless phantom adjustment.
-  /** @type {import('#domain/waste-records/model.js').WasteRecord} */
+  /** @type {import('#waste-records/domain/model.js').WasteRecord} */
   const zeroTonnageSentOn = {
     rowId: '5000',
     type: WASTE_RECORD_TYPE.SENT_ON,

@@ -1,11 +1,12 @@
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { getMonthNames } from '#common/helpers/date-formatter.js'
 
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from './mongodb.js'
 
 /** @import { RegistrationTonnage } from '#application/tonnage-monitoring/aggregate-tonnage.js' */
+/** @import { TonnageQuery } from './port.js' */
 
 const PROCESSING_TYPE_FIELD = '$processingType'
 const WASTE_RECORD_TYPE_FIELD = '$wasteRecordType'
@@ -235,7 +236,7 @@ const buildAggregationPipeline = (latestSubmittedSummaryLogIds) => [
  * registration, month and operator type.
  *
  * @param {import('mongodb').Db} db
- * @returns {(summaryLogIds: string[]) => Promise<RegistrationTonnage[]>}
+ * @returns {TonnageQuery}
  */
 export const createTonnageQuery = (db) => async (summaryLogIds) =>
   /** @type {RegistrationTonnage[]} */ (

@@ -1,5 +1,5 @@
 /** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
-/** @import { WasteRecordType } from '#domain/waste-records/model.js' */
+/** @import { WasteRecordType } from '#waste-records/domain/model.js' */
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
 
 /**

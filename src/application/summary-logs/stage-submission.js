@@ -1,5 +1,5 @@
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
-import { writeSummaryLogRowStates } from '#waste-records/application/write-summary-log-row-states.js'
+import { writeSummaryLogRowStates } from '#application/summary-logs/write-summary-log-row-states.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { submissionCommitOf } from './submission-commit.js'
 
@@ -7,7 +7,7 @@ import { submissionCommitOf } from './submission-commit.js'
  * @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js'
  * @import {SummaryLogCommit} from '#domain/summary-logs/commit.js'
  * @import {SummaryLogContext} from './classification-context.js'
- * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
+ * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'
  * @import {RecordChange} from './record-change.js'
  * @import {SubmittedSummaryLog} from './validate-issue-logging.js'
  */

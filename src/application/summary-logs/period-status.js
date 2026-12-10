@@ -10,7 +10,7 @@ import {
   buildSubmittedPeriods,
   isDateInSubmittedPeriod
 } from '#reports/domain/submitted-periods.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { recordKey } from '#waste-records/index.js'
 import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
 /** Internal reporting-period status. Not serialised: mapped to output keys via PERIOD_TO_KEY. */
@@ -20,7 +20,7 @@ const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {PeriodicReport} from '#reports/repository/port.js' */
-/** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {TableSchema, TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */

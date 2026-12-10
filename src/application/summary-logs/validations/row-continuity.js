@@ -4,11 +4,11 @@ import {
   VALIDATION_CODE
 } from '#common/enums/validation.js'
 import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { recordKey } from '#waste-records/index.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {PreviousSubmission} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {PreviousSubmission} from '#waste-records/index.js' */
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
 
 /**

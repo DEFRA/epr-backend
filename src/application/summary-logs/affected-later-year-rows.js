@@ -5,17 +5,19 @@ import {
   linksYears,
   tableSchemasOf
 } from '#domain/summary-logs/table-schemas/index.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import {
+  summaryLogRowStatesForLedger,
+  recordKey
+} from '#waste-records/index.js'
 import { streamIn } from './classification-context.js'
 import { RECORD_CHANGE } from './record-change.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
 /** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { WasteRecordState } from '#waste-records/application/read-summary-log-row-states.js' */
-/** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
+/** @import { WasteRecordState } from '#waste-records/index.js' */
+/** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { RecordChange } from './record-change.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */

@@ -4,7 +4,7 @@ import { getIssuedTonnage } from '#packaging-recycling-notes/index.js'
 import {
   wasteRecordStatesForHead,
   wasteRecordStatesInPeriodForHead
-} from '#waste-records/application/read-summary-log-row-states.js'
+} from '#waste-records/index.js'
 import {
   aggregateReportDetail,
   undatedReceivedRows
@@ -36,7 +36,7 @@ import {
  * @import { GeneratedPeriod } from '#reports/domain/generate-reporting-periods.js'
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { HasReportSubmittedSinceParams, PeriodicReport, RegistrationKey } from '#reports/repository/port.js'
- * @import { PeriodFilter } from '#waste-records/repository/period-filter.js'
+ * @import { PeriodFilter } from '#waste-records/index.js'
  */
 
 /**
@@ -180,7 +180,7 @@ function buildStoredReportResult(storedReport, periodicReport) {
  * @param {object} params
  * @param {import('#reports/repository/port.js').ReportsRepository} params.reportsRepository
  * @param {SummaryLogsRepository} params.summaryLogsRepository
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {PackagingRecyclingNotesRepository} params.packagingRecyclingNotesRepository
  * @param {RegistrationKey} params.key
  * @param {ReportRegistration} params.reportRegistration
@@ -299,7 +299,7 @@ function toSource(latestSubmission) {
  *
  * @param {object} params
  * @param {SummaryLogsRepository} params.summaryLogsRepository
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {RegistrationKey} params.key
  * @param {ReportRegistration['accreditation']} params.accreditation
  * @param {Year} params.year
@@ -385,7 +385,7 @@ function rowStatesPeriodFilter({
  * @param {Year} params.year
  * @param {CadenceAccreditation} params.cadenceAccreditation
  * @param {number} params.period
- * @param {import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState[]} params.wasteRecordStates
+ * @param {import('#waste-records/index.js').WasteRecordState[]} params.wasteRecordStates
  * @param {KeyedSubmittedSummaryLog | null} params.latestSubmission
  * @returns {Promise<import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail & { prn: { issuedTonnage: number } | null }>}
  */
@@ -477,7 +477,7 @@ async function assertReportCreationAllowed({
  * the only guard needed here.
  *
  * @param {boolean | undefined} reportDataValidationEnabled
- * @param {import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState[]} wasteRecordStates
+ * @param {import('#waste-records/index.js').WasteRecordState[]} wasteRecordStates
  * @param {Year} year
  * @param {string} reference
  * @returns {void}
@@ -501,7 +501,7 @@ function assertReportDataCompleteIfEnabled(
  * report.
  *
  * @param {boolean | undefined} reportDataValidationEnabled
- * @param {import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState[]} wasteRecordStates
+ * @param {import('#waste-records/index.js').WasteRecordState[]} wasteRecordStates
  * @param {Year} year
  * @returns {{ total: number, issues: import('./report-mandatory/assert-report-data-complete.js').Issue[] } | null}
  */
@@ -523,7 +523,7 @@ function summariseIncompleteDataIfEnabled(
  * @param {object} params
  * @param {import('#reports/repository/port.js').ReportsRepository} params.reportsRepository
  * @param {SummaryLogsRepository} params.summaryLogsRepository
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {PackagingRecyclingNotesRepository} params.packagingRecyclingNotesRepository
  * @param {RegistrationKey} params.numbers
  * @param {ReportRegistration} params.reportRegistration

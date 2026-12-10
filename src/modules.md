@@ -49,7 +49,7 @@ A module has up to three entry points, and each lists its exports by name.
 
 Code outside a module reaches it through these three files only. That covers every import, including a JSDoc type import, such as `@import` or `import()` in a type annotation, and the path given to `vi.mock`.
 
-Lint enforces this only for a module that `eslint.config.js` fences, and only for an import in code, such as an `import` statement, a re-export or an `import()` call. Each fenced module has a `moduleFence` there, which names its entry points. It treats a file as a test when it sits under `src/test/`, or is named `*.test.js`, `*.contract.js`, `*-test-helpers.js`, `test-fixtures.js` or `test-support.js`. Lint does not see a JSDoc type import or a `vi.mock` path, so review catches those.
+Lint enforces this only for a module that `eslint.config.js` fences, and only for an import in code, such as an `import` statement, a re-export or an `import()` call. Each fenced module has a `moduleFence` there, which names its entry points. It treats a file as a test when it sits under `src/test/`, or is named `*.test.js`, `*.contract.js`, `*-test-helpers.js`, `*test-data.js`, `test-fixtures.js` or `test-support.js`. Lint does not see a JSDoc type import or a `vi.mock` path, so review catches those.
 
 ## The index and the port
 

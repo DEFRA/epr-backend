@@ -44,7 +44,7 @@ import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.j
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
   createInMemoryOrganisationReadRepository,

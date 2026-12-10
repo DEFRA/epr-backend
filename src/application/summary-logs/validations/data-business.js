@@ -3,7 +3,7 @@ import { validateRowContinuity } from './row-continuity.js'
 
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {PreviousSubmission} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {PreviousSubmission} from '#waste-records/index.js' */
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
 
 /**

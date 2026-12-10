@@ -33,7 +33,7 @@ import {
 /** @typedef {Pick<TableSchema, 'rowIdField' | 'requiredHeaders' | 'unfilledValues' | 'validationSchema' | 'classifyForWasteBalance'>} DataSyntaxTableSchema */
 /** @import {RowClassificationIssue, RowOutcome, SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow} from '../fill-in-linked-rows.js' */
-/** @import {RowStateLink} from '#waste-records/repository/schema.js' */
+/** @import {RowStateLink} from '#waste-records/index.js' */
 
 /**
  * A validated row from the data syntax validation pipeline

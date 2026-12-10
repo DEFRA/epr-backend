@@ -4,7 +4,6 @@ import Joi from 'joi'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { openYearSchema } from '#common/validation/year-schema.js'
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
-import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
@@ -13,6 +12,7 @@ import { tonnageMonitoringResponseSchema } from './response.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
+/** @import { TonnageQuery } from '#waste-records/index.js' */
 
 export const tonnageMonitoringPath = '/v1/tonnage-monitoring/{year}'
 
@@ -32,12 +32,12 @@ export const getTonnageMonitoring = {
     }
   },
   /**
-   * @param {HapiRequest & { params: { year: Year } }} request
+   * @param {HapiRequest & { params: { year: Year }, tonnageQuery: TonnageQuery }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
     const {
-      db,
+      tonnageQuery,
       ledgerRepository,
       organisationReadRepository,
       logger,
@@ -46,7 +46,7 @@ export const getTonnageMonitoring = {
 
     try {
       const result = await aggregateTonnageByMaterial(
-        createTonnageQuery(db),
+        tonnageQuery,
         ledgerRepository,
         organisationReadRepository,
         year
