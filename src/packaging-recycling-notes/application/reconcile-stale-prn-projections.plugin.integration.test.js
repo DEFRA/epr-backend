@@ -21,7 +21,7 @@ import {
 } from '#waste-balances/repository/ledger-mongodb.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
-import { buildPrnRejectedEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildPrnRejectedEvent } from '#waste-balances/test-support.js'
 
 import { reconcileStalePrnProjectionsPlugin } from './reconcile-stale-prn-projections.plugin.js'
 

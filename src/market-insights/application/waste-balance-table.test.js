@@ -12,7 +12,10 @@ import {
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import {
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
+} from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -31,7 +34,6 @@ import {
   buildSubmittedReport,
   buildUnsubmittedReport
 } from '#reports/test-support.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import {
   EXPORTER_AND_REPROCESSOR,
   MERGED_ROWS,

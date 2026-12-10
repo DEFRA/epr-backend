@@ -27,7 +27,7 @@ import {
   WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository
 } from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import { createStatusHistoryBuilders } from './status-history-test-helpers.js'
 
 /** @import { Db } from 'mongodb' */

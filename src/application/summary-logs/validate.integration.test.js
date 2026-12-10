@@ -19,7 +19,7 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
