@@ -53,10 +53,6 @@ const MAX_PAYLOAD_BYTES = 100 * 1024 * 1024
 const COVER_SHEET = 'Cover'
 const FIRST_DATA_ROW = 2
 
-// Reads can come from a replica, so the read after validation waits for the
-// version validation leaves behind, one past the insert's.
-const VALIDATED_VERSION = 2
-
 /**
  * A workbook's metadata sits on the cover sheet and each table on a sheet of
  * its own, so the locations issues are reported against follow that layout.
@@ -88,16 +84,19 @@ const toParsedSummaryLog = ({ meta, data }, template) => ({
 })
 
 /**
- * Runs a consumer command handler in-process: on a thrown error the handler's
- * own failure step marks the document, as the queue consumer would.
+ * Runs a consumer command handler in-process, and returns what it wrote. On a
+ * thrown error the handler's own failure step marks the document, as the
+ * queue consumer would.
  *
- * @param {CommandHandler} handler
+ * @template Result
+ * @param {CommandHandler<Result>} handler
  * @param {ValidateCommandPayload | SubmitCommandPayload} payload
  * @param {SummaryLogHandlerDeps} deps
+ * @returns {Promise<Result>}
  */
 const runCommand = async (handler, payload, deps) => {
   try {
-    await handler.execute(payload, deps)
+    return await handler.execute(payload, deps)
   } catch (error) {
     await handler.onFailure(payload, deps)
     throw Boom.boomify(error, {
@@ -244,13 +243,11 @@ const submitValidatedLog = async (request, submitPayload, deps) => {
     accreditationNumber
   })
 
-  await runCommand(
+  return runCommand(
     submitSummaryLogCommand,
     { ...submitPayload, version: transition.version },
     deps
   )
-
-  return summaryLogsRepository.findById(summaryLogId, transition.version + 1)
 }
 
 export const devSummaryLogsSubmitPath =
@@ -298,12 +295,7 @@ export const devSummaryLogsSubmit = {
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const {
-      summaryLogsRepository,
-      organisationAdministrationRepository,
-      payload,
-      logger
-    } = request
+    const { organisationAdministrationRepository, payload, logger } = request
     const { organisationId, registrationId, year } = request.params
     const user = extractUser(request)
     const summaryLogId = toSummaryLogId(randomUUID())
@@ -340,16 +332,10 @@ export const devSummaryLogsSubmit = {
     }
 
     try {
-      await runCommand(
+      const validated = await runCommand(
         validateSummaryLogCommand,
         { summaryLogId, version: insertedVersion },
         deps
-      )
-
-      /** @type {SummaryLogVersion} */
-      const validated = await summaryLogsRepository.findById(
-        summaryLogId,
-        VALIDATED_VERSION
       )
       if (validated.summaryLog.status !== SUMMARY_LOG_STATUS.VALIDATED) {
         return h

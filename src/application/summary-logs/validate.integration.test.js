@@ -221,12 +221,10 @@ describe('SummaryLogsValidator integration', () => {
     const visibleBeforeValidation =
       await summaryLogsRepository.findById(summaryLogId)
 
-    await validateSummaryLog(
+    const updated = await validateSummaryLog(
       toSummaryLogId(summaryLogId),
       insertedVersion
-    ).catch((err) => err)
-
-    const updated = await summaryLogsRepository.findById(summaryLogId, 2)
+    )
 
     return {
       summaryLogId,
@@ -250,6 +248,22 @@ describe('SummaryLogsValidator integration', () => {
 
     expect(visibleBeforeValidation).toBeNull()
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+  })
+
+  it('returns the summary log as a read at its version finds it', async () => {
+    const { summaryLogId, updated } = await runValidation({
+      registrationType: 'reprocessor',
+      registrationWRN: 'REG-123',
+      summaryLogExtractor: {
+        extract: async () => {
+          throw new Error('extraction error')
+        }
+      }
+    })
+
+    expect(updated).toEqual(
+      await summaryLogsRepository.findById(summaryLogId, updated.version)
+    )
   })
 
   it('should update status as expected when validation succeeds', async () => {
@@ -285,7 +299,7 @@ describe('SummaryLogsValidator integration', () => {
     })
 
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-    expect(updated.summaryLog.validation.issues).toEqual([])
+    expect(updated.summaryLog.validation?.issues).toEqual([])
   })
 
   it('should fail validation when extraction throws an error', async () => {
@@ -300,7 +314,7 @@ describe('SummaryLogsValidator integration', () => {
     })
 
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-    expect(updated.summaryLog.validation.issues).toEqual(
+    expect(updated.summaryLog.validation?.issues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ code: 'VALIDATION_SYSTEM_ERROR' })
       ])
@@ -361,7 +375,7 @@ describe('SummaryLogsValidator integration', () => {
           })
 
           expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-          expect(updated.summaryLog.validation.issues).toEqual([])
+          expect(updated.summaryLog.validation?.issues).toEqual([])
         })
       }
     )
@@ -409,7 +423,7 @@ describe('SummaryLogsValidator integration', () => {
           })
 
           expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-          expect(updated.summaryLog.validation.issues).toEqual(
+          expect(updated.summaryLog.validation?.issues).toEqual(
             expect.arrayContaining([
               expect.objectContaining({ code: 'PROCESSING_TYPE_MISMATCH' })
             ])
@@ -443,7 +457,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'PROCESSING_TYPE_REQUIRED' })
         ])
@@ -477,7 +491,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'PROCESSING_TYPE_INVALID' })
         ])
@@ -506,14 +520,12 @@ describe('SummaryLogsValidator integration', () => {
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
       expect(
-        updated.summaryLog.validation.issues.map(
-          (
-            /** @type {{ severity: string, code: string, context: { location: { field: string } } }} */ {
-              severity,
-              code,
-              context
-            }
-          ) => ({ severity, code, field: context.location.field })
+        updated.summaryLog.validation?.issues?.map(
+          ({ severity, code, context }) => ({
+            severity,
+            code,
+            field: context.location.field
+          })
         )
       ).toEqual([
         {
@@ -573,7 +585,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
 
     it('should fail validation when registration has accreditation but spreadsheet number does not match', async () => {
@@ -607,7 +619,7 @@ describe('SummaryLogsValidator integration', () => {
 
       expect(updated.version).toBe(2)
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'ACCREDITATION_MISMATCH' })
         ])
@@ -641,7 +653,7 @@ describe('SummaryLogsValidator integration', () => {
 
       expect(updated.version).toBe(2)
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'ACCREDITATION_MISSING' })
         ])
@@ -673,7 +685,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
 
     it('should fail validation when registered-only org uploads accredited template', async () => {
@@ -702,7 +714,7 @@ describe('SummaryLogsValidator integration', () => {
 
       expect(updated.version).toBe(2)
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'PROCESSING_TYPE_MISMATCH' })
         ])
@@ -738,7 +750,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
 
     it('should validate successfully with data rows present', async () => {
@@ -813,7 +825,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
   })
 
@@ -845,7 +857,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
   })
 
@@ -887,7 +899,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'PROCESSING_TYPE_MISMATCH' })
         ])
@@ -904,7 +916,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'PROCESSING_TYPE_MISMATCH' })
         ])
@@ -921,7 +933,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
-      expect(updated.summaryLog.validation.issues).toEqual([])
+      expect(updated.summaryLog.validation?.issues).toEqual([])
     })
 
     it('rejects an accredited template whose number does not match the stored accreditation', async () => {
@@ -936,7 +948,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'ACCREDITATION_MISMATCH' })
         ])
@@ -956,7 +968,7 @@ describe('SummaryLogsValidator integration', () => {
       })
 
       expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
-      expect(updated.summaryLog.validation.issues).toEqual(
+      expect(updated.summaryLog.validation?.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ code: 'VALIDATION_SYSTEM_ERROR' })
         ])
@@ -1312,7 +1324,7 @@ describe('SummaryLogsValidator integration', () => {
         }
       })
 
-      const erroringSheets = updated.summaryLog.validation.issues.map(
+      const erroringSheets = updated.summaryLog.validation?.issues?.map(
         (issue) => issue.context?.location?.sheet
       )
 

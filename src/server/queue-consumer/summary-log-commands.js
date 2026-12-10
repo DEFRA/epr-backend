@@ -60,8 +60,9 @@ const userSchema = Joi.object({
 })
 
 /** @import { CommandHandler } from './consumer.js' */
+/** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
-/** @type {CommandHandler} */
+/** @type {CommandHandler<SummaryLogVersion>} */
 export const validateSummaryLogCommand = {
   command: SUMMARY_LOG_COMMAND.VALIDATE,
   payloadSchema: Joi.object({
@@ -92,7 +93,7 @@ export const validateSummaryLogCommand = {
       summaryLogExtractor
     })
 
-    await validateSummaryLog(payload.summaryLogId, payload.version)
+    return validateSummaryLog(payload.summaryLogId, payload.version)
   },
   onFailure: async (
     /** @type {ValidateCommandPayload} */ payload,
@@ -108,7 +109,7 @@ export const validateSummaryLogCommand = {
     `summaryLogId=${payload.summaryLogId}`
 }
 
-/** @type {CommandHandler} */
+/** @type {CommandHandler<SummaryLogVersion>} */
 export const submitSummaryLogCommand = {
   command: SUMMARY_LOG_COMMAND.SUBMIT,
   payloadSchema: Joi.object({
@@ -120,7 +121,7 @@ export const submitSummaryLogCommand = {
     /** @type {SubmitCommandPayload} */ payload,
     /** @type {SummaryLogHandlerDeps} */ deps
   ) => {
-    await submitSummaryLog(payload.summaryLogId, payload.version, {
+    return submitSummaryLog(payload.summaryLogId, payload.version, {
       ...deps,
       user: payload.user
     })

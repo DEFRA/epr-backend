@@ -155,7 +155,6 @@ const update = (db, logger) => async (id, version, updates) => {
     filter: { _id: validatedId },
     version,
     update: { $set: validatedUpdates, $unset: DATABASE_IDS },
-    options: { projection: { version: 1 } },
     conflict: versionConflict(logger, validatedId, version)
   })
 
@@ -163,7 +162,14 @@ const update = (db, logger) => async (id, version, updates) => {
     throw Boom.notFound(`Summary log with id ${validatedId} not found`)
   }
 
-  return written.version
+  const { _id, version: writtenVersion, ...summaryLog } = written
+  return {
+    version: writtenVersion,
+    summaryLog: fromStored(
+      validatedId,
+      /** @type {StoredSummaryLog} */ (summaryLog)
+    )
+  }
 }
 
 /**

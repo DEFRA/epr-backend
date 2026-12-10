@@ -23,7 +23,7 @@ export const seedSummaryLog = async (repository, id, summaryLog) => {
  *
  * @template T
  * @param {{
- *   update(id: string, version: number, updates: object): Promise<number>,
+ *   update(id: string, version: number, updates: object): Promise<{ version: number }>,
  *   findById(id: string, minimumVersion: number): Promise<T>
  * }} repository
  * @param {string} id
@@ -38,5 +38,5 @@ export const seedSummaryLogUpdate = async (
   updates
 ) => {
   const written = await repository.update(id, version, updates)
-  return repository.findById(id, written)
+  return repository.findById(id, written.version)
 }

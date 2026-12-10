@@ -43,7 +43,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {OrganisationReadRepository} from '#organisation-read-model/index.js' */
 /** @import {SummaryLog} from '#domain/summary-logs/model.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
-/** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
+/** @import {SummaryLogsRepository, SummaryLogVersion} from '#summary-logs/repository/port.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
@@ -353,6 +353,7 @@ const logServerEvent = (logger, message, action) =>
  * @param {SummaryLogId} params.summaryLogId
  * @param {SummaryLogsRepository} params.summaryLogsRepository
  * @param {number} params.version
+ * @returns {Promise<SummaryLogVersion>} The summary log as written
  */
 const persistValidationResult = async ({
   issues,
@@ -370,7 +371,7 @@ const persistValidationResult = async ({
   const allIssues = issues.getAllIssues()
   const cappedIssues = capIssuesForStorage(allIssues)
 
-  await summaryLogsRepository.update(summaryLogId, version, {
+  return summaryLogsRepository.update(summaryLogId, version, {
     ...transitionStatus(summaryLog, status),
     validation: {
       issues: cappedIssues,
@@ -512,7 +513,7 @@ const compareAndPersistResult = async ({
       })
     : null
 
-  await persistValidationResult({
+  return persistValidationResult({
     issues,
     commit,
     loads,
@@ -539,9 +540,10 @@ const compareAndPersistResult = async ({
  *   reportsService: ReportsService,
  *   summaryLogExtractor: SummaryLogExtractor
  * }} params
- * @returns {(summaryLogId: SummaryLogId, minimumVersion: number) => Promise<void>}
+ * @returns {(summaryLogId: SummaryLogId, minimumVersion: number) => Promise<SummaryLogVersion>}
  *   Validates the summary log once it reaches `minimumVersion`, the version
- *   of the write that queued its validation.
+ *   of the write that queued its validation, and returns it as validation
+ *   wrote it.
  */
 export const createSummaryLogsValidator = ({
   logger,
@@ -597,7 +599,7 @@ export const createSummaryLogsValidator = ({
       wasteBalanceRecords
     })
 
-    await compareAndPersistResult({
+    const validated = await compareAndPersistResult({
       issues,
       status,
       summaryLogId,
@@ -622,5 +624,7 @@ export const createSummaryLogsValidator = ({
       `Summary log updated: ${loggingContext}, status=${status}`,
       LOGGING_EVENT_ACTIONS.PROCESS_SUCCESS
     )
+
+    return validated
   }
 }

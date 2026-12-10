@@ -36,7 +36,7 @@ export const testSummaryLogsRepositoryContract = (repositoryFactory) => {
         const summaryLog = summaryLogFactory.validating()
         await seedSummaryLog(repository, id, summaryLog)
 
-        const version = await repository.update(
+        const { version } = await repository.update(
           id,
           1,
           transitionStatus(summaryLog, SUMMARY_LOG_STATUS.VALIDATED)

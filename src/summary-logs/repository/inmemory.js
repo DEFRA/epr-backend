@@ -68,17 +68,15 @@ const update = (store, logger) => async (id, version, updates) => {
     throw Boom.conflict(conflictError.message)
   }
 
-  const written = existing.version + 1
-  store.write((primary) =>
-    primary.set(validatedId, {
-      version: written,
-      summaryLog: structuredClone({
-        ...existing.summaryLog,
-        ...validatedUpdates
-      })
-    })
-  )
-  return written
+  const written = {
+    version: existing.version + 1,
+    summaryLog: { ...existing.summaryLog, ...validatedUpdates }
+  }
+  store.write((primary) => primary.set(validatedId, structuredClone(written)))
+  return {
+    version: written.version,
+    summaryLog: fromStored(validatedId, written.summaryLog)
+  }
 }
 
 /**

@@ -164,14 +164,12 @@ export const updateStatusBasedOnUpload = async (
     }
 
     const updates = buildSummaryLogData(upload, summaryLog.file)
-    return {
-      status: newStatus,
-      version: await summaryLogsRepository.update(
-        summaryLogId,
-        version,
-        updates
-      )
-    }
+    const written = await summaryLogsRepository.update(
+      summaryLogId,
+      version,
+      updates
+    )
+    return { status: newStatus, version: written.version }
   }
 
   return {

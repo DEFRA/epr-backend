@@ -89,7 +89,6 @@ describe('SQS command queue consumer integration', () => {
     // Set up mocks for command handlers
     const mockValidator = vi.fn().mockResolvedValue(undefined)
     vi.mocked(createSummaryLogsValidator).mockReturnValue(mockValidator)
-    vi.mocked(submitSummaryLog).mockResolvedValue(undefined)
   })
 
   const createConsumer = (sqsClient) =>
