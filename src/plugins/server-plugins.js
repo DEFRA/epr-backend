@@ -8,6 +8,7 @@ import { secureContext } from '@defra/hapi-secure-context'
 import { requestLogger } from '#common/helpers/logging/request-logger.js'
 import { pulse } from '#common/helpers/pulse.js'
 import { requestTracing } from '#common/helpers/request-tracing.js'
+import { incompleteLoadsRoutesPlugin } from '#incomplete-loads/plugin.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
 import { overseasSiteMatchDecisionsRoutesPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { authFailureLogger } from '#plugins/auth-failure-logger.js'
@@ -79,6 +80,7 @@ export const moduleRoutePlugins = (config) => {
       plugin: organisationReadModelDevRoutesPlugin,
       options: { devEndpoints }
     },
+    incompleteLoadsRoutesPlugin,
     overseasSiteMatchDecisionsRoutesPlugin,
     {
       plugin: overseasSitesRoutesPlugin,

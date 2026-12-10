@@ -61,7 +61,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
  *   year: Year
  * }} params
  */
-const accreditationHeldIn = async ({
+export const accreditationHeldIn = async ({
   organisationReadRepository,
   organisationNumber,
   registrationNumber,

@@ -1,3 +1,4 @@
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
 import { portAdapter } from '#plugins/port-adapter.js'
 import {
   calculateOrsImportExpiresAt,
@@ -6,14 +7,36 @@ import {
 
 /** @import { OrsImport, OrsImportsRepositoryFactory } from './port.js' */
 
-/** @typedef {Map<string, OrsImport>} Storage */
+/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+
+/** @typedef {LaggingStore<Map<string, OrsImport>>} Storage */
 
 /**
+ * Changes the import the primary holds under `id`, if there is one, and
+ * stamps it as updated.
+ *
+ * @param {Storage} storage
+ * @param {string} id
+ * @param {(doc: OrsImport) => void} change
+ */
+const updateImport = (storage, id, change) =>
+  storage.write((primary) => {
+    const doc = primary.get(id)
+    if (doc) {
+      change(doc)
+      doc.updatedAt = new Date().toISOString()
+    }
+  })
+
+/**
+ * Create an in-memory ORS imports repository, whose reads lag every write as
+ * reads from a MongoDB secondary do.
+ *
  * @returns {OrsImportsRepositoryFactory}
  */
 export function createInMemoryOrsImportsRepository() {
   /** @type {Storage} */
-  const storage = new Map()
+  const storage = createLaggingStore(new Map())
 
   return () => ({
     async create(importDoc) {
@@ -25,40 +48,40 @@ export function createInMemoryOrsImportsRepository() {
         updatedAt: now,
         expiresAt
       }
-      storage.set(doc._id, doc)
+      storage.write((primary) => primary.set(doc._id, structuredClone(doc)))
       return structuredClone(doc)
     },
 
     async findById(id) {
-      const doc = storage.get(id)
+      const doc = storage.secondary().get(id)
       return doc ? structuredClone(doc) : null
     },
 
     async updateStatus(id, status) {
-      const doc = storage.get(id)
+      const doc = storage.primary.get(id)
       if (!doc || isOrsImportStatusTerminal(doc.status)) {
         return false
       }
-      doc.status = status
-      doc.expiresAt = calculateOrsImportExpiresAt(status)
-      doc.updatedAt = new Date().toISOString()
+      updateImport(storage, id, (stored) => {
+        stored.status = status
+        stored.expiresAt = calculateOrsImportExpiresAt(status)
+      })
       return true
     },
 
     async addFiles(id, files) {
-      const doc = storage.get(id)
-      if (doc) {
+      updateImport(storage, id, (doc) => {
         doc.files.push(...files.map((f) => structuredClone(f)))
-        doc.updatedAt = new Date().toISOString()
-      }
+      })
     },
 
     async recordFileResult(id, fileIndex, result) {
-      const doc = storage.get(id)
-      if (doc?.files[fileIndex]) {
-        doc.files[fileIndex].result = structuredClone(result)
-        doc.updatedAt = new Date().toISOString()
+      if (!storage.primary.get(id)?.files[fileIndex]) {
+        return
       }
+      updateImport(storage, id, (doc) => {
+        doc.files[fileIndex].result = structuredClone(result)
+      })
     }
   })
 }

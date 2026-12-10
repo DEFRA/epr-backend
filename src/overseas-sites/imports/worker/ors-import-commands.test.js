@@ -4,6 +4,7 @@ import {
   importOverseasSitesHandler,
   orsImportCommandHandlers
 } from './ors-import-commands.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 vi.mock('../../application/process-import.js')
 vi.mock('../../metrics/ors-imports.js')
@@ -159,6 +160,7 @@ describe('orsImportCommandHandlers', () => {
 
         await handler.onFailure({ importId: 'import-123' }, deps)
 
+        await timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById('import-123')
         expect(stored.status).toBe(ORS_IMPORT_STATUS.FAILED)
         expect(orsImportMetrics.recordStatusTransition).toHaveBeenCalledWith({
@@ -175,6 +177,7 @@ describe('orsImportCommandHandlers', () => {
 
         await handler.onFailure({ importId: 'import-123' }, deps)
 
+        await timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById('import-123')
         expect(stored.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
         expect(orsImportMetrics.recordStatusTransition).not.toHaveBeenCalled()
