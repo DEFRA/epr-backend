@@ -70,6 +70,6 @@ export const reportsGetResubmissionReasons = {
  * @import { HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { ReportsRepository } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
  * @import { ReportRequest } from './shared.js'
  */

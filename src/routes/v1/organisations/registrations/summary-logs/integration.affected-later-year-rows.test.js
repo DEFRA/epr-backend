@@ -4,9 +4,11 @@ import { http, HttpResponse } from 'msw'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import {
+  WASTE_RECORD_TYPE,
+  summaryLogRowStatesForLedger
+} from '#waste-records/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 
 import {
   accredited2026Log,
@@ -94,7 +96,7 @@ const the2027State = async (env) => ({
 /**
  * Fails every 2027 row-state read until restored.
  *
- * @param {{ summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository }} env
+ * @param {{ summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository }} env
  */
 const failing2027RowStateReads = (env) => {
   const repository = env.summaryLogRowStatesRepository

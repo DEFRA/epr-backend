@@ -1,6 +1,11 @@
 export { createInMemorySummaryLogRowStatesRepository } from './repository/inmemory.js'
 export { createInMemorySummaryLogRowStatesRepositoryPlugin } from './repository/inmemory.plugin.js'
 export {
+  createMongoSummaryLogRowStatesRepository,
+  SUMMARY_LOG_ROW_STATES_COLLECTION_NAME
+} from './repository/mongodb.js'
+export { createTonnageQuery } from './repository/tonnage-query.mongodb.js'
+export {
   DEFAULT_LEDGER_ID,
   DEFAULT_YEAR,
   anotherOrganisationNumber,

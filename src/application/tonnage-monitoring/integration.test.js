@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 import { it, DATABASE_NAME } from '#vite/fixtures/mongo-client.js'
 import { aggregateTonnageByMaterial } from './aggregate-tonnage.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   MATERIAL,
   GLASS_RECYCLING_PROCESS,
@@ -11,8 +11,10 @@ import {
 } from '#domain/organisations/model.js'
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
-import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/repository/mongodb.js'
-import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
+import {
+  SUMMARY_LOG_ROW_STATES_COLLECTION_NAME,
+  createTonnageQuery
+} from '#waste-records/test-support.js'
 import {
   WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository

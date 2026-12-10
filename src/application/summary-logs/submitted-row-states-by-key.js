@@ -1,8 +1,10 @@
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import {
+  summaryLogRowStatesForLedger,
+  recordKey
+} from '#waste-records/index.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
 
-/** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
+/** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 
@@ -16,7 +18,7 @@ import { recordKey } from '#domain/waste-records/record-key.js'
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
  *   summaryLog: SubmittedSummaryLog
  * }} params
- * @returns {Promise<Map<string, import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState>>}
+ * @returns {Promise<Map<string, import('#waste-records/index.js').WasteRecordState>>}
  */
 export const loadSubmittedRowStatesByKey = async ({
   ledgerRepository,

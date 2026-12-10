@@ -26,7 +26,7 @@ import {
   fetchReportBySubmissionNumber,
   createReportsService
 } from './report-service.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -50,7 +50,7 @@ const ACCREDITATION_NUMBER = toAccreditationNumber('A24ER5000000001PL')
  * @import { RegistrationKey } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogStores } from '#vite/helpers/submit-summary-log.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 const SUMMARY_LOG_ID = 'sl-1'

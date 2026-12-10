@@ -13,7 +13,7 @@ import {
 
 /** @import {Organisation, Registration} from '#organisation-read-model/index.js' */
 /** @import {SummaryLogMeta} from '#domain/summary-logs/model.js' */
-/** @import {SummaryLogRowState} from '#waste-records/repository/schema.js' */
+/** @import {SummaryLogRowState} from '#waste-records/index.js' */
 
 /**
  * @typedef {Object} SubmissionCsvInput

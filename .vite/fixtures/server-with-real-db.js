@@ -9,6 +9,7 @@ import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycli
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createRegistrationAccreditationAdminRepository } from '#registration-accreditation-admin/test-support.js'
+import { createTonnageQuery } from '#waste-records/test-support.js'
 
 /**
  * @import { TestAPI } from 'vitest'
@@ -26,11 +27,11 @@ import { createRegistrationAccreditationAdminRepository } from '#registration-ac
 /**
  * A real Hapi server whose `request.db`, `request.ledgerRepository`,
  * `request.organisationAdministrationRepository`, `request.organisationReadRepository`,
- * `request.packagingRecyclingNotesRepository` and
- * `request.registrationAccreditationAdminRepository` are all backed by one in-memory
- * Mongo, so reporting routes can be exercised end-to-end through
- * `server.inject`. Seed and assert against the same
- * db via `server.db`.
+ * `request.packagingRecyclingNotesRepository`,
+ * `request.registrationAccreditationAdminRepository` and `request.tonnageQuery`
+ * are all backed by one in-memory Mongo, so reporting routes can be exercised
+ * end-to-end through `server.inject`. Seed and assert against the same db via
+ * `server.db`.
  *
  * This suits the read-model reporting routes (tonnage-monitoring, prn-tonnage,
  * waste-balance-availability): their heavy aggregation pipelines are best
@@ -69,7 +70,10 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
               organisationReadRepository,
               packagingRecyclingNotesRepository,
               registrationAccreditationAdminRepository:
-                createRegistrationAccreditationAdminRepository(mongoDb)()
+                createRegistrationAccreditationAdminRepository(mongoDb)(),
+              tonnageQuery: {
+                findRegistrationTonnages: createTonnageQuery(mongoDb)
+              }
             }
           })
 

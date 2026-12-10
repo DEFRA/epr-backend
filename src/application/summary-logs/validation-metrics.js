@@ -1,7 +1,7 @@
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */

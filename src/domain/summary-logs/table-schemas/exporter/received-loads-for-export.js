@@ -28,8 +28,8 @@ import {
   ROW_ID_MINIMUMS,
   SUPPLIER_FIELDS
 } from './fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { isFutureOverseasReceipt } from '#domain/summary-logs/future-dates.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
@@ -415,9 +415,9 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
   ...RECEIVED_LOADS_FOR_EXPORT,
   linking: {
     previousYearRowIdField: RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID,
-    // The whole export group, not only the date of export: a load received
-    // for export in one year can be exported in the next.
     suppliableOnLinkedRow: [
+      // The whole export group, not only the date of export: a load received
+      // for export in one year can be exported in the next.
       FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
       FIELDS.DATE_OF_EXPORT,
       FIELDS.BASEL_EXPORT_CODE,
@@ -438,7 +438,19 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       FIELDS.OSR_COUNTRY,
       FIELDS.TONNAGE_RECEIVED_BY_OSR,
       FIELDS.BILL_OF_LANDING_REFERENCE_NUMBER,
-      FIELDS.CUSTOMS_DECLARATION_NUMBER
+      FIELDS.CUSTOMS_DECLARATION_NUMBER,
+      // No report reads them, so a linked row may give what the 2026 row left blank
+      FIELDS.YOUR_REFERENCE,
+      FIELDS.WEIGHBRIDGE_TICKET,
+      FIELDS.WASTE_TRANSFER_NOTE,
+      FIELDS.LOADING_SITE_NAME,
+      FIELDS.LOADING_SITE_ADDRESS,
+      FIELDS.LOADING_SITE_POSTCODE,
+      FIELDS.LOADING_SITE_EMAIL,
+      FIELDS.LOADING_SITE_PHONE_NUMBER,
+      FIELDS.CARRIER_NAME,
+      FIELDS.CBD,
+      FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER
     ],
     mayDifferBeforeCorrectionDeadline: CALCULATED_COLUMNS,
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
