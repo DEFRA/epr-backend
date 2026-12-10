@@ -23,10 +23,12 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * }} RecordsRepositories
  */
 
+/** @typedef {string | number | null | undefined} Cell */
+
 /**
  * @typedef {{
  *   header: readonly string[],
- *   rows: ReadonlyArray<unknown>[]
+ *   rows: ReadonlyArray<Cell>[]
  * }} IncompleteLoadsTable
  */
 
@@ -118,16 +120,10 @@ export const incompleteLoadsOf = async (
   }
 }
 
-/** @param {ReadonlyArray<unknown>} cells */
+/** @param {ReadonlyArray<Cell>} cells */
 const encodeRow = async (cells) =>
   `${await writeToString([
-    cells.map((cell) =>
-      sanitiseFormulaInjection(
-        cell === null || cell === undefined
-          ? ''
-          : /** @type {string | number} */ (cell)
-      )
-    )
+    cells.map((cell) => sanitiseFormulaInjection(cell ?? ''))
   ])}\n`
 
 /**
