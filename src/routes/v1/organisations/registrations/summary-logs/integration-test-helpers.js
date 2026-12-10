@@ -23,7 +23,7 @@ import {
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'

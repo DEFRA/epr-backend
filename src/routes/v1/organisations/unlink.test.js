@@ -6,7 +6,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createTestServer } from '#test/create-test-server.js'
 import {
   asServiceMaintainerRead,

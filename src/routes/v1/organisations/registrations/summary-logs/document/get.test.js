@@ -1,9 +1,11 @@
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory
+} from '#summary-logs/test-support.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   createInMemoryOrganisationReadRepository,
