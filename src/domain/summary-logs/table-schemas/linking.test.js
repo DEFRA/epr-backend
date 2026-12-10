@@ -31,7 +31,18 @@ const EXPECTED = {
       'OSR_COUNTRY',
       'TONNAGE_RECEIVED_BY_OSR',
       'BILL_OF_LANDING_REFERENCE_NUMBER',
-      'CUSTOMS_DECLARATION_NUMBER'
+      'CUSTOMS_DECLARATION_NUMBER',
+      'YOUR_REFERENCE',
+      'WEIGHBRIDGE_TICKET',
+      'WASTE_TRANSFER_NOTE',
+      'LOADING_SITE_NAME',
+      'LOADING_SITE_ADDRESS',
+      'LOADING_SITE_POSTCODE',
+      'LOADING_SITE_EMAIL',
+      'LOADING_SITE_PHONE_NUMBER',
+      'CARRIER_NAME',
+      'CBD',
+      'CARRIER_VEHICLE_REGISTRATION_NUMBER'
     ],
     inherited: [
       'DATE_RECEIVED_FOR_EXPORT',
@@ -53,17 +64,6 @@ const EXPECTED = {
       'SUPPLIER_EMAIL',
       'SUPPLIER_PHONE_NUMBER',
       'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER',
-      'YOUR_REFERENCE',
-      'WEIGHBRIDGE_TICKET',
-      'WASTE_TRANSFER_NOTE',
-      'LOADING_SITE_NAME',
-      'LOADING_SITE_ADDRESS',
-      'LOADING_SITE_POSTCODE',
-      'LOADING_SITE_EMAIL',
-      'LOADING_SITE_PHONE_NUMBER',
-      'CARRIER_NAME',
-      'CBD',
-      'CARRIER_VEHICLE_REGISTRATION_NUMBER',
       'DWT_SUPPLY_ID'
     ],
     mayDifferBeforeCorrectionDeadline: [
@@ -88,17 +88,17 @@ const EXPECTED = {
     suppliable: [
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED',
-      'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
+      'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED',
+      'OSR_NAME',
+      'OSR_COUNTRY',
+      'CUSTOMS_CODES',
+      'CONTAINER_NUMBER'
     ],
     inherited: [
       'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
       'DATE_OF_EXPORT',
       'OSR_ID',
       'BASEL_EXPORT_CODE',
-      'OSR_NAME',
-      'OSR_COUNTRY',
-      'CUSTOMS_CODES',
-      'CONTAINER_NUMBER',
       'EXIT_PORT',
       'DWT_EXPORT_ID'
     ],
@@ -136,7 +136,7 @@ describe('tables that link years', () => {
   describe.each(linkingTables)(
     '$table',
     ({ table, rowIdField, linking, requiredHeaders }) => {
-      it('lets a linked row supply only the export and overseas columns', () => {
+      it('lets a linked row supply only the columns decided for it', () => {
         expect([...linking.suppliableOnLinkedRow].sort()).toEqual(
           [...EXPECTED[table].suppliable].sort()
         )
