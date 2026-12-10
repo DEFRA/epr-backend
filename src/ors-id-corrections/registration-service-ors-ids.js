@@ -78,6 +78,20 @@ const REFUSAL_STATUSES = new Set([400, 404, 409, 422])
 const siteRef = Joi.string().pattern(/^\d+$/)
 
 /**
+ * The result of RA-867's draft `PUT`, in the fields this client reads.
+ *
+ * @typedef {{
+ *   changed: boolean
+ *   sites: {
+ *     siteRef: string
+ *     previousOrsId: string | null
+ *     orsId: string
+ *     outcome: string
+ *   }[]
+ * }} DraftResult
+ */
+
+/**
  * The registration service asks callers to ignore fields they do not know,
  * and its outcomes are an open list.
  */
@@ -202,9 +216,11 @@ export const setRegistrationServiceOrsIds = async (
       `The registration service answered the ORS ID correction of registration ${registrationNumber} in a shape it does not publish: ${error.message}`
     )
   }
+  /** @type {DraftResult} */
+  const result = value
   return {
-    changed: value.changed,
-    sites: value.sites.map((/** @type {Record<string, any>} */ site) => ({
+    changed: result.changed,
+    sites: result.sites.map((site) => ({
       siteId: Number(site.siteRef),
       previousOrsId: site.previousOrsId,
       orsId: site.orsId,
