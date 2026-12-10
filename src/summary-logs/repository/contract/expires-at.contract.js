@@ -2,7 +2,8 @@ import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { summaryLogFactory } from './test-data.js'
-import { waitForVersion, seedSummaryLog } from './test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 export const testExpiresAtBehaviour = (it) => {
   describe('expiresAt field', () => {

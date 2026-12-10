@@ -12,8 +12,10 @@ import {
   buildReadReprocessorRegistration,
   REPROCESSOR_NUMBER
 } from '#organisation-read-model/test-support.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory
+} from '#summary-logs/test-support.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import {
   toAccreditationNumber,

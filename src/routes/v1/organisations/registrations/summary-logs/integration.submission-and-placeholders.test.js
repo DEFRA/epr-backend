@@ -13,7 +13,7 @@ import {
 } from '#domain/summary-logs/status.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'

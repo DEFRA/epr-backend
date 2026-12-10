@@ -6,7 +6,8 @@ import {
   SUMMARY_LOG_STATUS,
   calculateExpiresAt
 } from '#domain/summary-logs/status.js'
-import { waitForVersion, seedSummaryLog } from './test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 const generateOrgReg = () => ({
   organisationId: `org-${randomUUID()}`,

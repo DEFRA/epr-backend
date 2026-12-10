@@ -5,7 +5,7 @@ import {
   transitionStatus
 } from '#domain/summary-logs/status.js'
 import { buildFile, buildPendingFile, summaryLogFactory } from './test-data.js'
-import { waitForVersion } from './test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 const createAndInsertSummaryLog = async (repository, idPrefix, summaryLog) => {
   const id = `${idPrefix}-${randomUUID()}`

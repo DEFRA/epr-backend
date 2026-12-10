@@ -12,12 +12,12 @@ import {
   buildReadOrganisationWithNumbersOf
 } from '#organisation-read-model/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import {
+  createInMemorySummaryLogsRepository,
   buildAffectedLaterYearRows,
   summaryLogFactory
-} from '#summary-logs/repository/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+} from '#summary-logs/test-support.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'

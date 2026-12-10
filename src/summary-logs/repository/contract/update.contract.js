@@ -13,7 +13,8 @@ import {
   buildSummaryLogCommit,
   summaryLogFactory
 } from './test-data.js'
-import { waitForVersion, seedSummaryLog } from './test-helpers.js'
+import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
+import { seedSummaryLog } from './test-helpers.js'
 
 export const testUpdateBehaviour = (it) => {
   describe('update', () => {
