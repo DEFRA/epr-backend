@@ -13,7 +13,7 @@ import {
 } from '#domain/summary-logs/status.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'

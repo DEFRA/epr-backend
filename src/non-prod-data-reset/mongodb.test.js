@@ -38,7 +38,7 @@ import {
   buildSystemLog,
   createMongoSystemLogsRepository
 } from '#system-logs/test-support.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID
