@@ -1,10 +1,10 @@
 import { classifyWasteRecord } from '#waste-balances/application/target-amount.js'
-import { coerceTonnagesForStorage } from './coerce-tonnages-for-storage.js'
+import { coerceTonnagesForStorage } from '#waste-records/index.js'
 
 /**
  * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
- * @import {WasteRecord} from '#domain/waste-records/model.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import {WasteRecord} from '#waste-records/index.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 /**

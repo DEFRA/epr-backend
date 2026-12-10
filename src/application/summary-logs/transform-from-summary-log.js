@@ -1,8 +1,8 @@
 /** @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
 
 /**
- * @typedef {import('#domain/waste-records/model.js').WasteRecord} WasteRecord
- * @typedef {import('#domain/waste-records/model.js').WasteRecordType} WasteRecordType
+ * @typedef {import('#waste-records/index.js').WasteRecord} WasteRecord
+ * @typedef {import('#waste-records/index.js').WasteRecordType} WasteRecordType
  * @typedef {import('#common/validation/validation-issues.js').ValidationIssue} ValidationIssue
  * @typedef {import('#domain/summary-logs/table-schemas/validation-pipeline.js').RowOutcome} RowOutcome
  * @typedef {import('#domain/summary-logs/extractor/port.js').MetadataEntry} MetadataEntry
@@ -16,7 +16,7 @@
  * @property {string} [rowId] - Extracted row ID (set by data-syntax validator; not required for transformation)
  * @property {ValidationIssue[]} [issues] - Validation issues (present from validation pipeline)
  * @property {RowOutcome} outcome - Classification outcome from validation pipeline
- * @property {import('#waste-records/repository/schema.js').RowStateLink} [link] - Where a linked row was filled in from
+ * @property {import('#waste-records/index.js').RowStateLink} [link] - Where a linked row was filled in from
  */
 
 /**

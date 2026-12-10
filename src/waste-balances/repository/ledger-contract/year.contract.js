@@ -2,7 +2,7 @@ import { describe, beforeEach, expect } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-data.js'
+import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
 
 const YEAR_2026 = toYear(2026)
 const YEAR_2027 = toYear(2027)

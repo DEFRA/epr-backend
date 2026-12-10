@@ -1,13 +1,13 @@
 import { validateDataBusiness } from './data-business.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
 
-/** @import { ValidatedWasteRecord } from '#application/waste-records/transform-from-summary-log.js' */
-/** @import { PreviousSubmission, WasteRecordState } from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import { ValidatedWasteRecord } from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import { PreviousSubmission, WasteRecordState } from '#waste-records/index.js' */
 
 const tableSchemas = tableSchemasOf(
   DEFAULT_TEMPLATE_YEAR,

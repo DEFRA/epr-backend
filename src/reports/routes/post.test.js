@@ -22,7 +22,7 @@ import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
@@ -53,7 +53,7 @@ import {
 
 const { buildOrganisation } = createOrganisationBuilders()
 
-/** @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js' */
+/** @import { SummaryLogRowStateEntry } from '#waste-records/index.js' */
 /** @import { PackagingRecyclingNote } from '#packaging-recycling-notes/index.js' */
 /** @import { AccreditationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 

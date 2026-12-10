@@ -6,7 +6,7 @@ import { parseS3Uri } from '#adapters/repositories/uploads/s3-uri.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogExtractor } from '#application/summary-logs/extractor.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS

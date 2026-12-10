@@ -8,8 +8,8 @@ import { settled } from '#common/helpers/lagging-store.js'
 /**
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 /**

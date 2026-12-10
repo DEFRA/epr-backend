@@ -1,4 +1,4 @@
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { recordKey } from '#waste-records/index.js'
 
 /**
  * How a waste record changed in the current summary-log upload, in the

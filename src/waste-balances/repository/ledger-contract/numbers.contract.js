@@ -1,6 +1,6 @@
 import { describe, beforeEach, expect } from 'vitest'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-data.js'
+import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
 
 const NUMBERS = Object.freeze({
   organisationNumber: '500001',
