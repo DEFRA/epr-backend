@@ -305,17 +305,11 @@ const runValidationChecks = async (
 }
 
 /**
- * @param {{ summaryLog: SummaryLog, version: number } | null | undefined} result
+ * @param {{ summaryLog: SummaryLog, version: number }} result
  * @param {SummaryLogId} summaryLogId
  * @returns {{ version: number, summaryLog: SubmittedSummaryLog }}
  */
 const assertValidatingStatus = (result, summaryLogId) => {
-  if (!result) {
-    throw new PermanentError(
-      `Summary log not found: summaryLogId=${summaryLogId}`
-    )
-  }
-
   if (result.summaryLog.status !== SUMMARY_LOG_STATUS.VALIDATING) {
     throw new PermanentError(
       `Summary log must be in validating status. Current status: ${result.summaryLog.status}`
@@ -545,7 +539,9 @@ const compareAndPersistResult = async ({
  *   reportsService: ReportsService,
  *   summaryLogExtractor: SummaryLogExtractor
  * }} params
- * @returns {(summaryLogId: SummaryLogId) => Promise<void>}
+ * @returns {(summaryLogId: SummaryLogId, minimumVersion: number) => Promise<void>}
+ *   Validates the summary log once it reaches `minimumVersion`, the version
+ *   of the write that queued its validation.
  */
 export const createSummaryLogsValidator = ({
   logger,
@@ -556,9 +552,9 @@ export const createSummaryLogsValidator = ({
   reportsService,
   summaryLogExtractor
 }) => {
-  return async (summaryLogId) => {
+  return async (summaryLogId, minimumVersion) => {
     const { version, summaryLog } = assertValidatingStatus(
-      await summaryLogsRepository.findById(summaryLogId),
+      await summaryLogsRepository.findById(summaryLogId, minimumVersion),
       summaryLogId
     )
     const { id: fileId, name: filename } = summaryLog.file

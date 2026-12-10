@@ -24,7 +24,6 @@ import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -215,20 +214,43 @@ describe('SummaryLogsValidator integration', () => {
       summaryLogExtractor: extractor
     })
 
-    await summaryLogsRepository.insert(summaryLogId, summaryLog)
-    await settled()
+    const insertedVersion = await summaryLogsRepository.insert(
+      summaryLogId,
+      summaryLog
+    )
+    const visibleBeforeValidation =
+      await summaryLogsRepository.findById(summaryLogId)
 
-    await validateSummaryLog(toSummaryLogId(summaryLogId)).catch((err) => err)
+    await validateSummaryLog(
+      toSummaryLogId(summaryLogId),
+      insertedVersion
+    ).catch((err) => err)
 
     const updated = await summaryLogsRepository.findById(summaryLogId, 2)
 
     return {
       summaryLogId,
       updated,
+      visibleBeforeValidation,
       summaryLog,
       testOrg
     }
   }
+
+  it('finds a summary log inserted before the store has caught up', async () => {
+    const { updated, visibleBeforeValidation } = await runValidation({
+      registrationType: 'reprocessor',
+      registrationWRN: 'REG-123',
+      summaryLogExtractor: {
+        extract: async () => {
+          throw new Error('extraction error')
+        }
+      }
+    })
+
+    expect(visibleBeforeValidation).toBeNull()
+    expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+  })
 
   it('should update status as expected when validation succeeds', async () => {
     const accreditationNumber = 'ACC-001'

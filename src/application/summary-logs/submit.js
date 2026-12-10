@@ -197,10 +197,12 @@ const commitAndFinalise = async (
  * supersedes it when that can no longer be committed as validated.
  *
  * @param {SummaryLogId} summaryLogId
+ * @param {number} minimumVersion The version of the write that queued the
+ *   submission, which the summary log is read at
  * @param {SubmitDependencies} deps
  * @returns {Promise<void>}
  */
-export const submitSummaryLog = async (summaryLogId, deps) => {
+export const submitSummaryLog = async (summaryLogId, minimumVersion, deps) => {
   const {
     logger,
     summaryLogsRepository,
@@ -209,13 +211,10 @@ export const submitSummaryLog = async (summaryLogId, deps) => {
     reportsService
   } = deps
 
-  const existing = await summaryLogsRepository.findById(summaryLogId)
-
-  if (!existing) {
-    throw new PermanentError(`Summary log ${summaryLogId} not found`)
-  }
-
-  const { version, summaryLog } = existing
+  const { version, summaryLog } = await summaryLogsRepository.findById(
+    summaryLogId,
+    minimumVersion
+  )
 
   if (summaryLog.status !== SUMMARY_LOG_STATUS.SUBMITTING) {
     throw new PermanentError(

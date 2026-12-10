@@ -53,10 +53,9 @@ const MAX_PAYLOAD_BYTES = 100 * 1024 * 1024
 const COVER_SHEET = 'Cover'
 const FIRST_DATA_ROW = 2
 
-// Reads can come from a replica, so each read after a write waits for the
-// version that write leaves behind: the insert makes 1, validation makes 2.
-const INSERTED_VERSION = 1
-const VALIDATED_VERSION = INSERTED_VERSION + 1
+// Reads can come from a replica, so the read after validation waits for the
+// version validation leaves behind, one past the insert's.
+const VALIDATED_VERSION = 2
 
 /**
  * A workbook's metadata sits on the cover sheet and each table on a sheet of
@@ -181,6 +180,7 @@ const numbersForYear = async (
  * @param {SummaryLogId} summaryLogId
  * @param {Year} year
  * @param {RequiredNumbers} numbers
+ * @returns {Promise<number>} The version written
  */
 const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
   const { summaryLogsRepository } = request
@@ -197,7 +197,7 @@ const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
   const latestSubmitted = await summaryLogsRepository.findLatestSubmitted(
     summaryLogKeyOf(summaryLog)
   )
-  await summaryLogsRepository.insert(summaryLogId, {
+  return summaryLogsRepository.insert(summaryLogId, {
     ...summaryLog,
     validatedAgainstSummaryLogId: latestSubmitted?.id ?? NO_PRIOR_SUBMISSION
   })
@@ -208,7 +208,7 @@ const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
  * consumer's submit step.
  *
  * @param {SubmitRequest} request
- * @param {SubmitCommandPayload} submitPayload
+ * @param {Omit<SubmitCommandPayload, 'version'>} submitPayload
  * @param {SummaryLogHandlerDeps} deps
  * @returns {Promise<SummaryLogVersion>} The submitted document
  */
@@ -244,8 +244,11 @@ const submitValidatedLog = async (request, submitPayload, deps) => {
     accreditationNumber
   })
 
-  await summaryLogsRepository.findById(summaryLogId, transition.version)
-  await runCommand(submitSummaryLogCommand, submitPayload, deps)
+  await runCommand(
+    submitSummaryLogCommand,
+    { ...submitPayload, version: transition.version },
+    deps
+  )
 
   return summaryLogsRepository.findById(summaryLogId, transition.version + 1)
 }
@@ -323,7 +326,12 @@ export const devSummaryLogsSubmit = {
       templateFor(payload, registration, year)
     )
 
-    await insertValidatingLog(request, summaryLogId, year, numbers)
+    const insertedVersion = await insertValidatingLog(
+      request,
+      summaryLogId,
+      year,
+      numbers
+    )
 
     const deps = {
       logger,
@@ -332,8 +340,11 @@ export const devSummaryLogsSubmit = {
     }
 
     try {
-      await summaryLogsRepository.findById(summaryLogId, INSERTED_VERSION)
-      await runCommand(validateSummaryLogCommand, { summaryLogId }, deps)
+      await runCommand(
+        validateSummaryLogCommand,
+        { summaryLogId, version: insertedVersion },
+        deps
+      )
 
       /** @type {SummaryLogVersion} */
       const validated = await summaryLogsRepository.findById(

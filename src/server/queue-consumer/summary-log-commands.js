@@ -39,13 +39,17 @@ import { submitSummaryLog } from '#application/summary-logs/submit.js'
 /**
  * @typedef {object} ValidateCommandPayload
  * @property {SummaryLogId} summaryLogId
+ * @property {number} version The version the summary log is read at
  */
 
 /**
  * @typedef {object} SubmitCommandPayload
  * @property {SummaryLogId} summaryLogId
+ * @property {number} version The version the summary log is read at
  * @property {SubmitUser} user
  */
+
+const versionSchema = Joi.number().integer().min(1).required()
 
 const userSchema = Joi.object({
   id: Joi.string().required(),
@@ -61,7 +65,8 @@ const userSchema = Joi.object({
 export const validateSummaryLogCommand = {
   command: SUMMARY_LOG_COMMAND.VALIDATE,
   payloadSchema: Joi.object({
-    summaryLogId: Joi.string().required()
+    summaryLogId: Joi.string().required(),
+    version: versionSchema
   }),
   execute: async (
     /** @type {ValidateCommandPayload} */ payload,
@@ -87,7 +92,7 @@ export const validateSummaryLogCommand = {
       summaryLogExtractor
     })
 
-    await validateSummaryLog(payload.summaryLogId)
+    await validateSummaryLog(payload.summaryLogId, payload.version)
   },
   onFailure: async (
     /** @type {ValidateCommandPayload} */ payload,
@@ -108,13 +113,14 @@ export const submitSummaryLogCommand = {
   command: SUMMARY_LOG_COMMAND.SUBMIT,
   payloadSchema: Joi.object({
     summaryLogId: Joi.string().required(),
+    version: versionSchema,
     user: userSchema.required()
   }),
   execute: async (
     /** @type {SubmitCommandPayload} */ payload,
     /** @type {SummaryLogHandlerDeps} */ deps
   ) => {
-    await submitSummaryLog(payload.summaryLogId, {
+    await submitSummaryLog(payload.summaryLogId, payload.version, {
       ...deps,
       user: payload.user
     })

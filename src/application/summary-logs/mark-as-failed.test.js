@@ -42,6 +42,23 @@ describe('markAsSubmissionFailed', () => {
     )
     expect(mockRecordStatusTransition).not.toHaveBeenCalled()
   })
+
+  it('warns and leaves the summary log alone when it is not found', async () => {
+    const summaryLogId = toSummaryLogId('test-id')
+    const logger = createMockLogger()
+    const update = vi.fn()
+    const repository = createMockSummaryLogsRepository({
+      findById: vi.fn().mockResolvedValue(null),
+      update
+    })
+
+    await markAsSubmissionFailed(summaryLogId, repository, logger)
+
+    expect(logger.warn).toHaveBeenCalledWith({
+      message: `Cannot mark as submission_failed: summary log not found, summaryLogId=${summaryLogId}`
+    })
+    expect(update).not.toHaveBeenCalled()
+  })
 })
 
 describe('markAsValidationFailed', () => {

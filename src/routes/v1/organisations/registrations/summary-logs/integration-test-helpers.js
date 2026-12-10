@@ -1406,9 +1406,9 @@ const TEST_SYNC_USER = {
 }
 
 /**
- * @param {Omit<Parameters<typeof submitSummaryLog>[1], 'user' | 'onSummaryLogUploaded'> & {
- *   validateSummaryLog: (summaryLogId: import('#domain/summary-logs/ids.js').SummaryLogId) => Promise<void>,
- *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[1]['onSummaryLogUploaded']
+ * @param {Omit<Parameters<typeof submitSummaryLog>[2], 'user' | 'onSummaryLogUploaded'> & {
+ *   validateSummaryLog: ReturnType<typeof createSummaryLogsValidator>,
+ *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[2]['onSummaryLogUploaded']
  * }} deps
  */
 export const createTestSubmitterWorker = ({
@@ -1417,8 +1417,8 @@ export const createTestSubmitterWorker = ({
   ...submitDeps
 }) => ({
   validate: validateSummaryLog,
-  submit: async (summaryLogId) => {
-    await submitSummaryLog(summaryLogId, {
+  submit: async (summaryLogId, version) => {
+    await submitSummaryLog(summaryLogId, version, {
       ...submitDeps,
       user: TEST_SYNC_USER,
       onSummaryLogUploaded

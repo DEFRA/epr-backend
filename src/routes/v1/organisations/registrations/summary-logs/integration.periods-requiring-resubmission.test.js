@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { http, HttpResponse } from 'msw'
@@ -1253,12 +1254,16 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
     const afterFailure = await env.summaryLogsRepository.findById(
       toSummaryLogId('sl-retry')
     )
-    expect(afterFailure?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
-    expect(afterFailure?.summaryLog.loadsByReportingPeriod).toBeUndefined()
+    assert(afterFailure)
+    expect(afterFailure.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
+    expect(afterFailure.summaryLog.loadsByReportingPeriod).toBeUndefined()
 
     // As the queue would on redelivery.
     const infoMessages = captureInfoMessages(env)
-    await env.validateSummaryLog(toSummaryLogId('sl-retry'))
+    await env.validateSummaryLog(
+      toSummaryLogId('sl-retry'),
+      afterFailure.version
+    )
     await pollForValidation(env.server, 'sl-retry')
 
     const loadsByReportingPeriod = await getLoadsByReportingPeriod(

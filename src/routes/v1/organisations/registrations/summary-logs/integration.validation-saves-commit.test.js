@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
 
@@ -173,12 +174,14 @@ describe('Validation saves what submission will commit', () => {
         'waste-data.xlsx'
       )
     })
-    expect((await storedLog(env, 'sl-retried'))?.status).toBe(
-      SUMMARY_LOG_STATUS.VALIDATING
+    const pending = await env.summaryLogsRepository.findById(
+      toSummaryLogId('sl-retried')
     )
+    assert(pending)
+    expect(pending.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
     await expect(
-      env.validateSummaryLog(toSummaryLogId('sl-retried'))
+      env.validateSummaryLog(toSummaryLogId('sl-retried'), pending.version)
     ).rejects.toBeInstanceOf(PermanentError)
   })
 })

@@ -117,23 +117,23 @@ export const createSqsCommandExecutor = async (deps) => {
 
   return {
     summaryLogsWorker: {
-      validate: async (summaryLogId) => {
+      validate: async (summaryLogId, version) => {
         await sendCommandMessage(
           queueUrl,
           sqsClient,
           logger,
           SUMMARY_LOG_COMMAND.VALIDATE,
-          { summaryLogId },
+          { summaryLogId, version },
           `summaryLogId=${summaryLogId}`
         )
       },
-      submit: async (summaryLogId, request) => {
+      submit: async (summaryLogId, version, request) => {
         await sendCommandMessage(
           queueUrl,
           sqsClient,
           logger,
           SUMMARY_LOG_COMMAND.SUBMIT,
-          { summaryLogId, user: extractUser(request) },
+          { summaryLogId, version, user: extractUser(request) },
           `summaryLogId=${summaryLogId}`
         )
       }

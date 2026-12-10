@@ -94,6 +94,12 @@ const reportIn = (year) => ({
   dueDate: calendarDate(`${year}-02-15`)
 })
 
+/**
+ * The version a command message carries. Every summary log these tests store
+ * is at that version or later, so a command reads it at once.
+ */
+const QUEUED_VERSION = 1
+
 const TEST_USER = {
   id: 'test-user',
   email: 'test-user@example.com',
@@ -346,7 +352,8 @@ describe('createCommandQueueConsumer', () => {
         MessageId: 'msg-123',
         Body: JSON.stringify({
           command: 'validate',
-          summaryLogId: 'summary-123'
+          summaryLogId: 'summary-123',
+          version: QUEUED_VERSION
         })
       }
 
@@ -376,7 +383,8 @@ describe('createCommandQueueConsumer', () => {
         MessageId: 'msg-123',
         Body: JSON.stringify({
           command: 'validate',
-          summaryLogId: 'summary-123'
+          summaryLogId: 'summary-123',
+          version: QUEUED_VERSION
         })
       }
 
@@ -403,6 +411,7 @@ describe('createCommandQueueConsumer', () => {
         Body: JSON.stringify({
           command: 'submit',
           summaryLogId: 'summary-123',
+          version: QUEUED_VERSION,
           user: TEST_USER
         })
       }
@@ -455,6 +464,7 @@ describe('createCommandQueueConsumer', () => {
         Body: JSON.stringify({
           command: 'validate',
           summaryLogId: 'summary-123',
+          version: QUEUED_VERSION,
           context: { traceId: 'trace-abc-123' }
         })
       }
@@ -484,7 +494,8 @@ describe('createCommandQueueConsumer', () => {
         MessageId: 'msg-123',
         Body: JSON.stringify({
           command: 'validate',
-          summaryLogId: 'summary-123'
+          summaryLogId: 'summary-123',
+          version: QUEUED_VERSION
         })
       }
 
@@ -633,6 +644,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'validate',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             context: { traceId: 'trace-abc-123' }
           })
         }
@@ -662,7 +674,8 @@ describe('createCommandQueueConsumer', () => {
           MessageId: 'msg-123',
           Body: JSON.stringify({
             command: 'validate',
-            summaryLogId: 'log-123'
+            summaryLogId: 'log-123',
+            version: QUEUED_VERSION
           })
         }
 
@@ -685,6 +698,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'validate',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             context: {}
           })
         }
@@ -711,13 +725,14 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'validate',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             context: { traceId: 'trace-abc-123' }
           })
         }
 
         await handleMessage(message)
 
-        expect(mockValidator).toHaveBeenCalledWith('log-123')
+        expect(mockValidator).toHaveBeenCalledWith('log-123', QUEUED_VERSION)
       })
 
       it('passes child logger through deps to handler.execute', async () => {
@@ -739,6 +754,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'submit',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: TEST_USER,
             context: { traceId: 'trace-abc-123' }
           })
@@ -775,6 +791,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'validate',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             context: { traceId: 'trace-abc-123' }
           })
         }
@@ -802,12 +819,16 @@ describe('createCommandQueueConsumer', () => {
 
         const message = {
           MessageId: 'msg-123',
-          Body: JSON.stringify({ command: 'validate', summaryLogId: 'log-123' })
+          Body: JSON.stringify({
+            command: 'validate',
+            summaryLogId: 'log-123',
+            version: QUEUED_VERSION
+          })
         }
 
         await handleMessage(message)
 
-        expect(mockValidator).toHaveBeenCalledWith('log-123')
+        expect(mockValidator).toHaveBeenCalledWith('log-123', QUEUED_VERSION)
         expect(logger.info).toHaveBeenCalledWith(
           expect.objectContaining({
             message:
@@ -835,7 +856,8 @@ describe('createCommandQueueConsumer', () => {
             MessageId: 'msg-123',
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -860,7 +882,8 @@ describe('createCommandQueueConsumer', () => {
             MessageId: 'msg-123',
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -890,7 +913,8 @@ describe('createCommandQueueConsumer', () => {
             MessageId: 'msg-123',
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -923,7 +947,8 @@ describe('createCommandQueueConsumer', () => {
             MessageId: 'msg-123',
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -949,7 +974,8 @@ describe('createCommandQueueConsumer', () => {
             Attributes: { ApproximateReceiveCount: '1' },
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -976,7 +1002,8 @@ describe('createCommandQueueConsumer', () => {
             Attributes: { ApproximateReceiveCount: '1' },
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -1004,7 +1031,8 @@ describe('createCommandQueueConsumer', () => {
             ReceiptHandle: 'receipt-123',
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -1033,7 +1061,8 @@ describe('createCommandQueueConsumer', () => {
             Attributes: { ApproximateReceiveCount: '2' },
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -1059,7 +1088,8 @@ describe('createCommandQueueConsumer', () => {
             Attributes: { ApproximateReceiveCount: '1' },
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -1092,7 +1122,8 @@ describe('createCommandQueueConsumer', () => {
             Attributes: { ApproximateReceiveCount: '2' },
             Body: JSON.stringify({
               command: 'validate',
-              summaryLogId: 'log-123'
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION
             })
           }
 
@@ -1125,6 +1156,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'submit',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: TEST_USER
           })
         }
@@ -1170,6 +1202,7 @@ describe('createCommandQueueConsumer', () => {
           Body: JSON.stringify({
             command: 'submit',
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: TEST_USER
           })
         }
@@ -1183,30 +1216,6 @@ describe('createCommandQueueConsumer', () => {
       })
 
       describe('permanent errors', () => {
-        it('marks as failed when summary log not found', async () => {
-          const message = {
-            MessageId: 'msg-123',
-            Body: JSON.stringify({
-              command: 'submit',
-              summaryLogId: 'log-123',
-              user: TEST_USER
-            })
-          }
-
-          await handleMessage(message)
-
-          expect(logger.error).toHaveBeenCalledWith(
-            expect.objectContaining({
-              message:
-                'Command failed (permanent): submit for summaryLogId=log-123 messageId=msg-123'
-            })
-          )
-          expect(logger.warn).toHaveBeenCalledWith({
-            message:
-              'Cannot mark as submission_failed: summary log not found, summaryLogId=log-123'
-          })
-        })
-
         it('marks as failed when summary log not in submitting status', async () => {
           await summaryLogsRepository.insert(
             'log-123',
@@ -1219,6 +1228,7 @@ describe('createCommandQueueConsumer', () => {
             Body: JSON.stringify({
               command: 'submit',
               summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
               user: TEST_USER
             })
           }
@@ -1258,6 +1268,7 @@ describe('createCommandQueueConsumer', () => {
             Body: JSON.stringify({
               command: 'submit',
               summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
               user: TEST_USER
             })
           })
@@ -1321,11 +1332,30 @@ describe('createCommandQueueConsumer', () => {
             Body: JSON.stringify({
               command: 'submit',
               summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
               user: TEST_USER
             })
           }
 
           await expect(handleMessage(message)).rejects.toThrow('Sync failed')
+        })
+
+        it('rethrows for SQS retry when the summary log never reaches its version', async () => {
+          const message = {
+            MessageId: 'msg-123',
+            ReceiptHandle: 'receipt-123',
+            Attributes: { ApproximateReceiveCount: '1' },
+            Body: JSON.stringify({
+              command: 'submit',
+              summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
+              user: TEST_USER
+            })
+          }
+
+          await expect(handleMessage(message)).rejects.toThrow(
+            'Consistency timeout waiting for minimum version'
+          )
         })
 
         it('does not mark as failed for transient errors on non-final attempt', async () => {
@@ -1343,6 +1373,7 @@ describe('createCommandQueueConsumer', () => {
             Body: JSON.stringify({
               command: 'submit',
               summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
               user: TEST_USER
             })
           }
@@ -1369,6 +1400,7 @@ describe('createCommandQueueConsumer', () => {
             Body: JSON.stringify({
               command: 'submit',
               summaryLogId: 'log-123',
+              version: QUEUED_VERSION,
               user: TEST_USER
             })
           }

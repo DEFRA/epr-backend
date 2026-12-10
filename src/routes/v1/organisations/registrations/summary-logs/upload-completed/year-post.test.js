@@ -134,7 +134,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     expect(stored.summaryLog).not.toHaveProperty('registrationId')
     expect(stored.summaryLog.validatedAgainstSummaryLogId).toBeDefined()
 
-    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId)
+    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId, 1)
     expect(mockRecordStatusTransition).toHaveBeenCalledWith({
       status: SUMMARY_LOG_STATUS.VALIDATING
     })

@@ -201,6 +201,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     expect(summaryLogsWorker.submit).toHaveBeenCalledWith(
       summaryLogId,
+      validated.version + 1,
       expect.objectContaining({
         auth: expect.objectContaining({
           credentials: expect.objectContaining({
