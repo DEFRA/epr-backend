@@ -1,10 +1,14 @@
 /** @import { FindParams, SystemLog, SystemLogsRepositoryFactory } from './port.js' */
+/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
 
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
 import {
   SUMMARY_LOG_SUB_CATEGORY,
   SUMMARY_LOG_SUBMIT_ACTION
 } from '../domain/summary-log-submission.js'
 import { buildPage } from './pagination.js'
+
+/** @typedef {LaggingStore<Array<SystemLog & { _internalId: number }>>} Storage */
 
 /** Encode a numeric ID as a 24-char hex string (matching ObjectId format) */
 const toHexCursor = (id) => id.toString(16).padStart(24, '0')
@@ -12,18 +16,29 @@ const toHexCursor = (id) => id.toString(16).padStart(24, '0')
 /** Decode a 24-char hex cursor back to a numeric ID */
 const fromHexCursor = (cursor) => Number.parseInt(cursor, 16)
 
-const performInsert = (storage, state) => async (systemLog) => {
-  storage.push({ ...systemLog, _internalId: state.nextId })
-  state.nextId++
-}
-
+/**
+ * @param {Storage} storage
+ * @param {{ nextId: number }} state
+ * @returns {(systemLogs: SystemLog[]) => Promise<void>}
+ */
 const performInsertMany = (storage, state) => async (systemLogs) => {
-  for (const systemLog of systemLogs) {
-    storage.push({ ...systemLog, _internalId: state.nextId })
-    state.nextId++
-  }
+  storage.write((primary) => {
+    for (const systemLog of systemLogs) {
+      primary.push({ ...systemLog, _internalId: state.nextId })
+      state.nextId++
+    }
+  })
 }
 
+/**
+ * @param {Storage} storage
+ * @param {{ nextId: number }} state
+ * @returns {(systemLog: SystemLog) => Promise<void>}
+ */
+const performInsert = (storage, state) => async (systemLog) =>
+  performInsertMany(storage, state)([systemLog])
+
+/** @param {Storage} storage */
 const performFind =
   (storage) =>
   async (
@@ -46,7 +61,7 @@ const performFind =
       (organisationNumber !== undefined &&
         context?.organisationNumber === organisationNumber)
 
-    let results = storage.filter((item) => {
+    let results = storage.secondary().filter((item) => {
       if (
         (organisationId || organisationNumber) &&
         !isOrganisations(item.context)
@@ -94,10 +109,12 @@ const performFind =
     }
   }
 
+/** @param {Storage} storage */
 const performFindSummaryLogSubmitActors =
   (storage) => async (summaryLogIds) => {
     const idSet = new Set(summaryLogIds)
     return storage
+      .secondary()
       .filter(
         (item) =>
           idSet.has(item.context?.summaryLogId) &&
@@ -112,11 +129,14 @@ const performFindSummaryLogSubmitActors =
   }
 
 /**
+ * Create an in-memory system logs repository, whose reads lag every write as
+ * reads from a MongoDB secondary do.
+ *
  * @returns {SystemLogsRepositoryFactory}
  */
 export function createInMemorySystemLogsRepository() {
-  /** @type {Array<SystemLog & { _internalId: number }>} */
-  const storage = []
+  /** @type {Storage} */
+  const storage = createLaggingStore([])
   const state = { nextId: 1 }
 
   return () => ({
