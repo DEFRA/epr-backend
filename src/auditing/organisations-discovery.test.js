@@ -4,6 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { randomBytes } from 'crypto'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -83,6 +84,7 @@ describe('auditOrganisationsDiscovery', () => {
     const request = createMockRequest()
     await auditOrganisationsDiscovery(request, baseParams)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual(expectedEvent)
     expect(storedLog.createdAt).toEqual(now)
@@ -125,6 +127,7 @@ describe('auditOrganisationsDiscovery', () => {
       linkableOrgs
     })
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: null,
@@ -150,6 +153,7 @@ describe('auditOrganisationsDiscovery', () => {
       linkableOrgs: []
     })
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: null,
@@ -199,6 +203,7 @@ describe('auditOrganisationsDiscovery', () => {
     })
 
     // System log always gets full context
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: 'epr-org-1',

@@ -5,6 +5,7 @@ import {
   LEDGER_ID_GROUP_KEY,
   isSameLedger,
   ledgerEventInsertSchema,
+  ledgerIdAtPath,
   ledgerKey,
   pickLedgerId
 } from './ledger-schema.js'
@@ -351,6 +352,27 @@ describe('ledger id', () => {
     const event = { ...ledgerId, number: 3, kind: 'x' }
 
     expect(pickLedgerId(event)).toStrictEqual(ledgerId)
+  })
+
+  it('resolves a path to the accreditation ledger when it names an accreditation', () => {
+    const { accreditationNumber, ...path } = ledgerId
+
+    expect(ledgerIdAtPath(path, { accreditationNumber })).toStrictEqual(
+      ledgerId
+    )
+  })
+
+  it('resolves a path with no accreditation to the registered-only ledger', () => {
+    const { accreditationNumber: _, ...path } = ledgerId
+
+    expect(ledgerIdAtPath(path, null)).toStrictEqual({
+      ...ledgerId,
+      accreditationNumber: null
+    })
+    expect(ledgerIdAtPath(path, undefined)).toStrictEqual({
+      ...ledgerId,
+      accreditationNumber: null
+    })
   })
 
   it('tells ledgers of different years apart', () => {
