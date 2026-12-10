@@ -155,6 +155,7 @@ const performReplace = (store) => async (id, version, updates) => {
   store.write((primary) => {
     primary[existingIndex] = { _id: existing._id, ...replaced }
   })
+  return replaced.version
 }
 
 /**

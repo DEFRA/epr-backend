@@ -124,7 +124,7 @@ describe('MongoDB packaging recycling notes repository', () => {
         find: function () {
           return { toArray: async () => [] }
         },
-        findOneAndReplace: async () => {
+        findOneAndUpdate: async () => {
           throw otherError
         }
       }

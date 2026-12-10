@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 import { ObjectId } from 'mongodb'
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { writeAtVersion } from '#common/helpers/write-at-version.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
@@ -16,6 +17,7 @@ import { throwWatermarkRegression } from './watermark-guard.js'
 /** @import { PackagingRecyclingNote } from '#packaging-recycling-notes/domain/model.js' */
 /** @import { AccreditationTonnage, FindByIdsParams, FindByStatusParams, PackagingRecyclingNotesRepositoryFactory, SumTonnageByAccreditationParams, PaginatedResult, PersistProjectionParams, UpdateStatusParams, UpdateWatermarkParams } from './port.js' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */
+/** @import { VersionedChange } from '#common/helpers/write-at-version.js' */
 
 export const COLLECTION_NAME = 'packaging-recycling-notes'
 const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
@@ -353,63 +355,72 @@ const watermarkNotRegressing = (lastAppliedEventNumber) =>
       }
 
 /**
- * Resolves a missed CAS update into a 404 (PRN missing), a 409 version
- * conflict, or a 500 internal error. If the stored version still matches the
- * expected one then the version guard passed and it was the watermark guard
- * that rejected the write: the caller held the current version yet failed to
- * carry a migrated PRN's watermark forward. That is a coding error, not a lost
- * race, so it surfaces as an internal error. Logs the cause before throwing.
+ * Logs a stale write to a PRN, and gives the 409 to throw.
  *
- * @param {Db} db
+ * @param {TypedLogger} logger
  * @param {string} id
  * @param {number} expectedVersion
- * @param {number | undefined} incomingEventNumber
- * @param {TypedLogger} logger
- * @returns {Promise<null>}
+ * @returns {(currentVersion: number) => Error}
  */
-const resolveMissedUpdate = async (
+const versionConflict = (logger, id, expectedVersion) => (currentVersion) => {
+  const versionConflictError = new Error(
+    `Version conflict: attempted to update PRN ${id} with version ${expectedVersion} but current version is ${currentVersion}`
+  )
+  logger.error({
+    err: versionConflictError,
+    message: `Version conflict detected for PRN ${id}`,
+    event: {
+      category: LOGGING_EVENT_CATEGORIES.DB,
+      action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
+      reference: id
+    }
+  })
+  return Boom.conflict(versionConflictError.message, {
+    kind: PRN_VERSION_CONFLICT
+  })
+}
+
+/**
+ * Writes a PRN at `version`, never moving its watermark backwards, and
+ * returns it as written. Resolves null when the PRN does not exist, and
+ * throws 409 when it is at another version.
+ *
+ * A PRN at `version` that the watermark guard refuses is a coding error, not a
+ * lost race: the caller held the current version yet failed to carry a
+ * migrated PRN's watermark forward. It throws 500.
+ *
+ * @param {Db} db
+ * @param {TypedLogger} logger
+ * @param {{
+ *   id: string,
+ *   version: number,
+ *   lastAppliedEventNumber: number | undefined,
+ *   change: VersionedChange
+ * }} write
+ * @returns {Promise<PackagingRecyclingNote | null>}
+ */
+const writePrnAtVersion = async (
   db,
-  id,
-  expectedVersion,
-  incomingEventNumber,
-  logger
+  logger,
+  { id, version, lastAppliedEventNumber, change }
 ) => {
-  const objectId = ObjectId.createFromHexString(id)
-  const existing = await db
-    .collection(COLLECTION_NAME)
-    .findOne(
-      { _id: objectId },
-      { projection: { version: 1, lastAppliedEventNumber: 1 } }
-    )
+  const written = await writeAtVersion(db.collection(COLLECTION_NAME), {
+    filter: { _id: ObjectId.createFromHexString(id) },
+    version,
+    ...change,
+    guard: watermarkNotRegressing(lastAppliedEventNumber),
+    conflict: versionConflict(logger, id, version),
+    refused: (current) =>
+      throwWatermarkRegression(
+        id,
+        current.lastAppliedEventNumber,
+        lastAppliedEventNumber,
+        logger
+      )
+  })
 
-  if (!existing) {
-    return null
-  }
-
-  const actualVersion = existing.version ?? 1
-  if (actualVersion !== expectedVersion) {
-    const versionConflictError = new Error(
-      `Version conflict: attempted to update PRN ${id} with version ${expectedVersion} but current version is ${actualVersion}`
-    )
-    logger.error({
-      err: versionConflictError,
-      message: `Version conflict detected for PRN ${id}`,
-      event: {
-        category: LOGGING_EVENT_CATEGORIES.DB,
-        action: LOGGING_EVENT_ACTIONS.VERSION_CONFLICT_DETECTED,
-        reference: id
-      }
-    })
-    throw Boom.conflict(versionConflictError.message, {
-      kind: PRN_VERSION_CONFLICT
-    })
-  }
-
-  return throwWatermarkRegression(
-    id,
-    existing.lastAppliedEventNumber,
-    incomingEventNumber,
-    logger
+  return (
+    written && validatePrnRead({ ...written, id: written._id.toHexString() })
   )
 }
 
@@ -455,36 +466,20 @@ const performUpdateStatus = async (
     }
   }
 
-  const versionMatches = { $eq: [{ $ifNull: ['$version', 1] }, version] }
-
   try {
-    const result = await db.collection(COLLECTION_NAME).findOneAndUpdate(
-      {
-        _id: ObjectId.createFromHexString(id),
-        $expr: {
-          $and: [versionMatches, watermarkNotRegressing(lastAppliedEventNumber)]
+    return await writePrnAtVersion(db, logger, {
+      id,
+      version,
+      lastAppliedEventNumber,
+      change: {
+        update: {
+          $set: setFields,
+          $push: {
+            'status.history': { status, at: updatedAt, by: updatedBy }
+          }
         }
-      },
-      {
-        $set: { ...setFields, version: version + 1 },
-        $push: /** @type {*} */ ({
-          'status.history': { status, at: updatedAt, by: updatedBy }
-        })
-      },
-      { returnDocument: 'after' }
-    )
-
-    if (!result) {
-      return resolveMissedUpdate(
-        db,
-        id,
-        version,
-        lastAppliedEventNumber,
-        logger
-      )
-    }
-
-    return validatePrnRead({ ...result, id: result._id.toHexString() })
+      }
+    })
   } catch (error) {
     if (
       error.code === MONGODB_DUPLICATE_KEY_ERROR_CODE &&
@@ -508,30 +503,17 @@ const performUpdateStatus = async (
  * @param {UpdateWatermarkParams} params
  * @returns {Promise<PackagingRecyclingNote | null>}
  */
-const performUpdateWatermark = async (
+const performUpdateWatermark = (
   db,
   logger,
   { id, version, lastAppliedEventNumber }
-) => {
-  const versionMatches = { $eq: [{ $ifNull: ['$version', 1] }, version] }
-
-  const result = await db.collection(COLLECTION_NAME).findOneAndUpdate(
-    {
-      _id: ObjectId.createFromHexString(id),
-      $expr: {
-        $and: [versionMatches, watermarkNotRegressing(lastAppliedEventNumber)]
-      }
-    },
-    { $set: { lastAppliedEventNumber, version: version + 1 } },
-    { returnDocument: 'after' }
-  )
-
-  if (!result) {
-    return resolveMissedUpdate(db, id, version, lastAppliedEventNumber, logger)
-  }
-
-  return validatePrnRead({ ...result, id: result._id.toHexString() })
-}
+) =>
+  writePrnAtVersion(db, logger, {
+    id,
+    version,
+    lastAppliedEventNumber,
+    change: { update: { $set: { lastAppliedEventNumber } } }
+  })
 
 /**
  * @param {Db} db
@@ -544,39 +526,18 @@ const performPersistProjection = async (
   logger,
   { projection, expectedVersion }
 ) => {
-  const objectId = ObjectId.createFromHexString(projection.id)
-  // The stored version is the optimistic-concurrency token, owned by this
-  // guard: advance it from the version we matched on, ignoring whatever version
-  // the projection content carries.
-  const { id: _id, version: _version, ...content } = projection
-  const replacement = { ...content, version: expectedVersion + 1 }
+  // The stored version is the optimistic-concurrency token, owned by the
+  // compare-and-set, so whatever version the projection content carries is
+  // ignored.
+  const { id, version: _version, ...content } = projection
 
   try {
-    const result = await db.collection(COLLECTION_NAME).findOneAndReplace(
-      {
-        _id: objectId,
-        $expr: {
-          $and: [
-            { $eq: [{ $ifNull: ['$version', 1] }, expectedVersion] },
-            watermarkNotRegressing(projection.lastAppliedEventNumber)
-          ]
-        }
-      },
-      replacement,
-      { returnDocument: 'after' }
-    )
-
-    if (!result) {
-      return resolveMissedUpdate(
-        db,
-        projection.id,
-        expectedVersion,
-        projection.lastAppliedEventNumber,
-        logger
-      )
-    }
-
-    return validatePrnRead({ ...result, id: result._id.toHexString() })
+    return await writePrnAtVersion(db, logger, {
+      id,
+      version: expectedVersion,
+      lastAppliedEventNumber: projection.lastAppliedEventNumber,
+      change: { replacement: content }
+    })
   } catch (error) {
     if (
       error.code === MONGODB_DUPLICATE_KEY_ERROR_CODE &&

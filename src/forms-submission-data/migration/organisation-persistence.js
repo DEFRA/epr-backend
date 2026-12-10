@@ -76,14 +76,14 @@ async function updateOrganisation(
   try {
     const previous = await organisationAdministrationRepository.findById(id)
 
-    await organisationAdministrationRepository.replace(
+    const written = await organisationAdministrationRepository.replace(
       id,
       version,
       toRepositoryOrganisation(removeUndefinedValues(orgWithoutIdAndVersion))
     )
     const next = await organisationAdministrationRepository.findById(
       id,
-      version + 1
+      written
     )
     await auditIncrementalFormMigration(
       systemLogsRepository,
