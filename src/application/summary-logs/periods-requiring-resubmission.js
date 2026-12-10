@@ -11,6 +11,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
 /** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
+/** @import {ReportRegistration} from '#reports/domain/operator-category.js' */
 /** @import {PeriodicReport, Report, ReportPerPeriod} from '#reports/repository/port.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */
 /** @import {ReportsService} from '#reports/application/report-service.js' */
@@ -97,18 +98,19 @@ const aggregatePeriodFigures = (
  * sourceSummaryLogId is undefined when the report records no source at all.
  *
  * @typedef {{ reportId: string, submissionNumber: number, sourceSummaryLogId?: SummaryLogFileId | null }} Baseline
- * @typedef {{ baseline: Baseline, changedFields: string[] } | { baseline: Baseline, cannotCompare: string }} Comparison
+ * @typedef {Baseline & { sourceSummaryLogId: SummaryLogFileId | null }} SourcedBaseline
+ * @typedef {{ baseline: SourcedBaseline, changedFields: string[] } | { baseline: Baseline, cannotCompare: string }} Comparison
  */
 
 /**
  * @param {object} params
- * @param {SummaryLogRegistration} params.registration
+ * @param {ReportRegistration} params.registration
  * @param {ReportableWasteRecordState[]} params.newHeadRowStates
  * @param {SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {WasteBalanceLedgerId} params.ledgerId
  * @returns {FiguresContext}
  */
-const buildFiguresContext = ({
+export const buildFiguresContext = ({
   registration,
   newHeadRowStates,
   summaryLogRowStatesRepository,
@@ -131,7 +133,7 @@ const buildFiguresContext = ({
  * @param {FiguresContext} params.context
  * @returns {Promise<Comparison>}
  */
-const compareSubmittedReport = async ({ period, report, context }) => {
+export const compareSubmittedReport = async ({ period, report, context }) => {
   const baseline = {
     reportId: report.id,
     submissionNumber: report.submissionNumber
