@@ -22,15 +22,13 @@ import {
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import {
+  ACCREDITED_HEADER,
+  REGISTERED_ONLY_HEADER
+} from './records-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 const CURRENT_YEAR = toYear(2027)
-
-const ACCREDITED_HEADER =
-  'Row ID,Linked from this year\'s row ID,Date received for export,Tonnage of UK packaging waste received for export (Automatically calculated),Date of export,"Container or trailer number, or IMO vessel number if bulk shipment",Approved overseas reprocessor\'s ID,Your reference'
-
-const REGISTERED_ONLY_HEADER =
-  'Row ID,Linked from this year\'s row ID,Tonnage of UK packaging waste exported (Recyclable proportion only),Date of export,Registered overseas reprocessor\'s ID,"Container or trailer number, or IMO vessel number if bulk shipment"'
 
 const EXPORTED_IN_DECEMBER_2026 = {
   interimSite: 'No',

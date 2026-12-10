@@ -36,6 +36,10 @@ import {
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import {
+  ACCREDITED_HEADER,
+  REGISTERED_ONLY_HEADER
+} from './records-test-helpers.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
@@ -44,12 +48,6 @@ const YEAR = toYear(2026)
 const LATER_YEAR = toYear(2027)
 const LATER_ACCREDITATION_NUMBER = toAccreditationNumber('A27EX5001180042PL')
 const REGISTERED_ONLY_NUMBER = toRegistrationNumber('R26EX5001180099PL')
-
-const ACCREDITED_HEADER =
-  'Row ID,Linked from this year\'s row ID,Date received for export,Tonnage of UK packaging waste received for export (Automatically calculated),Date of export,"Container or trailer number, or IMO vessel number if bulk shipment",Approved overseas reprocessor\'s ID,Your reference\n'
-
-const REGISTERED_ONLY_HEADER =
-  'Row ID,Linked from this year\'s row ID,Tonnage of UK packaging waste exported (Recyclable proportion only),Date of export,Registered overseas reprocessor\'s ID,"Container or trailer number, or IMO vessel number if bulk shipment"\n'
 
 const organisation = buildReadOrganisation({
   registrations: {
@@ -176,7 +174,7 @@ describe('GET the incomplete loads records', () => {
         expect(response.headers['content-disposition']).toBe(
           `attachment; filename="${EXPORTER_ACCREDITATION_NUMBER}-${YEAR}-incomplete-loads.csv"`
         )
-        expect(response.payload).toBe(ACCREDITED_HEADER)
+        expect(response.payload).toBe(`${ACCREDITED_HEADER}\n`)
       }
     )
 
@@ -251,7 +249,7 @@ describe('GET the incomplete loads records', () => {
       expect(response.headers['content-disposition']).toBe(
         `attachment; filename="${REGISTERED_ONLY_NUMBER}-${YEAR}-incomplete-loads.csv"`
       )
-      expect(response.payload).toBe(REGISTERED_ONLY_HEADER)
+      expect(response.payload).toBe(`${REGISTERED_ONLY_HEADER}\n`)
     })
 
     it('is not found, as having no submitted summary log, when only the registration’s accredited stream has one', async () => {
