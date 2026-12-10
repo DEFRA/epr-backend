@@ -4,16 +4,11 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
   JSON_API_MEDIA_TYPE,
-  jsonApiResponse
+  jsonApiResponse,
+  noQuerySchema
 } from '#common/helpers/json-api.js'
 import { previewResponseSchema } from './response.schema.js'
-import {
-  PREVIEW_RESOURCE_TYPE,
-  idOf,
-  keyOf,
-  noQuerySchema,
-  previewsPath
-} from './resource.js'
+import { PREVIEW_RESOURCE_TYPE, idOf, keyOf, previewsPath } from './resource.js'
 import {
   askRegistrationService,
   assertIsCorrection,

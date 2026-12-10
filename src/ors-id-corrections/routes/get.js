@@ -2,14 +2,13 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { jsonApiResponse } from '#common/helpers/json-api.js'
+import { jsonApiResponse, noQuerySchema } from '#common/helpers/json-api.js'
 import { correctionResponseSchema } from './response.schema.js'
 import {
   correctionKeySchema,
   correctionPath,
   keyOf,
   noCorrection,
-  noQuerySchema,
   refuseInvalidRequest,
   toResource
 } from './resource.js'

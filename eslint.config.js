@@ -119,6 +119,10 @@ export default [
               except: ['./organisations/contract'],
               message: DOMAIN_LAYERING_MESSAGE
             },
+            ...moduleFence('incomplete-loads', 'the incomplete loads module', [
+              './index.js',
+              './plugin.js'
+            ]),
             ...moduleFence(
               'organisation-read-model',
               'the organisation read model',

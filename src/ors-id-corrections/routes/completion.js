@@ -7,7 +7,8 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
-  jsonApiResponse
+  jsonApiResponse,
+  noQuerySchema
 } from '#common/helpers/json-api.js'
 import { completionResponseSchema } from './response.schema.js'
 import {
@@ -16,8 +17,7 @@ import {
   correctionKeySchema,
   idOf,
   keyOf,
-  noCorrection,
-  noQuerySchema
+  noCorrection
 } from './resource.js'
 import {
   assertRegistrationServiceConfigured,

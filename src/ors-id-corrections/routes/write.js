@@ -6,6 +6,7 @@ import {
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
 import {
+  failedPartOf,
   jsonApiFailure,
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
@@ -15,7 +16,7 @@ import {
   setRegistrationServiceOrsIds
 } from '../registration-service-ors-ids.js'
 import { fetchRegistrationServiceApplications } from '#overseas-sites/index.js'
-import { failedPartOf, refuseInvalidRequest } from './resource.js'
+import { refuseInvalidRequest } from './resource.js'
 import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
@@ -24,7 +25,7 @@ import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 /** @import { CorrectionKey, Corrector, OrsIdChange, SiteCopy } from '../repository/port.js' */
 /** @import { RegistrationServiceApplication } from '#overseas-sites/index.js' */
 /** @import { OrsIdCorrectionRequest, RegistrationServiceOutcome } from '../registration-service-ors-ids.js' */
-/** @import { ValidationFailure } from './resource.js' */
+/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 
 /**
  * The document that corrects a registration, or asks what that would change.

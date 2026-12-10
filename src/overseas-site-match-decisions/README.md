@@ -34,4 +34,4 @@ No two decisions choose the same copy. A create or a PATCH whose `counterpart` h
 
 - **`domain/`** holds the rule for when two copies are one.
 - **`repository/`** holds the port, its MongoDB and in-memory adapters, and the contract tests both adapters pass.
-- **`routes/`** holds the routes, the resource they serve and the documents they declare. The JSON:API negotiation and error handling they share with other modules is in `src/common/helpers/json-api.js`.
+- **`routes/`** holds the routes, the resource they serve and the documents they declare. The JSON:API negotiation and error handling they share with other modules' routes is in `src/common/helpers/json-api.js`.

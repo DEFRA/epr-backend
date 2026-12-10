@@ -8,9 +8,13 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import {
+  failedPartOf,
+  jsonApiFailure,
+  unsupportedQuery
+} from '#common/helpers/json-api.js'
 
-/** @import { ValidationError } from 'joi' */
+/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 /** @import { DecisionKey, OverseasSiteMatchDecision } from '../repository/port.js' */
 
 export const RESOURCE_TYPE = 'overseasSiteMatchDecisions'
@@ -91,21 +95,6 @@ export const noDecision = () =>
     }
   ])
 
-/** No route takes a query parameter. */
-export const noQuerySchema = Joi.object({})
-
-/**
- * A failed validation, which says what part of the request failed it.
- *
- * @typedef {Error & {
- *   output?: { payload?: { validation?: { source?: string } } }
- * }} ValidationFailure
- */
-
-/** @param {ValidationFailure | undefined} error */
-export const failedPartOf = (error) =>
-  error?.output?.payload?.validation?.source
-
 /** @param {ValidationFailure | undefined} error */
 const invalidKey = (error) =>
   jsonApiFailure(StatusCodes.BAD_REQUEST, [
@@ -115,17 +104,6 @@ const invalidKey = (error) =>
       detail: error?.message
     }
   ])
-
-/** @param {ValidationFailure | undefined} error */
-const unsupportedQuery = (error) =>
-  jsonApiFailure(
-    StatusCodes.BAD_REQUEST,
-    /** @type {ValidationError} */ (error).details.map(({ path }) => ({
-      code: 'unsupported-parameter',
-      title: 'The route takes no query parameters',
-      source: { parameter: String(path[0]) }
-    }))
-  )
 
 /**
  * Refuses a request that carries a query parameter, or whose path names no

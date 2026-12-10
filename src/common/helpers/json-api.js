@@ -99,8 +99,7 @@ export const acceptsJsonApi = (accept) => {
 
 /**
  * Whether a request's content type is JSON:API's media type with a parameter
- * JSON:API does not let a client send. Route options refuse a request body of
- * any other media type.
+ * JSON:API does not let a client send.
  *
  * @param {string | undefined} contentType
  */
@@ -124,7 +123,7 @@ export const hasUnsupportedParameter = (contentType) => {
  * }} JsonApiError
  */
 
-/** The document every failure of these routes answers with. */
+/** A JSON:API error document. */
 export const jsonApiErrorsSchema = Joi.object({
   errors: Joi.array()
     .min(1)
@@ -145,6 +144,21 @@ export const jsonApiErrorsSchema = Joi.object({
     .required()
 })
 
+/** For a route that takes no query parameter. */
+export const noQuerySchema = Joi.object({})
+
+/**
+ * A failed validation, which says what part of the request failed it.
+ *
+ * @typedef {Error & {
+ *   output?: { payload?: { validation?: { source?: string } } }
+ * }} ValidationFailure
+ */
+
+/** @param {ValidationFailure | undefined} error */
+export const failedPartOf = (error) =>
+  error?.output?.payload?.validation?.source
+
 /**
  * A failed request, carrying the JSON:API errors that describe it.
  *
@@ -158,6 +172,21 @@ export const jsonApiFailure = (statusCode, errors) =>
       errors: errors.map((error) => ({ status: String(statusCode), ...error }))
     }
   })
+
+/**
+ * The failure for a query that `noQuerySchema` refused, naming each parameter.
+ *
+ * @param {ValidationFailure | undefined} error
+ */
+export const unsupportedQuery = (error) =>
+  jsonApiFailure(
+    StatusCodes.BAD_REQUEST,
+    /** @type {ValidationError} */ (error).details.map(({ path }) => ({
+      code: 'unsupported-parameter',
+      title: 'The route takes no query parameters',
+      source: { parameter: String(path[0]) }
+    }))
+  )
 
 /**
  * The errors a failure describes, or one built from its status, whose code is
