@@ -210,6 +210,34 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     expect(await repository.find(key)).toStrictEqual(corrected)
   })
 
+  it('refuses, without reading the registration service, while the changes may still be on their way', async () => {
+    const reads = serveRegistration(mswServer, holding(orsIdsAfter))
+    const { server, repository } = await createServerWithCorrections()
+    const justSent = {
+      ...pending,
+      correctedAt: new Date(now.getTime() - 30_000)
+    }
+    await storeCorrection(repository, justSent)
+
+    const response = await server.inject({
+      ...completionRequest(),
+      ...asServiceMaintainerWrite(checker)
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+    expect(jsonApiBodyOf(response).errors).toStrictEqual([
+      {
+        status: '409',
+        code: 'send-in-progress',
+        title:
+          'The changes may still be on their way to the registration service',
+        detail: 'Try again in a minute.'
+      }
+    ])
+    expect(reads.count).toBe(0)
+    expect(await repository.find(key)).toStrictEqual(justSent)
+  })
+
   it('answers 404 for a registration with no correction', async () => {
     const { server } = await createServerWithCorrections()
 

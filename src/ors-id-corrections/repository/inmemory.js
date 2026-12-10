@@ -38,11 +38,17 @@ export const createInMemoryOrsIdCorrectionsRepository = () => {
     },
 
     complete: async (correction) => {
-      corrections.set(storageKeyOf(correction), structuredClone(correction))
+      const storageKey = storageKeyOf(correction)
+      if (corrections.get(storageKey)?.status === 'pending') {
+        corrections.set(storageKey, structuredClone(correction))
+      }
     },
 
     remove: async (key) => {
-      corrections.delete(storageKeyOf(key))
+      const storageKey = storageKeyOf(key)
+      if (corrections.get(storageKey)?.status === 'pending') {
+        corrections.delete(storageKey)
+      }
     },
 
     find: async (key) => {

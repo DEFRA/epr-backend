@@ -144,11 +144,14 @@ export const createMongoOrsIdCorrectionsRepository = async (db) => {
     },
 
     complete: async (correction) => {
-      await collection.replaceOne(keyFilter(correction), { ...correction })
+      await collection.replaceOne(
+        { ...keyFilter(correction), status: 'pending' },
+        { ...correction }
+      )
     },
 
     remove: async (key) => {
-      await collection.deleteOne(keyFilter(key))
+      await collection.deleteOne({ ...keyFilter(key), status: 'pending' })
     },
 
     find: async (key) => {

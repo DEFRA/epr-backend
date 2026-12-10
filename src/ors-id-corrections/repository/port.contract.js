@@ -185,6 +185,38 @@ export const testOrsIdCorrectionsRepositoryContract = (it) => {
     })
   })
 
+  describe('a correction with its outcome', () => {
+    it('is not replaced by another outcome', async ({
+      orsIdCorrectionsRepository
+    }) => {
+      const repository = orsIdCorrectionsRepository()
+      const answered = buildOrsIdCorrection({
+        registrationNumber: uniqueRegistrationNumber()
+      })
+      await storeCorrection(repository, answered)
+
+      await repository.complete(
+        buildConfirmedCorrection({
+          registrationNumber: answered.registrationNumber
+        })
+      )
+
+      expect(await repository.find(answered)).toStrictEqual(answered)
+    })
+
+    it('is not removed', async ({ orsIdCorrectionsRepository }) => {
+      const repository = orsIdCorrectionsRepository()
+      const answered = buildOrsIdCorrection({
+        registrationNumber: uniqueRegistrationNumber()
+      })
+      await storeCorrection(repository, answered)
+
+      await repository.remove(answered)
+
+      expect(await repository.find(answered)).toStrictEqual(answered)
+    })
+  })
+
   describe('remove', () => {
     it('takes a registration’s correction away, so it can be created again', async ({
       orsIdCorrectionsRepository

@@ -113,7 +113,8 @@
 
 /**
  * `list` gives every correction, by registration number. `complete` replaces
- * a registration's record with its outcome, and `remove` takes it away.
+ * a registration's pending correction with its outcome, and `remove` takes a
+ * pending correction away. Neither touches a correction that has its outcome.
  *
  * @typedef {{
  *   create: (correction: PendingCorrection) => Promise<CreateResult>
