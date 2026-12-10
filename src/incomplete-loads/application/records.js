@@ -19,7 +19,6 @@ import { sanitiseFormulaInjection } from '#waste-records-export/index.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 
 /**
- * @import { Year } from '#common/helpers/dates/year.js'
  * @import { TableSchema, YearLinking } from '#domain/summary-logs/table-schemas/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
@@ -39,10 +38,9 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
 
 /**
  * @typedef {{
- *   rowId: string,
- *   linkedFrom: string | null,
- *   data: Record<string, unknown>
- * }} IncompleteLoad
+ *   header: readonly string[],
+ *   rows: ReadonlyArray<unknown>[]
+ * }} IncompleteLoadsTable
  */
 
 /**
@@ -114,16 +112,17 @@ const LAYOUTS_BY_YEAR = Object.freeze({
 })
 
 /**
- * @param {Year} year
- * @param {boolean} accredited
+ * @param {WasteBalanceLedgerId} ledgerId
  * @returns {Layout}
  */
-const layoutOf = (year, accredited) => {
+const layoutOf = ({ year, accreditationNumber }) => {
   const layouts = LAYOUTS_BY_YEAR[year]
   if (!layouts) {
     throw new Error(`No incomplete loads layout for ${year}`)
   }
-  return accredited ? layouts.accredited : layouts.registeredOnly
+  return accreditationNumber === null
+    ? layouts.registeredOnly
+    : layouts.accredited
 }
 
 /** Natural order, so row 999 comes before row 1000. */
@@ -164,41 +163,43 @@ const linkingRowIdsOf = async (repositories, ledgerId) => {
 /**
  * The loads of the stream's latest submitted log that the next year's linking
  * table can still link to, by the rule that refuses a link to a complete row,
- * in row ID order. Their data is read in the canonical types the template's
- * schema gives it.
+ * in row ID order, under the header of the stream's kind. Their data is read in
+ * the canonical types the template's schema gives it.
  *
  * @param {RecordsRepositories} repositories
- * @param {{
- *   accredited: boolean,
- *   ledgerId: WasteBalanceLedgerId,
- *   summaryLog: SubmittedSummaryLog
- * }} stream
- * @returns {Promise<IncompleteLoad[]>}
+ * @param {{ ledgerId: WasteBalanceLedgerId, summaryLog: SubmittedSummaryLog }} stream
+ * @returns {Promise<IncompleteLoadsTable>}
  */
 export const incompleteLoadsOf = async (
   repositories,
-  { accredited, ledgerId, summaryLog }
+  { ledgerId, summaryLog }
 ) => {
   const { year } = ledgerId
-  const { table, linking } = layoutOf(year, accredited)
+  const { table, linking, columns, header } = layoutOf(ledgerId)
   const rows =
     await repositories.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
       ledgerId,
       summaryLog.summaryLogId
     )
   const linkingRowIds = await linkingRowIdsOf(repositories, ledgerId)
-  return rows
-    .filter(
-      (row) =>
-        row.wasteRecordType === table.wasteRecordType &&
-        linking.completeConditionsMetBy(row.data, year).length === 0
-    )
-    .sort((a, b) => byRowId(a.rowId, b.rowId))
-    .map(({ rowId, data }) => ({
-      rowId,
-      linkedFrom: linkingRowIds.get(rowId) ?? null,
-      data: coerceRowData(data, table).data
-    }))
+  return {
+    header,
+    rows: rows
+      .filter(
+        (row) =>
+          row.wasteRecordType === table.wasteRecordType &&
+          linking.completeConditionsMetBy(row.data, year).length === 0
+      )
+      .sort((a, b) => byRowId(a.rowId, b.rowId))
+      .map(({ rowId, data }) => {
+        const coerced = coerceRowData(data, table).data
+        return [
+          rowId,
+          linkingRowIds.get(rowId),
+          ...columns.map((column) => coerced[column])
+        ]
+      })
+  }
 }
 
 /** @param {ReadonlyArray<unknown>} cells */
@@ -216,17 +217,12 @@ const encodeRow = async (cells) =>
 /**
  * The CSV of the loads, header first, one line per load.
  *
- * @param {{ year: Year, accredited: boolean, loads: IncompleteLoad[] }} params
+ * @param {IncompleteLoadsTable} table
  * @returns {AsyncGenerator<string>}
  */
-export async function* streamIncompleteLoadsCsv({ year, accredited, loads }) {
-  const { columns, header } = layoutOf(year, accredited)
+export async function* streamIncompleteLoadsCsv({ header, rows }) {
   yield await encodeRow(header)
-  for (const { rowId, linkedFrom, data } of loads) {
-    yield await encodeRow([
-      rowId,
-      linkedFrom,
-      ...columns.map((column) => data[column])
-    ])
+  for (const row of rows) {
+    yield await encodeRow(row)
   }
 }
