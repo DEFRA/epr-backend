@@ -198,6 +198,28 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
     rowIdField: FIELDS.ROW_ID
   }),
 
+  /** Headings of the 2026 template (V5.1). */
+  identifyingColumns: Object.freeze([
+    { field: FIELDS.ROW_ID, heading: 'Row ID' },
+    {
+      field: FIELDS.DATE_RECEIVED_FOR_EXPORT,
+      heading: 'Date received for export'
+    },
+    {
+      field: FIELDS.TONNAGE_RECEIVED_FOR_EXPORT,
+      heading:
+        'Tonnage of UK packaging waste received for export (Automatically calculated)'
+    },
+    { field: FIELDS.DATE_OF_EXPORT, heading: 'Date of export' },
+    {
+      field: FIELDS.CONTAINER_NUMBER,
+      heading:
+        'Container or trailer number, or IMO vessel number if bulk shipment'
+    },
+    { field: FIELDS.OSR_ID, heading: "Approved overseas reprocessor's ID" },
+    { field: FIELDS.YOUR_REFERENCE, heading: 'Your reference' }
+  ]),
+
   requiredHeaders: [
     ...WASTE_BALANCE_FIELDS,
     ...VALIDATED_SUPPLEMENTARY_FIELDS,
@@ -415,6 +437,7 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
   ...RECEIVED_LOADS_FOR_EXPORT,
   linking: {
     previousYearRowIdField: RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID,
+    previousYearTable: RECEIVED_LOADS_FOR_EXPORT,
     suppliableOnLinkedRow: [
       // The whole export group, not only the date of export: a load received
       // for export in one year can be exported in the next.
