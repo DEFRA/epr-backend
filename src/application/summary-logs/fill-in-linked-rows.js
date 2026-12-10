@@ -10,8 +10,8 @@ import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline
 
 /** @import { DataRow, DataSection, ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
 /** @import { TableSchema, TableSchemas, YearLinking } from '#domain/summary-logs/table-schemas/index.js' */
-/** @import { RowStateLink, SummaryLogRowState } from '#waste-records/repository/schema.js' */
-/** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
+/** @import { RowStateLink, SummaryLogRowState } from '#waste-records/index.js' */
+/** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
 /** @import { PreviousYearSubmission } from './classification-context.js' */
 
 /**

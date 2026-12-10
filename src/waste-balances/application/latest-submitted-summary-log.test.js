@@ -5,7 +5,7 @@ import {
   buildLedgerEvent,
   buildLedgerId,
   buildPrnCreatedEvent
-} from '../repository/ledger-test-data.js'
+} from '../repository/ledger-test-helpers.js'
 import { latestSubmittedSummaryLog } from './latest-submitted-summary-log.js'
 import { partialMock } from '#test/type-helpers.js'
 

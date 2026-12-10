@@ -29,7 +29,7 @@
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
-/** @import { WasteRecordType } from '#domain/waste-records/model.js' */
+/** @import { WasteRecordType } from '#waste-records/domain/model.js' */
 /** @import { PeriodFilter } from './period-filter.js' */
 
 /**
@@ -82,6 +82,33 @@
 
 /**
  * @typedef {() => SummaryLogRowStatesRepository} SummaryLogRowStatesRepositoryFactory
+ */
+
+/**
+ * One registration's tonnage for one month and operator type.
+ *
+ * @typedef {{
+ *   organisationNumber: OrganisationNumber
+ *   registrationNumber: RegistrationNumber
+ *   year: number
+ *   monthNumber: number
+ *   month: string
+ *   type: string
+ *   totalTonnage: number
+ * }} RegistrationTonnage
+ */
+
+/**
+ * Sums the tonnage of the row states in the given summary logs, by
+ * registration, month and operator type.
+ *
+ * @typedef {(summaryLogIds: string[]) => Promise<RegistrationTonnage[]>} FindRegistrationTonnages
+ */
+
+/**
+ * Reads tonnage totals from the row states.
+ *
+ * @typedef {{ findRegistrationTonnages: FindRegistrationTonnages }} TonnageQuery
  */
 
 /**

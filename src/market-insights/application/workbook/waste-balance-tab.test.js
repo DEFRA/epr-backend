@@ -12,7 +12,7 @@ import {
   REGULATOR
 } from '#domain/organisations/model.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
@@ -38,7 +38,7 @@ const insertAccreditedOperator =
 /** @import ExcelJS from 'exceljs' */
 /** @import { YearMonth } from '#common/helpers/dates/year-month.js' */
 /** @import { Material, RegulatorValue } from '#domain/organisations/model.js' */
-/** @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js' */
+/** @import { SummaryLogRowStateEntry } from '#waste-records/index.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */
 
 const JANUARY_TO_MARCH_2026 = ['2026-01', '2026-02', '2026-03'].map(toYearMonth)

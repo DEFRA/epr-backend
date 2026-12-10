@@ -1,7 +1,7 @@
 import chunk from 'lodash.chunk'
 
 import { creditedTonnageByMonth } from '#waste-balances/domain/credited-tonnage.js'
-import { reclassifyWasteRecordStates } from '#waste-records/application/reclassify-waste-record-states.js'
+import { reclassifyWasteRecordStates } from '#waste-balances/application/reclassify-waste-record-states.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
   indexByLedger,
@@ -14,7 +14,7 @@ import { UK_TIME_ZONE } from '#common/helpers/dates/uk-time-zone.js'
 
 /**
  * @typedef {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository
- * @typedef {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} SummaryLogRowStatesRepository
+ * @typedef {import('#waste-records/index.js').SummaryLogRowStatesRepository} SummaryLogRowStatesRepository
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#domain/organisations/model.js').Material} Material
  * @typedef {import('#domain/organisations/numbers.js').AccreditationNumber} AccreditationNumber

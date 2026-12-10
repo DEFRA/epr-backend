@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import {

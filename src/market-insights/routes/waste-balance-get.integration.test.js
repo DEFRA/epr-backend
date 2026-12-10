@@ -11,14 +11,14 @@ import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-m
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
-import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
+import { createMongoSummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsRepository } from '#reports/repository/mongodb.js'
 import { buildSubmittedReport, reportKeyOf } from '#reports/test-support.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   MATERIAL,
   REPROCESSING_TYPE,
@@ -53,7 +53,7 @@ const januaryToFebruary2026 = marketInsightsWasteBalancePath
  *     ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
  *     organisationAdministrationRepository: import('#repositories/organisations/port.js').OrganisationsRepository,
  *     organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
- *     summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository,
+ *     summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
  *     reportsRepository: import('#reports/repository/port.js').ReportsRepository
  *   }
  * }} TestServerWithRealDb
@@ -210,7 +210,7 @@ const sentOnRow = (rowId, tonnage) => ({
  * operator has submitted its January report and no other.
  *
  * @param {TestServerWithRealDb['repositories']} repositories
- * @param {import('#waste-records/repository/schema.js').SummaryLogRowStateEntry[]} rows
+ * @param {import('#waste-records/index.js').SummaryLogRowStateEntry[]} rows
  */
 const submit = async (repositories, rows) => {
   const { reportKey, ...ledgerId } = await insertAccreditedOperator(

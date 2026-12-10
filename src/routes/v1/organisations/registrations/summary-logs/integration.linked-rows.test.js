@@ -13,8 +13,10 @@ import { asOperator } from '#test/inject-auth.js'
 import { DATABASE_NAME, it as mongoIt } from '#vite/fixtures/mongo-client.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
-import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
-import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
+import {
+  createMongoSummaryLogRowStatesRepository,
+  createTonnageQuery
+} from '#waste-records/test-support.js'
 
 import {
   accredited2026Log,

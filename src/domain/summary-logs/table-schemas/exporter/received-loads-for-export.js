@@ -28,8 +28,8 @@ import {
   ROW_ID_MINIMUMS,
   SUPPLIER_FIELDS
 } from './fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { isFutureOverseasReceipt } from '#domain/summary-logs/future-dates.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'

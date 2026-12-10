@@ -2,7 +2,7 @@ import { describe, it as base, expect, it } from 'vitest'
 
 import { createInMemoryLedgerRepository } from './ledger-inmemory.js'
 import { testLedgerRepositoryContract } from './ledger-port.contract.js'
-import { buildLedgerEvent, buildLedgerId } from './ledger-test-data.js'
+import { buildLedgerEvent, buildLedgerId } from './ledger-test-helpers.js'
 
 const extendedIt = base.extend({
   // eslint-disable-next-line no-empty-pattern

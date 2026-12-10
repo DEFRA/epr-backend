@@ -20,8 +20,8 @@ import {
   isYes,
   ANSWERED_LATER_ON_LINKED_ROW
 } from '../shared/index.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 const ALL_FIELDS = Object.values(FIELDS)

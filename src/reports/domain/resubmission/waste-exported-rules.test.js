@@ -1,6 +1,6 @@
 import { compareSectionRows } from './row-differences.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { periodBounds } from '../reporting-period.js'
 import { wasteExportedRules } from './waste-exported-rules.js'
 

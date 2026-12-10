@@ -1,7 +1,7 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
 /** @import { ExporterAccreditation } from '#organisation-read-model/index.js' */
 import { buildCreditedTonnageReport } from './credited-tonnage-report.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
@@ -16,7 +16,7 @@ import { DEFAULT_YEAR } from '#waste-records/test-support.js'
  * @import {TypedLogger} from '#common/hapi-types.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
- * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
+ * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'
  */
 
 // The test environment configures 999999 as a test organisation
@@ -117,7 +117,7 @@ const STAMPED_EXCLUDED = {
  *
  * @param {string} date
  * @param {number} tonnage
- * @param {import('#waste-records/repository/schema.js').RowClassification} [stamped]
+ * @param {import('#waste-records/index.js').RowClassification} [stamped]
  */
 const receivedRow = (date, tonnage, stamped = STAMPED_EXCLUDED) => ({
   rowId: `row-${date}-${tonnage}`,
@@ -147,7 +147,7 @@ const receivedRow = (date, tonnage, stamped = STAMPED_EXCLUDED) => ({
  *
  * @param {string} dateReceivedByOsr
  * @param {number} tonnage
- * @param {import('#waste-records/repository/schema.js').RowClassification} [stamped]
+ * @param {import('#waste-records/index.js').RowClassification} [stamped]
  */
 const exportedRow = (
   dateReceivedByOsr,

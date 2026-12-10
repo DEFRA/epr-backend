@@ -10,7 +10,7 @@ import {
 } from '#domain/summary-logs/status.js'
 import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 
 import {
   asOperator,
