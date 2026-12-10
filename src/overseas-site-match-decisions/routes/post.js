@@ -6,7 +6,8 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse,
-  noQuerySchema
+  noQuerySchema,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import { addressOf, decisionsPath, keyOf, toResource } from './resource.js'
@@ -62,12 +63,14 @@ export const overseasSiteMatchDecisionPost = {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
-    validate: {
-      query: noQuerySchema,
-      payload: createDocumentSchema,
-      options: { abortEarly: false },
-      failAction: refuseInvalidWrite
-    },
+    validate: validatedByJoi(
+      {
+        query: noQuerySchema,
+        payload: createDocumentSchema,
+        options: { abortEarly: false }
+      },
+      refuseInvalidWrite
+    ),
     response: { status: { 201: decisionResponseSchema } }
   },
   /**

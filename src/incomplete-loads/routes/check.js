@@ -6,7 +6,8 @@ import {
   jsonApiResponse,
   negotiateJsonApi,
   noQuerySchema,
-  respondWithJsonApiErrors
+  respondWithJsonApiErrors,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import {
@@ -38,14 +39,16 @@ const checkAt = (accredited) => ({
       onPreAuth: { method: negotiateJsonApi },
       onPreResponse: { method: respondWithJsonApiErrors }
     },
-    validate: {
-      params: Joi.object({
-        ...registrationParams,
-        year: yearSchema().required()
-      }),
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    },
+    validate: validatedByJoi(
+      {
+        params: Joi.object({
+          ...registrationParams,
+          year: yearSchema().required()
+        }),
+        query: noQuerySchema
+      },
+      refuseInvalidRequest
+    ),
     response: { status: { [StatusCodes.OK]: checkResponseSchema } }
   },
   /**

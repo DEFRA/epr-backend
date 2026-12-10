@@ -4,12 +4,12 @@ import { StatusCodes } from 'http-status-codes'
 import {
   failedPartOf,
   jsonApiFailure,
-  unsupportedQuery,
-  validationFailureOf
+  unsupportedQuery
 } from '#common/helpers/json-api.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 
 /**
+ * @import { ValidationFailure } from '#common/helpers/json-api.js'
  * @import { IncompleteLoadsKey } from '../application/status.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
  */
@@ -101,10 +101,10 @@ export const checkResponseSchema = Joi.object({
 /**
  * @param {unknown} _request
  * @param {unknown} _h
- * @param {Error | undefined} error
+ * @param {ValidationFailure} failure
+ * @returns {never}
  */
-export const refuseInvalidRequest = (_request, _h, error) => {
-  const failure = validationFailureOf(error)
+export const refuseInvalidRequest = (_request, _h, failure) => {
   throw failedPartOf(failure) === 'query'
     ? unsupportedQuery(failure)
     : jsonApiFailure(StatusCodes.BAD_REQUEST, [

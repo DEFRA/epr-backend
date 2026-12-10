@@ -2,7 +2,8 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-/** @import { ValidationError } from 'joi' */
+/** @import { Request, ResponseToolkit } from '@hapi/hapi' */
+/** @import { ObjectSchema, ValidationError, ValidationOptions } from 'joi' */
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 
 export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
@@ -161,13 +162,36 @@ export const noQuerySchema = Joi.object({})
  */
 
 /**
- * Hapi types a `failAction`'s error as any error or none, but a route that
- * validates with Joi always gets a `ValidationFailure`.
- *
- * @param {Error | undefined} error
+ * @typedef {(
+ *   request: Request,
+ *   h: ResponseToolkit,
+ *   failure: ValidationFailure
+ * ) => never} Refusal
  */
-export const validationFailureOf = (error) =>
-  /** @type {ValidationFailure} */ (error)
+
+/**
+ * A route's `validate` options that check the request with Joi schemas only,
+ * so the refusal is only ever given a `ValidationFailure`, though Hapi types a
+ * `failAction`'s error as any error or none.
+ *
+ * @param {{
+ *   options?: ValidationOptions,
+ *   params?: ObjectSchema,
+ *   payload?: ObjectSchema,
+ *   query?: ObjectSchema
+ * }} schemas
+ * @param {Refusal} refuse
+ */
+export const validatedByJoi = (schemas, refuse) => ({
+  ...schemas,
+  /**
+   * @param {Request} request
+   * @param {ResponseToolkit} h
+   * @param {Error | undefined} error
+   */
+  failAction: (request, h, error) =>
+    refuse(request, h, /** @type {ValidationFailure} */ (error))
+})
 
 /** @param {ValidationFailure} failure */
 export const failedPartOf = (failure) =>

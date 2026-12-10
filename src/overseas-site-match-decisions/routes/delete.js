@@ -2,7 +2,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { noQuerySchema } from '#common/helpers/json-api.js'
+import { noQuerySchema, validatedByJoi } from '#common/helpers/json-api.js'
 import {
   decisionKeySchema,
   keyOf,
@@ -20,11 +20,10 @@ export const overseasSiteMatchDecisionDelete = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
-    validate: {
-      params: decisionKeySchema,
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    }
+    validate: validatedByJoi(
+      { params: decisionKeySchema, query: noQuerySchema },
+      refuseInvalidRequest
+    )
   },
   /**
    * @param {HapiRequest & {

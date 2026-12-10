@@ -2,7 +2,11 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { jsonApiResponse, noQuerySchema } from '#common/helpers/json-api.js'
+import {
+  jsonApiResponse,
+  noQuerySchema,
+  validatedByJoi
+} from '#common/helpers/json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
   decisionKeySchema,
@@ -22,11 +26,10 @@ export const overseasSiteMatchDecisionGet = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
-    validate: {
-      params: decisionKeySchema,
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    },
+    validate: validatedByJoi(
+      { params: decisionKeySchema, query: noQuerySchema },
+      refuseInvalidRequest
+    ),
     response: { status: { 200: decisionResponseSchema } }
   },
   /**

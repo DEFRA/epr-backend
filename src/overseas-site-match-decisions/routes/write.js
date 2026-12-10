@@ -1,15 +1,13 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import {
-  failedPartOf,
-  jsonApiFailure,
-  validationFailureOf
-} from '#common/helpers/json-api.js'
+import { failedPartOf, jsonApiFailure } from '#common/helpers/json-api.js'
 import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'
 import { refuseInvalidDocument } from './write.schema.js'
 
-/** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
+/** @import { Request, ResponseToolkit } from '@hapi/hapi' */
+/** @import { HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
+/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 /** @import { DecisionMaker } from '../repository/port.js' */
 
 /**
@@ -88,12 +86,12 @@ const typedDocumentSchema = Joi.object({
  * Refuses a document whose resource is not a decision, then one that is not a
  * valid decision, or else a request `refuseInvalidRequest` refuses.
  *
- * @param {HapiRequest} request
- * @param {HapiResponseToolkit} h
- * @param {Error} [error]
+ * @param {Request} request
+ * @param {ResponseToolkit} h
+ * @param {ValidationFailure} failure
+ * @returns {never}
  */
-export const refuseInvalidWrite = (request, h, error) => {
-  const failure = validationFailureOf(error)
+export const refuseInvalidWrite = (request, h, failure) => {
   if (failedPartOf(failure) !== 'payload') {
     return refuseInvalidRequest(request, h, failure)
   }
