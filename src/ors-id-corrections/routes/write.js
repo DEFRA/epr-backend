@@ -237,6 +237,9 @@ export const correctionOf = (asked) => {
   }
 }
 
+/** @param {string[] | undefined} orsIds - the ORS IDs a problem is about */
+const naming = (orsIds) => (orsIds ? ` (${orsIds.join(', ')})` : '')
+
 /** @param {RegistrationServiceRefusal} refusal */
 const refused = ({ title, problems }) =>
   jsonApiFailure(
@@ -244,7 +247,7 @@ const refused = ({ title, problems }) =>
     problems.map(({ code, detail, orsIds }) => ({
       code: 'registration-service-refused',
       title: 'The registration service refused the correction',
-      detail: `${code}: ${detail ?? title}${orsIds ? ` (${orsIds.join(', ')})` : ''}`
+      detail: `${code}: ${detail ?? title}${naming(orsIds)}`
     }))
   )
 

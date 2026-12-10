@@ -5,6 +5,9 @@ import {
 
 /** @import { AnsweredCorrection, OrsIdCorrection, OrsIdCorrectionsRepository, PendingCorrection } from '../port.js' */
 
+/** The year of the applications the made-up correction changes. */
+const YEAR = 2027
+
 /**
  * A made-up correction of two copies on one application, sent and not yet
  * answered.
@@ -48,8 +51,8 @@ export const buildOrsIdCorrection = (overrides = {}) => ({
   status: 'corrected',
   result: {
     pairs: [
-      { from: '002', to: '004', outcome: 'corrected', years: [2027] },
-      { from: '004', to: '011', outcome: 'generated', years: [2026, 2027] }
+      { from: '002', to: '004', outcome: 'corrected', years: [YEAR] },
+      { from: '004', to: '011', outcome: 'generated', years: [YEAR - 1, YEAR] }
     ],
     released: ['009'],
     warnings: [
