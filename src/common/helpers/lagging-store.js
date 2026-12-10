@@ -20,6 +20,17 @@ import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
 export const settled = () => new Promise((resolve) => setImmediate(resolve))
 
 /**
+ * Stands for time passing between two requests in a test, where the first
+ * writes and the later one reads with no version to wait for. The test
+ * assumes that time has passed between the two requests. Without that, the
+ * read could miss the write, so the test could in principle fail. Code under
+ * test never relies on this.
+ *
+ * @returns {Promise<void>}
+ */
+export const timePassesBetweenRequests = () => settled()
+
+/**
  * A secondary catches up on the next tick, so a version that has not arrived
  * within this budget never will.
  */

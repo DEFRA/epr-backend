@@ -62,7 +62,6 @@ import {
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { settled } from '#common/helpers/lagging-store.js'
 import { seedSummaryLogUpdate } from '#summary-logs/repository/contract/test-helpers.js'
-import { readSettledSetup } from '#test/read-settled-setup.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -316,7 +315,7 @@ const setupSubmit = async ({
     await summaryLogsRepository.transitionToSubmittingExclusive(summaryLogId)
   expect(submitting.success).toBe(true)
   const submittingVersion = submitting.version
-  await readSettledSetup(summaryLogsRepository, summaryLogId, submittingVersion)
+  await summaryLogsRepository.findById(summaryLogId, submittingVersion)
 
   return {
     deps,

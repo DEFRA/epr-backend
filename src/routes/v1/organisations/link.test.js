@@ -22,7 +22,6 @@ import {
 } from '#test/inject-auth.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { OPERATOR_ROLE } from '#application/organisations/get-defra-user-roles.js'
-import { readSettledSetup } from '#test/read-settled-setup.js'
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
 const organisationBuilders = createOrganisationBuilders()
@@ -204,7 +203,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           const org = buildOrganisation(submitterContactDetails(userEmailOnOrg))
           await organisationAdministrationRepository.insert(org)
 
-          await organisationAdministrationRepository.replace(
+          const replaced = await organisationAdministrationRepository.replace(
             org.id,
             org.version,
             prepareOrgUpdate(org, {
@@ -231,11 +230,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
             })
           )
 
-          await readSettledSetup(
-            organisationAdministrationRepository,
-            org.id,
-            org.version + 1
-          )
+          await organisationAdministrationRepository.findById(org.id, replaced)
 
           const response = await performLink(org, defraIdJwtToken)
 
