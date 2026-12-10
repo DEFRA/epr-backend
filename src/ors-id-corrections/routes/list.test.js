@@ -46,7 +46,7 @@ describe('GET /ors-id-corrections', () => {
     expect(jsonApiBodyOf(response)).toStrictEqual({
       data: [
         { correction: earlier, outcome: {} },
-        { correction: later, outcome: { sites: later.sites } }
+        { correction: later, outcome: { result: later.result } }
       ].map(({ correction, outcome }) => ({
         type: 'orsIdCorrections',
         id: `500001/${correction.registrationNumber}`,

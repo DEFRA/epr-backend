@@ -12,12 +12,22 @@ export const siteCopy = Joi.object({
 })
 
 /**
- * A `null` new ORS ID asks the registration service to give the copy a new
- * one.
+ * The copy's current ORS ID is taken as the copy holds it, malformed or not,
+ * so that a malformed one can be corrected. A `null` new ORS ID asks the
+ * registration service to give the copy a new one.
  */
 export const orsIdChange = Joi.object({
   copy: siteCopy.required(),
+  currentOrsId: Joi.string().required(),
   newOrsId: orsIdKey.allow(null).required()
+})
+
+/**
+ * A change as a client may ask for it. A copy with no ORS ID is let through,
+ * so the handler can refuse it with a reason.
+ */
+const askedChange = orsIdChange.keys({
+  currentOrsId: Joi.string().allow(null).required()
 })
 
 /**
@@ -41,13 +51,13 @@ const changeTheSameCopy = (a, b) => {
 }
 
 /** A registration's changes, at most one for each copy. */
-const changes = Joi.array().items(orsIdChange).min(1).unique(changeTheSameCopy)
+const changes = Joi.array().items(askedChange).min(1).unique(changeTheSameCopy)
 
 /** The attributes the server sets when it records who corrected and when. */
 export const CORRECTOR_ATTRIBUTES = ['correctedBy', 'correctedAt']
 
 /** Members JSON:API lets any request document carry, which the server ignores. */
-export const optionalDocumentMembers = {
+const optionalDocumentMembers = {
   meta: Joi.object(),
   jsonapi: Joi.object()
 }

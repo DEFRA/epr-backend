@@ -12,6 +12,8 @@ import { PREVIEW_RESOURCE_TYPE, idOf, keyOf, previewsPath } from './resource.js'
 import {
   askRegistrationService,
   assertIsCorrection,
+  assertRegistrationServiceConfigured,
+  correctionOf,
   correctorOf,
   refuseInvalidWrite
 } from './write.js'
@@ -23,8 +25,9 @@ import { correctionDocumentSchema } from './write.schema.js'
 
 /**
  * The route that asks the registration service what correcting one
- * registration's ORS IDs would change. It changes nothing and keeps nothing,
- * so it answers 200 with a preview that has no address.
+ * registration's ORS IDs would change, with a dry run of the request applying
+ * them would send. It changes nothing and keeps nothing, so it answers 200
+ * with a preview that has no address.
  *
  * @param {{ regAccredApi: RegAccredApiConfig }} options - the registration service's settings
  */
@@ -52,13 +55,16 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
     const { data } = payload
     assertIsCorrection(data, PREVIEW_RESOURCE_TYPE)
     const key = keyOf(data.attributes)
+    const correctedBy = correctorOf(auth.credentials)
+    assertRegistrationServiceConfigured(regAccredApi)
 
-    const { changed, sites } = await askRegistrationService(
+    const { request: preview } = correctionOf(data.attributes.changes)
+    const result = await askRegistrationService(
       regAccredApi,
       {
         registrationNumber: key.registrationNumber,
-        changes: data.attributes.changes,
-        correctedBy: correctorOf(auth.credentials)
+        request: preview,
+        correctedBy
       },
       { dryRun: true, logger }
     )
@@ -69,7 +75,7 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
         data: {
           type: PREVIEW_RESOURCE_TYPE,
           id: idOf(key),
-          attributes: { ...key, changed, sites }
+          attributes: { ...key, result }
         }
       },
       StatusCodes.OK

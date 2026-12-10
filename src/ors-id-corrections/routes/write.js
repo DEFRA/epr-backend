@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
@@ -11,21 +12,26 @@ import {
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
 import {
-  IndistinctSites,
   RegistrationServiceRefusal,
   setRegistrationServiceOrsIds
 } from '../registration-service-ors-ids.js'
-import { fetchRegistrationServiceApplications } from '#overseas-sites/index.js'
 import { refuseInvalidRequest } from './resource.js'
 import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionKey, Corrector, OrsIdChange, SiteCopy } from '../repository/port.js' */
-/** @import { RegistrationServiceApplication } from '#overseas-sites/index.js' */
-/** @import { OrsIdCorrectionRequest, RegistrationServiceOutcome } from '../registration-service-ors-ids.js' */
+/** @import { CorrectionRequest, CorrectionResult, Corrector, OrsIdChange, OrsIdPair } from '../repository/port.js' */
+/** @import { OrsIdCorrectionCall } from '../registration-service-ors-ids.js' */
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
+
+/**
+ * A change as a client asks for it, which may name a copy with no ORS ID.
+ *
+ * @typedef {Omit<OrsIdChange, 'currentOrsId'> & {
+ *   currentOrsId: string | null
+ * }} AskedChange
+ */
 
 /**
  * The document that corrects a registration, or asks what that would change.
@@ -37,7 +43,7 @@ import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
  *     attributes: {
  *       organisationNumber: string
  *       registrationNumber: string
- *       changes: OrsIdChange[]
+ *       changes: AskedChange[]
  *     }
  *   }
  * }} CorrectionDocument
@@ -136,62 +142,6 @@ export const refuseInvalidWrite =
   }
 
 /**
- * A 422 with the error on each change whose copy has one of the siteIds, or
- * once for the whole correction where none has.
- *
- * @param {Omit<JsonApiError, 'status' | 'source'>} error
- * @param {OrsIdChange[]} changes
- * @param {number[]} [siteIds]
- */
-const unprocessable = (error, changes, siteIds = []) => {
-  const named = changes.flatMap(({ copy }, index) =>
-    siteIds.includes(copy.siteId) ? [index] : []
-  )
-  return jsonApiFailure(
-    StatusCodes.UNPROCESSABLE_ENTITY,
-    named.length > 0
-      ? named.map((index) => ({
-          ...error,
-          source: { pointer: `/data/attributes/changes/${index}` }
-        }))
-      : [error]
-  )
-}
-
-/**
- * @param {RegistrationServiceRefusal} refusal
- * @param {OrsIdChange[]} changes
- */
-const refused = (refusal, changes) =>
-  unprocessable(
-    {
-      code: 'registration-service-refused',
-      title: 'The registration service refused the correction',
-      detail: `${refusal.code}: ${refusal.detail ?? refusal.title}`
-    },
-    changes,
-    refusal.siteIds
-  )
-
-/**
- * @param {IndistinctSites} indistinct
- * @param {OrsIdChange[]} changes
- */
-const indistinct = ({ siteIds }, changes) =>
-  unprocessable(
-    {
-      code: 'indistinct-sites',
-      title: 'The registration service cannot yet tell these copies apart'
-    },
-    changes,
-    siteIds
-  )
-
-/** A live call that fails may still have been applied, which a completion finds out. */
-const MAY_HAVE_CORRECTED =
-  'Whether it corrected the ORS IDs is not known. The correction stays pending until a completion finds out.'
-
-/**
  * Refuses with a 503 where the connection to the registration service is not
  * configured.
  *
@@ -209,96 +159,123 @@ export const assertRegistrationServiceConfigured = (regAccredApi) => {
 }
 
 /**
- * What a read of the registration service found for one change's copy: the
- * ORS ID the copy has, or that it holds no such copy.
+ * The changes, once every one names a copy by its ORS ID, or a 422 naming each
+ * change whose copy has none. The registration service changes an ORS ID it
+ * is given, so it cannot reach a copy with no ORS ID.
  *
- * @typedef {{ found: true, orsId: string | null } | { found: false }} CopyRead
+ * @param {AskedChange[]} changes
+ * @returns {OrsIdChange[]}
  */
-
-/**
- * @param {RegistrationServiceApplication[]} applications
- * @param {SiteCopy} copy
- * @returns {CopyRead}
- */
-const readCopy = (applications, { year, applicationReference, siteId }) => {
-  const site = applications
-    .find(
-      (application) =>
-        application.year === year &&
-        application.applicationReference === applicationReference
-    )
-    ?.overseasSites.find((overseasSite) => overseasSite.siteId === siteId)
-  return site ? { found: true, orsId: site.orsId } : { found: false }
+const namedChangesOf = (changes) => {
+  /** @type {OrsIdChange[]} */
+  const named = []
+  /** @type {Omit<JsonApiError, 'status'>[]} */
+  const unnamed = []
+  changes.forEach(({ currentOrsId, ...change }, index) => {
+    if (currentOrsId === null) {
+      unnamed.push({
+        code: 'copy-has-no-ors-id',
+        title: 'The copy has no ORS ID for the registration service to change',
+        source: { pointer: `/data/attributes/changes/${index}` }
+      })
+    } else {
+      named.push({ ...change, currentOrsId })
+    }
+  })
+  if (unnamed.length > 0) {
+    throw jsonApiFailure(StatusCodes.UNPROCESSABLE_ENTITY, unnamed)
+  }
+  return named
 }
 
 /**
- * Reads from the registration service the ORS ID each change's copy has now,
- * changing nothing. A failure becomes a 502.
+ * The pairs that make the changes, in the order of the changes, leaving out a
+ * change to the ORS ID a copy already has and a pair already made. A 422 where
+ * nothing is left to change.
  *
- * @param {RegAccredApiConfig} regAccredApi
- * @param {CorrectionKey} key
  * @param {OrsIdChange[]} changes
- * @param {TypedLogger} logger
- * @returns {Promise<CopyRead[]>}
+ * @returns {OrsIdPair[]}
  */
-export const readCopies = async (regAccredApi, key, changes, logger) => {
-  /** @type {RegistrationServiceApplication[] | null} */
-  let applications
-  try {
-    applications = await fetchRegistrationServiceApplications(
-      regAccredApi,
-      key.organisationNumber,
-      key.registrationNumber
-    )
-  } catch (error) {
-    logger.error({
-      err: /** @type {Error} */ (error),
-      message: `The registration service failed the read of registration ${key.registrationNumber}`,
-      event: {
-        category: LOGGING_EVENT_CATEGORIES.SERVER,
-        action: LOGGING_EVENT_ACTIONS.RESPONSE_FAILURE
-      }
-    })
-    throw jsonApiFailure(StatusCodes.BAD_GATEWAY, [
+const pairsOf = (changes) => {
+  /** @type {Map<string, OrsIdPair>} */
+  const pairs = new Map()
+  for (const { currentOrsId: from, newOrsId: to } of changes) {
+    if (to !== from) {
+      pairs.set(JSON.stringify([from, to]), { from, to })
+    }
+  }
+  if (pairs.size === 0) {
+    throw jsonApiFailure(StatusCodes.UNPROCESSABLE_ENTITY, [
       {
-        code: 'registration-service-failed',
-        title: 'The registration service did not answer as it should'
+        code: 'nothing-to-change',
+        title: 'Every copy already has the ORS ID the changes give it'
       }
     ])
   }
-  return changes.map(({ copy }) => readCopy(applications ?? [], copy))
+  return [...pairs.values()]
 }
 
+/** Why every correction is made, for the registration service's audit entry. */
+const REASON = 'ORS IDs aligned with the regulator-approved overseas site list'
+
 /**
- * Asks the registration service to set the ORS IDs, or with `dryRun` what
- * that would change. Its refusal becomes a 422 that says why, and any other
+ * The changes, and a new request that makes them. A 422 lists every change
+ * that cannot be made.
+ *
+ * @param {AskedChange[]} asked
+ * @returns {{ changes: OrsIdChange[], request: CorrectionRequest }}
+ */
+export const correctionOf = (asked) => {
+  const changes = namedChangesOf(asked)
+  return {
+    changes,
+    request: {
+      requestId: randomUUID(),
+      pairs: pairsOf(changes),
+      reason: REASON
+    }
+  }
+}
+
+/** @param {RegistrationServiceRefusal} refusal */
+const refused = ({ title, problems }) =>
+  jsonApiFailure(
+    StatusCodes.UNPROCESSABLE_ENTITY,
+    problems.map(({ code, detail, orsIds }) => ({
+      code: 'registration-service-refused',
+      title: 'The registration service refused the correction',
+      detail: `${code}: ${detail ?? title}${orsIds ? ` (${orsIds.join(', ')})` : ''}`
+    }))
+  )
+
+/** The same request, sent again, finds out what became of it. */
+const MAY_HAVE_CORRECTED =
+  'Whether it corrected the ORS IDs is not known. Send the same changes again to find out.'
+
+/**
+ * Sends the request to the registration service, or with `dryRun` asks what it
+ * would change. Its refusal becomes a 422 that says why, and any other
  * failure a 502.
  *
  * @param {RegAccredApiConfig} regAccredApi
- * @param {OrsIdCorrectionRequest} correction
+ * @param {OrsIdCorrectionCall} call
  * @param {{ dryRun: boolean, logger: TypedLogger }} options
- * @returns {Promise<RegistrationServiceOutcome>}
+ * @returns {Promise<CorrectionResult>}
  */
 export const askRegistrationService = async (
   regAccredApi,
-  correction,
+  call,
   { dryRun, logger }
 ) => {
-  assertRegistrationServiceConfigured(regAccredApi)
   try {
-    return await setRegistrationServiceOrsIds(regAccredApi, correction, {
-      dryRun
-    })
+    return await setRegistrationServiceOrsIds(regAccredApi, call, { dryRun })
   } catch (error) {
     if (error instanceof RegistrationServiceRefusal) {
-      throw refused(error, correction.changes)
-    }
-    if (error instanceof IndistinctSites) {
-      throw indistinct(error, correction.changes)
+      throw refused(error)
     }
     logger.error({
       err: /** @type {Error} */ (error),
-      message: `The registration service failed the ORS ID correction of registration ${correction.registrationNumber}`,
+      message: `The registration service failed the ORS ID correction of registration ${call.registrationNumber}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.RESPONSE_FAILURE

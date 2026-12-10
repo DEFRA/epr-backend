@@ -25,31 +25,44 @@ const ORS_IDS_URL = `${regAccredApi.baseUrl}/admin/registrations/:registrationNu
 export const changes = [
   {
     copy: { year: 2027, applicationReference: 'APP-0001', siteId: 7 },
+    currentOrsId: '002',
     newOrsId: '004'
   },
   {
     copy: { year: 2027, applicationReference: 'APP-0001', siteId: 9 },
+    currentOrsId: '004',
     newOrsId: null
   }
 ]
 
-/** What RA-867's draft says the registration service answers with. */
+/** The pairs that make the changes. */
+export const pairs = [
+  { from: '002', to: '004' },
+  { from: '004', to: null }
+]
+
+/** What RA-867 says the registration service answers with. */
 export const registrationServiceResult = {
+  requestId: '6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b',
   dryRun: false,
   changed: true,
   registrationNumber: REGISTRATION_NUMBER,
-  sites: [
-    { siteRef: '7', previousOrsId: '002', orsId: '004', outcome: 'corrected' },
-    { siteRef: '9', previousOrsId: '004', orsId: '011', outcome: 'generated' }
+  pairs: [
+    { from: '002', to: '004', outcome: 'corrected', years: [2027] },
+    { from: '004', to: '011', outcome: 'generated', years: [2027] }
   ],
+  released: [],
+  warnings: [],
   applications: [{ applicationReference: 'APP-0001', year: 2027 }]
 }
 
-/** What the registration service says became of each site, as the module holds it. */
-export const appliedSites = [
-  { siteId: 7, previousOrsId: '002', orsId: '004', outcome: 'corrected' },
-  { siteId: 9, previousOrsId: '004', orsId: '011', outcome: 'generated' }
-]
+/** What the registration service says it did, as the module holds it. */
+export const appliedResult = {
+  pairs: registrationServiceResult.pairs,
+  released: [],
+  warnings: [],
+  applications: [{ year: 2027, applicationReference: 'APP-0001' }]
+}
 
 /**
  * Has the stand-in registration service answer every ORS ID call with
@@ -71,66 +84,6 @@ export const serveOrsIds = (
     })
   )
   return requests
-}
-
-const REGISTRATION_URL = `${regAccredApi.baseUrl}/v1/organisations/:organisationNumber/registrations/:registrationNumber`
-
-/**
- * The ORS ID each changed site has before the changes, by siteId.
- *
- * @type {Record<number, string>}
- */
-export const orsIdsBefore = { 7: '002', 9: '004' }
-
-/** The changes, as a correction records them. */
-export const recordedChanges = changes.map((change) => ({
-  ...change,
-  previousOrsId: orsIdsBefore[change.copy.siteId]
-}))
-
-/**
- * The registration as the stand-in registration service holds it, with its
- * sites at the ORS IDs given.
- *
- * @param {Record<number, string | null>} orsIds - each site's ORS ID, by siteId
- */
-export const registrationHolding = (orsIds) => ({
-  organisationNumber: Number(ORGANISATION_NUMBER),
-  registrationNumber: REGISTRATION_NUMBER,
-  applications: [
-    {
-      year: 2027,
-      applicationReference: 'APP-0001',
-      applicationStatus: 'submitted',
-      overseasSites: Object.entries(orsIds).map(([siteId, orsId]) => ({
-        siteId: Number(siteId),
-        orsId,
-        siteName: `Site ${siteId}`,
-        selected: true
-      }))
-    }
-  ]
-})
-
-/**
- * Has the stand-in registration service answer every read of the
- * registration with `respond`, and counts the reads.
- *
- * @param {SetupServer} mswServer
- * @param {() => Response} [respond]
- */
-export const serveRegistration = (
-  mswServer,
-  respond = () => HttpResponse.json(registrationHolding(orsIdsBefore))
-) => {
-  const reads = { count: 0 }
-  mswServer.use(
-    http.get(REGISTRATION_URL, () => {
-      reads.count += 1
-      return respond()
-    })
-  )
-  return reads
 }
 
 /**

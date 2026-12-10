@@ -22,18 +22,17 @@ import { createInMemoryOrsIdCorrectionsRepository } from '../repository/inmemory
 import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
-  appliedSites,
+  appliedResult,
   changes,
   correctionDocumentOf,
   createServerWithCorrections,
-  orsIdsBefore,
+  pairs,
   problemResponse,
-  recordedChanges,
   regAccredApi,
-  registrationHolding,
-  serveOrsIds,
-  serveRegistration
+  serveOrsIds
 } from './route-test-helpers.js'
+
+/** @import { PendingCorrection } from '../repository/port.js' */
 
 const correctionUrl = `/organisations/${ORGANISATION_NUMBER}/registrations/${REGISTRATION_NUMBER}/ors-id-correction`
 
@@ -44,10 +43,22 @@ const key = {
 
 const now = new Date('2026-12-10T11:45:00.000Z')
 
+const REASON = 'ORS IDs aligned with the regulator-approved overseas site list'
+
+const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
+
 const documentOf = (
   /** @type {Parameters<typeof correctionDocumentOf>[1]} */ attributes = undefined,
   /** @type {object} */ resource = {}
 ) => correctionDocumentOf('orsIdCorrections', attributes, resource)
+
+/** @param {unknown[]} given */
+const documentChanging = (given) =>
+  documentOf({
+    organisationNumber: ORGANISATION_NUMBER,
+    registrationNumber: REGISTRATION_NUMBER,
+    changes: given
+  })
 
 /** @param {object} payload */
 const postRequest = (payload) => ({
@@ -63,12 +74,67 @@ const person = {
   name: 'An Admin'
 }
 
+/**
+ * The correction's changes, sent earlier by someone else, with no known
+ * outcome.
+ *
+ * @type {PendingCorrection}
+ */
+const pendingSentEarlier = {
+  status: 'pending',
+  ...key,
+  changes,
+  request: {
+    requestId: '0b7a5c1d-2e3f-4a5b-9c6d-7e8f9a0b1c2d',
+    pairs,
+    reason: REASON
+  },
+  correctedBy: { id: 'person-0', email: 'earlier@example.com' },
+  correctedAt: new Date('2026-12-09T16:00:00.000Z')
+}
+
+const refusal = () =>
+  problemResponse(409, {
+    title: 'The ORS IDs cannot be changed',
+    status: 409,
+    errors: [
+      {
+        code: 'ors_id_taken',
+        detail: 'A site not in the request holds 004',
+        orsIds: ['004']
+      },
+      { code: 'stale_ors_id' }
+    ]
+  })
+
+const refusedErrors = [
+  {
+    status: '422',
+    code: 'registration-service-refused',
+    title: 'The registration service refused the correction',
+    detail: 'ors_id_taken: A site not in the request holds 004 (004)'
+  },
+  {
+    status: '422',
+    code: 'registration-service-refused',
+    title: 'The registration service refused the correction',
+    detail: 'stale_ors_id: The ORS IDs cannot be changed'
+  }
+]
+
+const unknownOutcome = {
+  status: '502',
+  code: 'registration-service-failed',
+  title: 'The registration service did not answer as it should',
+  detail:
+    'Whether it corrected the ORS IDs is not known. Send the same changes again to find out.'
+}
+
 describe('POST /ors-id-corrections', () => {
   const mswServer = setupAuthContext().getServer()
 
   beforeEach(() => {
     vi.useFakeTimers({ now, toFake: ['Date'] })
-    serveRegistration(mswServer)
   })
 
   afterEach(() => {
@@ -87,7 +153,27 @@ describe('POST /ors-id-corrections', () => {
     )
   })
 
-  it('has the registration service correct the ORS IDs, then records and returns the correction with what became of each site, with where it lives', async () => {
+  it('sends the registration service a request with a new request ID, the pairs and the reason, for the person applying', async () => {
+    const requests = serveOrsIds(mswServer)
+    const { server } = await createServerWithCorrections()
+
+    await server.inject({
+      ...postRequest(documentOf()),
+      ...asServiceMaintainerWrite(person)
+    })
+
+    expect(requests).toHaveLength(1)
+    expect(new URL(requests[0].url).searchParams.get('dryRun')).toBe('false')
+    expect(requests[0].headers.get('x-cdp-user-id')).toBe(person.id)
+    expect(requests[0].headers.get('x-cdp-user-name')).toBe(person.name)
+    expect(await requests[0].json()).toStrictEqual({
+      requestId: expect.stringMatching(UUID),
+      pairs,
+      reason: REASON
+    })
+  })
+
+  it('records and returns the correction with what the registration service says it did, with where it lives', async () => {
     const requests = serveOrsIds(mswServer)
     const { server, repository } = await createServerWithCorrections()
 
@@ -96,14 +182,6 @@ describe('POST /ors-id-corrections', () => {
       ...asServiceMaintainerWrite(person)
     })
 
-    const correction = {
-      status: 'corrected',
-      ...key,
-      changes: recordedChanges,
-      sites: appliedSites,
-      correctedBy: person,
-      correctedAt: now
-    }
     expect(response.statusCode).toBe(StatusCodes.CREATED)
     expect(response.headers.location).toBe(correctionUrl)
     expect(jsonApiBodyOf(response)).toStrictEqual({
@@ -115,17 +193,23 @@ describe('POST /ors-id-corrections', () => {
           organisationNumber: ORGANISATION_NUMBER,
           registrationNumber: REGISTRATION_NUMBER,
           status: 'corrected',
-          changes: recordedChanges,
-          sites: appliedSites,
+          changes,
+          result: appliedResult,
           correctedBy: person,
           correctedAt: now.toISOString()
         }
       },
       links: { self: correctionUrl }
     })
-    expect(await repository.find(key)).toStrictEqual(correction)
-    expect(requests).toHaveLength(1)
-    expect(new URL(requests[0].url).searchParams.get('dryRun')).toBe('false')
+    expect(await repository.find(key)).toStrictEqual({
+      status: 'corrected',
+      ...key,
+      changes,
+      request: await requests[0].json(),
+      result: appliedResult,
+      correctedBy: person,
+      correctedAt: now
+    })
   })
 
   it('records a person with no name by their email', async () => {
@@ -145,6 +229,80 @@ describe('POST /ors-id-corrections', () => {
       id: 'person-2',
       email: 'nameless@example.com'
     })
+  })
+
+  it('sends a pair once, however many copies hold it, and leaves out a change to the ORS ID a copy already has', async () => {
+    const requests = serveOrsIds(mswServer)
+    const { server } = await createServerWithCorrections()
+
+    await server.inject({
+      ...postRequest(
+        documentChanging([
+          changes[0],
+          {
+            ...changes[0],
+            copy: { ...changes[0].copy, applicationReference: 'APP-0002' }
+          },
+          {
+            copy: { year: 2027, siteId: 11 },
+            currentOrsId: '005',
+            newOrsId: '005'
+          }
+        ])
+      ),
+      ...asServiceMaintainerWrite(person)
+    })
+
+    expect(await requests[0].json()).toMatchObject({
+      pairs: [{ from: '002', to: '004' }]
+    })
+  })
+
+  it('refuses changes that leave nothing to change, sending and recording nothing', async () => {
+    const requests = serveOrsIds(mswServer)
+    const { server, repository } = await createServerWithCorrections()
+
+    const response = await server.inject({
+      ...postRequest(
+        documentChanging([{ ...changes[0], newOrsId: changes[0].currentOrsId }])
+      ),
+      ...asServiceMaintainerWrite(person)
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expect(jsonApiBodyOf(response).errors).toStrictEqual([
+      {
+        status: '422',
+        code: 'nothing-to-change',
+        title: 'Every copy already has the ORS ID the changes give it'
+      }
+    ])
+    expect(requests).toHaveLength(0)
+    expect(await repository.find(key)).toBeNull()
+  })
+
+  it('refuses, with an error on each, a change to a copy with no ORS ID, which no pair can name', async () => {
+    const requests = serveOrsIds(mswServer)
+    const { server, repository } = await createServerWithCorrections()
+
+    const response = await server.inject({
+      ...postRequest(
+        documentChanging([changes[0], { ...changes[1], currentOrsId: null }])
+      ),
+      ...asServiceMaintainerWrite(person)
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expect(jsonApiBodyOf(response).errors).toStrictEqual([
+      {
+        status: '422',
+        code: 'copy-has-no-ors-id',
+        title: 'The copy has no ORS ID for the registration service to change',
+        source: { pointer: '/data/attributes/changes/1' }
+      }
+    ])
+    expect(requests).toHaveLength(0)
+    expect(await repository.find(key)).toBeNull()
   })
 
   it('refuses a registration already corrected, without asking the registration service again', async () => {
@@ -173,7 +331,7 @@ describe('POST /ors-id-corrections', () => {
     expect(await repository.find(key)).toStrictEqual(first)
   })
 
-  it('refuses a correction recorded while the registration service was being asked, keeping the first', async () => {
+  it('refuses a correction recorded while this one was being made, keeping the first', async () => {
     serveOrsIds(mswServer)
     const createRepository = createInMemoryOrsIdCorrectionsRepository()
     const repository = createRepository(invalidArg(null))
@@ -198,15 +356,8 @@ describe('POST /ors-id-corrections', () => {
     expect(await repository.find(key)).toStrictEqual(recordedMeanwhile)
   })
 
-  it('refuses with an error on each change the registration service names, and records nothing', async () => {
-    serveOrsIds(mswServer, () =>
-      problemResponse(409, {
-        code: 'duplicate_ors_id',
-        title: 'Two sites would share an ORS ID',
-        detail: 'Sites 7 and 9 would both be 004',
-        siteRefs: ['7', '9']
-      })
-    )
+  it('passes on each problem with which the registration service refuses a new request, and removes its record', async () => {
+    serveOrsIds(mswServer, refusal)
     const { server, repository } = await createServerWithCorrections()
 
     const response = await server.inject({
@@ -214,159 +365,182 @@ describe('POST /ors-id-corrections', () => {
       ...asServiceMaintainerWrite(person)
     })
 
-    const error = {
-      status: '422',
-      code: 'registration-service-refused',
-      title: 'The registration service refused the correction',
-      detail: 'duplicate_ors_id: Sites 7 and 9 would both be 004'
+    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expect(jsonApiBodyOf(response)).toStrictEqual({ errors: refusedErrors })
+    expect(await repository.find(key)).toBeNull()
+  })
+
+  it.for([
+    {
+      given: 'fails',
+      respond: () => new HttpResponse('Down', { status: 500 })
+    },
+    {
+      given: 'says the registration changed meanwhile',
+      respond: () =>
+        problemResponse(409, {
+          title: 'The registration changed',
+          errors: [{ code: 'concurrent_change' }]
+        })
     }
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(jsonApiBodyOf(response)).toStrictEqual({
-      errors: [
-        { ...error, source: { pointer: '/data/attributes/changes/0' } },
-        { ...error, source: { pointer: '/data/attributes/changes/1' } }
-      ]
-    })
-    expect(await repository.find(key)).toBeNull()
-  })
+  ])(
+    'answers 502 and leaves the request pending when the registration service $given, logging why',
+    async ({ respond }) => {
+      const requests = serveOrsIds(mswServer, respond)
+      const { server, repository } = await createServerWithCorrections()
 
-  it('refuses with one error for the whole correction where the registration service names no change, giving its title where it has no detail', async () => {
-    serveOrsIds(mswServer, () =>
-      problemResponse(404, {
-        code: 'registration_not_found',
-        title: 'No registration with that number'
+      const response = await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
       })
-    )
-    const { server } = await createServerWithCorrections()
 
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(jsonApiBodyOf(response)).toStrictEqual({
-      errors: [
-        {
-          status: '422',
-          code: 'registration-service-refused',
-          title: 'The registration service refused the correction',
-          detail: 'registration_not_found: No registration with that number'
-        }
-      ]
-    })
-  })
-
-  it('answers 502 and leaves the correction pending when the registration service fails, logging why', async () => {
-    serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
-    const { server, repository } = await createServerWithCorrections()
-
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.BAD_GATEWAY)
-    expect(jsonApiBodyOf(response)).toStrictEqual({
-      errors: [
-        {
-          status: '502',
-          code: 'registration-service-failed',
-          title: 'The registration service did not answer as it should',
-          detail:
-            'Whether it corrected the ORS IDs is not known. The correction stays pending until a completion finds out.'
-        }
-      ]
-    })
-    expect(await repository.find(key)).toStrictEqual({
-      status: 'pending',
-      ...key,
-      changes: recordedChanges,
-      correctedBy: person,
-      correctedAt: now
-    })
-    expect(server.loggerMocks.error).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: `The registration service failed the ORS ID correction of registration ${REGISTRATION_NUMBER}`
+      expect(response.statusCode).toBe(StatusCodes.BAD_GATEWAY)
+      expect(jsonApiBodyOf(response)).toStrictEqual({
+        errors: [unknownOutcome]
       })
-    )
-  })
-
-  it('refuses a change to a copy the registration service does not hold, asking it to change nothing and recording nothing', async () => {
-    const requests = serveOrsIds(mswServer)
-    serveRegistration(mswServer, () =>
-      HttpResponse.json(registrationHolding({ 7: '002' }))
-    )
-    const { server, repository } = await createServerWithCorrections()
-
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(jsonApiBodyOf(response).errors).toStrictEqual([
-      {
-        status: '422',
-        code: 'copy-not-held',
-        title: 'The registration service holds no such copy of the site',
-        source: { pointer: '/data/attributes/changes/1' }
-      }
-    ])
-    expect(requests).toHaveLength(0)
-    expect(await repository.find(key)).toBeNull()
-  })
-
-  it('refuses every change where the registration service holds no such registration', async () => {
-    const requests = serveOrsIds(mswServer)
-    serveRegistration(
-      mswServer,
-      () => new HttpResponse(null, { status: StatusCodes.NOT_FOUND })
-    )
-    const { server } = await createServerWithCorrections()
-
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(
-      jsonApiBodyOf(response).errors.map(
-        (/** @type {{ code: string }} */ { code }) => code
+      expect(await repository.find(key)).toStrictEqual({
+        status: 'pending',
+        ...key,
+        changes,
+        request: await requests[0].json(),
+        correctedBy: person,
+        correctedAt: now
+      })
+      expect(server.loggerMocks.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: `The registration service failed the ORS ID correction of registration ${REGISTRATION_NUMBER}`
+        })
       )
-    ).toStrictEqual(['copy-not-held', 'copy-not-held'])
-    expect(requests).toHaveLength(0)
-  })
+    }
+  )
 
-  it('answers 502, asking nothing to change and recording nothing, when the registration service cannot be read', async () => {
-    const requests = serveOrsIds(mswServer)
-    serveRegistration(
-      mswServer,
-      () => new HttpResponse('Down', { status: 500 })
-    )
-    const { server, repository } = await createServerWithCorrections()
+  describe('with changes sent earlier and no known outcome', () => {
+    it('sends the same request again, for the person who first sent it, and records what became of it', async () => {
+      const requests = serveOrsIds(mswServer, () =>
+        HttpResponse.json({ changed: false, ...appliedResult })
+      )
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
 
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
+      const response = await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CREATED)
+      expect(requests).toHaveLength(1)
+      expect(await requests[0].json()).toStrictEqual(pendingSentEarlier.request)
+      expect(requests[0].headers.get('x-cdp-user-id')).toBe('person-0')
+      expect(requests[0].headers.get('x-cdp-user-name')).toBe(
+        'earlier@example.com'
+      )
+      expect(await repository.find(key)).toStrictEqual({
+        ...pendingSentEarlier,
+        status: 'corrected',
+        result: appliedResult
+      })
     })
 
-    expect(response.statusCode).toBe(StatusCodes.BAD_GATEWAY)
-    expect(jsonApiBodyOf(response).errors).toStrictEqual([
-      {
-        status: '502',
-        code: 'registration-service-failed',
-        title: 'The registration service did not answer as it should'
-      }
-    ])
-    expect(requests).toHaveLength(0)
-    expect(await repository.find(key)).toBeNull()
-    expect(server.loggerMocks.error).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: `The registration service failed the read of registration ${REGISTRATION_NUMBER}`
+    it('sends it again for the same changes in another order', async () => {
+      const requests = serveOrsIds(mswServer)
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
+
+      const response = await server.inject({
+        ...postRequest(documentChanging([changes[1], changes[0]])),
+        ...asServiceMaintainerWrite(person)
       })
-    )
+
+      expect(response.statusCode).toBe(StatusCodes.CREATED)
+      expect(await requests[0].json()).toStrictEqual(pendingSentEarlier.request)
+    })
+
+    it('passes on a refusal of the request sent again, and keeps it pending, in case the first sending was applied', async () => {
+      serveOrsIds(mswServer, refusal)
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
+
+      const response = await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expect(jsonApiBodyOf(response)).toStrictEqual({ errors: refusedErrors })
+      expect(await repository.find(key)).toStrictEqual(pendingSentEarlier)
+    })
+
+    it('answers 502 and keeps it pending when the registration service fails again', async () => {
+      serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
+
+      const response = await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.BAD_GATEWAY)
+      expect(jsonApiBodyOf(response)).toStrictEqual({
+        errors: [unknownOutcome]
+      })
+      expect(await repository.find(key)).toStrictEqual(pendingSentEarlier)
+    })
+
+    it.for([
+      { given: 'a different new ORS ID', change: { newOrsId: '005' } },
+      { given: 'a different current ORS ID', change: { currentOrsId: '003' } },
+      {
+        given: 'a different copy',
+        change: { copy: { year: 2027, siteId: 12 } }
+      },
+      {
+        given: 'a different application',
+        change: { copy: { ...changes[0].copy, applicationReference: 'APP-9' } }
+      },
+      {
+        given: 'a different year',
+        change: { copy: { ...changes[0].copy, year: 2028 } }
+      }
+    ])('refuses changes with $given, sending nothing', async ({ change }) => {
+      const requests = serveOrsIds(mswServer)
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
+
+      const response = await server.inject({
+        ...postRequest(
+          documentChanging([{ ...changes[0], ...change }, changes[1]])
+        ),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+      expect(jsonApiBodyOf(response).errors).toStrictEqual([
+        {
+          status: '409',
+          code: 'correction-pending',
+          title:
+            "Other changes to the registration's ORS IDs have no known outcome",
+          detail: 'Send those changes again to find out what became of them.'
+        }
+      ])
+      expect(requests).toHaveLength(0)
+      expect(await repository.find(key)).toStrictEqual(pendingSentEarlier)
+    })
+
+    it('refuses fewer changes than were sent', async () => {
+      const requests = serveOrsIds(mswServer)
+      const { server, repository } = await createServerWithCorrections()
+      await storeCorrection(repository, pendingSentEarlier)
+
+      const response = await server.inject({
+        ...postRequest(documentChanging([changes[0]])),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+      expect(requests).toHaveLength(0)
+    })
   })
 
   it('answers 503 when the connection to the registration service is not configured', async () => {
@@ -414,14 +588,7 @@ describe('POST /ors-id-corrections', () => {
   describe('the document', () => {
     it.for([
       { given: 'a valid correction', document: documentOf() },
-      {
-        given: 'an invalid one',
-        document: documentOf({
-          organisationNumber: ORGANISATION_NUMBER,
-          registrationNumber: REGISTRATION_NUMBER,
-          changes: []
-        })
-      }
+      { given: 'an invalid one', document: documentChanging([]) }
     ])(
       'refuses $given of a type other than orsIdCorrections',
       async ({ document }) => {
@@ -501,12 +668,19 @@ describe('POST /ors-id-corrections', () => {
       },
       {
         given: 'a change with no new ORS ID',
-        changes: [{ copy: changes[0].copy }],
+        changes: [{ copy: changes[0].copy, currentOrsId: '002' }],
         pointer: '/data/attributes/changes/0/newOrsId'
       },
       {
+        given: 'a change with no current ORS ID',
+        changes: [{ copy: changes[0].copy, newOrsId: '004' }],
+        pointer: '/data/attributes/changes/0/currentOrsId'
+      },
+      {
         given: 'a copy with no siteId',
-        changes: [{ copy: { year: 2027 }, newOrsId: '004' }],
+        changes: [
+          { copy: { year: 2027 }, currentOrsId: '002', newOrsId: '004' }
+        ],
         pointer: '/data/attributes/changes/0/copy/siteId'
       },
       {
@@ -521,7 +695,7 @@ describe('POST /ors-id-corrections', () => {
       },
       {
         given: 'a change with no copy, after a valid one',
-        changes: [changes[0], { newOrsId: '005' }],
+        changes: [changes[0], { currentOrsId: '003', newOrsId: '005' }],
         pointer: '/data/attributes/changes/1/copy'
       }
     ])(
@@ -530,13 +704,7 @@ describe('POST /ors-id-corrections', () => {
         const { server } = await createServerWithCorrections()
 
         const response = await server.inject({
-          ...postRequest(
-            documentOf({
-              organisationNumber: ORGANISATION_NUMBER,
-              registrationNumber: REGISTRATION_NUMBER,
-              changes: given
-            })
-          ),
+          ...postRequest(documentChanging(given)),
           ...asServiceMaintainerWrite(person)
         })
 
@@ -550,56 +718,5 @@ describe('POST /ors-id-corrections', () => {
         ])
       }
     )
-
-    it('refuses, with an error on each, copies on different applications that share a siteId, until the registration service can tell them apart', async () => {
-      const requests = serveOrsIds(mswServer)
-      const registration = registrationHolding(orsIdsBefore)
-      serveRegistration(mswServer, () =>
-        HttpResponse.json({
-          ...registration,
-          applications: [
-            ...registration.applications,
-            {
-              ...registration.applications[0],
-              applicationReference: 'APP-0002'
-            }
-          ]
-        })
-      )
-      const { server, repository } = await createServerWithCorrections()
-      const onTwoApplications = [
-        changes[0],
-        {
-          copy: { ...changes[0].copy, applicationReference: 'APP-0002' },
-          newOrsId: '004'
-        }
-      ]
-
-      const response = await server.inject({
-        ...postRequest(
-          documentOf({
-            organisationNumber: ORGANISATION_NUMBER,
-            registrationNumber: REGISTRATION_NUMBER,
-            changes: onTwoApplications
-          })
-        ),
-        ...asServiceMaintainerWrite(person)
-      })
-
-      const error = {
-        status: '422',
-        code: 'indistinct-sites',
-        title: 'The registration service cannot yet tell these copies apart'
-      }
-      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-      expect(jsonApiBodyOf(response)).toStrictEqual({
-        errors: [
-          { ...error, source: { pointer: '/data/attributes/changes/0' } },
-          { ...error, source: { pointer: '/data/attributes/changes/1' } }
-        ]
-      })
-      expect(requests).toHaveLength(0)
-      expect(await repository.find(key)).toBeNull()
-    })
   })
 })

@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { CorrectionKey, CorrectionSent, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory, OrsIdFound, RecordedChange, SiteOutcome } from './port.js' */
+/** @import { CorrectionKey, CorrectionRequest, CorrectionResult, CorrectionSent, OrsIdChange, OrsIdCorrection, OrsIdCorrectionsRepositoryFactory, RegistrationServiceProblem } from './port.js' */
 
 export const ORS_ID_CORRECTIONS_COLLECTION_NAME = 'ors-id-corrections'
 
@@ -31,6 +31,7 @@ const isDuplicate = (error) =>
  */
 const toChange = ({
   copy: { year, applicationReference, siteId },
+  currentOrsId,
   newOrsId
 }) => ({
   copy: {
@@ -38,36 +39,50 @@ const toChange = ({
     ...(applicationReference === undefined ? {} : { applicationReference }),
     siteId
   },
+  currentOrsId,
   newOrsId
 })
 
 /**
- * @param {SiteOutcome} site
- * @returns {SiteOutcome}
+ * @param {CorrectionRequest} request
+ * @returns {CorrectionRequest}
  */
-const toSiteOutcome = ({ siteId, previousOrsId, orsId, outcome }) => ({
-  siteId,
-  previousOrsId,
-  orsId,
-  outcome
+const toRequest = ({ requestId, pairs, reason }) => ({
+  requestId,
+  pairs: pairs.map(({ from, to }) => ({ from, to })),
+  reason
 })
 
 /**
- * @param {RecordedChange} change
- * @returns {RecordedChange}
+ * @param {RegistrationServiceProblem} problem
+ * @returns {RegistrationServiceProblem}
  */
-const toRecordedChange = (change) => ({
-  ...toChange(change),
-  previousOrsId: change.previousOrsId
+const toProblem = ({ code, detail, orsIds }) => ({
+  code,
+  ...(detail === undefined ? {} : { detail }),
+  ...(orsIds === undefined ? {} : { orsIds })
 })
 
 /**
- * @param {OrsIdFound} found
- * @returns {OrsIdFound}
+ * @param {CorrectionResult} result
+ * @returns {CorrectionResult}
  */
-const toOrsIdFound = ({ copy, orsId }) => ({
-  copy: toChange({ copy, newOrsId: null }).copy,
-  orsId
+const toResult = ({ pairs, released, warnings, applications }) => ({
+  pairs: pairs.map(({ from, to, outcome, years }) => ({
+    from,
+    to,
+    outcome,
+    years
+  })),
+  released,
+  warnings: warnings.map(toProblem),
+  applications: applications.map(
+    ({ year, applicationReference, accreditationNumber }) => ({
+      year,
+      ...(applicationReference === undefined ? {} : { applicationReference }),
+      ...(accreditationNumber === undefined ? {} : { accreditationNumber })
+    })
+  )
 })
 
 /**
@@ -78,12 +93,14 @@ const toCorrectionSent = ({
   organisationNumber,
   registrationNumber,
   changes,
+  request,
   correctedBy,
   correctedAt
 }) => ({
   organisationNumber,
   registrationNumber,
-  changes: changes.map(toRecordedChange),
+  changes: changes.map(toChange),
+  request: toRequest(request),
   correctedBy,
   correctedAt
 })
@@ -94,24 +111,9 @@ const toCorrectionSent = ({
  */
 const toCorrection = (document) => {
   const sent = toCorrectionSent(document)
-  switch (document.status) {
-    case 'pending':
-      return { status: 'pending', ...sent }
-    case 'corrected':
-      return {
-        status: 'corrected',
-        ...sent,
-        sites: document.sites.map(toSiteOutcome)
-      }
-    case 'confirmed':
-      return {
-        status: 'confirmed',
-        ...sent,
-        orsIdsFound: document.orsIdsFound.map(toOrsIdFound),
-        confirmedBy: document.confirmedBy,
-        confirmedAt: document.confirmedAt
-      }
-  }
+  return document.status === 'pending'
+    ? { status: 'pending', ...sent }
+    : { status: 'corrected', ...sent, result: toResult(document.result) }
 }
 
 /**

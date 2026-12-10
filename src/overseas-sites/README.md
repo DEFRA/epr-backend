@@ -4,7 +4,7 @@ This module stores the overseas reprocessing sites that exporters send waste to,
 
 Code outside the module imports from three entry points, and each lists its exports by name:
 
-- **`index.js`** is the public interface: the overseas site types, the types of the overseas sites and ORS imports repository ports, the type of the executor that sends ORS import commands, the commands themselves, the approval rule, and the read of the applications the registration service holds for a registration. It loads no route, adapter or Hapi code.
+- **`index.js`** is the public interface: the overseas site types, the types of the overseas sites and ORS imports repository ports, the type of the executor that sends ORS import commands, the commands themselves and the approval rule. It loads no route, adapter or Hapi code.
 - **`plugin.js`** holds the module's production plugins: the overseas sites routes and the MongoDB adapters of both repositories. It also exports the ORS import command handlers that the queue consumer runs. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 - **`test-support.js`** holds what tests need: the in-memory overseas sites repository, the plugins of both in-memory repositories and the overseas site builder. Only a test may import it. The test server registers those plugins.
 

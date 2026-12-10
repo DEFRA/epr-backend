@@ -8,7 +8,6 @@ import {
 } from '#test/json-api-route-tests.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
-  buildConfirmedCorrection,
   buildOrsIdCorrection,
   buildPendingCorrection,
   storeCorrection
@@ -16,8 +15,6 @@ import {
 import { createServerWithCorrections } from './route-test-helpers.js'
 
 const correction = buildOrsIdCorrection()
-
-const confirmed = buildConfirmedCorrection()
 
 const url = `/organisations/${correction.organisationNumber}/registrations/${correction.registrationNumber}/ors-id-correction`
 
@@ -43,16 +40,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     {
       status: 'corrected',
       stored: correction,
-      outcome: { sites: correction.sites }
-    },
-    {
-      status: 'confirmed',
-      stored: confirmed,
-      outcome: {
-        orsIdsFound: confirmed.orsIdsFound,
-        confirmedBy: confirmed.confirmedBy,
-        confirmedAt: '2026-12-10T11:00:00.000Z'
-      }
+      outcome: { result: correction.result }
     }
   ])(
     "reads the registration's $status correction, with what its status holds",

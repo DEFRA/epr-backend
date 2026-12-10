@@ -3,7 +3,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 
-/** @import { AnsweredCorrection, ConfirmedCorrection, OrsIdCorrection, OrsIdCorrectionsRepository, PendingCorrection } from '../port.js' */
+/** @import { AnsweredCorrection, OrsIdCorrection, OrsIdCorrectionsRepository, PendingCorrection } from '../port.js' */
 
 /**
  * A made-up correction of two copies on one application, sent and not yet
@@ -19,11 +19,19 @@ export const buildPendingCorrection = (overrides = {}) => ({
   changes: [
     {
       copy: { year: 2027, applicationReference: 'APP-EXAMPLE-1', siteId: 1 },
-      newOrsId: '004',
-      previousOrsId: '002'
+      currentOrsId: '002',
+      newOrsId: '004'
     },
-    { copy: { year: 2027, siteId: 2 }, newOrsId: null, previousOrsId: '004' }
+    { copy: { year: 2027, siteId: 2 }, currentOrsId: '004', newOrsId: null }
   ],
+  request: {
+    requestId: '6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b',
+    pairs: [
+      { from: '002', to: '004' },
+      { from: '004', to: null }
+    ],
+    reason: 'ORS IDs aligned with the regulator-approved overseas site list'
+  },
   correctedBy: { id: 'user-1', email: 'admin@example.com', name: 'An Admin' },
   correctedAt: new Date('2026-12-10T10:00:00.000Z'),
   ...overrides
@@ -38,32 +46,29 @@ export const buildPendingCorrection = (overrides = {}) => ({
 export const buildOrsIdCorrection = (overrides = {}) => ({
   ...buildPendingCorrection(),
   status: 'corrected',
-  sites: [
-    { siteId: 1, previousOrsId: '002', orsId: '004', outcome: 'corrected' },
-    { siteId: 2, previousOrsId: '004', orsId: '011', outcome: 'generated' }
-  ],
-  ...overrides
-})
-
-/**
- * The made-up correction, as a person completed it from a read of the
- * registration service.
- *
- * @param {Partial<ConfirmedCorrection>} [overrides]
- * @returns {ConfirmedCorrection}
- */
-export const buildConfirmedCorrection = (overrides = {}) => ({
-  ...buildPendingCorrection(),
-  status: 'confirmed',
-  orsIdsFound: [
-    {
-      copy: { year: 2027, applicationReference: 'APP-EXAMPLE-1', siteId: 1 },
-      orsId: '004'
-    },
-    { copy: { year: 2027, siteId: 2 }, orsId: '011' }
-  ],
-  confirmedBy: { id: 'user-2', email: 'checker@example.com' },
-  confirmedAt: new Date('2026-12-10T11:00:00.000Z'),
+  result: {
+    pairs: [
+      { from: '002', to: '004', outcome: 'corrected', years: [2027] },
+      { from: '004', to: '011', outcome: 'generated', years: [2026, 2027] }
+    ],
+    released: ['009'],
+    warnings: [
+      {
+        code: 'duplicate_ors_id',
+        detail: 'Two sites hold 007',
+        orsIds: ['007']
+      },
+      { code: 'no_ors_id' }
+    ],
+    applications: [
+      {
+        year: 2027,
+        applicationReference: 'APP-EXAMPLE-1',
+        accreditationNumber: 'A27EX0000000001PL'
+      },
+      { year: 2027 }
+    ]
+  },
   ...overrides
 })
 
@@ -75,16 +80,11 @@ export const buildConfirmedCorrection = (overrides = {}) => ({
  * @param {OrsIdCorrection} correction
  */
 export const storeCorrection = async (repository, correction) => {
-  const { organisationNumber, registrationNumber, changes } = correction
-  await repository.create({
-    status: 'pending',
-    organisationNumber,
-    registrationNumber,
-    changes,
-    correctedBy: correction.correctedBy,
-    correctedAt: correction.correctedAt
-  })
-  if (correction.status !== 'pending') {
-    await repository.complete(correction)
+  if (correction.status === 'pending') {
+    await repository.create(correction)
+    return
   }
+  const { result: _result, ...sent } = correction
+  await repository.create({ ...sent, status: 'pending' })
+  await repository.complete(correction)
 }

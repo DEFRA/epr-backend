@@ -16,9 +16,13 @@ import { buildPendingCorrection } from '../repository/contract/test-data.js'
 import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
+  appliedResult,
+  changes,
   correctionDocumentOf,
   createServerWithCorrections,
+  pairs,
   problemResponse,
+  regAccredApi,
   registrationServiceResult,
   serveOrsIds
 } from './route-test-helpers.js'
@@ -55,7 +59,7 @@ describe('POST /ors-id-correction-previews', () => {
     )
   })
 
-  it('asks the registration service for a dry run and gives what it would change, by siteId, keeping nothing', async () => {
+  it('asks the registration service for a dry run of the pairs and gives what it would do, keeping nothing', async () => {
     const requests = serveOrsIds(mswServer, () =>
       HttpResponse.json({ ...registrationServiceResult, dryRun: true })
     )
@@ -63,7 +67,11 @@ describe('POST /ors-id-correction-previews', () => {
 
     const response = await server.inject({
       ...previewRequest(document),
-      ...asServiceMaintainerWrite()
+      ...asServiceMaintainerWrite({
+        id: 'person-1',
+        email: 'admin@example.com',
+        name: 'An Admin'
+      })
     })
 
     expect(response.statusCode).toBe(StatusCodes.OK)
@@ -74,39 +82,27 @@ describe('POST /ors-id-correction-previews', () => {
         attributes: {
           organisationNumber: ORGANISATION_NUMBER,
           registrationNumber: REGISTRATION_NUMBER,
-          changed: true,
-          sites: [
-            {
-              siteId: 7,
-              previousOrsId: '002',
-              orsId: '004',
-              outcome: 'corrected'
-            },
-            {
-              siteId: 9,
-              previousOrsId: '004',
-              orsId: '011',
-              outcome: 'generated'
-            }
-          ]
+          result: appliedResult
         }
       }
     })
     expect(new URL(requests[0].url).searchParams.get('dryRun')).toBe('true')
+    expect(requests[0].headers.get('x-cdp-user-id')).toBe('person-1')
+    expect(await requests[0].json()).toStrictEqual({
+      requestId: expect.any(String),
+      pairs,
+      reason: 'ORS IDs aligned with the regulator-approved overseas site list'
+    })
     expect(await repository.find(key)).toBeNull()
   })
 
-  it('previews a registration already corrected, which the registration service says changes nothing', async () => {
+  it('previews a registration whose changes are pending, leaving them as they are', async () => {
     serveOrsIds(mswServer, () =>
-      HttpResponse.json({
-        ...registrationServiceResult,
-        dryRun: true,
-        changed: false,
-        sites: []
-      })
+      HttpResponse.json({ ...registrationServiceResult, dryRun: true })
     )
     const { server, repository } = await createServerWithCorrections()
-    await repository.create(buildPendingCorrection(key))
+    const pending = buildPendingCorrection(key)
+    await repository.create(pending)
 
     const response = await server.inject({
       ...previewRequest(document),
@@ -114,17 +110,47 @@ describe('POST /ors-id-correction-previews', () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.OK)
-    expect(jsonApiBodyOf(response).data.attributes).toMatchObject({
-      changed: false,
-      sites: []
+    expect(await repository.find(key)).toStrictEqual(pending)
+  })
+
+  it('refuses changes it cannot pair, asking the registration service nothing', async () => {
+    const requests = serveOrsIds(mswServer)
+    const { server } = await createServerWithCorrections()
+
+    const response = await server.inject({
+      ...previewRequest(
+        correctionDocumentOf('orsIdCorrectionPreviews', {
+          organisationNumber: ORGANISATION_NUMBER,
+          registrationNumber: REGISTRATION_NUMBER,
+          changes: [{ ...changes[0], currentOrsId: null }]
+        })
+      ),
+      ...asServiceMaintainerWrite()
     })
+
+    expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expect(jsonApiBodyOf(response).errors[0].code).toBe('copy-has-no-ors-id')
+    expect(requests).toHaveLength(0)
+  })
+
+  it('answers 503 when the connection to the registration service is not configured', async () => {
+    const { server } = await createServerWithCorrections({
+      config: { regAccredApi: { ...regAccredApi, sharedSecret: '' } }
+    })
+
+    const response = await server.inject({
+      ...previewRequest(document),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.SERVICE_UNAVAILABLE)
   })
 
   it('passes on the registration service refusing the correction', async () => {
     serveOrsIds(mswServer, () =>
       problemResponse(422, {
-        code: 'ors_id_capacity_exceeded',
-        title: 'There is no room for new ORS IDs above 999'
+        title: 'There is no room for new ORS IDs above 999',
+        errors: [{ code: 'ors_id_capacity_exceeded' }]
       })
     )
     const { server } = await createServerWithCorrections()

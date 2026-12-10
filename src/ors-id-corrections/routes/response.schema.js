@@ -1,11 +1,7 @@
 import Joi from 'joi'
 
-import {
-  COMPLETION_RESOURCE_TYPE,
-  PREVIEW_RESOURCE_TYPE,
-  RESOURCE_TYPE
-} from './resource.js'
-import { orsIdChange, siteCopy } from './write.schema.js'
+import { PREVIEW_RESOURCE_TYPE, RESOURCE_TYPE } from './resource.js'
+import { orsIdChange } from './write.schema.js'
 
 const selfLink = Joi.object({ self: Joi.string().required() })
 
@@ -14,29 +10,51 @@ const registration = {
   registrationNumber: Joi.string().required()
 }
 
-/** What became of one site, as the registration service says. */
-const siteOutcome = Joi.object({
-  siteId: Joi.number().integer().required(),
-  previousOrsId: Joi.string().allow(null).required(),
-  orsId: Joi.string().required(),
-  outcome: Joi.string().required()
-})
-
 const person = Joi.object({
   id: Joi.string().required(),
   email: Joi.string().required(),
   name: Joi.string()
 })
 
-/** A change, with the ORS ID its copy had before the change was sent. */
-const recordedChange = orsIdChange.keys({
-  previousOrsId: Joi.string().allow(null).required()
+/** A problem the registration service names. */
+const problem = Joi.object({
+  code: Joi.string().required(),
+  detail: Joi.string(),
+  orsIds: Joi.array().items(Joi.string())
+})
+
+/**
+ * What the registration service says it did, or with a dry run would do. Each
+ * list keeps the registration service's order.
+ */
+const result = Joi.object({
+  pairs: Joi.array()
+    .items(
+      Joi.object({
+        from: Joi.string().required(),
+        to: Joi.string().required(),
+        outcome: Joi.string().required(),
+        years: Joi.array().items(Joi.number().integer()).required()
+      })
+    )
+    .required(),
+  released: Joi.array().items(Joi.string()).required(),
+  warnings: Joi.array().items(problem).required(),
+  applications: Joi.array()
+    .items(
+      Joi.object({
+        year: Joi.number().integer().required(),
+        applicationReference: Joi.string(),
+        accreditationNumber: Joi.string()
+      })
+    )
+    .required()
 })
 
 /** What every correction holds, whatever its status. */
 const correctionSent = {
   ...registration,
-  changes: Joi.array().items(recordedChange).required(),
+  changes: Joi.array().items(orsIdChange).required(),
   correctedBy: person.required(),
   correctedAt: Joi.string().isoDate().required()
 }
@@ -51,36 +69,19 @@ const pendingAttributes = Joi.object({
 const correctedAttributes = Joi.object({
   ...correctionSent,
   status: Joi.valid('corrected').required(),
-  sites: Joi.array().items(siteOutcome).required()
-})
-
-/** Changes a person found in place by reading the registration service. */
-const confirmedAttributes = Joi.object({
-  ...correctionSent,
-  status: Joi.valid('confirmed').required(),
-  orsIdsFound: Joi.array()
-    .items(
-      Joi.object({
-        copy: siteCopy.required(),
-        orsId: Joi.string().required()
-      })
-    )
-    .required(),
-  confirmedBy: person.required(),
-  confirmedAt: Joi.string().isoDate().required()
+  result: result.required()
 })
 
 /**
  * A correction as a JSON:API resource object, whose attributes its status
- * decides. `changes` and `orsIdsFound` keep the order the correction was made
- * in, and `sites` the registration service's order.
+ * decides. `changes` keeps the order the correction was made in.
  */
 const correctionResource = Joi.object({
   type: Joi.valid(RESOURCE_TYPE).required(),
   id: Joi.string().required(),
   links: selfLink.required(),
   attributes: Joi.alternatives()
-    .try(pendingAttributes, correctedAttributes, confirmedAttributes)
+    .try(pendingAttributes, correctedAttributes)
     .required()
 })
 
@@ -98,7 +99,7 @@ export const correctionsResponseSchema = Joi.object({
 
 /**
  * The document that says what a correction would change. A preview is not
- * kept, so it has no address. `sites` keeps the registration service's order.
+ * kept, so it has no address.
  */
 export const previewResponseSchema = Joi.object({
   data: Joi.object({
@@ -106,24 +107,7 @@ export const previewResponseSchema = Joi.object({
     id: Joi.string().required(),
     attributes: Joi.object({
       ...registration,
-      changed: Joi.boolean().required(),
-      sites: Joi.array().items(siteOutcome).required()
-    }).required()
-  }).required()
-})
-
-/**
- * The document that says what a completion did with a pending correction:
- * confirmed it, or removed it because the registration service holds none of
- * its changes. A completion is not kept, so it has no address.
- */
-export const completionResponseSchema = Joi.object({
-  data: Joi.object({
-    type: Joi.valid(COMPLETION_RESOURCE_TYPE).required(),
-    id: Joi.string().required(),
-    attributes: Joi.object({
-      ...registration,
-      outcome: Joi.valid('confirmed', 'removed').required()
+      result: result.required()
     }).required()
   }).required()
 })

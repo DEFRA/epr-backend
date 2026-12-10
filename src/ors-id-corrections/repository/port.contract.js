@@ -6,7 +6,6 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import {
-  buildConfirmedCorrection,
   buildOrsIdCorrection,
   buildPendingCorrection,
   storeCorrection
@@ -97,8 +96,8 @@ export const testOrsIdCorrectionsRepositoryContract = (it) => {
         changes: [
           {
             copy: { year: 2028, siteId: 5 },
-            newOrsId: '009',
-            previousOrsId: null
+            currentOrsId: '003',
+            newOrsId: '009'
           }
         ]
       })
@@ -128,7 +127,7 @@ export const testOrsIdCorrectionsRepositoryContract = (it) => {
       orsIdCorrectionsRepository
     }) => {
       const repository = orsIdCorrectionsRepository()
-      const latest = buildConfirmedCorrection({
+      const latest = buildOrsIdCorrection({
         registrationNumber: uniqueRegistrationNumber('R27Z')
       })
       const later = buildOrsIdCorrection({
@@ -163,25 +162,16 @@ export const testOrsIdCorrectionsRepositoryContract = (it) => {
       const answered = buildOrsIdCorrection({
         registrationNumber: uniqueRegistrationNumber()
       })
-      await storeCorrection(repository, { ...answered, status: 'pending' })
+      await storeCorrection(
+        repository,
+        buildPendingCorrection({
+          registrationNumber: answered.registrationNumber
+        })
+      )
 
       await repository.complete(answered)
 
       expect(await repository.find(answered)).toStrictEqual(answered)
-    })
-
-    it('replaces a pending correction with what a person confirmed', async ({
-      orsIdCorrectionsRepository
-    }) => {
-      const repository = orsIdCorrectionsRepository()
-      const confirmed = buildConfirmedCorrection({
-        registrationNumber: uniqueRegistrationNumber()
-      })
-      await storeCorrection(repository, { ...confirmed, status: 'pending' })
-
-      await repository.complete(confirmed)
-
-      expect(await repository.find(confirmed)).toStrictEqual(confirmed)
     })
   })
 
@@ -195,11 +185,10 @@ export const testOrsIdCorrectionsRepositoryContract = (it) => {
       })
       await storeCorrection(repository, answered)
 
-      await repository.complete(
-        buildConfirmedCorrection({
-          registrationNumber: answered.registrationNumber
-        })
-      )
+      await repository.complete({
+        ...answered,
+        result: { ...answered.result, released: ['001'] }
+      })
 
       expect(await repository.find(answered)).toStrictEqual(answered)
     })

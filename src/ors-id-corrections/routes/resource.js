@@ -38,36 +38,13 @@ export const correctionPath = addressOf({
   registrationNumber: '{registrationNumber}'
 })
 
-export const COMPLETION_RESOURCE_TYPE = 'orsIdCorrectionCompletions'
-
-export const completionsPath = `${correctionPath}/completions`
-
 /** @param {CorrectionKey} key */
 export const idOf = ({ organisationNumber, registrationNumber }) =>
   `${organisationNumber}/${registrationNumber}`
 
 /**
- * The attributes only a correction in its state has.
- *
- * @param {OrsIdCorrection} correction
- */
-const outcomeAttributesOf = (correction) => {
-  switch (correction.status) {
-    case 'pending':
-      return {}
-    case 'corrected':
-      return { sites: correction.sites }
-    case 'confirmed':
-      return {
-        orsIdsFound: correction.orsIdsFound,
-        confirmedBy: correction.confirmedBy,
-        confirmedAt: correction.confirmedAt.toISOString()
-      }
-  }
-}
-
-/**
- * The correction as a JSON:API resource object.
+ * The correction as a JSON:API resource object. The request it was sent in is
+ * the registration service's business, so it is not served.
  *
  * @param {OrsIdCorrection} correction
  */
@@ -82,7 +59,7 @@ export const toResource = (correction) => ({
     changes: correction.changes,
     correctedBy: correction.correctedBy,
     correctedAt: correction.correctedAt.toISOString(),
-    ...outcomeAttributesOf(correction)
+    ...(correction.status === 'corrected' ? { result: correction.result } : {})
   }
 })
 

@@ -80,10 +80,27 @@ describe('MongoDB ORS ID corrections repository', () => {
           siteName: 'Example Reprocessing Ltd',
           copy: { ...change.copy, orsId: '002' }
         })),
-        sites: correction.sites.map((site) => ({
-          ...site,
-          siteName: 'Example Reprocessing Ltd'
-        }))
+        request: {
+          ...correction.request,
+          sentTo: 'registration service',
+          pairs: correction.request.pairs.map((pair) => ({ ...pair, note: 1 }))
+        },
+        result: {
+          pairs: correction.result.pairs.map((pair) => ({
+            ...pair,
+            siteName: 'Example Reprocessing Ltd'
+          })),
+          released: correction.result.released,
+          warnings: correction.result.warnings.map((warning) => ({
+            ...warning,
+            seen: true
+          })),
+          applications: correction.result.applications.map((application) => ({
+            ...application,
+            status: 'submitted'
+          })),
+          changed: true
+        }
       })
 
     expect(await repository.find(correction)).toStrictEqual(correction)
