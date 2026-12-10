@@ -230,7 +230,10 @@ describe('POST /organisations/{organisationNumber}/link', () => {
             })
           )
 
-          await organisationAdministrationRepository.findById(org.id, replaced)
+          await organisationAdministrationRepository.findById(
+            org.id,
+            replaced.version
+          )
 
           const response = await performLink(org, defraIdJwtToken)
 

@@ -70,7 +70,7 @@ export const testOrganisationsRepositoryContract = (repositoryFactory) => {
       const organisation = organisationBuilders.buildOrganisation()
       const [stored] = await seedOrganisations(repository, organisation)
 
-      const version = await repository.replace(
+      const { version } = await repository.replace(
         organisation.id,
         stored.version,
         prepareOrgUpdate(stored, { wasteProcessingTypes: ['exporter'] })

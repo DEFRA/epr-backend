@@ -150,10 +150,11 @@ const performReplace = (store) => async (id, version, updates) => {
 
   assertOrgIdUnheldElsewhere(storage, existing._id, replaced.orgId, 'updating')
   assertNumbersUnheldElsewhere(storage, existing._id, replaced, 'updating')
+  const written = { _id: existing._id, ...replaced }
   store.write((primary) => {
-    primary[existingIndex] = { _id: existing._id, ...replaced }
+    primary[existingIndex] = written
   })
-  return replaced.version
+  return mapDocumentWithCurrentStatuses(structuredClone(written))
 }
 
 /**

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { assertPresent } from '#test/type-helpers.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import {
   ACCREDITATION_STATUS,
   ORGANISATION_STATUS,
@@ -33,6 +34,7 @@ describe('seed-scenarios', () => {
     it('creates approved, active, and active-with-rejected-accreditation scenarios', async () => {
       await createEprOrganisationScenarios(repository)
 
+      await timePassesBetweenRequests()
       const scenarioOrgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
       )
@@ -276,6 +278,7 @@ describe('seed-scenarios', () => {
 
       // Should have attempted all 3 scenarios despite first failing
       // The first scenario fails, so only 2 should succeed
+      await timePassesBetweenRequests()
       const orgs = await failingRepository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
       )

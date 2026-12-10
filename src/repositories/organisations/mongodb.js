@@ -192,7 +192,6 @@ const performReplace = (db) => async (id, version, updates) => {
         mapDocumentWithCurrentStatuses(existing),
         updates
       ),
-      options: { projection: { version: 1 } },
       conflict: (currentVersion) => versionConflict(version, currentVersion)
     })
   } catch (error) {
@@ -206,7 +205,7 @@ const performReplace = (db) => async (id, version, updates) => {
     throw Boom.notFound(`Organisation with id ${validatedId} not found`)
   }
 
-  return written.version
+  return mapDocumentWithCurrentStatuses(written)
 }
 
 /**
