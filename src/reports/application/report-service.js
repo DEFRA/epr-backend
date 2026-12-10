@@ -13,6 +13,7 @@ import { reportingDateFieldsFor } from '#reports/domain/aggregation/fields-by-op
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { periodBounds } from '#reports/domain/reporting-period.js'
+import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
 import { assertPeriodRequired } from './assert-period-required.js'
 import {
   assertNoExistingReport,
@@ -313,12 +314,10 @@ async function readSubmissionRowStates({
   year,
   periodFilter
 }) {
-  const ledgerId = {
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber: accreditation?.accreditationNumber ?? null,
-    year
-  }
+  const ledgerId = ledgerIdAtPath(
+    { organisationNumber, registrationNumber, year },
+    accreditation
+  )
 
   const found = await summaryLogsRepository.findLatestSubmitted(ledgerId)
   const latestSubmission = found === null ? null : found.summaryLog
