@@ -19,7 +19,7 @@ import {
 } from '#routes/organisations/natural-keys.js'
 import {
   incompleteLoadsCsv,
-  incompleteLoadsOf
+  incompleteLoadsTableOf
 } from '../application/records.js'
 import { incompleteLoadsStatusOf } from '../application/status.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
@@ -33,13 +33,14 @@ import { recordsPath, refuseInvalidRequest } from './resource.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
+ * @import { ListableStatus } from '../application/status.js'
  */
 
 /**
  * Why there are no records to serve, by the check's status.
  *
  * @type {Readonly<Record<
- *   Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>,
+ *   Exclude<IncompleteLoadsStatus, ListableStatus>,
  *   Omit<JsonApiError, 'status'>
  * >>}
  */
@@ -97,11 +98,11 @@ const recordsAt = (accredited) => ({
       accredited,
       registration
     })
-    if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
+    if (!('ledgerId' in standing)) {
       throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
     }
     const { ledgerId, summaryLog, linking } = standing
-    const loads = await incompleteLoadsOf(request, {
+    const loads = await incompleteLoadsTableOf(request, {
       ledgerId,
       summaryLog,
       linking

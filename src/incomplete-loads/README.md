@@ -20,15 +20,16 @@ Both check routes answer in [JSON:API 1.1](https://jsonapi.org/format/1.1/), as 
 
 A check answers 200 for any exporter or reprocessor registration, any kind and any year, so a client can call it on every upload page. Its `status` is the first of these that holds:
 
-| Status                  | When                                                          |
-| ----------------------- | ------------------------------------------------------------- |
-| `notAnExporter`         | The registration is a reprocessor's                           |
-| `notLinkable`           | No later year's template links to the year's loads            |
-| `noAccreditation`       | The registration held no accreditation in the year            |
-| `noSubmittedSummaryLog` | The stream has no submitted summary log                       |
-| `available`             | The stream has one, and the resource carries a `records` link |
+| Status                  | When                                                           |
+| ----------------------- | -------------------------------------------------------------- |
+| `notAnExporter`         | The registration is a reprocessor's                            |
+| `notLinkable`           | No later year's template links to the year's loads             |
+| `noAccreditation`       | The registration held no accreditation in the year             |
+| `noSubmittedSummaryLog` | The stream has no submitted summary log                        |
+| `noIncompleteLoads`     | Every load of its latest submitted log is complete             |
+| `available`             | At least one is not, and the resource carries a `records` link |
 
-`available` says nothing of whether any load is incomplete. The list of statuses is open, so a client treats one it does not know as not available.
+The list of statuses is open, so a client treats one it does not know as not available.
 
 The 200 for an empty accreditation slot departs from ADR-0053, which answers 404 for a route under one: the check is a speculative question about existence, not a read of something the slot owns.
 
@@ -41,7 +42,7 @@ The stream is resolved as validation resolves the previous year's stream when it
 An `available` resource's `records` link serves the loads as CSV, at the check's path plus `/records.csv`. The routes sit outside JSON:API content negotiation, so they answer whatever `Accept` a client sends, and need the same scope.
 
 - `200 text/csv; charset=utf-8`, as an attachment named `{accreditationNumber}-{year}-incomplete-loads.csv`, or `{registrationNumber}-{year}-incomplete-loads.csv` for a registered-only stream.
-- One line per load of the stream's latest submitted log that the next year's linking table can still link to, by the rule validation refuses a link to a complete row with, in row ID order. A header alone when there is none.
+- One line per load of the stream's latest submitted log that the next year's linking table can still link to, by the rule validation refuses a link to a complete row with, in row ID order. A header alone for `noIncompleteLoads`, though its resource carries no link to it.
 - Each load gives its row ID, the ID of the row in the next year's latest submitted log that links to it, if any, and the identifying columns its table schema declares, under the template's headings.
 - `404` for every other status, as a JSON:API error document whose `code` is `not-an-exporter`, `not-linkable`, `no-accreditation` or `no-submitted-summary-log`.
 

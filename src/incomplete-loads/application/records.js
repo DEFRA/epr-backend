@@ -23,6 +23,14 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * }} RecordsRepositories
  */
 
+/**
+ * @typedef {{
+ *   ledgerId: WasteBalanceLedgerId,
+ *   summaryLog: SubmittedSummaryLog,
+ *   linking: YearLinking
+ * }} IncompleteLoadsStream
+ */
+
 /** @typedef {string | number | null | undefined} Cell */
 
 /**
@@ -73,41 +81,46 @@ const linkingRowIdsOf = async (repositories, ledgerId) => {
 
 /**
  * The loads of the stream's latest submitted log that the next year's linking
- * table can still link to, by the rule that refuses a link to a complete row,
- * in row ID order, under its table's identifying columns. Their data is read
- * in the canonical types the template's schema gives it.
+ * table can still link to, by the rule that refuses a link to a complete row.
  *
- * @param {RecordsRepositories} repositories
- * @param {{
- *   ledgerId: WasteBalanceLedgerId,
- *   summaryLog: SubmittedSummaryLog,
- *   linking: YearLinking
- * }} stream
- * @returns {Promise<IncompleteLoadsTable>}
+ * @param {Pick<RecordsRepositories, 'summaryLogRowStatesRepository'>} repositories
+ * @param {IncompleteLoadsStream} stream
  */
 export const incompleteLoadsOf = async (
-  repositories,
+  { summaryLogRowStatesRepository },
   { ledgerId, summaryLog, linking }
 ) => {
-  const { year } = ledgerId
-  const { previousYearTable: table } = linking
-  const { identifyingColumns: columns, rowIdField } = table
   const rows =
-    await repositories.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+    await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
       ledgerId,
       summaryLog.summaryLogId
     )
-  const linkingRowIds = await linkingRowIdsOf(repositories, ledgerId)
+  return rows.filter(
+    (row) =>
+      row.wasteRecordType === linking.previousYearTable.wasteRecordType &&
+      linking.completeConditionsMetBy(row.data, ledgerId.year).length === 0
+  )
+}
+
+/**
+ * The incomplete loads in row ID order, under their table's identifying
+ * columns. Their data is read in the canonical types the template's schema
+ * gives it.
+ *
+ * @param {RecordsRepositories} repositories
+ * @param {IncompleteLoadsStream} stream
+ * @returns {Promise<IncompleteLoadsTable>}
+ */
+export const incompleteLoadsTableOf = async (repositories, stream) => {
+  const { previousYearTable: table } = stream.linking
+  const { identifyingColumns: columns, rowIdField } = table
+  const loads = await incompleteLoadsOf(repositories, stream)
+  const linkingRowIds = await linkingRowIdsOf(repositories, stream.ledgerId)
   return {
     header: columns.flatMap(({ field, heading }) =>
       field === rowIdField ? [heading, LINKED_FROM_HEADING] : [heading]
     ),
-    rows: rows
-      .filter(
-        (row) =>
-          row.wasteRecordType === table.wasteRecordType &&
-          linking.completeConditionsMetBy(row.data, year).length === 0
-      )
+    rows: loads
       .sort((a, b) => byRowId(a.rowId, b.rowId))
       .map(({ rowId, data }) => {
         const coerced = coerceRowData(data, table).data
