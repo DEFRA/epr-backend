@@ -5,7 +5,7 @@ import {
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 
-import { rejectedLinkedRowsByErrorCode } from './validation-metrics.js'
+import { rejectedLinkedRowCountByErrorCode } from './validation-metrics.js'
 
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 
@@ -46,7 +46,7 @@ const rowIssue = ({
   context: { location: { table: TABLE, row }, ...(errorCode && { errorCode }) }
 })
 
-describe('rejectedLinkedRowsByErrorCode', () => {
+describe('rejectedLinkedRowCountByErrorCode', () => {
   it.each([
     {
       behaviour: 'counts a cross-year rejection under its error code',
@@ -145,7 +145,7 @@ describe('rejectedLinkedRowsByErrorCode', () => {
   ])('$behaviour', ({ issues, expected }) => {
     expect(
       Object.fromEntries(
-        rejectedLinkedRowsByErrorCode({ linkedRows: [LINKED_ROW], issues })
+        rejectedLinkedRowCountByErrorCode({ linkedRows: [LINKED_ROW], issues })
       )
     ).toEqual(expected)
   })

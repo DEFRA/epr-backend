@@ -8,10 +8,7 @@ import { latestSubmittedSummaryLogRowStates } from '#waste-records/index.js'
 
 import { fillInLinkedRows } from './fill-in-linked-rows.js'
 import { transformAndValidateData } from './transform-and-validate-data.js'
-import {
-  checkCrossYearRules,
-  linkedRowsIn
-} from './validations/cross-year/index.js'
+import { checkCrossYearRules } from './validations/cross-year/index.js'
 import { createDataSyntaxValidator } from './validations/data-syntax.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
@@ -25,7 +22,7 @@ import { createDataSyntaxValidator } from './validations/data-syntax.js'
 /** @import {PreviousYearSubmission, SummaryLogContext} from './classification-context.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {ExtractedMeta} from './validate.js' */
-/** @import {LinkedRowAt} from './validations/cross-year/index.js' */
+/** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 
 const markIgnoredByDateRange = (
   /** @type ValidatedWasteRecord[] */ wasteRecords,
@@ -82,7 +79,7 @@ const validationOptionsOf = (summaryLog, meta) => ({
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository
  * }} params
- * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null, linkedRows: LinkedRowAt[] }>}
+ * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null, linkedRows: LinkedRowPosition[] }>}
  */
 export const summaryLogRowIssuesOf = async ({
   summaryLog,
@@ -101,7 +98,6 @@ export const summaryLogRowIssuesOf = async ({
     previousYearSubmission,
     summaryLogRowStatesRepository
   })
-  const linkedRows = linkedRowsIn({ parsed: filledIn, tableSchemas })
 
   const options = validationOptionsOf(summaryLog, meta)
   // Data syntax validation returns validated data with issues attached to rows
@@ -115,14 +111,13 @@ export const summaryLogRowIssuesOf = async ({
     ledgerRepository,
     summaryLogRowStatesRepository
   })
-  issues.merge(
-    checkCrossYearRules({
-      parsed: filledIn,
-      tableSchemas,
-      options,
-      previousSubmission
-    })
-  )
+  const { issues: crossYearIssues, linkedRows } = checkCrossYearRules({
+    parsed: filledIn,
+    tableSchemas,
+    options,
+    previousSubmission
+  })
+  issues.merge(crossYearIssues)
 
   if (issues.isFatal()) {
     return { issues, wasteRecords: null, linkedRows }

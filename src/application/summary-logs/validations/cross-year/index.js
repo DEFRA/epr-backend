@@ -41,7 +41,7 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
 
 /** @typedef {{ rowNumber: number, rowObject: Record<string, unknown>, previousYearLink: PreviousYearLink }} RowWithPreviousYearRowId */
 
-/** @typedef {{ table: string, row: number }} LinkedRowAt */
+/** @typedef {{ table: string, row: number }} LinkedRowPosition */
 
 /**
  * @template {PreviousYearLink} Link
@@ -202,7 +202,7 @@ const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
  *   options: SummaryLogValidationOptions,
  *   previousSubmission: PreviousSubmissionRows | null
  * }} params
- * @returns {ValidationIssue[]}
+ * @returns {{ issues: ValidationIssue[], linkedRows: LinkedRowPosition[] }}
  */
 const checkLinkedRows = ({
   tableName,
@@ -236,14 +236,20 @@ const checkLinkedRows = ({
       previousSubmission
     })
   }
-  return linkedRows.flatMap((row) => checkLinkedRow(row, table))
+  return {
+    issues: linkedRows.flatMap((row) => checkLinkedRow(row, table)),
+    linkedRows: linkedRows.map(({ rowNumber }) => ({
+      table: tableName,
+      row: rowNumber
+    }))
+  }
 }
 
 /**
  * The rules on a row that names a previous year's row (ADR-0060): that the
  * row exists, that it is still open, that no other row links it, and how
  * the linked row compares with it. The field schemas know only that a row
- * was filled in.
+ * was filled in. Also gives where each linked row sits, found or not.
  *
  * @param {{
  *   parsed: ParsedSummaryLog,
@@ -251,21 +257,21 @@ const checkLinkedRows = ({
  *   options: SummaryLogValidationOptions,
  *   previousSubmission: PreviousSubmissionRows | null
  * }} params
- * @returns {ValidationIssuesCollector}
+ * @returns {{ issues: ValidationIssuesCollector, linkedRows: LinkedRowPosition[] }}
  */
 export const checkCrossYearRules = ({
   parsed,
   tableSchemas,
   options,
   previousSubmission
-}) =>
-  createValidationIssues(
-    Object.entries(parsed.data).flatMap(
-      ([tableName, { headers, rows, location }]) => {
-        const schema = tableSchemas[tableName]
-        const linking = schema?.linking
-        return linking
-          ? checkLinkedRows({
+}) => {
+  const checkedTables = Object.entries(parsed.data).flatMap(
+    ([tableName, { headers, rows, location }]) => {
+      const schema = tableSchemas[tableName]
+      const linking = schema?.linking
+      return linking
+        ? [
+            checkLinkedRows({
               tableName,
               headers,
               rows,
@@ -275,28 +281,14 @@ export const checkCrossYearRules = ({
               options,
               previousSubmission
             })
-          : []
-      }
-    )
+          ]
+        : []
+    }
   )
-
-/**
- * Where each row that names a previous year's row sits, found or not.
- *
- * @param {{
- *   parsed: ParsedSummaryLog,
- *   tableSchemas: Record<string, Pick<CrossYearTableSchema, 'rowIdField' | 'linking'>>
- * }} params
- * @returns {LinkedRowAt[]}
- */
-export const linkedRowsIn = ({ parsed, tableSchemas }) =>
-  Object.entries(parsed.data).flatMap(([tableName, { headers, rows }]) => {
-    const schema = tableSchemas[tableName]
-    return schema?.linking
-      ? rowsWithPreviousYearRowId({
-          rows,
-          headerToIndexMap: buildHeaderToIndexMap(headers),
-          rowIdField: schema.rowIdField
-        }).map(({ rowNumber }) => ({ table: tableName, row: rowNumber }))
-      : []
-  })
+  return {
+    issues: createValidationIssues(
+      checkedTables.flatMap(({ issues }) => issues)
+    ),
+    linkedRows: checkedTables.flatMap(({ linkedRows }) => linkedRows)
+  }
+}

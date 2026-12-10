@@ -57,7 +57,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogContext} from './classification-context.js' */
 /** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
 /** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
-/** @import {LinkedRowAt} from './validations/cross-year/index.js' */
+/** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 
 /**
  * @param {{
@@ -127,7 +127,7 @@ const fetchRegistration = async ({
  * @typedef {Object} ValidationResult
  * @property {ValidationIssuesCollector} issues - Validation issues object with methods like getAllIssues(), isFatal()
  * @property {ValidatedWasteRecord[]|null} wasteRecords - Waste records with validation issues (null if transformation not reached)
- * @property {LinkedRowAt[]} linkedRows - The rows that name a previous year's row (empty if the row checks were not reached)
+ * @property {LinkedRowPosition[]} linkedRows - The rows that name a previous year's row (empty if the row checks were not reached)
  * @property {ExtractedMeta} [meta] - Extracted metadata values (only present after successful extraction)
  * @property {SummaryLogRegistration} [registration] - Registration fetched during validation
  * @property {SummaryLogContext} [classificationContext] - What the rows are read against, once meta syntax has chosen the template and the registration is read
@@ -542,6 +542,8 @@ const compareAndPersistResult = async ({
 }
 
 /**
+ * Reads the summary log, checks it is still validating and logs the start.
+ *
  * @param {{
  *   summaryLogId: SummaryLogId,
  *   minimumVersion: number,

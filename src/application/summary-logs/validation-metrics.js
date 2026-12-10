@@ -6,7 +6,7 @@ import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipel
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ValidationSeverity} from '#common/enums/validation.js' */
 /** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
-/** @import {LinkedRowAt} from './validations/cross-year/index.js' */
+/** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 /** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
 
@@ -111,33 +111,35 @@ const errorCodeOf = ({ code, context }) =>
 /** @param {ValidationIssueLocation} location */
 const rowKeyOf = ({ table, row }) => `${table}:${row}`
 
+/** @param {ValidationIssue} issue */
+const rowKeyOfIssue = (issue) => rowKeyOf(issue.context?.location ?? {})
+
 /**
  * How many linked rows each error code rejects; a row counts once per code.
  *
- * @param {{ linkedRows: readonly LinkedRowAt[], issues: readonly ValidationIssue[] }} params
+ * @param {{ linkedRows: readonly LinkedRowPosition[], issues: readonly ValidationIssue[] }} params
  * @returns {Map<string, number>}
  */
-export const rejectedLinkedRowsByErrorCode = ({ linkedRows, issues }) => {
-  const linked = new Set(linkedRows.map(rowKeyOf))
-  const errorCodeByRejection = new Map(
-    issues
-      .filter(({ severity }) => REJECTING_SEVERITIES.has(severity))
-      .flatMap((issue) => {
-        const rowKey = rowKeyOf(issue.context?.location ?? {})
-        const errorCode = errorCodeOf(issue)
-        return linked.has(rowKey) ? [[`${errorCode}|${rowKey}`, errorCode]] : []
-      })
+export const rejectedLinkedRowCountByErrorCode = ({ linkedRows, issues }) => {
+  const linkedRowKeys = new Set(linkedRows.map(rowKeyOf))
+  const rejectionsOfLinkedRows = issues.filter(
+    (issue) =>
+      REJECTING_SEVERITIES.has(issue.severity) &&
+      linkedRowKeys.has(rowKeyOfIssue(issue))
   )
   return new Map(
-    [
-      ...Map.groupBy(errorCodeByRejection.values(), (errorCode) => errorCode)
-    ].map(([errorCode, rejections]) => [errorCode, rejections.length])
+    [...Map.groupBy(rejectionsOfLinkedRows, errorCodeOf)].map(
+      ([errorCode, rejections]) => [
+        errorCode,
+        new Set(rejections.map(rowKeyOfIssue)).size
+      ]
+    )
   )
 }
 
 /**
  * @param {{
- *   linkedRows: readonly LinkedRowAt[],
+ *   linkedRows: readonly LinkedRowPosition[],
  *   issues: ValidationIssuesCollector,
  *   processingType: ProcessingType
  * }} params
@@ -154,12 +156,12 @@ const recordLinkedRowMetrics = async ({
     { processingType },
     linkedRows.length
   )
-  const rejected = rejectedLinkedRowsByErrorCode({
+  const rejectedCountByErrorCode = rejectedLinkedRowCountByErrorCode({
     linkedRows,
     issues: issues.getAllIssues()
   })
   await Promise.all(
-    [...rejected].map(([errorCode, count]) =>
+    [...rejectedCountByErrorCode].map(([errorCode, count]) =>
       summaryLogMetrics.recordRejectedLinkedRows(
         { processingType, errorCode },
         count
@@ -194,7 +196,7 @@ export const recordAffectedLaterYearRowsMetric = async (
  * @param {SummaryLogStatus} params.status
  * @param {number} params.validationDurationMs
  * @param {ValidatedWasteRecord[]} params.wasteBalanceRecords
- * @param {readonly LinkedRowAt[]} params.linkedRows
+ * @param {readonly LinkedRowPosition[]} params.linkedRows
  */
 export const recordValidationMetrics = async ({
   issues,

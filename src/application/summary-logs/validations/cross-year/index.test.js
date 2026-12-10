@@ -17,7 +17,7 @@ import {
 import { SKIP_HEADER_ROW_TEXT } from '#domain/summary-logs/markers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
-import { checkCrossYearRules, linkedRowsIn } from './index.js'
+import { checkCrossYearRules } from './index.js'
 
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
@@ -293,7 +293,7 @@ const check = (
     tableSchemas: schemas,
     options,
     previousSubmission
-  }).getAllIssues()
+  }).issues.getAllIssues()
 
 describe('checkCrossYearRules', () => {
   it('rejects a date a linked row supplies in an earlier year that can still be corrected', () => {
@@ -1918,7 +1918,7 @@ describe('checkCrossYearRules', () => {
         },
         options: BEFORE_2026_CORRECTION_DEADLINE,
         previousSubmission: null
-      }).getAllIssues()
+      }).issues.getAllIssues()
     ).toStrictEqual([])
   })
 
@@ -1938,13 +1938,13 @@ describe('checkCrossYearRules', () => {
         tableSchemas,
         options: BEFORE_2026_CORRECTION_DEADLINE,
         previousSubmission: null
-      }).getAllIssues()
+      }).issues.getAllIssues()
     ).toStrictEqual([])
   })
 })
 
-describe('linkedRowsIn', () => {
-  it('lists each row naming a previous year row, found or not, and only in tables that link years', () => {
+describe('linked rows', () => {
+  it('gives where each row naming a previous year row sits, found or not, and only in tables that link years', () => {
     const unlinkedRow = { rowNumber: 10, values: rowOf({ ROW_ID: 1003 }) }
     const headerDescriptionRow = {
       rowNumber: 7,
@@ -1964,7 +1964,7 @@ describe('linkedRowsIn', () => {
     })
 
     expect(
-      linkedRowsIn({
+      checkCrossYearRules({
         parsed: {
           meta: {},
           data: {
@@ -1982,8 +1982,10 @@ describe('linkedRowsIn', () => {
         tableSchemas: {
           ...tableSchemas,
           SENT_ON: { ...tableSchemas.LOADS, linking: undefined }
-        }
-      })
+        },
+        options: BEFORE_2026_CORRECTION_DEADLINE,
+        previousSubmission: null
+      }).linkedRows
     ).toEqual([
       { table: 'LOADS', row: 8 },
       { table: 'LOADS', row: 9 }
