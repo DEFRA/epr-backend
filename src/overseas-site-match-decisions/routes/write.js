@@ -1,13 +1,16 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import { failedPartOf, jsonApiFailure } from '#common/helpers/json-api.js'
+import {
+  failedPartOf,
+  jsonApiFailure,
+  validationFailureOf
+} from '#common/helpers/json-api.js'
 import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'
 import { refuseInvalidDocument } from './write.schema.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
 /** @import { DecisionMaker } from '../repository/port.js' */
-/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 
 /**
  * The 409 for a counterpart that holds a copy another decision has chosen.
@@ -87,15 +90,16 @@ const typedDocumentSchema = Joi.object({
  *
  * @param {HapiRequest} request
  * @param {HapiResponseToolkit} h
- * @param {ValidationFailure} [error]
+ * @param {Error} [error]
  */
 export const refuseInvalidWrite = (request, h, error) => {
-  if (failedPartOf(error) !== 'payload') {
-    return refuseInvalidRequest(request, h, error)
+  const failure = validationFailureOf(error)
+  if (failedPartOf(failure) !== 'payload') {
+    return refuseInvalidRequest(request, h, failure)
   }
   const typed = typedDocumentSchema.validate(request.payload)
   if (!typed.error) {
     assertIsDecision(typed.value.data)
   }
-  return refuseInvalidDocument(request, h, error)
+  return refuseInvalidDocument(failure)
 }

@@ -11,7 +11,8 @@ import {
 import {
   failedPartOf,
   jsonApiFailure,
-  unsupportedQuery
+  unsupportedQuery,
+  validationFailureOf
 } from '#common/helpers/json-api.js'
 
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
@@ -95,13 +96,13 @@ export const noDecision = () =>
     }
   ])
 
-/** @param {ValidationFailure | undefined} error */
-const invalidKey = (error) =>
+/** @param {ValidationFailure} failure */
+const invalidKey = (failure) =>
   jsonApiFailure(StatusCodes.BAD_REQUEST, [
     {
       code: 'invalid-path',
       title: 'The path does not name a 2026 overseas site',
-      detail: error?.message
+      detail: failure.message
     }
   ])
 
@@ -111,10 +112,11 @@ const invalidKey = (error) =>
  *
  * @param {unknown} _request
  * @param {unknown} _h
- * @param {ValidationFailure | undefined} error
+ * @param {Error | undefined} error
  */
 export const refuseInvalidRequest = (_request, _h, error) => {
-  throw failedPartOf(error) === 'query'
-    ? unsupportedQuery(error)
-    : invalidKey(error)
+  const failure = validationFailureOf(error)
+  throw failedPartOf(failure) === 'query'
+    ? unsupportedQuery(failure)
+    : invalidKey(failure)
 }
