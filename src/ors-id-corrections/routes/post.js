@@ -29,7 +29,7 @@ import {
 import { correctionDocumentSchema } from './write.schema.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
-/** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { AnsweredCorrection, CorrectionKey, OrsIdChange, OrsIdCorrectionsRepository, PendingCorrection } from '../repository/port.js' */
 /** @import { AskedChange, CorrectionDocument } from './write.js' */
@@ -79,6 +79,28 @@ const areItsChanges = (pending, changes) =>
   )
 
 /**
+ * Sends a pending correction's request in the name of whoever asked for it.
+ *
+ * @param {RegAccredApiConfig} regAccredApi
+ * @param {PendingCorrection} pending
+ * @param {TypedLogger} logger
+ * @returns {Promise<AnsweredCorrection>}
+ */
+const send = async (regAccredApi, pending, logger) => ({
+  ...pending,
+  status: 'corrected',
+  result: await askRegistrationService(
+    regAccredApi,
+    {
+      registrationNumber: pending.registrationNumber,
+      request: pending.request,
+      correctedBy: pending.correctedBy
+    },
+    { dryRun: false, logger }
+  )
+})
+
+/**
  * The route that has the registration service correct one registration's ORS
  * IDs, and records that it has. It records the request as pending before it
  * sends it. A refusal of a new request
@@ -120,24 +142,6 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
     const correctedBy = correctorOf(auth.credentials)
     assertRegistrationServiceConfigured(regAccredApi)
 
-    /**
-     * @param {PendingCorrection} pending
-     * @returns {Promise<AnsweredCorrection>}
-     */
-    const send = async (pending) => ({
-      ...pending,
-      status: 'corrected',
-      result: await askRegistrationService(
-        regAccredApi,
-        {
-          registrationNumber: key.registrationNumber,
-          request: pending.request,
-          correctedBy: pending.correctedBy
-        },
-        { dryRun: false, logger }
-      )
-    })
-
     const existing = await orsIdCorrectionsRepository.find(key)
     if (existing?.status === 'corrected') {
       throw correctionExists(key)
@@ -149,7 +153,7 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
       if (!areItsChanges(existing, data.attributes.changes)) {
         throw otherChangesPending()
       }
-      correction = await send(existing)
+      correction = await send(regAccredApi, existing, logger)
     } else {
       /** @type {PendingCorrection} */
       const pending = {
@@ -164,7 +168,7 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
         throw correctionExists(key)
       }
       try {
-        correction = await send(pending)
+        correction = await send(regAccredApi, pending, logger)
       } catch (error) {
         if (Boom.isBoom(error, StatusCodes.UNPROCESSABLE_ENTITY)) {
           await orsIdCorrectionsRepository.remove(key)
