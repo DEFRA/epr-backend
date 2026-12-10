@@ -23,7 +23,6 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { WasteRecordState } from '#waste-records/application/read-summary-log-row-states.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { SubmittedSummaryLog } from './status.js'
  */
@@ -137,24 +136,26 @@ const byRowId = new Intl.Collator(undefined, { numeric: true }).compare
  * @returns {Promise<Map<string, string>>}
  */
 const linkingRowIdsOf = async (repositories, ledgerId) => {
-  const next = await streamIn({
+  const { ledgerId: nextLedgerId } = await streamIn({
     organisationReadRepository: repositories.organisationReadRepository,
     summaryLog: ledgerId,
     year: nextYear(ledgerId.year)
   })
-  const latest =
-    next.ledgerId &&
-    (await latestSubmittedSummaryLog(
-      repositories.ledgerRepository,
-      next.ledgerId
-    ))
-  /** @type {WasteRecordState[]} */
-  const rows = latest
-    ? await repositories.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
-        /** @type {WasteBalanceLedgerId} */ (next.ledgerId),
-        latest.summaryLogId
-      )
-    : []
+  if (!nextLedgerId) {
+    return new Map()
+  }
+  const latest = await latestSubmittedSummaryLog(
+    repositories.ledgerRepository,
+    nextLedgerId
+  )
+  if (!latest) {
+    return new Map()
+  }
+  const rows =
+    await repositories.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+      nextLedgerId,
+      latest.summaryLogId
+    )
   return new Map(
     rows.flatMap(({ rowId, link }) => (link ? [[link.rowId, rowId]] : []))
   )
