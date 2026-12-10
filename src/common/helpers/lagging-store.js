@@ -1,5 +1,4 @@
-// Node's own timers, which a test's fake timers leave running, so the
-// secondary catches up whatever timers a test fakes.
+// Node's own timers, which keep running when a test fakes timers.
 import { setImmediate } from 'node:timers'
 
 /**
@@ -21,15 +20,7 @@ import { setImmediate } from 'node:timers'
  */
 export const settled = () => new Promise((resolve) => setImmediate(resolve))
 
-/**
- * Stands for time passing between a request that writes and a later request
- * that reads, by which time every lagging store has caught up. A test that
- * calls it assumes that time passed between the two requests. Without that,
- * the read could miss the write, so the test could in principle fail. Code
- * under test never relies on this.
- *
- * @returns {Promise<void>}
- */
+/** The test assumes time passed between a write and a later read, and could in principle fail without it. */
 export const timePassesBetweenRequests = () => settled()
 
 /**

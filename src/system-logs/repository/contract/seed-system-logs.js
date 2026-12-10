@@ -1,9 +1,7 @@
 import { settled } from '#common/helpers/lagging-store.js'
 
 /**
- * Seeds the system logs a test needs to exist, in order, and waits until every
- * one of them can be read, so the test body reads them as usual.
- *
+ * Inserts the system logs a test needs, in order, and waits until every one can be read.
  * @param {{ insert(systemLog: SystemLog): Promise<void> }} repository
  * @param {...SystemLog} systemLogs
  */

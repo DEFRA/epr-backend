@@ -15,9 +15,7 @@ import {
 } from '#common/helpers/lagging-store.js'
 
 /**
- * Seeds an import a test needs to exist, and waits until it can be read, so the
- * test body reads it as usual.
- *
+ * Creates the import a test needs and waits until it can be read.
  * @param {OrsImportsRepository} repository
  * @param {Parameters<OrsImportsRepository['create']>[0]} importDoc
  */

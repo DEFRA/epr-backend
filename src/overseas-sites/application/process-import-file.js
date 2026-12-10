@@ -24,14 +24,7 @@ import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
  * }} OrsFileResult
  */
 
-/**
- * The ids of the overseas sites an import has found or created so far, keyed
- * by the sites' properties. The import looks a site up here before it asks
- * the repository, whose reads may not yet see a site the import has just
- * created.
- *
- * @typedef {Map<string, string>} ImportedSiteIds
- */
+/** The ids of the sites an import has found or created, by their properties. @typedef {Map<string, string>} ImportedSiteIds */
 
 /**
  * Processes a single ORS spreadsheet file: parses it, creates overseas site
@@ -44,8 +37,7 @@ import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
  * @param {SystemLogsRepository} deps.systemLogsRepository
  * @param {TypedLogger} deps.logger
  * @param {SystemLogHumanActor} deps.user
- * @param {ImportedSiteIds} importedSiteIds - the sites earlier files of the
- *   same import found or created, which this file adds to
+ * @param {ImportedSiteIds} importedSiteIds - sites earlier files of the import found or created
  * @returns {Promise<OrsFileResult>}
  */
 export const processImportFile = async (
