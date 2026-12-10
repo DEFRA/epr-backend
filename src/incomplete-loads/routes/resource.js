@@ -46,6 +46,11 @@ export const checkPath = (accredited) =>
     year: '{year}'
   })
 
+const RECORDS = '/records.csv'
+
+/** @param {boolean} accredited */
+export const recordsPath = (accredited) => `${checkPath(accredited)}${RECORDS}`
+
 /**
  * Names the accreditation slot rather than the accreditation, which an empty
  * slot lacks, so the id is the same in every state and never another kind's.
@@ -74,7 +79,7 @@ export const toResource = (key, status) => {
     links: {
       self,
       ...(status === INCOMPLETE_LOADS_STATUS.AVAILABLE && {
-        records: `${self}/records.csv`
+        records: `${self}${RECORDS}`
       })
     },
     attributes: { status }
