@@ -7,7 +7,7 @@ import {
   buildPrnAcceptedEvent,
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
-} from '../repository/ledger-test-data.js'
+} from '../repository/ledger-test-helpers.js'
 import { readLedger } from './read-ledger.js'
 
 /**

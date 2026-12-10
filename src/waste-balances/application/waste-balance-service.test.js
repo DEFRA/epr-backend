@@ -6,7 +6,7 @@ import { LedgerSlotConflictError } from '../repository/ledger-port.js'
 import {
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
-} from '../repository/ledger-test-data.js'
+} from '../repository/ledger-test-helpers.js'
 import {
   createPrn as decideCreatePrn,
   issuePrn as decideIssuePrn,

@@ -8,7 +8,9 @@ export const tonnageQueryPlugin = portAdapter({
   provides: 'tonnageQuery',
   needs: ['mongodb'],
   build: (_options, { mongodb }) => {
-    const tonnageQuery = createTonnageQuery(mongodb)
+    const tonnageQuery = {
+      findRegistrationTonnages: createTonnageQuery(mongodb)
+    }
     return () => tonnageQuery
   }
 })

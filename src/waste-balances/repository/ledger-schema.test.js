@@ -22,7 +22,7 @@ import {
   buildPrnCancelledAfterIssueEvent,
   buildPrnAcceptedEvent,
   buildPrnRejectedEvent
-} from './ledger-test-data.js'
+} from './ledger-test-helpers.js'
 import {
   validateLedgerEventInsert,
   validateLedgerEventRead

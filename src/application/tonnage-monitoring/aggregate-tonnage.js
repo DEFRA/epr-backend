@@ -6,7 +6,7 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { RegistrationTonnage, TonnageQuery } from '#waste-records/index.js' */
+/** @import { FindRegistrationTonnages, RegistrationTonnage } from '#waste-records/index.js' */
 
 /**
  * @param {OrganisationNumber} organisationNumber
@@ -85,7 +85,7 @@ const sumByMaterial = (registrationTonnages, materials) => {
 }
 
 /**
- * @param {TonnageQuery} findRegistrationTonnages
+ * @param {FindRegistrationTonnages} findRegistrationTonnages
  * @param {WasteBalanceLedgerRepository} ledgerRepository
  * @param {OrganisationReadRepository} organisationReadRepository
  * @param {Year} year

@@ -71,7 +71,9 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
               packagingRecyclingNotesRepository,
               registrationAccreditationAdminRepository:
                 createRegistrationAccreditationAdminRepository(mongoDb)(),
-              tonnageQuery: () => createTonnageQuery(mongoDb)
+              tonnageQuery: {
+                findRegistrationTonnages: createTonnageQuery(mongoDb)
+              }
             }
           })
 

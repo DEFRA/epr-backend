@@ -17,7 +17,7 @@ import {
   createInMemorySummaryLogRowStatesRepository,
   buildSummaryLogRowStateEntry
 } from '#waste-records/test-support.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

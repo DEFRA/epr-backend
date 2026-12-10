@@ -46,7 +46,7 @@ export const getTonnageMonitoring = {
 
     try {
       const result = await aggregateTonnageByMaterial(
-        tonnageQuery,
+        tonnageQuery.findRegistrationTonnages,
         ledgerRepository,
         organisationReadRepository,
         year
