@@ -220,7 +220,7 @@ async function buildApprovedOrgForSeed(
     dateRange
   )
 
-  await organisationAdministrationRepository.replace(
+  const written = await organisationAdministrationRepository.replace(
     org.id,
     INITIAL_VERSION,
     prepareOrgUpdate(org, {
@@ -230,11 +230,7 @@ async function buildApprovedOrgForSeed(
     })
   )
 
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    INITIAL_VERSION + 1
-  )
+  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
@@ -268,11 +264,9 @@ async function buildActiveOrgForSeed(
     linkedAt: new Date().toISOString()
   }
 
-  const currentVersion = org.version
-
-  await organisationAdministrationRepository.replace(
+  const written = await organisationAdministrationRepository.replace(
     org.id,
-    currentVersion,
+    org.version,
     prepareOrgUpdate(org, {
       status: ORGANISATION_STATUS.ACTIVE,
       linkedDefraOrganisation: linkedDefraOrg,
@@ -286,11 +280,7 @@ async function buildActiveOrgForSeed(
     })
   )
 
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    currentVersion + 1
-  )
+  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
@@ -331,21 +321,15 @@ async function buildActiveOrgWithSuspendedAccreditation(
       : acc
   )
 
-  const currentVersion = org.version
-
-  await organisationAdministrationRepository.replace(
+  const written = await organisationAdministrationRepository.replace(
     org.id,
-    currentVersion,
+    org.version,
     prepareOrgUpdate(org, {
       accreditations: updatedAccreditations
     })
   )
 
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    currentVersion + 1
-  )
+  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
