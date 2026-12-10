@@ -16,6 +16,7 @@ import { atReportKeys } from './at-report-keys.js'
 import { reportsDelete } from './delete.js'
 import { reportsYearCalendar } from './get-year-calendar.js'
 import { reportsGetDetail } from './get-detail.js'
+import { reportsGetResubmissionReasons } from './get-resubmission-reasons.js'
 import { reportsPatch } from './patch.js'
 import { reportsPost } from './post.js'
 import { reportsRequestResubmission } from './request-resubmission.js'
@@ -29,6 +30,7 @@ import {
   toReportResource
 } from './report-resource.js'
 import { reportResponseFailAction } from './response-fail-action.js'
+import { resubmissionReasonsSchema } from './resubmission-reasons.schema.js'
 import { submissionNumberSchema } from './shared.js'
 
 /**
@@ -181,6 +183,14 @@ const mapCreated = (request, h, response) =>
   )
 
 /**
+ * Serves a handler's response as it is, for routes whose body is not a report.
+ * @param {SubmissionRequest} _request
+ * @param {HapiResponseToolkit} _h
+ * @param {ResponseObject} response
+ */
+const mapAsServed = (_request, _h, response) => response
+
+/**
  * Serves the report as it stands after a command, read the way GET reads it.
  * @param {SubmissionRequest} request
  * @param {HapiResponseToolkit} h
@@ -227,6 +237,11 @@ const submissionRoutes = [
   [reportsDelete, ''],
   [reportsStatus, '/status', respondWithReport(mapCommand)],
   [reportsUnsubmit, '/unsubmit', respondWithReport(mapCommand)],
+  [
+    reportsGetResubmissionReasons,
+    '/resubmission-reasons',
+    respondWithReport(mapAsServed, resubmissionReasonsSchema)
+  ],
   [
     reportsRequestResubmission,
     '/request-resubmission',

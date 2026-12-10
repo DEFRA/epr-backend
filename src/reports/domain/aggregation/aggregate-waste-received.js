@@ -19,18 +19,25 @@ const WASTE_RECEIVED_TYPES = new Set([
 const isWasteReceivedType = (type) => WASTE_RECEIVED_TYPES.has(type)
 
 /**
+ * Whether a row adds to the report's waste received once it is in the period.
+ *
+ * @param {import('./aggregate-report-detail.js').ReportableWasteRecordState} record
+ * @param {string} tonnageField
+ */
+export const countsTowardsWasteReceived = (
+  { wasteRecordType, data },
+  tonnageField
+) =>
+  isWasteReceivedType(wasteRecordType) &&
+  isTonnageGreaterThanZero(toNumber(data[tonnageField]))
+
+/**
  * @param {import('./aggregate-report-detail.js').ReportableWasteRecordState[]} wasteReceivedRecords
  * @param {string} tonnageField
  */
 export function aggregateWasteReceived(wasteReceivedRecords, tonnageField) {
-  const validEntries = wasteReceivedRecords.filter(
-    ({ wasteRecordType, data }) => {
-      const tonnage = toNumber(data[tonnageField])
-      return (
-        isWasteReceivedType(wasteRecordType) &&
-        isTonnageGreaterThanZero(tonnage)
-      )
-    }
+  const validEntries = wasteReceivedRecords.filter((record) =>
+    countsTowardsWasteReceived(record, tonnageField)
   )
 
   const totalTonnageDecimal = validEntries.reduce(

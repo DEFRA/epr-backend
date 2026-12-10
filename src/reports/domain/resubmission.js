@@ -2,7 +2,7 @@ import { errorCodes } from '#reports/enums/error-codes.js'
 
 /**
  * @param {import('#reports/repository/port.js').ReportResubmissionRequired|null|undefined} resubmissionRequired
- * @returns {boolean}
+ * @returns {resubmissionRequired is import('#reports/repository/port.js').ReportResubmissionRequired}
  */
 export const isResubmissionRequired = (resubmissionRequired) =>
   Object.keys(resubmissionRequired ?? {}).length > 0
