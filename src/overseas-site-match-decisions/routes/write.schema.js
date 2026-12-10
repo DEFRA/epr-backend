@@ -1,11 +1,8 @@
 import Joi from 'joi'
-import { StatusCodes } from 'http-status-codes'
 
-import { jsonApiFailure } from './json-api.js'
 import { decisionKey } from './resource.js'
 import { isSameCopy } from '../domain/counterpart.js'
 
-/** @import { ValidationError } from 'joi' */
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
 const text = Joi.string().min(1)
@@ -96,36 +93,3 @@ export const changeDocumentSchema = Joi.object({
       .required()
   }).required()
 })
-
-/**
- * The JSON Pointer to a value in the request document.
- *
- * @param {(string | number)[]} path
- */
-const pointerTo = (path) =>
-  path
-    .map(
-      (token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`
-    )
-    .join('')
-
-/**
- * Refuses a document that is not a decision, with an error for each value at
- * fault.
- *
- * @param {unknown} _request
- * @param {unknown} _h
- * @param {Error | undefined} error
- */
-export const refuseInvalidDocument = (_request, _h, error) => {
-  const details = /** @type {ValidationError} */ (error).details
-  throw jsonApiFailure(
-    StatusCodes.BAD_REQUEST,
-    details.map(({ message, path }) => ({
-      code: 'invalid-value',
-      title: 'A value in the document is not valid',
-      detail: message,
-      source: { pointer: pointerTo(path) }
-    }))
-  )
-}

@@ -6,10 +6,10 @@ import { invalidArg } from '#test/type-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
-  createServerWithDecisions,
   jsonApiBodyOf,
   testWhatReachesTheRoute
-} from './route-test-helpers.js'
+} from '#test/json-api-route-tests.js'
+import { createServerWithDecisions } from './route-test-helpers.js'
 
 const url =
   '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'

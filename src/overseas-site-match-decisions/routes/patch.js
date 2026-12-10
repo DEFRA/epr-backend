@@ -6,7 +6,7 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse
-} from './json-api.js'
+} from '#common/helpers/json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
   addressOf,
