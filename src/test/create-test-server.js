@@ -32,8 +32,10 @@ import {
 import { createInMemoryOrganisationsRepositoryPlugin } from '#repositories/organisations/inmemory.plugin.js'
 import { createInMemorySummaryLogsRepositoryPlugin } from '#summary-logs/repository/inmemory.plugin.js'
 import { createInMemorySystemLogsRepositoryPlugin } from '#system-logs/test-support.js'
-import { createInMemoryWasteBalanceServicePlugin } from '#waste-balances/repository/inmemory.plugin.js'
-import { createInMemoryLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-inmemory.plugin.js'
+import {
+  createInMemoryLedgerRepositoryPlugin,
+  createInMemoryWasteBalanceServicePlugin
+} from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-records/test-support.js'
 
 /** @import { Lifecycle, Plugin } from '@hapi/hapi' */

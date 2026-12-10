@@ -42,7 +42,7 @@ import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.j
 import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
 import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 import { createMockLogger } from '#test/mock-logger.js'

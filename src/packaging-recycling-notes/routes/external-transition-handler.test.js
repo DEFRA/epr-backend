@@ -15,9 +15,11 @@ import {
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import {
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
+} from '#waste-balances/test-support.js'
 import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
