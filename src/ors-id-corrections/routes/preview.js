@@ -5,7 +5,8 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
   JSON_API_MEDIA_TYPE,
   jsonApiResponse,
-  noQuerySchema
+  noQuerySchema,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { previewResponseSchema } from './response.schema.js'
 import { PREVIEW_RESOURCE_TYPE, idOf, keyOf, previewsPath } from './resource.js'
@@ -19,6 +20,7 @@ import {
 } from './write.js'
 import { correctionDocumentSchema } from './write.schema.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { CorrectionDocument } from './write.js' */
@@ -38,12 +40,15 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
-    validate: {
-      query: noQuerySchema,
-      payload: correctionDocumentSchema,
-      options: { abortEarly: false },
-      failAction: refuseInvalidWrite(PREVIEW_RESOURCE_TYPE)
-    },
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      {
+        query: noQuerySchema,
+        payload: correctionDocumentSchema,
+        options: { abortEarly: false }
+      },
+      refuseInvalidWrite(PREVIEW_RESOURCE_TYPE)
+    ),
     response: { status: { 200: previewResponseSchema } }
   },
   /**

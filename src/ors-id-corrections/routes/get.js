@@ -2,7 +2,11 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { jsonApiResponse, noQuerySchema } from '#common/helpers/json-api.js'
+import {
+  jsonApiResponse,
+  noQuerySchema,
+  validatedByJoi
+} from '#common/helpers/json-api.js'
 import { correctionResponseSchema } from './response.schema.js'
 import {
   correctionKeySchema,
@@ -13,6 +17,7 @@ import {
   toResource
 } from './resource.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { CorrectionKey, OrsIdCorrectionsRepository } from '../repository/port.js' */
 
@@ -22,11 +27,11 @@ export const orsIdCorrectionGet = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
-    validate: {
-      params: correctionKeySchema,
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    },
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      { params: correctionKeySchema, query: noQuerySchema },
+      refuseInvalidRequest
+    ),
     response: { status: { 200: correctionResponseSchema } }
   },
   /**

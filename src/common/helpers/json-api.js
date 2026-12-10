@@ -2,7 +2,8 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-/** @import { ValidationError } from 'joi' */
+/** @import { Request, ResponseToolkit } from '@hapi/hapi' */
+/** @import { ObjectSchema, ValidationError, ValidationOptions } from 'joi' */
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 
 export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
@@ -148,16 +149,53 @@ export const jsonApiErrorsSchema = Joi.object({
 export const noQuerySchema = Joi.object({})
 
 /**
- * A failed validation, which says what part of the request failed it.
+ * A request that failed a route's Joi schema, as Hapi gives it to the route's
+ * `failAction`: the Joi error, made a Boom that names the part that failed.
  *
- * @typedef {Error & {
- *   output?: { payload?: { validation?: { source?: string } } }
+ * @typedef {ValidationError & Boom.Boom & {
+ *   output: {
+ *     payload: {
+ *       validation: { source: 'headers' | 'params' | 'payload' | 'query' | 'state' }
+ *     }
+ *   }
  * }} ValidationFailure
  */
 
-/** @param {ValidationFailure | undefined} error */
-export const failedPartOf = (error) =>
-  error?.output?.payload?.validation?.source
+/**
+ * @typedef {(
+ *   request: Request,
+ *   h: ResponseToolkit,
+ *   failure: ValidationFailure
+ * ) => never} Refusal
+ */
+
+/**
+ * A route's `validate` options that check the request with Joi schemas only,
+ * so the refusal is only ever given a `ValidationFailure`, though Hapi types a
+ * `failAction`'s error as any error or none.
+ *
+ * @param {{
+ *   options?: ValidationOptions,
+ *   params?: ObjectSchema,
+ *   payload?: ObjectSchema,
+ *   query?: ObjectSchema
+ * }} schemas
+ * @param {Refusal} refuse
+ */
+export const validatedByJoi = (schemas, refuse) => ({
+  ...schemas,
+  /**
+   * @param {Request} request
+   * @param {ResponseToolkit} h
+   * @param {Error | undefined} error
+   */
+  failAction: (request, h, error) =>
+    refuse(request, h, /** @type {ValidationFailure} */ (error))
+})
+
+/** @param {ValidationFailure} failure */
+export const failedPartOf = (failure) =>
+  failure.output.payload.validation.source
 
 /**
  * A failed request, carrying the JSON:API errors that describe it.
@@ -176,12 +214,12 @@ export const jsonApiFailure = (statusCode, errors) =>
 /**
  * The failure for a query that `noQuerySchema` refused, naming each parameter.
  *
- * @param {ValidationFailure | undefined} error
+ * @param {ValidationFailure} failure
  */
-export const unsupportedQuery = (error) =>
+export const unsupportedQuery = (failure) =>
   jsonApiFailure(
     StatusCodes.BAD_REQUEST,
-    /** @type {ValidationError} */ (error).details.map(({ path }) => ({
+    failure.details.map(({ path }) => ({
       code: 'unsupported-parameter',
       title: 'The route takes no query parameters',
       source: { parameter: String(path[0]) }
@@ -290,15 +328,12 @@ const pointerTo = (path) =>
  * Refuses a request document that its schema refused, with an error for each
  * value at fault.
  *
- * @param {unknown} _request
- * @param {unknown} _h
- * @param {Error | undefined} error
+ * @param {ValidationError} failure
  */
-export const refuseInvalidDocument = (_request, _h, error) => {
-  const details = /** @type {ValidationError} */ (error).details
+export const refuseInvalidDocument = (failure) => {
   throw jsonApiFailure(
     StatusCodes.BAD_REQUEST,
-    details.map(({ message, path }) => ({
+    failure.details.map(({ message, path }) => ({
       code: 'invalid-value',
       title: 'A value in the document is not valid',
       detail: message,

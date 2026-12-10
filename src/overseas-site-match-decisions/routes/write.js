@@ -8,9 +8,10 @@ import {
 } from '#common/helpers/json-api.js'
 import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'
 
-/** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
-/** @import { DecisionMaker } from '../repository/port.js' */
+/** @import { Request, ResponseToolkit } from '@hapi/hapi' */
+/** @import { HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
+/** @import { DecisionMaker } from '../repository/port.js' */
 
 /**
  * The 409 for a counterpart that holds a copy another decision has chosen.
@@ -88,17 +89,18 @@ const typedDocumentSchema = Joi.object({
  * Refuses a document whose resource is not a decision, then one that is not a
  * valid decision, or else a request `refuseInvalidRequest` refuses.
  *
- * @param {HapiRequest} request
- * @param {HapiResponseToolkit} h
- * @param {ValidationFailure} [error]
+ * @param {Request} request
+ * @param {ResponseToolkit} h
+ * @param {ValidationFailure} failure
+ * @returns {never}
  */
-export const refuseInvalidWrite = (request, h, error) => {
-  if (failedPartOf(error) !== 'payload') {
-    return refuseInvalidRequest(request, h, error)
+export const refuseInvalidWrite = (request, h, failure) => {
+  if (failedPartOf(failure) !== 'payload') {
+    return refuseInvalidRequest(request, h, failure)
   }
   const typed = typedDocumentSchema.validate(request.payload)
   if (!typed.error) {
     assertIsDecision(typed.value.data)
   }
-  return refuseInvalidDocument(request, h, error)
+  return refuseInvalidDocument(failure)
 }

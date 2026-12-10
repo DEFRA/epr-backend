@@ -7,7 +7,8 @@ import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse,
-  noQuerySchema
+  noQuerySchema,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { correctionResponseSchema } from './response.schema.js'
 import {
@@ -27,6 +28,7 @@ import {
 } from './write.js'
 import { correctionDocumentSchema } from './write.schema.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { AnsweredCorrection, CorrectionKey, OrsIdChange, OrsIdCorrectionsRepository, PendingCorrection } from '../repository/port.js' */
@@ -93,12 +95,15 @@ export const orsIdCorrectionPost = ({ regAccredApi }) => ({
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
-    validate: {
-      query: noQuerySchema,
-      payload: correctionDocumentSchema,
-      options: { abortEarly: false },
-      failAction: refuseInvalidWrite(RESOURCE_TYPE)
-    },
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      {
+        query: noQuerySchema,
+        payload: correctionDocumentSchema,
+        options: { abortEarly: false }
+      },
+      refuseInvalidWrite(RESOURCE_TYPE)
+    ),
     response: { status: { 201: correctionResponseSchema } }
   },
   /**

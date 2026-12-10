@@ -18,7 +18,8 @@ import {
 import { refuseInvalidRequest } from './resource.js'
 import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
 
-/** @import { HapiRequest, HapiResponseToolkit, HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
+/** @import { Request, ResponseToolkit } from '@hapi/hapi' */
+/** @import { HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { CorrectionRequest, CorrectionResult, Corrector, OrsIdChange, OrsIdPair } from '../repository/port.js' */
@@ -126,19 +127,20 @@ const typedDocumentSchema = Joi.object({
 export const refuseInvalidWrite =
   (type) =>
   /**
-   * @param {HapiRequest} request
-   * @param {HapiResponseToolkit} h
-   * @param {ValidationFailure} [error]
+   * @param {Request} request
+   * @param {ResponseToolkit} h
+   * @param {ValidationFailure} failure
+   * @returns {never}
    */
-  (request, h, error) => {
-    if (failedPartOf(error) !== 'payload') {
-      return refuseInvalidRequest(request, h, error)
+  (request, h, failure) => {
+    if (failedPartOf(failure) !== 'payload') {
+      return refuseInvalidRequest(request, h, failure)
     }
     const typed = typedDocumentSchema.validate(request.payload)
     if (!typed.error && typed.value.data.type !== type) {
       throw typeMismatch(type)
     }
-    return refuseInvalidDocument(request, h, error)
+    return refuseInvalidDocument(failure)
   }
 
 /**
