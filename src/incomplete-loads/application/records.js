@@ -120,21 +120,15 @@ export const incompleteLoadsOf = async (
   }
 }
 
-/** @param {ReadonlyArray<Cell>} cells */
-const encodeRow = async (cells) =>
-  `${await writeToString([
-    cells.map((cell) => sanitiseFormulaInjection(cell ?? ''))
-  ])}\n`
-
 /**
  * The CSV of the loads, header first, one line per load.
  *
  * @param {IncompleteLoadsTable} table
- * @returns {AsyncGenerator<string>}
+ * @returns {Promise<string>}
  */
-export async function* streamIncompleteLoadsCsv({ header, rows }) {
-  yield encodeRow(header)
-  for (const row of rows) {
-    yield encodeRow(row)
-  }
-}
+export const incompleteLoadsCsv = async ({ header, rows }) =>
+  `${await writeToString(
+    [header, ...rows].map((cells) =>
+      cells.map((cell) => sanitiseFormulaInjection(cell ?? ''))
+    )
+  )}\n`

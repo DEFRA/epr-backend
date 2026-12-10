@@ -1,5 +1,4 @@
 import Joi from 'joi'
-import { Readable } from 'node:stream'
 import { StatusCodes } from 'http-status-codes'
 
 import {
@@ -18,8 +17,8 @@ import {
   registrationParams
 } from '#routes/organisations/natural-keys.js'
 import {
-  incompleteLoadsOf,
-  streamIncompleteLoadsCsv
+  incompleteLoadsCsv,
+  incompleteLoadsOf
 } from '../application/records.js'
 import { incompleteLoadsStatusOf } from '../application/status.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
@@ -114,9 +113,7 @@ const recordsAt = (accredited) => ({
 
     const name = ledgerId.accreditationNumber ?? ledgerId.registrationNumber
     return h
-      .response(
-        Readable.from(streamIncompleteLoadsCsv(loads), { objectMode: false })
-      )
+      .response(await incompleteLoadsCsv(loads))
       .type('text/csv; charset=utf-8')
       .header(
         'Content-Disposition',
