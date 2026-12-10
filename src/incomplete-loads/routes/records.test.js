@@ -156,28 +156,52 @@ describe('GET the incomplete loads records', () => {
   const get = (url, headers = {}) =>
     server.inject({ method: 'GET', url, headers, ...asServiceMaintainer() })
 
+  const kinds = [
+    {
+      kind: 'an accreditation’s, named after the accreditation held in the year',
+      ledgerId: accreditedLedgerId,
+      url: accreditedRecords(EXPORTER_NUMBER),
+      name: EXPORTER_ACCREDITATION_NUMBER,
+      header: ACCREDITED_HEADER
+    },
+    {
+      kind: 'a registered-only stream’s, named after the registration',
+      ledgerId: registeredOnlyLedgerId,
+      url: registeredOnlyRecords(REGISTERED_ONLY_NUMBER),
+      name: REGISTERED_ONLY_NUMBER,
+      header: REGISTERED_ONLY_HEADER
+    }
+  ]
+  /** @type {{ accept: string, headers: Record<string, string> }[]} */
+  const accepts = [
+    { accept: 'no Accept header', headers: {} },
+    { accept: 'Accept: text/csv', headers: { accept: 'text/csv' } },
+    { accept: 'Accept: JSON:API', headers: { accept: JSON_API_MEDIA_TYPE } },
+    {
+      accept: 'Accept: application/json',
+      headers: { accept: 'application/json' }
+    }
+  ]
+
+  it.each(
+    kinds.flatMap((kind) => accepts.map((accept) => ({ ...kind, ...accept })))
+  )(
+    'serves $kind CSV attachment, given $accept',
+    async ({ ledgerId, url, name, header, headers }) => {
+      await submit(ledgerId)
+
+      const response = await get(url, headers)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(response.headers['content-type']).toBe('text/csv; charset=utf-8')
+      expect(response.headers['content-disposition']).toBe(
+        `attachment; filename="${name}-${YEAR}-incomplete-loads.csv"`
+      )
+      expect(response.payload).toBe(`${header}\n`)
+    }
+  )
+
   describe('for an accreditation', () => {
-    it.each([
-      ['no Accept header', {}],
-      ['Accept: text/csv', { accept: 'text/csv' }],
-      ['Accept: JSON:API', { accept: JSON_API_MEDIA_TYPE }],
-      ['Accept: application/json', { accept: 'application/json' }]
-    ])(
-      'serves a CSV attachment named after the accreditation held in the year, given %s',
-      async (_accept, headers) => {
-        await submit(accreditedLedgerId)
-
-        const response = await get(accreditedRecords(EXPORTER_NUMBER), headers)
-
-        expect(response.statusCode).toBe(StatusCodes.OK)
-        expect(response.headers['content-type']).toBe('text/csv; charset=utf-8')
-        expect(response.headers['content-disposition']).toBe(
-          `attachment; filename="${EXPORTER_ACCREDITATION_NUMBER}-${YEAR}-incomplete-loads.csv"`
-        )
-        expect(response.payload).toBe(`${ACCREDITED_HEADER}\n`)
-      }
-    )
-
     it('logs the download', async () => {
       await submit(accreditedLedgerId)
 
@@ -239,19 +263,6 @@ describe('GET the incomplete loads records', () => {
   })
 
   describe('for a registered-only stream', () => {
-    it('serves a CSV attachment named after the registration', async () => {
-      await submit(registeredOnlyLedgerId)
-
-      const response = await get(registeredOnlyRecords(REGISTERED_ONLY_NUMBER))
-
-      expect(response.statusCode).toBe(StatusCodes.OK)
-      expect(response.headers['content-type']).toBe('text/csv; charset=utf-8')
-      expect(response.headers['content-disposition']).toBe(
-        `attachment; filename="${REGISTERED_ONLY_NUMBER}-${YEAR}-incomplete-loads.csv"`
-      )
-      expect(response.payload).toBe(`${REGISTERED_ONLY_HEADER}\n`)
-    })
-
     it('is not found, as having no submitted summary log, when only the registration’s accredited stream has one', async () => {
       await submit(accreditedLedgerId)
 
