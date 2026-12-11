@@ -80,7 +80,7 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
 
       expect(await check2026(env)).toEqual({
         status: 'available',
-        records: expect.stringMatching(/\/records\.csv$/)
+        records: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/accreditations/2026/incomplete-loads/records.csv`
       })
     })
 
@@ -119,7 +119,7 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
 
       expect(await check2026(env)).toEqual({
         status: 'available',
-        records: expect.stringMatching(/\/records\.csv$/)
+        records: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/incomplete-loads/2026/records.csv`
       })
     })
 
