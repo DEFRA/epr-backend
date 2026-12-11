@@ -36,7 +36,10 @@ import {
   createInMemoryLedgerRepositoryPlugin,
   createInMemoryWasteBalanceServicePlugin
 } from '#waste-balances/test-support.js'
-import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-records/test-support.js'
+import {
+  createInMemorySummaryLogRowStatesRepositoryPlugin,
+  createInMemoryTonnageQueryPlugin
+} from '#waste-records/test-support.js'
 
 /** @import { Lifecycle, Plugin } from '@hapi/hapi' */
 /** @import { Db } from 'mongodb' */
@@ -141,21 +144,6 @@ const createDbPlugin = (db) => ({
  * }} RepositoryConfig
  */
 
-/**
- * The tonnage query has no in-memory adapter, so a test that reads it passes a
- * real one through `repositories`. Without one, the query rejects.
- *
- * @returns {import('@hapi/hapi').Plugin<void>}
- */
-const createMissingTonnageQueryPlugin = () =>
-  createRepositoryPlugin('tonnageQuery', {
-    findRegistrationTonnages: async () => {
-      throw new Error(
-        'The test server has no in-memory tonnage query. Pass one in repositories.tonnageQuery.'
-      )
-    }
-  })
-
 /** @type {RepositoryConfig[]} */
 const repositoryConfigs = [
   {
@@ -229,7 +217,7 @@ const repositoryConfigs = [
   },
   {
     name: 'tonnageQuery',
-    createDefault: createMissingTonnageQueryPlugin
+    createDefault: createInMemoryTonnageQueryPlugin
   }
 ]
 

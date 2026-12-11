@@ -5,7 +5,7 @@ import { getMonthNames } from '#common/helpers/date-formatter.js'
 
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from './mongodb.js'
 
-/** @import { FindRegistrationTonnages, RegistrationTonnage } from './port.js' */
+/** @import { RegistrationTonnage, TonnageQuery } from './port.js' */
 
 const PROCESSING_TYPE_FIELD = '$processingType'
 const WASTE_RECORD_TYPE_FIELD = '$wasteRecordType'
@@ -231,16 +231,15 @@ const buildAggregationPipeline = (latestSubmittedSummaryLogIds) => [
 ]
 
 /**
- * Sums the tonnage of the row states in the given summary logs, by
- * registration, month and operator type.
- *
  * @param {import('mongodb').Db} db
- * @returns {FindRegistrationTonnages}
+ * @returns {TonnageQuery}
  */
-export const createTonnageQuery = (db) => async (summaryLogIds) =>
-  /** @type {RegistrationTonnage[]} */ (
-    await db
-      .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
-      .aggregate(buildAggregationPipeline(summaryLogIds))
-      .toArray()
-  )
+export const createMongoTonnageQuery = (db) => ({
+  findRegistrationTonnages: async (summaryLogIds) =>
+    /** @type {RegistrationTonnage[]} */ (
+      await db
+        .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
+        .aggregate(buildAggregationPipeline(summaryLogIds))
+        .toArray()
+    )
+})

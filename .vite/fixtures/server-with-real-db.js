@@ -9,7 +9,7 @@ import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycli
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createRegistrationAccreditationAdminRepository } from '#registration-accreditation-admin/test-support.js'
-import { createTonnageQuery } from '#waste-records/test-support.js'
+import { createMongoTonnageQuery } from '#waste-records/test-support.js'
 
 /**
  * @import { TestAPI } from 'vitest'
@@ -71,9 +71,7 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
               packagingRecyclingNotesRepository,
               registrationAccreditationAdminRepository:
                 createRegistrationAccreditationAdminRepository(mongoDb)(),
-              tonnageQuery: {
-                findRegistrationTonnages: createTonnageQuery(mongoDb)
-              }
+              tonnageQuery: createMongoTonnageQuery(mongoDb)
             }
           })
 

@@ -1,17 +1,12 @@
+import { portAdapter } from '#plugins/port-adapter.js'
 import { createInMemorySummaryLogRowStatesRepository } from './inmemory.js'
-import { registerDependency } from '#plugins/register-dependency.js'
 
 export function createInMemorySummaryLogRowStatesRepositoryPlugin() {
   const repository = createInMemorySummaryLogRowStatesRepository()()
 
-  return {
-    name: 'summaryLogRowStatesRepository',
-    register: (server) => {
-      registerDependency(
-        server,
-        'summaryLogRowStatesRepository',
-        () => repository
-      )
-    }
-  }
+  return portAdapter({
+    provides: 'summaryLogRowStatesRepository',
+    needs: [],
+    build: () => () => repository
+  })
 }

@@ -13,7 +13,7 @@ import { createMongoOrganisationReadRepository } from '#organisation-read-model/
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import {
   SUMMARY_LOG_ROW_STATES_COLLECTION_NAME,
-  createTonnageQuery
+  createMongoTonnageQuery
 } from '#waste-records/test-support.js'
 import {
   WASTE_BALANCE_EVENTS_COLLECTION_NAME,
@@ -206,7 +206,7 @@ describe('aggregateTonnageByMaterial - Integration', () => {
 
   const aggregate = () =>
     aggregateTonnageByMaterial(
-      createTonnageQuery(db),
+      createMongoTonnageQuery(db).findRegistrationTonnages,
       ledgerRepository,
       organisationReadRepository,
       REPORT_YEAR

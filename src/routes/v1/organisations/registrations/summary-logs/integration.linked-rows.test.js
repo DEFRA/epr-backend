@@ -15,7 +15,7 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
 import {
   createMongoSummaryLogRowStatesRepository,
-  createTonnageQuery
+  createMongoTonnageQuery
 } from '#waste-records/test-support.js'
 
 import {
@@ -121,7 +121,7 @@ const monthlyReport = async (env, year, month) => {
  */
 const tonnageMonitoring = (db, env, year) =>
   aggregateTonnageByMaterial(
-    createTonnageQuery(db),
+    createMongoTonnageQuery(db).findRegistrationTonnages,
     env.ledgerRepository,
     env.organisationReadRepository,
     year
