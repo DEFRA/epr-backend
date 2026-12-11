@@ -37,14 +37,27 @@ export const settled = async () => {
  */
 export const timePassesBetweenRequests = () => settled()
 
-/** A store caught up before the read holds every version written so far. */
-const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
+/**
+ * A store caught up with every write holds every version written so far, so a
+ * read that still misses its version would never see it, however long it
+ * waited.
+ */
+const CAUGHT_UP = { budgetMs: 0 }
+
+/**
+ * @param {{ version: number } | null} found
+ * @param {number} minimumVersion
+ */
+const holdsVersion = (found, minimumVersion) =>
+  found !== null && found.version >= minimumVersion
 
 /**
  * Reads from a lagging store's secondary at `minimumVersion` or later, as
- * `readAtMinimumVersion` does. A read at a minimum version first catches the
- * store up, as a secondary eventually reaches the version a reader waits for.
- * A read with no minimum version reads once, and still lags.
+ * `readAtMinimumVersion` does. A read whose version the secondary lacks
+ * catches the store up, as a secondary eventually reaches the version a reader
+ * waits for, and fails at once if the version is still missing. A read whose
+ * version the secondary already holds leaves later writes behind. A read with
+ * no minimum version reads once, and still lags.
  *
  * @template {{ version: number }} T
  * @overload
@@ -73,16 +86,12 @@ export async function readSecondaryAtMinimumVersion(
   read,
   minimumVersion
 ) {
-  return minimumVersion === undefined
-    ? read()
-    : readAtMinimumVersion(
-        async () => {
-          store.catchUp()
-          return read()
-        },
-        minimumVersion,
-        CATCH_UP_BUDGET
-      )
+  const found = read()
+  if (minimumVersion === undefined || holdsVersion(found, minimumVersion)) {
+    return found
+  }
+  store.catchUp()
+  return readAtMinimumVersion(async () => read(), minimumVersion, CAUGHT_UP)
 }
 
 /**

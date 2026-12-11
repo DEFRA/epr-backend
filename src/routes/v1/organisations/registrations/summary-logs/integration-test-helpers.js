@@ -117,7 +117,6 @@ export const ledgerIdOf = ({
  * @param {WasteBalanceLedgerId & { wasteBalanceService: ReturnType<typeof createWasteBalanceService> }} env
  */
 export const getWasteBalance = async (env) => {
-  await timePassesBetweenRequests()
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance

@@ -1,24 +1,18 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import {
-  asOperator,
-  buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createUploadPayload,
   getWasteBalance,
   pollForValidation,
   setupWasteBalanceIntegrationEnvironment,
   createWasteBalanceMeta,
   createExporterRowValues,
-  EXPORTER_HEADERS
+  EXPORTER_HEADERS,
+  submitAndWait
 } from './integration-test-helpers.js'
 
 describe('ORS waste balance validation (VAL014)', () => {
@@ -65,28 +59,7 @@ describe('ORS waste balance validation (VAL014)', () => {
 
     await pollForValidation(server, summaryLogId)
 
-    await server.inject({
-      method: 'POST',
-      url: buildSubmitUrl(summaryLogId),
-      ...asOperator()
-    })
-
-    let attempts = 0
-    let status = SUMMARY_LOG_STATUS.SUBMITTING
-
-    while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < 10) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      await timePassesBetweenRequests()
-
-      const checkResponse = await server.inject({
-        method: 'GET',
-        url: buildGetUrl(summaryLogId),
-        ...asOperator()
-      })
-
-      status = JSON.parse(checkResponse.payload).status
-      attempts++
-    }
+    await submitAndWait({ server }, summaryLogId)
   }
 
   it('should include row with approved ORS in waste balance', async () => {

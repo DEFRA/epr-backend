@@ -35,6 +35,10 @@ export const testRemoveBehaviour = (it) => {
 
     it('makes the site unfindable after removal', async () => {
       const created = await repository.create(buildOverseasSite())
+      await settled()
+      await expect(repository.findById(created.id)).resolves.toMatchObject({
+        id: created.id
+      })
 
       await repository.remove(created.id)
       await settled()

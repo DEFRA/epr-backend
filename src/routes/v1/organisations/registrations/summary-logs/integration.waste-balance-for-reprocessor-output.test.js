@@ -1,17 +1,12 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import {
   asOperator,
   buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createUploadPayload,
   getWasteBalance,
   pollForValidation,
@@ -20,7 +15,8 @@ import {
   createReprocessedRowValues,
   createReprocessorSentOnRowValues,
   REPROCESSED_LOADS_HEADERS,
-  REPROCESSOR_SENT_ON_HEADERS
+  REPROCESSOR_SENT_ON_HEADERS,
+  submitAndWait
 } from './integration-test-helpers.js'
 
 describe('Submission and placeholder tests (Reprocessor Output)', () => {
@@ -93,37 +89,8 @@ describe('Submission and placeholder tests (Reprocessor Output)', () => {
       })
     }
 
-    const submitAndPoll = async (env, summaryLogId) => {
-      const { server } = env
-
-      await server.inject({
-        method: 'POST',
-        url: buildSubmitUrl(summaryLogId),
-        ...asOperator()
-      })
-
-      let attempts = 0
-      const maxAttempts = 10
-      let status = SUMMARY_LOG_STATUS.SUBMITTING
-
-      while (
-        status === SUMMARY_LOG_STATUS.SUBMITTING &&
-        attempts < maxAttempts
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-        await timePassesBetweenRequests()
-
-        const checkResponse = await server.inject({
-          method: 'GET',
-          url: buildGetUrl(summaryLogId),
-          ...asOperator()
-        })
-
-        status = JSON.parse(checkResponse.payload).status
-        attempts++
-      }
-      return status
-    }
+    const submitAndPoll = async (env, summaryLogId) =>
+      (await submitAndWait(env, summaryLogId)).status
 
     const performSubmission = async (
       env,

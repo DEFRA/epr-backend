@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createLaggingStore,
+  readSecondaryAtMinimumVersion,
   settled,
   timePassesBetweenRequests
 } from './lagging-store.js'
@@ -144,5 +145,54 @@ describe('timePassesBetweenRequests', () => {
     await timePassesBetweenRequests()
 
     expect(store.secondary().get('a')).toEqual({ version: 1 })
+  })
+})
+
+describe('readSecondaryAtMinimumVersion', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** @param {import('./lagging-store.js').LaggingStore<Map<string, { version: number }>>} store */
+  const readA = (store) => () => store.secondary().get('a') ?? null
+
+  it('reads once and lags, given no minimum version', async () => {
+    const store = createLaggingStore(new Map())
+    store.write((primary) => primary.set('a', { version: 1 }))
+
+    await expect(
+      readSecondaryAtMinimumVersion(store, readA(store))
+    ).resolves.toBeNull()
+  })
+
+  it('catches up to read a version the secondary lacks', async () => {
+    const store = createLaggingStore(new Map())
+    store.write((primary) => primary.set('a', { version: 1 }))
+
+    await expect(
+      readSecondaryAtMinimumVersion(store, readA(store), 1)
+    ).resolves.toEqual({ version: 1 })
+  })
+
+  it('leaves later writes behind when the secondary already holds the version', async () => {
+    const store = createLaggingStore(new Map())
+    store.write((primary) => primary.set('a', { version: 1 }))
+    await settled()
+    store.write((primary) => primary.set('b', { version: 1 }))
+
+    await expect(
+      readSecondaryAtMinimumVersion(store, readA(store), 1)
+    ).resolves.toEqual({ version: 1 })
+    expect(store.secondary().has('b')).toBe(false)
+  })
+
+  it('fails at once when no write made the version, while a test fakes timers', async () => {
+    vi.useFakeTimers()
+    const store = createLaggingStore(new Map())
+    store.write((primary) => primary.set('a', { version: 1 }))
+
+    await expect(
+      readSecondaryAtMinimumVersion(store, readA(store), 2)
+    ).rejects.toThrow('Consistency timeout waiting for minimum version')
   })
 })

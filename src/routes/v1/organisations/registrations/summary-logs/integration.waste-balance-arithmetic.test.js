@@ -1,14 +1,10 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert/strict'
 
 import { ObjectId } from 'mongodb'
 import { http, HttpResponse } from 'msw'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
@@ -22,7 +18,6 @@ import {
   accreditationUrl,
   buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createUploadPayload,
   getWasteBalance,
   pollForValidation,
@@ -30,7 +25,8 @@ import {
   createWasteBalanceMeta,
   createExporterRowValues,
   EXPORTER_HEADERS,
-  ledgerIdOf
+  ledgerIdOf,
+  submitAndWait
 } from './integration-test-helpers.js'
 
 /**
@@ -103,34 +99,8 @@ describe('Waste balance arithmetic integration tests', () => {
     })
   }
 
-  const submitAndPoll = async (env, summaryLogId) => {
-    const { server } = env
-
-    await server.inject({
-      method: 'POST',
-      url: buildSubmitUrl(summaryLogId),
-      ...asOperator()
-    })
-
-    let attempts = 0
-    const maxAttempts = 10
-    let status = SUMMARY_LOG_STATUS.SUBMITTING
-
-    while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < maxAttempts) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      await timePassesBetweenRequests()
-
-      const checkResponse = await server.inject({
-        method: 'GET',
-        url: buildGetUrl(summaryLogId),
-        ...asOperator()
-      })
-
-      status = JSON.parse(checkResponse.payload).status
-      attempts++
-    }
-    return status
-  }
+  const submitAndPoll = async (env, summaryLogId) =>
+    (await submitAndWait(env, summaryLogId)).status
 
   const performSummaryLogSubmission = async (
     env,
