@@ -101,7 +101,8 @@ export async function readSecondaryAtMinimumVersion(
  * with all of them, inserts and deletes included, only when a reader waiting
  * for a version calls `catchUp` or a test calls `settled`. It never catches up
  * by itself, so no wait between a write and a read can hide a read that
- * misses the write.
+ * misses the write. A versioned read that catches the store up does release
+ * every write made so far, as `readSecondaryAtMinimumVersion` says.
  *
  * An in-memory adapter checks a write against `primary`, makes it through
  * `write`, and serves every read from `secondary()`. Code that reads its own

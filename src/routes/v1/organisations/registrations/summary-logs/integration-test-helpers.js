@@ -1,8 +1,5 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import {
-  settled,
-  timePassesBetweenRequests
-} from '#common/helpers/lagging-store.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -154,7 +151,6 @@ export const exportedWasteRecords = async (env, year = env.year) => {
  * @param {Date} now
  */
 export const creditedMonths = async (env, now) => {
-  await settled()
   const report = await buildCreditedTonnageReport({
     ledgerRepository: env.ledgerRepository,
     summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,

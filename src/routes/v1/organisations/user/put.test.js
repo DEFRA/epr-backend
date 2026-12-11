@@ -405,6 +405,7 @@ describe('PUT /organisations/{organisationNumber}/user', () => {
 
       it('does not update the user in the organisation', async () => {
         await addUser(userNotChanged())
+        await timePassesBetweenRequests()
 
         const orgAfter = await organisationAdministrationRepository.findById(
           orgBefore.id,
