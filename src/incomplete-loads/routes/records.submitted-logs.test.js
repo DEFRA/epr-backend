@@ -44,20 +44,27 @@ const EXPORTED_IN_DECEMBER_2026 = {
 }
 
 /**
- * The 2026 incomplete loads of the environment's stream of its kind, as the
- * lines of the CSV its operator downloads.
- *
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  */
-const incompleteLoads2026 = async (env) => {
+const download2026 = (env) => {
   const registration = `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}`
-  const response = await env.server.inject({
+  return env.server.inject({
     method: 'GET',
     url: env.accredited
       ? `${registration}/accreditations/${PREVIOUS_YEAR}/incomplete-loads/records.csv`
       : `${registration}/incomplete-loads/${PREVIOUS_YEAR}/records.csv`,
     ...asOperator()
   })
+}
+
+/**
+ * The 2026 incomplete loads of the environment's stream of its kind, as the
+ * lines of the CSV its operator downloads.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ */
+const incompleteLoads2026 = async (env) => {
+  const response = await download2026(env)
   expect(response.statusCode).toBe(StatusCodes.OK)
   return {
     filename: response.headers['content-disposition'],
@@ -129,7 +136,7 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
       })
     })
 
-    it('lists the header alone when every load of the log is complete', async () => {
+    it('is not found, as having no incomplete loads, when every load of the log is complete', async () => {
       const env = await setup()
       await submitted(
         env,
@@ -141,8 +148,11 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
         })
       )
 
-      expect((await incompleteLoads2026(env)).lines).toEqual([
-        ACCREDITED_HEADER
+      const response = await download2026(env)
+
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(JSON.parse(response.payload).errors).toEqual([
+        expect.objectContaining({ code: 'no-incomplete-loads' })
       ])
     })
 
@@ -164,19 +174,22 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
 
     it('reads the latest submitted 2026 log, so a correction is reflected', async () => {
       const env = await setup()
-      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ yourReference: 'BEFORE' })
+      )
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026-corrected',
-        accredited2026Log({
-          ...EXPORTED_IN_DECEMBER_2026,
-          dateReceivedByOsr: '2026-12-30'
-        })
+        accredited2026Log({ yourReference: 'CORRECTED' })
       )
 
       expect((await incompleteLoads2026(env)).lines).toEqual([
-        ACCREDITED_HEADER
+        ACCREDITED_HEADER,
+        '1500,,2026-12-10,850,,,,CORRECTED'
       ])
     })
   })

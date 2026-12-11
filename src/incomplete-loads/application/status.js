@@ -27,14 +27,12 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  * @typedef {NonNullable<Awaited<ReturnType<typeof latestSubmittedSummaryLog>>>} SubmittedSummaryLog
  */
 
-/** @typedef {typeof INCOMPLETE_LOADS_STATUS.AVAILABLE | typeof INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS} ListableStatus */
-
 /**
  * The stream, its latest submitted log and how the next year links to it come
- * with a status that has a log to list, so a reader serves what decided it.
+ * with `available`, so a reader serves what decided it.
  *
- * @typedef {({ status: ListableStatus } & IncompleteLoadsStream) | {
- *   status: Exclude<IncompleteLoadsStatus, ListableStatus>
+ * @typedef {({ status: typeof INCOMPLETE_LOADS_STATUS.AVAILABLE } & IncompleteLoadsStream) | {
+ *   status: Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>
  * }} IncompleteLoadsStanding
  */
 
@@ -69,11 +67,7 @@ export const incompleteLoadsStatusOf = async (
   }
   const stream = { ledgerId, summaryLog, linking }
   const loads = await incompleteLoadsOf(repositories, stream)
-  return {
-    status:
-      loads.length === 0
-        ? INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS
-        : INCOMPLETE_LOADS_STATUS.AVAILABLE,
-    ...stream
-  }
+  return loads.length === 0
+    ? { status: INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS }
+    : { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream }
 }

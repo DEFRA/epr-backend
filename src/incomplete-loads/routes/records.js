@@ -33,14 +33,13 @@ import { recordsPath, refuseInvalidRequest } from './resource.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
- * @import { ListableStatus } from '../application/status.js'
  */
 
 /**
  * Why there are no records to serve, by the check's status.
  *
  * @type {Readonly<Record<
- *   Exclude<IncompleteLoadsStatus, ListableStatus>,
+ *   Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>,
  *   Omit<JsonApiError, 'status'>
  * >>}
  */
@@ -60,6 +59,11 @@ const REFUSALS = Object.freeze({
   [INCOMPLETE_LOADS_STATUS.NO_SUBMITTED_SUMMARY_LOG]: {
     code: 'no-submitted-summary-log',
     title: 'The stream has no submitted summary log'
+  },
+  [INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS]: {
+    code: 'no-incomplete-loads',
+    title:
+      "No load of the stream's latest submitted log that the next year can link to is incomplete"
   }
 })
 
@@ -98,7 +102,7 @@ const recordsAt = (accredited) => ({
       accredited,
       registration
     })
-    if (!('ledgerId' in standing)) {
+    if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
       throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
     }
     const { ledgerId, summaryLog, linking } = standing
