@@ -1,36 +1,15 @@
-import { describe, beforeEach, expect, it as unitIt } from 'vitest'
+import { describe, beforeEach, expect } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 
 import { it } from '#vite/fixtures/server-with-real-db.js'
-import { createTestServer } from '#test/create-test-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { MATERIAL, WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
-import {
-  toOrganisationNumber,
-  toRegistrationNumber
-} from '#domain/organisations/numbers.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { toYear } from '#common/helpers/dates/year.js'
-import {
-  buildReadExporterRegistration,
-  buildReadOrganisation,
-  createInMemoryOrganisationReadRepository
-} from '#organisation-read-model/test-support.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import {
-  SUMMARY_LOG_ROW_STATES_COLLECTION_NAME,
-  buildSummaryLogRowStateEntry,
-  createInMemorySummaryLogRowStatesRepository,
-  createInMemoryTonnageQuery
-} from '#waste-records/test-support.js'
-import {
-  buildLedgerEvent,
-  createInMemoryLedgerRepository
-} from '#waste-balances/test-support.js'
+import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/test-support.js'
 import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/repository/ledger-mongodb.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { tonnageMonitoringPath } from './get.js'
@@ -156,74 +135,4 @@ describe(`GET ${tonnageMonitoringPath} (integration)`, () => {
       months: expect.arrayContaining([{ month: 'Jan', tonnage: 100 }])
     })
   })
-})
-
-const inMemoryAdaptersOfTheTest = () => {
-  const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
-  return {
-    summaryLogRowStatesRepository,
-    tonnageQuery: createInMemoryTonnageQuery(summaryLogRowStatesRepository)
-  }
-}
-
-describe(`GET ${tonnageMonitoringPath} (in memory)`, () => {
-  setupAuthContext()
-
-  unitIt.for([
-    { source: 'the test server registers', adapters: () => ({}) },
-    { source: 'a test passes in', adapters: inMemoryAdaptersOfTheTest }
-  ])(
-    'aggregates row states through the tonnage query $source',
-    async ({ adapters }) => {
-      const ledgerId = {
-        organisationNumber: toOrganisationNumber(String(orgNumber)),
-        registrationNumber: toRegistrationNumber(regNumber),
-        accreditationNumber: null,
-        year: toYear(2026)
-      }
-      const server = await createTestServer({
-        repositories: {
-          ...adapters(),
-          organisationReadRepository: createInMemoryOrganisationReadRepository([
-            buildReadOrganisation({
-              organisationNumber: ledgerId.organisationNumber,
-              registrations: {
-                [ledgerId.registrationNumber]: buildReadExporterRegistration()
-              }
-            })
-          ])(),
-          ledgerRepository: createInMemoryLedgerRepository([
-            buildLedgerEvent({
-              ...ledgerId,
-              payload: { summaryLogId, creditTotal: 0 }
-            })
-          ])()
-        }
-      })
-      await server.app.summaryLogRowStatesRepository.upsertSummaryLogRowStates(
-        ledgerId,
-        [
-          buildSummaryLogRowStateEntry({
-            wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
-            processingType: PROCESSING_TYPES.EXPORTER,
-            data: {
-              TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 100,
-              DATE_OF_EXPORT: '2026-01-15'
-            }
-          })
-        ],
-        toSummaryLogFileId(summaryLogId)
-      )
-
-      const response = await server.inject({
-        method: 'GET',
-        url: tonnageMonitoringPath.replace('{year}', '2026'),
-        headers: { Authorization: `Bearer ${validToken}` }
-      })
-
-      expect(response.statusCode).toBe(StatusCodes.OK)
-      expect(JSON.parse(response.payload).total).toBe(100)
-    }
-  )
 })

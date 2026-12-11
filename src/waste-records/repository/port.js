@@ -102,7 +102,7 @@
  * Sums the tonnage of the row states in the given summary logs, by
  * registration, month and operator type.
  *
- * @typedef {(summaryLogIds: SummaryLogFileId[]) => Promise<RegistrationTonnage[]>} FindRegistrationTonnages
+ * @typedef {(summaryLogIds: string[]) => Promise<RegistrationTonnage[]>} FindRegistrationTonnages
  */
 
 /**
