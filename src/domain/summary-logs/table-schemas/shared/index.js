@@ -47,10 +47,20 @@ export {
 
 // Schema factories
 export { createSentOnLoadsSchema } from './sent-on-loads-schema.js'
+export {
+  CHARACTER_LIMIT,
+  RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
+  SENT_ON_LOADS_CHARACTER_LIMITS_2027,
+  characterLimitSchemas,
+  withCharacterLimits
+} from './character-limits.js'
 
 // Enums
 export { EWC_CODES } from './enums/ewc-codes.js'
 export { RECYCLABLE_PROPORTION_METHODS } from './enums/recyclable-proportion-methods.js'
-export { WASTE_DESCRIPTIONS } from './enums/waste-descriptions.js'
+export {
+  WASTE_DESCRIPTIONS,
+  WASTE_DESCRIPTIONS_2027
+} from './enums/waste-descriptions.js'
 export { BASEL_CODES } from './enums/basel-codes.js'
 export { EXPORT_CONTROLS } from './enums/export-controls.js'

@@ -29,13 +29,105 @@ const NEW_COLUMNS = [
     PROCESSING_TYPES.REPROCESSOR_OUTPUT,
     'RECEIVED_LOADS_FOR_REPROCESSING',
     ['DWT_SUPPLY_ID']
-  ],
-  [
-    PROCESSING_TYPES.REPROCESSOR_REGISTERED_ONLY,
-    'RECEIVED_LOADS_FOR_REPROCESSING',
-    ['DWT_SUPPLY_ID']
   ]
 ]
+
+/**
+ * @param {string} processingType
+ * @returns {[string, string, string, number][]}
+ */
+const REPROCESSOR_CHARACTER_LIMITS = (processingType) => [
+  [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'YOUR_REFERENCE', 20],
+  [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'WEIGHBRIDGE_TICKET', 20],
+  [
+    processingType,
+    'RECEIVED_LOADS_FOR_REPROCESSING',
+    'CARRIER_VEHICLE_REGISTRATION_NUMBER',
+    12
+  ],
+  [processingType, 'REPROCESSED_LOADS', 'WEIGHBRIDGE_TICKET_NUMBER', 20],
+  [
+    processingType,
+    'REPROCESSED_LOADS',
+    'HAULIER_VEHICLE_REGISTRATION_NUMBER',
+    12
+  ],
+  [processingType, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 20],
+  [processingType, 'SENT_ON_LOADS', 'WEIGHBRIDGE_TICKET', 20]
+]
+
+/** @type {[string, string, string, number][]} */
+const CHARACTER_LIMITS = [
+  [PROCESSING_TYPES.EXPORTER, 'RECEIVED_LOADS_FOR_EXPORT', 'CUSTOMS_CODES', 12],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'CONTAINER_NUMBER',
+    20
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'YOUR_REFERENCE',
+    20
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'WEIGHBRIDGE_TICKET',
+    20
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'WASTE_TRANSFER_NOTE',
+    20
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'CARRIER_VEHICLE_REGISTRATION_NUMBER',
+    12
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'BILL_OF_LANDING_REFERENCE_NUMBER',
+    20
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER,
+    'RECEIVED_LOADS_FOR_EXPORT',
+    'CUSTOMS_DECLARATION_NUMBER',
+    18
+  ],
+  [PROCESSING_TYPES.EXPORTER, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 20],
+  [PROCESSING_TYPES.EXPORTER, 'SENT_ON_LOADS', 'WEIGHBRIDGE_TICKET', 20],
+  [
+    PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
+    'LOADS_EXPORTED',
+    'CUSTOMS_CODES',
+    12
+  ],
+  [
+    PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
+    'LOADS_EXPORTED',
+    'CONTAINER_NUMBER',
+    20
+  ],
+  ...REPROCESSOR_CHARACTER_LIMITS(PROCESSING_TYPES.REPROCESSOR_INPUT),
+  ...REPROCESSOR_CHARACTER_LIMITS(PROCESSING_TYPES.REPROCESSOR_OUTPUT)
+]
+
+const isChangedIn2027 = (processingType, tableName) =>
+  [...NEW_COLUMNS, ...CHARACTER_LIMITS].some(
+    ([type, changed]) => type === processingType && changed === tableName
+  )
+
+const errorOn = (table, column, value) =>
+  table.validationSchema
+    .validate({ [column]: value })
+    .error?.details.find(({ path }) => path[0] === column)
 
 describe('2027 additional columns', () => {
   it.each(NEW_COLUMNS)(
@@ -57,13 +149,7 @@ describe('2027 additional columns', () => {
   const unchangedTables = Object.values(PROCESSING_TYPES).flatMap(
     (processingType) =>
       Object.keys(tableSchemasOf(toYear(2026), processingType))
-        .filter(
-          (tableName) =>
-            !NEW_COLUMNS.some(
-              ([type, changed]) =>
-                type === processingType && changed === tableName
-            )
-        )
+        .filter((tableName) => !isChangedIn2027(processingType, tableName))
         .map((tableName) => [processingType, tableName])
   )
 
@@ -163,4 +249,72 @@ describe('2027 additional columns', () => {
       })
     }
   )
+})
+
+describe('2027 character limits', () => {
+  it.each(CHARACTER_LIMITS)(
+    'accepts %s %s %s of %s characters',
+    (processingType, tableName, column, limit) => {
+      const table = tableOf(2027, processingType, tableName)
+
+      expect(errorOn(table, column, 'A'.repeat(limit))).toBeUndefined()
+    }
+  )
+
+  it.each(CHARACTER_LIMITS)(
+    'rejects %s %s %s longer than %s characters',
+    (processingType, tableName, column, limit) => {
+      const table = tableOf(2027, processingType, tableName)
+
+      expect(errorOn(table, column, 'A'.repeat(limit + 1))?.message).toBe(
+        `must be at most ${limit} characters`
+      )
+    }
+  )
+
+  it.each(CHARACTER_LIMITS)(
+    'keeps 2026 %s %s %s free of the %s character limit',
+    (processingType, tableName, column, limit) => {
+      const table = tableOf(2026, processingType, tableName)
+
+      expect(errorOn(table, column, 'A'.repeat(limit + 1))).toBeUndefined()
+    }
+  )
+
+  it('accepts a weighbridge ticket entered as a number', () => {
+    const table = tableOf(
+      2027,
+      PROCESSING_TYPES.REPROCESSOR_INPUT,
+      'RECEIVED_LOADS_FOR_REPROCESSING'
+    )
+
+    expect(errorOn(table, 'WEIGHBRIDGE_TICKET', 12345678)).toBeUndefined()
+  })
+})
+
+describe.each([
+  [PROCESSING_TYPES.EXPORTER, 'RECEIVED_LOADS_FOR_EXPORT'],
+  [PROCESSING_TYPES.REPROCESSOR_INPUT, 'RECEIVED_LOADS_FOR_REPROCESSING']
+])('%s %s DESCRIPTION_WASTE', (processingType, tableName) => {
+  const LDPE_DESCRIPTIONS = ['Plastic - LDPE bottles', 'Plastic - LDPE other']
+
+  it.each(LDPE_DESCRIPTIONS)('accepts %s in 2027', (description) => {
+    const table = tableOf(2027, processingType, tableName)
+
+    expect(errorOn(table, 'DESCRIPTION_WASTE', description)).toBeUndefined()
+  })
+
+  it.each(LDPE_DESCRIPTIONS)('rejects %s in 2026', (description) => {
+    const table = tableOf(2026, processingType, tableName)
+
+    expect(errorOn(table, 'DESCRIPTION_WASTE', description)).toBeDefined()
+  })
+
+  it('accepts a 2026 description in 2027', () => {
+    const table = tableOf(2027, processingType, tableName)
+
+    expect(
+      errorOn(table, 'DESCRIPTION_WASTE', 'Plastic - LDPE film clear')
+    ).toBeUndefined()
+  })
 })

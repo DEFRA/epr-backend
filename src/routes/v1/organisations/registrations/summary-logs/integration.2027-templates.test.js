@@ -51,7 +51,7 @@ describe('2027 summary logs', () => {
         year: YEAR
       })
 
-    it('validates and submits a 2027.01 log, crediting the balance and storing the new columns', async () => {
+    it('validates and submits a 2027.02 log, crediting the balance and storing the new columns', async () => {
       openNextYear()
       allowFutureDates()
       const env = await setup()
@@ -246,7 +246,7 @@ describe('2027 summary logs', () => {
   })
 
   describe('a registered-only reprocessor', () => {
-    it('validates and submits a 2027.01 log, storing DWT_SUPPLY_ID as entered', async () => {
+    it('validates and submits a 2027.02 log, which has no DWT_SUPPLY_ID column', async () => {
       openNextYear()
       allowFutureDates()
       const env = await setupWasteBalanceIntegrationEnvironment({
@@ -260,33 +260,16 @@ describe('2027 summary logs', () => {
       }
 
       const validated = await uploadAndValidate(env, ids, {
-        meta: {
-          REGISTRATION_NUMBER: {
-            value: 'REG123',
-            location: { sheet: 'Cover', row: 1, column: 'B' }
-          },
-          PROCESSING_TYPE: {
-            value: 'REPROCESSOR_REGISTERED_ONLY',
-            location: { sheet: 'Cover', row: 2, column: 'B' }
-          },
-          MATERIAL: {
-            value: 'Paper_and_board',
-            location: { sheet: 'Cover', row: 3, column: 'B' }
-          },
-          TEMPLATE_VERSION: {
-            value: 2027.01,
-            location: { sheet: 'Cover', row: 4, column: 'B' }
-          }
-        },
+        meta: withTemplateYear(
+          createRegisteredOnlyMeta('REPROCESSOR_REGISTERED_ONLY'),
+          YEAR
+        ),
         data: {
           RECEIVED_LOADS_FOR_REPROCESSING: tableOf('Received', [
-            {
-              ...createRegisteredOnlyReceivedRow({
-                rowId: 1001,
-                month: '2027-01-01'
-              }),
-              DWT_SUPPLY_ID: 12345678
-            }
+            createRegisteredOnlyReceivedRow({
+              rowId: 1001,
+              month: '2027-01-01'
+            })
           ])
         }
       })
@@ -307,14 +290,16 @@ describe('2027 summary logs', () => {
       expect(rows).toEqual([
         expect.objectContaining({
           processingType: 'REPROCESSOR_REGISTERED_ONLY',
-          data: expect.objectContaining({ DWT_SUPPLY_ID: 12345678 })
+          data: expect.not.objectContaining({
+            DWT_SUPPLY_ID: expect.anything()
+          })
         })
       ])
     })
   })
 
   describe('a registered-only exporter', () => {
-    it('validates and submits a 2027.01 log, storing the new LOADS_EXPORTED columns', async () => {
+    it('validates and submits a 2027.02 log, storing the new LOADS_EXPORTED columns', async () => {
       openNextYear()
       allowFutureDates()
       const env = await setupWasteBalanceIntegrationEnvironment({
@@ -387,7 +372,7 @@ describe('2027 summary logs', () => {
       { reprocessingType: 'output', processingType: 'REPROCESSOR_OUTPUT' }
     ])
   )('an accredited $processingType', ({ reprocessingType, processingType }) => {
-    it('validates and submits a 2027.01 log, storing DWT_SUPPLY_ID as entered', async () => {
+    it('validates and submits a 2027.02 log, storing DWT_SUPPLY_ID as entered', async () => {
       openNextYear()
       allowFutureDates()
       const env = await setupWasteBalanceIntegrationEnvironment({
