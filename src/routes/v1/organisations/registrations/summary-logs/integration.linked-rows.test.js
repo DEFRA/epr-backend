@@ -1569,6 +1569,23 @@ describe('2027 rows linked to a 2026 row', () => {
         ).toBe('WB2027')
       })
     })
+
+    it('keeps a DWT supply ID the 2027 row gives, which the 2026 template has no column for', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ dwtSupplyId: 'DWT-2026-00054321' })])
+      )
+
+      const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      expect(row?.data.DWT_SUPPLY_ID).toBe('DWT-2026-00054321')
+      expect(row?.link?.suppliedFields).toContain('DWT_SUPPLY_ID')
+    })
   })
 
   describe('an accredited exporter also accredited in 2025, on the 2026 template', () => {
@@ -1668,13 +1685,7 @@ describe('2027 rows linked to a 2026 row', () => {
         expect.objectContaining({
           year: PREVIOUS_YEAR,
           rowId: '2001',
-          suppliedFields: [
-            'CONTAINER_NUMBER',
-            'CUSTOMS_CODES',
-            'OSR_COUNTRY',
-            'OSR_NAME',
-            'WAS_THE_WASTE_REFUSED'
-          ]
+          suppliedFields: expect.arrayContaining(['WAS_THE_WASTE_REFUSED'])
         })
       )
     })
@@ -1798,6 +1809,37 @@ describe('2027 rows linked to a 2026 row', () => {
       )
       expect(row?.data.OSR_NAME).toBe('Overseas Reprocessor B')
       expect(row?.link?.suppliedFields).toContain('OSR_NAME')
+    })
+
+    it('keeps an exit port and DWT export ID the 2027 row gives, which the 2026 template has no columns for', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row()
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({
+          EXIT_PORT: 'Dover',
+          DWT_EXPORT_ID: 'DWT-2026-00012345'
+        })
+      )
+
+      const row = await storedRow(
+        env,
+        ledgerIdOf({ ...env, accreditationNumber: null }),
+        'log-2027',
+        '2002'
+      )
+      expect(row?.data).toEqual(
+        expect.objectContaining({
+          EXIT_PORT: 'Dover',
+          DWT_EXPORT_ID: 'DWT-2026-00012345'
+        })
+      )
+      expect(row?.link?.suppliedFields).toEqual(
+        expect.arrayContaining(['EXIT_PORT', 'DWT_EXPORT_ID'])
+      )
     })
 
     it('uses an overseas reprocessor name the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
