@@ -108,7 +108,9 @@ export const incompleteLoadsOf = async (
  * gives it.
  *
  * @param {RecordsRepositories} repositories
- * @param {IncompleteLoadsStream & { loads: WasteRecordState[] }} stream
+ * @param {IncompleteLoadsStream & {
+ *   loads: [WasteRecordState, ...WasteRecordState[]]
+ * }} stream
  * @returns {Promise<IncompleteLoadsTable>}
  */
 export const incompleteLoadsTableOf = async (

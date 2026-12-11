@@ -33,11 +33,18 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  *
  * @typedef {({
  *   status: typeof INCOMPLETE_LOADS_STATUS.AVAILABLE,
- *   loads: WasteRecordState[]
+ *   loads: [WasteRecordState, ...WasteRecordState[]]
  * } & IncompleteLoadsStream) | {
  *   status: Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>
  * }} IncompleteLoadsStanding
  */
+
+/**
+ * @template T
+ * @param {T[]} items
+ * @returns {items is [T, ...T[]]}
+ */
+const isNonEmpty = (items) => items.length > 0
 
 /**
  * @param {{
@@ -70,7 +77,7 @@ export const incompleteLoadsStatusOf = async (
   }
   const stream = { ledgerId, summaryLog, linking }
   const loads = await incompleteLoadsOf(repositories, stream)
-  return loads.length === 0
-    ? { status: INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS }
-    : { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream, loads }
+  return isNonEmpty(loads)
+    ? { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream, loads }
+    : { status: INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS }
 }
