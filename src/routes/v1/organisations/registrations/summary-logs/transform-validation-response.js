@@ -1,5 +1,10 @@
-import { VALIDATION_SEVERITY } from '#common/enums/validation.js'
+import {
+  countsAgainstRow,
+  errorCodeOf,
+  isFatalIssue
+} from '#common/validation/validation-issues.js'
 
+/** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {Validation} from '#domain/summary-logs/model.js' */
 
 /**
@@ -11,7 +16,7 @@ import { VALIDATION_SEVERITY } from '#common/enums/validation.js'
 const transformFatalIssue = (issue) => {
   const result = {
     code: issue.code,
-    errorCode: issue.context?.errorCode ?? issue.code
+    errorCode: errorCodeOf(issue)
   }
 
   if (issue.context?.location) {
@@ -45,15 +50,8 @@ const transformFatalIssue = (issue) => {
   return result
 }
 
-/**
- * Determines the issue type (error or warning) from severity
- *
- * @param {string} severity - The severity level (fatal, error, warning)
- * @returns {string} The issue type for HTTP response
- */
-const getIssueType = (severity) => {
-  return severity === VALIDATION_SEVERITY.WARNING ? 'warning' : 'error'
-}
+/** @param {Pick<ValidationIssue, 'severity'>} issue */
+const getIssueType = (issue) => (countsAgainstRow(issue) ? 'error' : 'warning')
 
 /**
  * Transforms a data validation issue to HTTP response format
@@ -63,9 +61,9 @@ const getIssueType = (severity) => {
  */
 const transformDataIssue = (issue) => {
   const result = {
-    type: getIssueType(issue.severity),
+    type: getIssueType(issue),
     code: issue.code,
-    errorCode: issue.context?.errorCode ?? issue.code,
+    errorCode: errorCodeOf(issue),
     header: issue.context?.location?.header,
     column: issue.context?.location?.column
   }
@@ -198,14 +196,12 @@ export const transformValidationResponse = (validation) => {
   }
 
   const issues = validation.issues
-  const hasFatal = issues.some((i) => i.severity === VALIDATION_SEVERITY.FATAL)
+  const hasFatal = issues.some(isFatalIssue)
 
   if (hasFatal) {
     return {
       validation: {
-        failures: issues
-          .filter((i) => i.severity === VALIDATION_SEVERITY.FATAL)
-          .map(transformFatalIssue),
+        failures: issues.filter(isFatalIssue).map(transformFatalIssue),
         concerns: {},
         counts
       }

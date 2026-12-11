@@ -22,6 +22,7 @@ import { createDataSyntaxValidator } from './validations/data-syntax.js'
 /** @import {PreviousYearSubmission, SummaryLogContext} from './classification-context.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {ExtractedMeta} from './validate.js' */
+/** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 
 const markIgnoredByDateRange = (
   /** @type ValidatedWasteRecord[] */ wasteRecords,
@@ -67,7 +68,7 @@ const validationOptionsOf = (summaryLog, meta) => ({
  * The checks on the log's rows: fills in linked rows, then the data syntax,
  * cross-year and data business checks, stopping before the business checks
  * when an earlier one is fatal. `wasteRecords` is null when they were not
- * reached.
+ * reached. `linkedRows` are the rows that name a previous year's row.
  *
  * @param {{
  *   summaryLog: SubmittedSummaryLog,
@@ -78,7 +79,7 @@ const validationOptionsOf = (summaryLog, meta) => ({
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository
  * }} params
- * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null }>}
+ * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null, linkedRows: LinkedRowPosition[] }>}
  */
 export const summaryLogRowIssuesOf = async ({
   summaryLog,
@@ -110,17 +111,16 @@ export const summaryLogRowIssuesOf = async ({
     ledgerRepository,
     summaryLogRowStatesRepository
   })
-  issues.merge(
-    checkCrossYearRules({
-      parsed: filledIn,
-      tableSchemas,
-      options,
-      previousSubmission
-    })
-  )
+  const { issues: crossYearIssues, linkedRows } = checkCrossYearRules({
+    parsed: filledIn,
+    tableSchemas,
+    options,
+    previousSubmission
+  })
+  issues.merge(crossYearIssues)
 
   if (issues.isFatal()) {
-    return { issues, wasteRecords: null }
+    return { issues, wasteRecords: null, linkedRows }
   }
 
   const dataResult = transformAndValidateData({
@@ -131,5 +131,5 @@ export const summaryLogRowIssuesOf = async ({
   markIgnoredByDateRange(dataResult.wasteRecords, classificationContext)
   issues.merge(dataResult.issues)
 
-  return { issues, wasteRecords: dataResult.wasteRecords }
+  return { issues, wasteRecords: dataResult.wasteRecords, linkedRows }
 }
