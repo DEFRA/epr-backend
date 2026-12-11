@@ -11,6 +11,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
   accreditationsByYear,
   buildReadAccreditation,
@@ -36,6 +37,11 @@ import {
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import {
+  buildSummaryLogRowStateEntry,
+  createInMemorySummaryLogRowStatesRepository
+} from '#waste-records/test-support.js'
 import {
   ACCREDITED_HEADER,
   REGISTERED_ONLY_HEADER
@@ -43,6 +49,7 @@ import {
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
 
 const YEAR = toYear(2026)
 const LATER_YEAR = toYear(2027)
@@ -116,6 +123,8 @@ const documentOf = (response) => {
   return JSON.parse(response.payload)
 }
 
+const SUMMARY_LOG_ID = toSummaryLogFileId('log-1')
+
 /**
  * Records a submission of a summary log, with no rows, to a stream's ledger.
  *
@@ -126,28 +135,62 @@ const submitTo = (server, ledgerId) =>
   server.app.ledgerRepository.appendEvents([
     buildLedgerEvent({
       ...ledgerId,
-      payload: { summaryLogId: toSummaryLogFileId('log-1'), creditTotal: 0 }
+      payload: { summaryLogId: SUMMARY_LOG_ID, creditTotal: 0 }
     })
   ])
+
+/**
+ * Records a submission of a summary log holding one load with nothing filled
+ * in, so nothing completes it.
+ *
+ * @param {{ app: { ledgerRepository: { appendEvents: Function } } }} server
+ * @param {SummaryLogRowStatesRepository} rowStates
+ * @param {WasteBalanceLedgerId} ledgerId
+ */
+const submitIncompleteLoadTo = async (server, rowStates, ledgerId) => {
+  await rowStates.upsertSummaryLogRowStates(
+    ledgerId,
+    [
+      buildSummaryLogRowStateEntry({
+        rowId: '1001',
+        wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+        processingType: ledgerId.accreditationNumber
+          ? PROCESSING_TYPES.EXPORTER
+          : PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
+        data: {}
+      })
+    ],
+    SUMMARY_LOG_ID
+  )
+  await submitTo(server, ledgerId)
+}
 
 describe('GET the incomplete loads records', () => {
   setupAuthContext()
 
   /** @type {Awaited<ReturnType<typeof createTestServer>>} */
   let server
+  /** @type {SummaryLogRowStatesRepository} */
+  let rowStates
 
   beforeEach(async () => {
+    rowStates = createInMemorySummaryLogRowStatesRepository()()
     server = await createTestServer({
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
-        ])
+        ]),
+        summaryLogRowStatesRepository: rowStates
       }
     })
   })
 
   /** @param {WasteBalanceLedgerId} ledgerId */
   const submit = (ledgerId) => submitTo(server, ledgerId)
+
+  /** @param {WasteBalanceLedgerId} ledgerId */
+  const submitIncompleteLoad = (ledgerId) =>
+    submitIncompleteLoadTo(server, rowStates, ledgerId)
 
   /**
    * @param {string} url
@@ -162,14 +205,16 @@ describe('GET the incomplete loads records', () => {
       ledgerId: accreditedLedgerId,
       url: accreditedRecords(EXPORTER_NUMBER),
       name: EXPORTER_ACCREDITATION_NUMBER,
-      header: ACCREDITED_HEADER
+      header: ACCREDITED_HEADER,
+      load: '1001,,,,,,,'
     },
     {
       kind: 'a registered-only stream’s, named after the registration',
       ledgerId: registeredOnlyLedgerId,
       url: registeredOnlyRecords(REGISTERED_ONLY_NUMBER),
       name: REGISTERED_ONLY_NUMBER,
-      header: REGISTERED_ONLY_HEADER
+      header: REGISTERED_ONLY_HEADER,
+      load: '1001,,,,,'
     }
   ]
   /** @type {{ accept: string, headers: Record<string, string> }[]} */
@@ -187,8 +232,8 @@ describe('GET the incomplete loads records', () => {
     kinds.flatMap((kind) => accepts.map((accept) => ({ ...kind, ...accept })))
   )(
     'serves $kind CSV attachment, given $accept',
-    async ({ ledgerId, url, name, header, headers }) => {
-      await submit(ledgerId)
+    async ({ ledgerId, url, name, header, load, headers }) => {
+      await submitIncompleteLoad(ledgerId)
 
       const response = await get(url, headers)
 
@@ -197,13 +242,43 @@ describe('GET the incomplete loads records', () => {
       expect(response.headers['content-disposition']).toBe(
         `attachment; filename="${name}-${YEAR}-incomplete-loads.csv"`
       )
-      expect(response.payload).toBe(`${header}\n`)
+      expect(response.payload).toBe(`${header}\n${load}\n`)
+    }
+  )
+
+  it.each([
+    [
+      'an accreditation',
+      accreditedLedgerId,
+      accreditedRecords(EXPORTER_NUMBER)
+    ],
+    [
+      'a registered-only stream',
+      registeredOnlyLedgerId,
+      registeredOnlyRecords(REGISTERED_ONLY_NUMBER)
+    ]
+  ])(
+    'is not found, as having no incomplete loads, for %s whose latest submitted log has none',
+    async (_stream, ledgerId, url) => {
+      await submit(ledgerId)
+
+      const response = await get(url)
+
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(documentOf(response)).toEqual({
+        errors: [
+          expect.objectContaining({
+            status: '404',
+            code: 'no-incomplete-loads'
+          })
+        ]
+      })
     }
   )
 
   describe('for an accreditation', () => {
     it('logs the download', async () => {
-      await submit(accreditedLedgerId)
+      await submitIncompleteLoad(accreditedLedgerId)
 
       await get(accreditedRecords(EXPORTER_NUMBER))
 
@@ -269,7 +344,7 @@ describe('GET the incomplete loads records', () => {
 
   describe('for a registered-only stream', () => {
     it('logs the download, with no accreditation', async () => {
-      await submit(registeredOnlyLedgerId)
+      await submitIncompleteLoad(registeredOnlyLedgerId)
 
       await get(registeredOnlyRecords(REGISTERED_ONLY_NUMBER))
 
@@ -413,8 +488,10 @@ describe('GET the incomplete loads records access control', () => {
     })
     own = recordsOf(ownOrganisation)
     other = recordsOf(otherOrganisation)
+    const rowStates = createInMemorySummaryLogRowStatesRepository()()
     server = await createTestServer({
       repositories: {
+        summaryLogRowStatesRepository: rowStates,
         organisationAdministrationRepository: organisationsRepositoryFactory,
         organisationReadRepository: createInMemoryOrganisationReadRepository(
           [ownOrganisation, otherOrganisation].map(({ organisationNumber }) =>
@@ -438,7 +515,7 @@ describe('GET the incomplete loads records access control', () => {
       }
     })
     for (const { organisationNumber } of [ownOrganisation, otherOrganisation]) {
-      await submitTo(server, {
+      await submitIncompleteLoadTo(server, rowStates, {
         organisationNumber,
         registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
         accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`),
