@@ -36,7 +36,7 @@ const NEW_COLUMNS = [
  * @param {string} processingType
  * @returns {[string, string, string, number][]}
  */
-const REPROCESSOR_CHARACTER_LIMITS = (processingType) => [
+const reprocessorCharacterLimitsOf = (processingType) => [
   [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'YOUR_REFERENCE', 20],
   [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'WEIGHBRIDGE_TICKET', 20],
   [
@@ -115,8 +115,8 @@ const CHARACTER_LIMITS = [
     'CONTAINER_NUMBER',
     20
   ],
-  ...REPROCESSOR_CHARACTER_LIMITS(PROCESSING_TYPES.REPROCESSOR_INPUT),
-  ...REPROCESSOR_CHARACTER_LIMITS(PROCESSING_TYPES.REPROCESSOR_OUTPUT)
+  ...reprocessorCharacterLimitsOf(PROCESSING_TYPES.REPROCESSOR_INPUT),
+  ...reprocessorCharacterLimitsOf(PROCESSING_TYPES.REPROCESSOR_OUTPUT)
 ]
 
 const isChangedIn2027 = (processingType, tableName) =>
@@ -124,10 +124,21 @@ const isChangedIn2027 = (processingType, tableName) =>
     ([type, changed]) => type === processingType && changed === tableName
   )
 
-const errorOn = (table, column, value) =>
+const errorOn = (table, column, value, context = {}) =>
   table.validationSchema
-    .validate({ [column]: value })
+    .validate({ [column]: value }, { context })
     .error?.details.find(({ path }) => path[0] === column)
+
+const tablesChangedOnlyByCharacterLimits = [
+  ...new Map(
+    CHARACTER_LIMITS.filter(
+      ([type, tableName]) =>
+        !NEW_COLUMNS.some(
+          ([newType, newTable]) => newType === type && newTable === tableName
+        )
+    ).map(([type, tableName]) => [`${type} ${tableName}`, [type, tableName]])
+  ).values()
+]
 
 describe('2027 additional columns', () => {
   it.each(NEW_COLUMNS)(
@@ -278,6 +289,71 @@ describe('2027 character limits', () => {
       const table = tableOf(2026, processingType, tableName)
 
       expect(errorOn(table, column, 'A'.repeat(limit + 1))).toBeUndefined()
+    }
+  )
+
+  it.each(CHARACTER_LIMITS)(
+    'accepts %s %s %s longer than %s characters on a row filled in from the previous year',
+    (processingType, tableName, column, limit) => {
+      const table = tableOf(2027, processingType, tableName)
+
+      expect(
+        errorOn(table, column, 'A'.repeat(limit + 1), { filledIn: true })
+      ).toBeUndefined()
+    }
+  )
+
+  it('rejects a weighbridge ticket entered as a number longer than 20 digits', () => {
+    const table = tableOf(
+      2027,
+      PROCESSING_TYPES.REPROCESSOR_INPUT,
+      'RECEIVED_LOADS_FOR_REPROCESSING'
+    )
+
+    expect(
+      errorOn(table, 'WEIGHBRIDGE_TICKET', 123456789012345680000)?.message
+    ).toBe('must be at most 20 characters')
+  })
+
+  it('accepts a reference with accented letters, checking only its length', () => {
+    const table = tableOf(
+      2027,
+      PROCESSING_TYPES.REPROCESSOR_OUTPUT,
+      'SENT_ON_LOADS'
+    )
+
+    expect(errorOn(table, 'YOUR_REFERENCE', 'Réf Müller 1234')).toBeUndefined()
+  })
+
+  it.each([
+    [PROCESSING_TYPES.EXPORTER, 'RECEIVED_LOADS_FOR_EXPORT'],
+    [PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY, 'LOADS_EXPORTED']
+  ])(
+    'keeps the permitted characters rule on %s %s CONTAINER_NUMBER',
+    (processingType, tableName) => {
+      const table = tableOf(2027, processingType, tableName)
+
+      expect(errorOn(table, 'CONTAINER_NUMBER', 'MSKU 1234567 ✓')?.type).toBe(
+        'string.pattern.base'
+      )
+    }
+  )
+
+  it.each(tablesChangedOnlyByCharacterLimits)(
+    'keeps %s %s as it is in 2026 apart from its validation',
+    (processingType, tableName) => {
+      const { validationSchema: _2027Rules, ...table2027 } = tableOf(
+        2027,
+        processingType,
+        tableName
+      )
+      const { validationSchema: _2026Rules, ...table2026 } = tableOf(
+        2026,
+        processingType,
+        tableName
+      )
+
+      expect(table2027).toEqual(table2026)
     }
   )
 

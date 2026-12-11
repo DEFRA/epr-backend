@@ -7,7 +7,7 @@ import {
   createPercentageFieldSchema,
   createYesNoFieldSchema,
   YES_NO_VALUES,
-  CHARACTER_LIMIT,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027,
   withCharacterLimits
 } from '../shared/index.js'
 import {
@@ -74,9 +74,11 @@ export const REPROCESSED_LOADS = {
    *
    * All fields are OPTIONAL - validation only applies to fields that have values.
    *
-   * The product-detail columns are named in requiredHeaders only: no
+   * The product-detail columns are named in requiredHeaders only: no 2026
    * value-format rule and no unfilledValues entry, so they keep the pass-through
-   * behaviour they had before being named (asserted in the schema tests).
+   * behaviour they had before being named (asserted in the schema tests). The
+   * 2027 table limits the length of the weighbridge ticket and haulier vehicle
+   * registration.
    */
   validationSchema: Joi.object({
     [FIELDS.ROW_ID]: createRowIdSchema(
@@ -141,8 +143,7 @@ export const REPROCESSED_LOADS = {
   }
 }
 
-export const REPROCESSED_LOADS_2027 = withCharacterLimits(REPROCESSED_LOADS, {
-  [FIELDS.WEIGHBRIDGE_TICKET_NUMBER]: CHARACTER_LIMIT.REFERENCE,
-  [FIELDS.HAULIER_VEHICLE_REGISTRATION_NUMBER]:
-    CHARACTER_LIMIT.VEHICLE_REGISTRATION
-})
+export const REPROCESSED_LOADS_2027 = withCharacterLimits(
+  REPROCESSED_LOADS,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027
+)

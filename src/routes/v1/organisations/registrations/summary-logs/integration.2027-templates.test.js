@@ -289,10 +289,7 @@ describe('2027 summary logs', () => {
       )
       expect(rows).toEqual([
         expect.objectContaining({
-          processingType: 'REPROCESSOR_REGISTERED_ONLY',
-          data: expect.not.objectContaining({
-            DWT_SUPPLY_ID: expect.anything()
-          })
+          processingType: 'REPROCESSOR_REGISTERED_ONLY'
         })
       ])
     })

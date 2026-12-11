@@ -1,10 +1,11 @@
-import { createFreeTextFieldSchema } from './field-schemas.js'
+import Joi from 'joi'
 import {
   RECEIVED_LOADS_FOR_REPROCESSING_FIELDS,
   SENT_ON_LOADS_FIELDS
 } from './fields.js'
+import { rowValidationOptionsOf } from '../validation-pipeline.js'
 
-/** @import Joi from 'joi' */
+/** @import {AnySchema, CustomHelpers, ObjectSchema} from 'joi' */
 
 export const CHARACTER_LIMIT = Object.freeze({
   REFERENCE: 20,
@@ -23,25 +24,61 @@ export const RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027 =
       CHARACTER_LIMIT.VEHICLE_REGISTRATION
   })
 
+export const REPROCESSED_LOADS_CHARACTER_LIMITS_2027 = Object.freeze({
+  WEIGHBRIDGE_TICKET_NUMBER: CHARACTER_LIMIT.REFERENCE,
+  HAULIER_VEHICLE_REGISTRATION_NUMBER: CHARACTER_LIMIT.VEHICLE_REGISTRATION
+})
+
 export const SENT_ON_LOADS_CHARACTER_LIMITS_2027 = Object.freeze({
   [SENT_ON_LOADS_FIELDS.YOUR_REFERENCE]: CHARACTER_LIMIT.REFERENCE,
   [SENT_ON_LOADS_FIELDS.WEIGHBRIDGE_TICKET]: CHARACTER_LIMIT.REFERENCE
 })
 
+const TOO_MANY_CHARACTERS = 'characterLimit.max'
+
+/**
+ * @param {number} limit
+ * @returns {(value: unknown, helpers: CustomHelpers) => unknown}
+ */
+const characterLimitOf = (limit) => (value, helpers) => {
+  // A row filled in from a previous-year row keeps that year's values, which
+  // had no character limit.
+  if (rowValidationOptionsOf(helpers).filledIn) {
+    return value
+  }
+  const isText = typeof value === 'string' || typeof value === 'number'
+  return isText && String(value).length > limit
+    ? helpers.error(TOO_MANY_CHARACTERS, { limit })
+    : value
+}
+
+/**
+ * Limits a column's length to the 2027 template's character limit, on top of
+ * any rule the column already has.
+ *
+ * @param {number} limit
+ * @param {AnySchema} [schema]
+ * @returns {AnySchema}
+ */
+export const createCharacterLimitSchema = (limit, schema = Joi.any()) =>
+  schema.custom(characterLimitOf(limit)).messages({
+    [TOO_MANY_CHARACTERS]: 'must be at most {#limit} characters'
+  })
+
 /**
  * @param {Record<string, number>} characterLimits - maximum characters by field
- * @returns {Record<string, Joi.StringSchema>}
+ * @returns {Record<string, AnySchema>}
  */
 export const characterLimitSchemas = (characterLimits) =>
   Object.fromEntries(
     Object.entries(characterLimits).map(([field, limit]) => [
       field,
-      createFreeTextFieldSchema(limit)
+      createCharacterLimitSchema(limit)
     ])
   )
 
 /**
- * @template {{ validationSchema: Joi.ObjectSchema }} Table
+ * @template {{ validationSchema: ObjectSchema }} Table
  * @param {Table} table
  * @param {Record<string, number>} characterLimits - maximum characters by field
  * @returns {Table}

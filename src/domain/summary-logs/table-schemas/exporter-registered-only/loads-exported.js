@@ -20,7 +20,7 @@ import {
   isYes,
   ANSWERED_LATER_ON_LINKED_ROW,
   CHARACTER_LIMIT,
-  characterLimitSchemas
+  createCharacterLimitSchema
 } from '../shared/index.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
@@ -185,9 +185,13 @@ export const LOADS_EXPORTED_2027 = {
     ).optional(),
     [LOADS_EXPORTED_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
     [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
-    ...characterLimitSchemas({
-      [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
-      [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE
-    })
+    [FIELDS.CUSTOMS_CODES]: createCharacterLimitSchema(
+      CHARACTER_LIMIT.CUSTOMS_CODE,
+      createFreeTextFieldSchema()
+    ),
+    [FIELDS.CONTAINER_NUMBER]: createCharacterLimitSchema(
+      CHARACTER_LIMIT.REFERENCE,
+      createFreeTextFieldSchema()
+    )
   })
 }

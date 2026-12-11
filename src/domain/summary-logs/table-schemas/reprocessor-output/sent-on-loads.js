@@ -63,9 +63,10 @@ export const SENT_ON_LOADS = {
    *
    * All fields are OPTIONAL - validation only applies to fields that have values.
    *
-   * EWC_CODE and WEIGHBRIDGE_TICKET are named in requiredHeaders only: no
+   * EWC_CODE and WEIGHBRIDGE_TICKET are named in requiredHeaders only: no 2026
    * value-format rule and no unfilledValues entry, so they keep the pass-through
-   * behaviour they had before being named (asserted in the schema tests).
+   * behaviour they had before being named (asserted in the schema tests). The
+   * 2027 table limits the length of WEIGHBRIDGE_TICKET.
    */
   validationSchema: Joi.object({
     [FIELDS.DATE_LOAD_LEFT_SITE]: createDateFieldSchema()

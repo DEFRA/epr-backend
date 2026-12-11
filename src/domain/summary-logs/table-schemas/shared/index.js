@@ -50,6 +50,8 @@ export { createSentOnLoadsSchema } from './sent-on-loads-schema.js'
 export {
   CHARACTER_LIMIT,
   RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027,
+  createCharacterLimitSchema,
   SENT_ON_LOADS_CHARACTER_LIMITS_2027,
   characterLimitSchemas,
   withCharacterLimits
