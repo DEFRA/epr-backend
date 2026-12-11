@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import {
   PRN_YEAR,
   buildAccreditationSnapshot,
@@ -287,6 +288,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
+    await timePassesBetweenRequests()
     const updatedReport = await reportsRepository.findReportById(reportId)
     expect(updatedReport.stale).toEqual({
       prnCancelled: {
@@ -603,6 +605,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
+      await timePassesBetweenRequests()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.stale).toEqual({
         prnCancelled: {

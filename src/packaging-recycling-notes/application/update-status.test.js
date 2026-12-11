@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
@@ -868,6 +869,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await settled()
       const updatedReport =
         await reportsRepositoryFactory().findReportById(reportId)
       expect(updatedReport.stale).toEqual({

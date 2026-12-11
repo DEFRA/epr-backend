@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
@@ -13,6 +14,7 @@ import {
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { buildCreateReportParams } from '#reports/test-support.js'
 import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
@@ -24,7 +26,8 @@ import {
   fetchOrGenerateReportForPeriod,
   createReportForPeriod,
   fetchReportBySubmissionNumber,
-  createReportsService
+  createReportsService,
+  withResubmissionEligibility
 } from './report-service.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
@@ -199,6 +202,7 @@ describe('report-service', () => {
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [])
 
+      await settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -345,6 +349,7 @@ describe('report-service', () => {
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [])
 
+      await settled()
       await expect(
         fetchOrGenerateReportForPeriod({
           reportsRepository: createInMemoryReportsRepository()(),
@@ -401,6 +406,7 @@ describe('report-service', () => {
         }
       })
 
+      await settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -472,6 +478,7 @@ describe('report-service', () => {
         submissionNumber: 2
       })
 
+      await settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -493,6 +500,7 @@ describe('report-service', () => {
       const reportsRepository = createInMemoryReportsRepository()()
       const packagingRecyclingNotesRepository = createPrnRepo()
 
+      await settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -775,6 +783,7 @@ describe('report-service', () => {
           }
         })
 
+        await settled()
         const report = await fetchOrGenerateReportForPeriod({
           reportsRepository,
           summaryLogsRepository,
@@ -1318,5 +1327,38 @@ describe('createReportsService', () => {
 
     expect(reportsRepository.findPeriodicReport).toHaveBeenCalledWith(params)
     expect(result).toBe(periodicReport)
+  })
+})
+
+describe('withResubmissionEligibility', () => {
+  const changedBy = { id: 'user-1', name: 'Alice', position: 'Officer' }
+
+  it('offers resubmission of a report submitted before any read has caught up with its creation', async () => {
+    const reportsRepository = createInMemoryReportsRepository()()
+    const { id: reportId } = await reportsRepository.createReport(
+      buildCreateReportParams()
+    )
+    await reportsRepository.updateReportStatus({
+      reportId,
+      version: 1,
+      status: REPORT_STATUS.READY_TO_SUBMIT,
+      slot: REPORT_STATUS_SLOT.READY,
+      changedBy
+    })
+    const submitted = await reportsRepository.updateReportStatus({
+      reportId,
+      version: 2,
+      status: REPORT_STATUS.SUBMITTED,
+      slot: REPORT_STATUS_SLOT.SUBMITTED,
+      changedBy,
+      submissionDeclaredBy: 'Test User'
+    })
+
+    const result = await withResubmissionEligibility(
+      reportsRepository,
+      submitted
+    )
+
+    expect(result.canRequestResubmission).toBe(true)
   })
 })

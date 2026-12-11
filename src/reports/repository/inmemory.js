@@ -1,3 +1,4 @@
+import { createLaggingStore } from '#common/helpers/lagging-store.js'
 import { conflict } from '#common/helpers/logging/cdp-boom.js'
 import {
   ACTIVE_REPORT_STATUSES,
@@ -28,6 +29,7 @@ import {
 } from './validation.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
+/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 
 /**
@@ -45,6 +47,8 @@ import {
  *   UpdateReportStatusParams
  * } from './port.js'
  */
+
+/** @typedef {LaggingStore<Map<string, Object>>} ReportsStore */
 
 /**
  * Finds the active (non-submitted) report matching a specific period criteria.
@@ -69,11 +73,11 @@ const findActiveBySlot = (reports, criteria) => {
 }
 
 /**
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {CreateReportParams} params
  * @returns {Promise<Report>}
  */
-const createReport = async (reports, params) => {
+const createReport = async (store, params) => {
   const validated = validateCreateReport(params)
   const {
     organisationNumber,
@@ -97,7 +101,7 @@ const createReport = async (reports, params) => {
     )
 
   // Mirror compound unique index: no active report for this exact submission slot
-  const existingSlot = findActiveBySlot(reports, {
+  const existingSlot = findActiveBySlot(store.primary, {
     organisationNumber,
     registrationNumber,
     year,
@@ -110,7 +114,7 @@ const createReport = async (reports, params) => {
   }
 
   // Mirror partial unique index: no active draft for this period slot regardless of submissionNumber
-  const activeDraft = findActiveBySlot(reports, {
+  const activeDraft = findActiveBySlot(store.primary, {
     organisationNumber,
     registrationNumber,
     year,
@@ -121,20 +125,20 @@ const createReport = async (reports, params) => {
     throw conflictBoom()
   }
   const report = prepareCreateReportParams(validated)
-  reports.set(report.id, report)
+  store.write((primary) => primary.set(report.id, report))
   return structuredClone(report)
 }
 
 /**
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {UpdateReportParams} params
  * @returns {Promise<Report>}
  */
-const updateReport = async (reports, params) => {
+const updateReport = async (store, params) => {
   const validated = validateUpdateReport(params)
   const { reportId, version, fields } = validated
 
-  const existing = reports.get(reportId)
+  const existing = store.primary.get(reportId)
 
   if (!existing) {
     throw Boom.notFound(`Report not found: ${reportId}`)
@@ -153,21 +157,21 @@ const updateReport = async (reports, params) => {
       ...fields.exportActivity
     }
   }
-  reports.set(reportId, updated)
+  store.write((primary) => primary.set(reportId, updated))
   return mapReport(structuredClone(updated))
 }
 
 /**
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {UpdateReportStatusParams} params
  * @returns {Promise<Report>}
  */
-const updateReportStatus = async (reports, params) => {
+const updateReportStatus = async (store, params) => {
   const { slot, ...statusParams } = params
   const { reportId, version, status, changedBy, submissionDeclaredBy } =
     validateUpdateReportStatus(statusParams)
 
-  const existing = reports.get(reportId)
+  const existing = store.primary.get(reportId)
 
   if (!existing) {
     throw Boom.notFound(`Report not found: ${reportId}`)
@@ -197,18 +201,18 @@ const updateReportStatus = async (reports, params) => {
     }
   }
 
-  reports.set(reportId, updated)
+  store.write((primary) => primary.set(reportId, updated))
   return mapReport(structuredClone(updated))
 }
 
 /**
  * Hard-deletes the report identified by the given period slot and submissionNumber.
  *
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {DeleteReportParams} params
  * @returns {Promise<void>}
  */
-const deleteReport = async (reports, params) => {
+const deleteReport = async (store, params) => {
   const validated = validateDeleteReportParams(params)
   const {
     organisationNumber,
@@ -219,7 +223,7 @@ const deleteReport = async (reports, params) => {
     submissionNumber
   } = validated
 
-  const report = [...reports.values()].find(
+  const report = [...store.primary.values()].find(
     (r) =>
       r.organisationNumber === organisationNumber &&
       r.registrationNumber === registrationNumber &&
@@ -235,7 +239,7 @@ const deleteReport = async (reports, params) => {
     )
   }
 
-  reports.delete(report.id)
+  store.write((primary) => primary.delete(report.id))
 }
 
 /**
@@ -305,11 +309,47 @@ const findPeriodicReportsForYear = async (reports, params) => {
 }
 
 /**
- * @param {Map<string, Object>} reports
+ * Flags every report that `isToFlag` picks out on the primary, as a
+ * conditional write does, and returns each report as the write left it. The
+ * result comes from the write, never from a read that could lag behind it.
+ *
+ * @param {ReportsStore} store
+ * @param {(report: Report) => boolean} isToFlag
+ * @param {(report: Report) => Report} flag
+ * @returns {Report[]}
+ */
+const flagReports = (store, isToFlag, flag) =>
+  store.write((primary) => {
+    /** @type {Report[]} */
+    const flagged = []
+    for (const [id, report] of primary) {
+      if (isToFlag(report)) {
+        const updated = { ...flag(report), version: report.version + 1 }
+        primary.set(id, updated)
+        flagged.push(structuredClone(updated))
+      }
+    }
+    return flagged
+  })
+
+/**
+ * @param {Report} report
+ */
+const toFlaggedReport = (report) => ({
+  reportId: report.id,
+  accreditationNumber: report.accreditationNumber,
+  year: report.year,
+  cadence: report.cadence,
+  period: report.period,
+  submissionNumber: report.submissionNumber
+})
+
+/**
+ * @param {ReportsStore} store
  * @param {import('./port.js').MarkActiveReportsStaleForSummaryLogParams} params
  * @returns {Promise<import('./port.js').MarkReportStaleResult[]>}
  */
-const markActiveReportsStaleForSummaryLog = async (reports, params) => {
+const markActiveReportsStaleForSummaryLog = async (store, params) => {
   const {
     organisationNumber,
     registrationNumber,
@@ -321,46 +361,24 @@ const markActiveReportsStaleForSummaryLog = async (reports, params) => {
   const key = { organisationNumber, registrationNumber }
   const summaryLogChanged = { uploadedAt, summaryLogId }
 
-  let modifiedCount = 0
-
-  for (const [id, report] of reports) {
-    if (
+  const flagged = flagReports(
+    store,
+    (report) =>
       isForRegistration(report, key) &&
       report.year === year &&
       ACTIVE_REPORT_STATUSES.has(report.status.currentStatus) &&
       !report.stale?.summaryLogChanged &&
-      report.source?.summaryLogId !== summaryLogId
-    ) {
-      reports.set(id, {
-        ...report,
-        stale: { ...report.stale, summaryLogChanged },
-        version: report.version + 1
-      })
-      modifiedCount++
-    }
-  }
+      report.source?.summaryLogId !== summaryLogId,
+    (report) => ({
+      ...report,
+      stale: { ...report.stale, summaryLogChanged }
+    })
+  )
 
-  if (modifiedCount === 0) {
-    return []
-  }
-
-  return [...reports.values()]
-    .filter(
-      (r) =>
-        isForRegistration(r, key) &&
-        r.stale?.summaryLogChanged?.summaryLogId === summaryLogId
-    )
-    .map((r) =>
-      structuredClone({
-        reportId: r.id,
-        accreditationNumber: r.accreditationNumber,
-        year: r.year,
-        cadence: r.cadence,
-        period: r.period,
-        submissionNumber: r.submissionNumber,
-        stale: { summaryLogChanged: r.stale.summaryLogChanged }
-      })
-    )
+  return flagged.map((report) => ({
+    ...toFlaggedReport(report),
+    stale: { summaryLogChanged }
+  }))
 }
 
 /**
@@ -407,11 +425,11 @@ const isActiveReportForPrnCancellationSlot = (report, criteria) =>
  * — reporting periods don't overlap, and only one active draft can exist per
  * period — so this returns zero or one result.
  *
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {import('./port.js').MarkActiveReportsStaleForPrnCancellationParams} params
  * @returns {Promise<import('./port.js').MarkReportStaleResult[]>}
  */
-const markActiveReportsStaleForPrnCancellation = async (reports, params) => {
+const markActiveReportsStaleForPrnCancellation = async (store, params) => {
   const {
     organisationNumber,
     registrationNumber,
@@ -425,48 +443,28 @@ const markActiveReportsStaleForPrnCancellation = async (reports, params) => {
   const prnCancelled = { occurredAt, prnId }
   const slot = { organisationNumber, registrationNumber, year, cadence, period }
 
-  let modifiedCount = 0
+  const flagged = flagReports(
+    store,
+    (report) => isActiveReportForPrnCancellationSlot(report, slot),
+    (report) => ({
+      ...report,
+      stale: { ...report.stale, prnCancelled }
+    })
+  )
 
-  for (const [id, report] of reports) {
-    if (isActiveReportForPrnCancellationSlot(report, slot)) {
-      reports.set(id, {
-        ...report,
-        stale: { ...report.stale, prnCancelled },
-        version: report.version + 1
-      })
-      modifiedCount++
-    }
-  }
-
-  if (modifiedCount === 0) {
-    return []
-  }
-
-  return [...reports.values()]
-    .filter(
-      (r) =>
-        isReportInPeriodSlot(r, slot) && r.stale?.prnCancelled?.prnId === prnId
-    )
-    .map((r) =>
-      structuredClone({
-        reportId: r.id,
-        accreditationNumber: r.accreditationNumber,
-        year: r.year,
-        cadence: r.cadence,
-        period: r.period,
-        submissionNumber: r.submissionNumber,
-        stale: { prnCancelled: r.stale.prnCancelled }
-      })
-    )
+  return flagged.map((report) => ({
+    ...toFlaggedReport(report),
+    stale: { prnCancelled }
+  }))
 }
 
 /**
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {MarkSubmittedReportsRequiringResubmissionParams} params
  * @returns {Promise<MarkSubmittedReportRequiringResubmissionResult[]>}
  */
 const markSubmittedReportsRequiringResubmission = async (
-  reports,
+  store,
   { organisationNumber, registrationNumber, summaryLogId, uploadedAt, periods }
 ) => {
   validateMarkSubmittedReportsRequiringResubmission({
@@ -481,44 +479,38 @@ const markSubmittedReportsRequiringResubmission = async (
 
   const wantedPeriods = new Set(periods.map(periodKey))
 
-  const alreadyHandled = (/** @type {Report} */ report) =>
-    report.resubmissionRequired?.closedPeriodRestated?.summaryLogId ===
-    summaryLogId
-
-  const submitted = /** @type {Report[]} */ ([...reports.values()]).filter(
+  const submitted = /** @type {Report[]} */ ([
+    ...store.secondary().values()
+  ]).filter(
     (r) =>
       isForRegistration(r, { organisationNumber, registrationNumber }) &&
       r.status.currentStatus === REPORT_STATUS.SUBMITTED &&
       wantedPeriods.has(periodKey(r))
   )
 
-  const toFlag = latestSubmissionPerPeriod(submitted).filter(
-    (report) => !alreadyHandled(report)
+  const latestIds = new Set(
+    latestSubmissionPerPeriod(submitted).map((report) => report.id)
   )
 
-  const persistResubmissionFlag = (/** @type {Report} */ report) =>
-    reports.set(report.id, {
+  const flagged = flagReports(
+    store,
+    (report) =>
+      latestIds.has(report.id) &&
+      report.resubmissionRequired?.closedPeriodRestated?.summaryLogId !==
+        summaryLogId,
+    (report) => ({
       ...report,
       resubmissionRequired: {
         ...report.resubmissionRequired,
         closedPeriodRestated
-      },
-      version: report.version + 1
-    })
-
-  toFlag.forEach(persistResubmissionFlag)
-
-  return toFlag.map((report) =>
-    structuredClone({
-      reportId: report.id,
-      accreditationNumber: report.accreditationNumber,
-      year: report.year,
-      cadence: report.cadence,
-      period: report.period,
-      submissionNumber: report.submissionNumber,
-      resubmissionRequired: { closedPeriodRestated }
+      }
     })
   )
+
+  return flagged.map((report) => ({
+    ...toFlaggedReport(report),
+    resubmissionRequired: { closedPeriodRestated }
+  }))
 }
 
 /**
@@ -536,14 +528,15 @@ const isReportAtSubmissionSlot = (report, key) =>
 /**
  * Flags the exact report identified by `submissionNumber` as requiring
  * resubmission at the operator's own request. Mirrors mongodb.js's
- * conditional write, returning `null` when nothing matched.
+ * conditional write, returning the report as written, or `null` when nothing
+ * matched.
  *
- * @param {Map<string, Object>} reports
+ * @param {ReportsStore} store
  * @param {import('./port.js').MarkSubmittedReportRequiringResubmissionByOperatorParams} params
- * @returns {Promise<import('./port.js').MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult | null>}
+ * @returns {Promise<import('./port.js').ReportRequiringResubmission | null>}
  */
 const markSubmittedReportRequiringResubmissionByOperator = async (
-  reports,
+  store,
   params
 ) => {
   const {
@@ -568,7 +561,7 @@ const markSubmittedReportRequiringResubmissionByOperator = async (
 
   const operatorRequested = { requestedAt, requestedBy }
 
-  const match = [...reports].find(([, r]) =>
+  const match = [...store.primary].find(([, r]) =>
     isReportAtSubmissionSlot(r, naturalKey)
   )
 
@@ -587,17 +580,9 @@ const markSubmittedReportRequiringResubmissionByOperator = async (
     resubmissionRequired: { ...report.resubmissionRequired, operatorRequested },
     version: report.version + 1
   }
-  reports.set(id, updated)
+  store.write((primary) => primary.set(id, updated))
 
-  return structuredClone({
-    reportId: updated.id,
-    accreditationNumber: updated.accreditationNumber,
-    year: updated.year,
-    cadence: updated.cadence,
-    period: updated.period,
-    submissionNumber: updated.submissionNumber,
-    resubmissionRequired: updated.resubmissionRequired
-  })
+  return mapReport(structuredClone(updated))
 }
 
 /**
@@ -625,35 +610,37 @@ const hasReportSubmittedSince = async (reports, params) => {
 }
 
 /**
- * Create an in-memory reports repository.
- *
- * The store is used by reference so test fixtures can seed data directly.
+ * Create an in-memory reports repository, whose reads lag every write as
+ * reads from a MongoDB secondary do. `initialReports` can be read straight
+ * away.
  *
  * @param {Map<string, Object>} [initialReports]
  * @returns {ReportsRepositoryFactory}
  */
 export const createInMemoryReportsRepository = (initialReports = new Map()) => {
-  const reports = initialReports
+  /** @type {ReportsStore} */
+  const store = createLaggingStore(initialReports)
 
   return () => ({
-    createReport: (params) => createReport(reports, params),
-    updateReport: (params) => updateReport(reports, params),
-    updateReportStatus: (params) => updateReportStatus(reports, params),
-    deleteReport: (params) => deleteReport(reports, params),
-    findReportById: (reportId) => findReportById(reports, reportId),
-    findPeriodicReport: (params) => findPeriodicReport(reports, params),
-    findAllPeriodicReports: () => findAllPeriodicReports(reports),
+    createReport: (params) => createReport(store, params),
+    updateReport: (params) => updateReport(store, params),
+    updateReportStatus: (params) => updateReportStatus(store, params),
+    deleteReport: (params) => deleteReport(store, params),
+    findReportById: (reportId) => findReportById(store.secondary(), reportId),
+    findPeriodicReport: (params) =>
+      findPeriodicReport(store.secondary(), params),
+    findAllPeriodicReports: () => findAllPeriodicReports(store.secondary()),
     findPeriodicReportsForYear: (params) =>
-      findPeriodicReportsForYear(reports, params),
+      findPeriodicReportsForYear(store.secondary(), params),
     markActiveReportsStaleForSummaryLog: (params) =>
-      markActiveReportsStaleForSummaryLog(reports, params),
+      markActiveReportsStaleForSummaryLog(store, params),
     markActiveReportsStaleForPrnCancellation: (params) =>
-      markActiveReportsStaleForPrnCancellation(reports, params),
+      markActiveReportsStaleForPrnCancellation(store, params),
     markSubmittedReportsRequiringResubmission: (params) =>
-      markSubmittedReportsRequiringResubmission(reports, params),
+      markSubmittedReportsRequiringResubmission(store, params),
     markSubmittedReportRequiringResubmissionByOperator: (params) =>
-      markSubmittedReportRequiringResubmissionByOperator(reports, params),
+      markSubmittedReportRequiringResubmissionByOperator(store, params),
     hasReportSubmittedSince: (params) =>
-      hasReportSubmittedSince(reports, params)
+      hasReportSubmittedSince(store.secondary(), params)
   })
 }

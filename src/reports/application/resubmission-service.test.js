@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { ObjectId } from 'mongodb'
 import { calendarDate } from '#common/helpers/date-formatter.js'
@@ -287,6 +288,7 @@ describe('resubmission-service', () => {
         submissionDeclaredBy: 'Test User'
       })
 
+      await settled()
       const result = await requestOperatorResubmission({
         reportsRepository,
         organisationNumber: params.organisationNumber,
@@ -299,7 +301,7 @@ describe('resubmission-service', () => {
       })
 
       expect(result).toMatchObject({
-        reportId,
+        id: reportId,
         year: toYear(2024),
         cadence: 'monthly',
         period: 1,
@@ -314,6 +316,7 @@ describe('resubmission-service', () => {
       const reportsRepository = createInMemoryReportsRepository()()
       const params = defaultParams()
 
+      await settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -338,6 +341,7 @@ describe('resubmission-service', () => {
         })
       )
 
+      await settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -368,6 +372,7 @@ describe('resubmission-service', () => {
         })
       )
 
+      await settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -410,6 +415,7 @@ describe('resubmission-service', () => {
       reportsRepository.markSubmittedReportRequiringResubmissionByOperator =
         async () => null
 
+      await settled()
       await expect(
         requestOperatorResubmission(requestParams)
       ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 409 } })

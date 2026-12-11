@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
 import {
@@ -57,6 +58,7 @@ export const testDeleteReportBehaviour = (it) => {
       )
 
       await repository.deleteReport(buildDeleteParams({ submissionNumber }))
+      await settled()
 
       const result = await repository.findPeriodicReport({
         organisationNumber: DEFAULT_ORG_NUMBER,

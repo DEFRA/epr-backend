@@ -175,6 +175,30 @@ function buildStoredReportResult(storedReport, periodicReport) {
 }
 
 /**
+ * Wraps the report a command wrote with its `canRequestResubmission` flag, so
+ * the command can answer with the report as written rather than reading it
+ * back. The flag takes the report's status from the write, and from the
+ * periodic report only whether a later submission exists for its period, so a
+ * periodic report that has not caught up with the report's own creation still
+ * leaves it eligible.
+ *
+ * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {import('#reports/repository/port.js').Report} writtenReport
+ * @returns {Promise<import('#reports/repository/port.js').Report & { canRequestResubmission: boolean }>}
+ */
+export async function withResubmissionEligibility(
+  reportsRepository,
+  writtenReport
+) {
+  const periodicReport = await reportsRepository.findPeriodicReport({
+    organisationNumber: writtenReport.organisationNumber,
+    registrationNumber: writtenReport.registrationNumber,
+    year: writtenReport.year
+  })
+  return buildStoredReportResult(writtenReport, periodicReport)
+}
+
+/**
  * Finds the report for a given period with PRN tonnage. Returns the stored
  * report if one exists, otherwise computes one from waste records.
  *

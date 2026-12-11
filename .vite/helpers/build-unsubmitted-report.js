@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import {
   REPORT_STATUS,
   REPORT_STATUS_SLOT
@@ -13,6 +14,7 @@ const SUBMITTER = { id: 'user-1', name: 'Jane Smith', position: 'Officer' }
  *
  * The current version is read back before the unsubmit rather than assumed, so
  * this does not depend on how many status updates buildSubmittedReport performs.
+ * It waits until the unsubmitted report can be read.
  *
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
  * @param {Partial<import('#reports/repository/port.js').CreateReportParams>} [overrides]
@@ -31,5 +33,6 @@ export async function buildUnsubmittedReport(
     slot: REPORT_STATUS_SLOT.UNSUBMITTED,
     changedBy: SUBMITTER
   })
+  await settled()
   return id
 }

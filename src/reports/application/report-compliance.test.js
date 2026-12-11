@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import {
   toOrganisationNumber,
   toRegistrationNumber
@@ -118,6 +119,7 @@ describe('generateReportCompliance', () => {
     const org = orgs.approved()
     const reg = registrationOf(org)
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -144,6 +146,7 @@ describe('generateReportCompliance', () => {
     const org = orgs.approved()
     const reg = registrationOf(org)
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -178,6 +181,7 @@ describe('generateReportCompliance', () => {
       period: 1
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -215,6 +219,7 @@ describe('generateReportCompliance', () => {
       period: 1
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -241,6 +246,7 @@ describe('generateReportCompliance', () => {
     const org = orgs.approved()
     const reg = registrationOf(org)
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -267,6 +273,7 @@ describe('generateReportCompliance', () => {
     const org1 = orgs.approved()
     const org2 = orgs.approved()
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -301,6 +308,7 @@ describe('generateReportCompliance', () => {
     const normalOrg = orgs.approved()
     const normalReg = registrationOf(normalOrg)
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -334,6 +342,7 @@ describe('generateReportCompliance', () => {
       period: 2
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -379,6 +388,7 @@ describe('generateReportCompliance', () => {
       period: 1
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -411,6 +421,7 @@ describe('generateReportCompliance', () => {
       period: 12
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -475,6 +486,7 @@ describe('generateReportCompliance', () => {
       period: 1
     })
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -507,6 +519,7 @@ describe('generateReportCompliance', () => {
     const org = orgs.approved({ validFrom: '2026-02-15' })
     const reg = registrationOf(org)
 
+    await settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,

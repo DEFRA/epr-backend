@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
@@ -38,6 +39,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
@@ -58,6 +60,19 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       })
     })
 
+    it('flags and returns a report that no read has caught up with yet', async () => {
+      const { id: reportId } = await repository.createReport(
+        buildCreateReportParams()
+      )
+
+      const reportsMarkedStale =
+        await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
+
+      expect(reportsMarkedStale.map((report) => report.reportId)).toEqual([
+        reportId
+      ])
+    })
+
     it('returns [] when no active reports exist', async () => {
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
@@ -70,10 +85,12 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams(NEXT_YEAR_REPORT)
       )
 
+      await settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
       expect(reportsMarkedStale).toEqual([])
+      await settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
@@ -85,6 +102,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
       expect(reportsMarkedStale).toEqual([])
+      await settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
@@ -92,10 +110,12 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
     it('is idempotent — second call with same summaryLogId returns []', async () => {
       await repository.createReport(buildCreateReportParams())
 
+      await settled()
       const first =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
 
+      await settled()
       const second =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(second).toEqual([])
@@ -106,9 +126,11 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await settled()
       const first =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
+      await settled()
 
       const second = await repository.markActiveReportsStaleForSummaryLog({
         ...DEFAULT_PARAMS,
@@ -116,6 +138,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         uploadedAt: '2026-06-02T12:00:00.000Z'
       })
       expect(second).toEqual([])
+      await settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale.summaryLogChanged).toEqual({
@@ -128,6 +151,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       // Default source.summaryLogId is 'sl-1' (see test-data.js buildCreateReportParams)
       await repository.createReport(buildCreateReportParams())
 
+      await settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog({
           ...DEFAULT_PARAMS,
@@ -141,6 +165,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
+      await settled()
       await repository.markActiveReportsStaleForPrnCancellation({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -150,8 +175,10 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         prnId: 'prn-1',
         occurredAt: '2026-05-01T00:00:00.000Z'
       })
+      await settled()
 
       await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
+      await settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale).toMatchObject({

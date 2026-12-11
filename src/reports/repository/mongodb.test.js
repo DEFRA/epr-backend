@@ -12,8 +12,7 @@ import { createMongoError } from '#test/mongo-error.js'
  * @import { ReportsRepositoryFactory } from './port.js'
  * @typedef {{
  *   mongoClient: MongoClient,
- *   reportsRepository: ReportsRepositoryFactory,
- *   forgetAccreditationNumber: (reportId: string) => Promise<void>
+ *   reportsRepository: ReportsRepositoryFactory
  * }} ReportsFixtures
  */
 
@@ -32,15 +31,6 @@ const it = /** @type {import('vitest').TestAPI<ReportsFixtures>} */ (
       const database = mongoClient.db(DATABASE_NAME)
       const factory = await createReportsRepository(database)
       await use(factory)
-    },
-
-    forgetAccreditationNumber: async ({ mongoClient }, use) => {
-      await use(async (/** @type {string} */ reportId) => {
-        await mongoClient
-          .db(DATABASE_NAME)
-          .collection('reports')
-          .updateOne({ id: reportId }, { $unset: { accreditationNumber: '' } })
-      })
     }
   })
 )

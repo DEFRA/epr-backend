@@ -1,4 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import {
   createInMemoryOrganisationReadRepository,
   buildReadAccreditation,
@@ -98,6 +99,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         ...report
       })
     )
+    await settled()
 
     const server = await createTestServer({
       repositories: {

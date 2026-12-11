@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { beforeEach, describe, expect } from 'vitest'
@@ -70,6 +71,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
         resubmissionRequired: expectedResubmission
       })
 
+      await settled()
       const report = await repository.findReportById(reportId)
       expect(report.resubmissionRequired).toEqual(expectedResubmission)
     })
@@ -86,6 +88,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
 
       expect(flagged.map((r) => r.period)).toEqual([MONTHLY_PERIODS.January])
 
+      await settled()
       const february = await repository.findReportById(februaryId)
       expect(february.resubmissionRequired).toBeUndefined()
     })
@@ -113,6 +116,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       const flagged = await callMark()
 
       expect(flagged).toEqual([])
+      await settled()
 
       const report = await repository.findReportById(activeId)
       expect(report.resubmissionRequired).toBeUndefined()

@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
@@ -87,6 +88,7 @@ describe('onPrnCancelled', () => {
 
     const { id: reportId } = await repo.createReport(buildCreateReportParams())
 
+    await settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -96,6 +98,7 @@ describe('onPrnCancelled', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.stale).toEqual({
       prnCancelled: {
@@ -119,6 +122,7 @@ describe('onPrnCancelled', () => {
 
     const systemLogsRepository = buildSystemLogsRepository()
 
+    await settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -151,6 +155,7 @@ describe('onPrnCancelled', () => {
       reportsRepositoryFactory()
     )
 
+    await settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -160,12 +165,14 @@ describe('onPrnCancelled', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
     expect(mockAuditMarkReportsStale).not.toHaveBeenCalled()
   })
 
   it('does nothing when no report exists for the org/registration at all', async () => {
+    await settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,

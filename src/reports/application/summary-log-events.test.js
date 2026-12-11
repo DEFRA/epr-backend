@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
@@ -90,12 +91,14 @@ describe('onSummaryLogUploaded', () => {
 
     const { id: reportId } = await repo.createReport(buildCreateReportParams())
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.stale).toEqual({
       summaryLogChanged: {
@@ -111,12 +114,14 @@ describe('onSummaryLogUploaded', () => {
       buildCreateReportParams(NEXT_YEAR_REPORT)
     )
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
     expect(mockAuditMarkReportsStale).not.toHaveBeenCalled()
@@ -129,12 +134,14 @@ describe('onSummaryLogUploaded', () => {
       reportsRepositoryFactory()
     )
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
   })
@@ -158,6 +165,7 @@ describe('onSummaryLogUploaded', () => {
       })
     )
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
@@ -165,6 +173,7 @@ describe('onSummaryLogUploaded', () => {
     })
 
     const repo2 = reportsRepositoryFactory()
+    await settled()
     const updated1 = await repo2.findReportById(id1)
     const updated2 = await repo2.findReportById(id2)
 
@@ -180,6 +189,7 @@ describe('onSummaryLogUploaded', () => {
 
     const systemLogsRepository = buildSystemLogsRepository()
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
@@ -205,6 +215,7 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('does nothing when there are no active reports', async () => {
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: createInMemoryReportsRepository()(),
@@ -220,6 +231,7 @@ describe('onSummaryLogUploaded', () => {
       reportsRepositoryFactory()
     )
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       periodsRequiringResubmission: [closedPeriod],
@@ -227,6 +239,7 @@ describe('onSummaryLogUploaded', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.resubmissionRequired).toEqual({
       closedPeriodRestated: {
@@ -241,6 +254,7 @@ describe('onSummaryLogUploaded', () => {
     await createAndSubmitReport(reportsRepositoryFactory())
     const systemLogsRepository = buildSystemLogsRepository()
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       periodsRequiringResubmission: [closedPeriod],
@@ -274,12 +288,14 @@ describe('onSummaryLogUploaded', () => {
       reportsRepositoryFactory()
     )
 
+    await settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.resubmissionRequired).toBeUndefined()
     expect(mockAuditMarkReportsRequiringResubmission).not.toHaveBeenCalled()

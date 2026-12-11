@@ -203,17 +203,8 @@
  */
 
 /**
- * Fields needed to audit a resubmission transition, mirroring
- * {@link MarkSubmittedReportRequiringResubmissionResult}.
- * @typedef {{
- *   reportId: string,
- *   accreditationNumber: AccreditationNumber | null | undefined,
- *   year: Year,
- *   cadence: string,
- *   period: number,
- *   submissionNumber: number,
- *   resubmissionRequired: ReportResubmissionRequired
- * }} MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult
+ * A report as a write that requires its resubmission left it.
+ * @typedef {Report & { resubmissionRequired: ReportResubmissionRequired }} ReportRequiringResubmission
  */
 
 /**
@@ -416,11 +407,11 @@
  *   For each given period, flags the latest submitted report as requiring resubmission,
  *   skipping any report already flagged from `summaryLogId`.
  *   Returns the per-report details for auditing.
- * @property {(params: MarkSubmittedReportRequiringResubmissionByOperatorParams) => Promise<MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult | null>} markSubmittedReportRequiringResubmissionByOperator
+ * @property {(params: MarkSubmittedReportRequiringResubmissionByOperatorParams) => Promise<ReportRequiringResubmission | null>} markSubmittedReportRequiringResubmissionByOperator
  *   Flags the exact report identified by `submissionNumber` as requiring
  *   resubmission at the operator's own request, conditional on it still
- *   being `submitted` and not already flagged this way. Returns `null` when
- *   the write matched nothing.
+ *   being `submitted` and not already flagged this way. Returns the report as
+ *   written, or `null` when the write matched nothing.
  * @property {(params: HasReportSubmittedSinceParams) => Promise<boolean>} hasReportSubmittedSince
  *   Returns true when any report for the org/reg/year was submitted strictly after
  *   `since` (a canonical ISO timestamp, as produced by toISOString throughout),

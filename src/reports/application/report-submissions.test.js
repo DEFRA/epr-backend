@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import {
   toOrganisationNumber,
   toRegistrationNumber
@@ -68,6 +69,7 @@ describe('generateReportSubmissions (integration)', () => {
     // Org 2: approved registration with no report submissions
     const org2 = orgs.approved()
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -217,6 +219,7 @@ describe('generateReportSubmissions (integration)', () => {
       period: 1
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -247,6 +250,7 @@ describe('generateReportSubmissions (integration)', () => {
     // obligation row should be generated. Feb and Mar have ended by Apr 17.
     orgs.approved({ validFrom: '2026-02-15' })
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -279,6 +283,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Submission 1 note to the regulator'
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -330,6 +335,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Submitted note retained after unsubmit'
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -391,6 +397,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Note on the corrected submission'
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -499,6 +506,7 @@ describe('generateReportSubmissions (resubmission columns)', () => {
 
   /** @param {string} reportingPeriod */
   const rowsFor = async (reportingPeriod) => {
+    await settled()
     const { reportSubmissions } = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -800,6 +808,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       }
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -814,6 +823,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   it('formats glass material with recycling process', async () => {
     const org = buildOrg({ registration: { material: 'glass_re_melt' } })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -834,6 +844,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       })
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -847,6 +858,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   it('uses monthly cadence and the accreditationNumber of an accredited registration', async () => {
     const org = buildOrg({ registration: accreditedAs('ACC-EXT') })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -858,6 +870,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   })
 
   it('formats accreditationNumber as empty for registered only operator', async () => {
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([buildOrg()]),
       makeReportsRepo()
@@ -883,6 +896,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       }
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -901,6 +915,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       name: 'Normal Org Ltd'
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([testOrg, normalOrg]),
       makeReportsRepo()
@@ -917,6 +932,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       registration: accreditedAs('ACC-001', approvedStatusFrom('2026-02-15'))
     })
 
+    await settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()

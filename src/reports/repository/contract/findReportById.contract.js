@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
@@ -32,6 +33,7 @@ export const testFindReportByIdBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams({ changedBy })
       )
+      await settled()
 
       const result = await repository.findReportById(reportId)
 
