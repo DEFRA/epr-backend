@@ -3,8 +3,9 @@ import { StorageResolution, Unit } from 'aws-embedded-metrics'
 import { config } from '#root/config.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
-  VALIDATION_SEVERITY,
-  VALIDATION_CATEGORY
+  VALIDATION_CATEGORY,
+  VALIDATION_CODE,
+  VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
@@ -338,6 +339,63 @@ describe('summaryLogMetrics', () => {
 
       expect(mockPutMetric).not.toHaveBeenCalled()
       expect(mockPutDimensions).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('cross-year link metrics', () => {
+    it('recordLinkedRows records the count by processingType', async () => {
+      await summaryLogMetrics.recordLinkedRows(
+        { processingType: PROCESSING_TYPES.EXPORTER },
+        2
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.linkedRows',
+        2,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+
+    it('recordRejectedLinkedRows records the count by processingType and errorCode', async () => {
+      await summaryLogMetrics.recordRejectedLinkedRows(
+        {
+          processingType: PROCESSING_TYPES.EXPORTER,
+          errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_NOT_FOUND
+        },
+        1
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter',
+        errorCode: 'previous_year_row_not_found'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.linkedRows.rejected',
+        1,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+
+    it('recordAffectedLaterYearRows records the count by processingType', async () => {
+      await summaryLogMetrics.recordAffectedLaterYearRows(
+        { processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY },
+        3
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter_registered_only'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.affectedLaterYearRows',
+        3,
+        Unit.Count,
+        StorageResolution.Standard
+      )
     })
   })
 
