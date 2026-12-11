@@ -128,7 +128,10 @@ function getProductionPlugins(config) {
       options: { eventualConsistency }
     },
     registrationAccreditationAdminRepositoryPlugin,
-    mongoSummaryLogsRepositoryPlugin,
+    {
+      plugin: mongoSummaryLogsRepositoryPlugin,
+      options: { eventualConsistency }
+    },
     formSubmissionsRepositoryPlugin,
     {
       plugin: formsFileUploadsRepositoryPlugin,

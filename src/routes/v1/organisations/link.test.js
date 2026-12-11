@@ -10,7 +10,6 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { generateValidTokenWith } from '#vite/helpers/create-defra-id-test-tokens.js'
@@ -204,7 +203,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           const org = buildOrganisation(submitterContactDetails(userEmailOnOrg))
           await organisationAdministrationRepository.insert(org)
 
-          await organisationAdministrationRepository.replace(
+          const replaced = await organisationAdministrationRepository.replace(
             org.id,
             org.version,
             prepareOrgUpdate(org, {
@@ -231,10 +230,9 @@ describe('POST /organisations/{organisationNumber}/link', () => {
             })
           )
 
-          await waitForVersion(
-            organisationAdministrationRepository,
+          await organisationAdministrationRepository.findById(
             org.id,
-            org.version + 1
+            replaced.version
           )
 
           const response = await performLink(org, defraIdJwtToken)
@@ -276,8 +274,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(firstLinkResponse.statusCode).toBe(StatusCodes.OK)
 
-        const linked = await waitForVersion(
-          organisationAdministrationRepository,
+        const linked = await organisationAdministrationRepository.findById(
           org.id,
           org.version + 1
         )
@@ -336,8 +333,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(addUser2Response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-        const { users } = await waitForVersion(
-          organisationAdministrationRepository,
+        const { users } = await organisationAdministrationRepository.findById(
           org.id,
           org.version + 2
         )
@@ -387,11 +383,11 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           const response = await performLink(org, defraIdToken)
 
-          const finalOrgVersion = await waitForVersion(
-            organisationAdministrationRepository,
-            org.id,
-            org.version + 1
-          )
+          const finalOrgVersion =
+            await organisationAdministrationRepository.findById(
+              org.id,
+              org.version + 1
+            )
           return { response, finalOrgVersion }
         }
 
@@ -582,8 +578,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
 
-          const linked = await waitForVersion(
-            unreadableOrganisationsRepository,
+          const linked = await unreadableOrganisationsRepository.findById(
             org.id,
             org.version + 1
           )

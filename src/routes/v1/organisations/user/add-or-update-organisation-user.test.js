@@ -1,7 +1,6 @@
 import { USER_ROLES } from '#domain/organisations/model.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
 import { partialMock } from '#test/type-helpers.js'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -9,6 +8,7 @@ import {
   addOrUpdateOrganisationUser,
   ORGANISATION_USER_RESULTS
 } from './add-or-update-organisation-user.js'
+import { seedOrganisations } from '#repositories/organisations/contract/seed-organisations.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -132,8 +132,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await waitForVersion(organisationsStore, org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({
@@ -154,7 +153,7 @@ describe('addOrUpdateOrganisationUser', () => {
       expect(result.outcome).toBe(ORGANISATION_USER_RESULTS.USER_UPDATED)
 
       /** @type {Organisation} */
-      const updated = await waitForVersion(organisationsStore, org.id, 2)
+      const updated = await organisationsStore.findById(org.id, 2)
 
       expect(
         updated.users.filter((u) => u.email === 'existing.user@example.com')
@@ -200,8 +199,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await waitForVersion(organisationsStore, org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({
@@ -222,7 +220,7 @@ describe('addOrUpdateOrganisationUser', () => {
       expect(result.outcome).toBe(ORGANISATION_USER_RESULTS.USER_UPDATED)
 
       /** @type {Organisation} */
-      const updated = await waitForVersion(organisationsStore, org.id, 2)
+      const updated = await organisationsStore.findById(org.id, 2)
 
       expect(
         updated.users.filter((u) => u.contactId === 'contact-123')
@@ -262,8 +260,7 @@ describe('addOrUpdateOrganisationUser', () => {
         ]
       })
 
-      await organisationsStore.insert(org)
-      await waitForVersion(organisationsStore, org.id, 1)
+      await seedOrganisations(organisationsStore, org)
 
       /** @type {HapiRequest} */
       const fakeRequest = partialMock({

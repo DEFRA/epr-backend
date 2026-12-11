@@ -18,7 +18,12 @@ import { testOrgStatusTransitionBehaviour } from './contract/org-status.contract
 import { testRegAccStatusTransitionBehaviour } from './contract/reg-acc-status-transition.contract.js'
 import { testAccreditationNumberUniquenessBehaviour } from './contract/accreditation-number-uniqueness.contract.js'
 import { testRegistrationNumberUniquenessBehaviour } from './contract/registration-number-uniqueness.contract.js'
-import { createOrganisationBuilders } from './contract/test-data.js'
+import {
+  createOrganisationBuilders,
+  prepareOrgUpdate
+} from './contract/test-data.js'
+import { testWriteReadableAtItsVersion } from '#common/helpers/polling/write-readable-at-its-version.contract.js'
+import { seedOrganisations } from './contract/seed-organisations.js'
 
 /** @import { TestAPI } from 'vitest' */
 /** @import { OrganisationBuilders } from './contract/test-data.js' */
@@ -58,4 +63,23 @@ export const testOrganisationsRepositoryContract = (repositoryFactory) => {
   testRegAccStatusTransitionBehaviour(it)
   testAccreditationNumberUniquenessBehaviour(it)
   testRegistrationNumberUniquenessBehaviour(it)
+  testWriteReadableAtItsVersion(
+    it,
+    async ({ organisationsRepository, organisationBuilders }, use) => {
+      const repository = organisationsRepository()
+      const organisation = organisationBuilders.buildOrganisation()
+      const [stored] = await seedOrganisations(repository, organisation)
+
+      const written = await repository.replace(
+        organisation.id,
+        stored.version,
+        prepareOrgUpdate(stored, { wasteProcessingTypes: ['exporter'] })
+      )
+      await use({
+        written,
+        readAt: (minimumVersion) =>
+          repository.findById(organisation.id, minimumVersion)
+      })
+    }
+  )
 }

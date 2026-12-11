@@ -3,9 +3,10 @@ import { ObjectId } from 'mongodb'
 
 import {
   createInMemorySummaryLogsRepository,
-  summaryLogFactory
+  summaryLogFactory,
+  seedSummaryLog,
+  seedSummaryLogUpdate
 } from '#summary-logs/test-support.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -127,7 +128,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   describe('when the summary log exists', () => {
     it('returns the whole stored document, without its database ids, including fields the operator view strips', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.submitted({
           organisationId: organisation.id,
@@ -138,10 +140,9 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       )
       // loadsByReportingPeriod is added by update at validation time, not at
       // insert, so seed it the same way it reaches a real document.
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         loadsByReportingPeriod
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
@@ -298,13 +299,12 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       const afterFailure = await env.summaryLogsRepository.findById(
         toSummaryLogId('log-2026-corrected')
       )
-      expect(afterFailure?.summaryLog.status).toBe(
-        SUMMARY_LOG_STATUS.VALIDATING
-      )
+      assert(afterFailure)
+      expect(afterFailure.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
       failing.mockRestore()
       // As the queue would on redelivery.
-      await env.validateSummaryLog(toSummaryLogId('log-2026-corrected'))
+      await env.redeliverValidation(toSummaryLogId('log-2026-corrected'))
       await pollForValidation(env.server, 'log-2026-corrected')
 
       const response = await env.server.inject({

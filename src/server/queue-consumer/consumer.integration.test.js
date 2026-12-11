@@ -19,7 +19,6 @@ import {
   createInMemorySummaryLogsRepository,
   summaryLogFactory
 } from '#summary-logs/test-support.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 
@@ -35,6 +34,8 @@ vi.mock('@defra/hapi-tracing', () => ({
 }))
 
 const TEST_TIMEOUT = 60000
+
+const VERSION = 3
 
 /**
  * Stops the consumer and waits for it to fully stop.
@@ -90,7 +91,6 @@ describe('SQS command queue consumer integration', () => {
     // Set up mocks for command handlers
     const mockValidator = vi.fn().mockResolvedValue(undefined)
     vi.mocked(createSummaryLogsValidator).mockReturnValue(mockValidator)
-    vi.mocked(submitSummaryLog).mockResolvedValue(undefined)
   })
 
   const createConsumer = (sqsClient) =>
@@ -169,7 +169,7 @@ describe('SQS command queue consumer integration', () => {
         // Send a validate command through the real producer so the envelope
         // (command + payload + context) matches the production message shape.
         const summaryLogId = toSummaryLogId(`validate-test-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -178,7 +178,7 @@ describe('SQS command queue consumer integration', () => {
         // Wait for validator to be called with correct summaryLogId
         await vi.waitFor(
           () => {
-            expect(mockValidator).toHaveBeenCalledWith(summaryLogId)
+            expect(mockValidator).toHaveBeenCalledWith(summaryLogId, VERSION)
           },
           { timeout: 10000 }
         )
@@ -205,7 +205,7 @@ describe('SQS command queue consumer integration', () => {
         const request = {
           auth: { credentials: { ...user, issuer: 'test-issuer' } }
         }
-        await executor.summaryLogsWorker.submit(summaryLogId, request)
+        await executor.summaryLogsWorker.submit(summaryLogId, VERSION, request)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -216,6 +216,7 @@ describe('SQS command queue consumer integration', () => {
           () => {
             expect(submitSummaryLog).toHaveBeenCalledWith(
               summaryLogId,
+              VERSION,
               expect.objectContaining({
                 logger,
                 summaryLogsRepository,
@@ -250,7 +251,7 @@ describe('SQS command queue consumer integration', () => {
         const executor = await createExecutor(sqsClient)
 
         const summaryLogId = toSummaryLogId(`delete-on-success-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -259,7 +260,7 @@ describe('SQS command queue consumer integration', () => {
         // Wait for the command to be processed successfully
         await vi.waitFor(
           () => {
-            expect(mockValidator).toHaveBeenCalledWith(summaryLogId)
+            expect(mockValidator).toHaveBeenCalledWith(summaryLogId, VERSION)
           },
           { timeout: 10000 }
         )
@@ -439,7 +440,7 @@ describe('SQS command queue consumer integration', () => {
         const executor = await createExecutor(sqsClient)
 
         const summaryLogId = toSummaryLogId(`permanent-test-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -495,11 +496,11 @@ describe('SQS command queue consumer integration', () => {
         const executor = await createExecutor(sqsClient)
 
         const summaryLogId = toSummaryLogId(`transient-test-${Date.now()}`)
-        await summaryLogsRepository.insert(
+        const insertedVersion = await summaryLogsRepository.insert(
           summaryLogId,
           summaryLogFactory.validating()
         )
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, insertedVersion)
 
         const consumer = await createConsumer(sqsClient)
 
@@ -515,10 +516,9 @@ describe('SQS command queue consumer integration', () => {
         )
 
         // Summary log should be marked as failed on the final attempt
-        const { summaryLog } = await waitForVersion(
-          summaryLogsRepository,
+        const { summaryLog } = await summaryLogsRepository.findById(
           summaryLogId,
-          2
+          insertedVersion + 1
         )
         expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATION_FAILED)
 
@@ -602,6 +602,7 @@ describe('SQS command queue consumer integration', () => {
             MessageBody: JSON.stringify({
               command: 'validate',
               summaryLogId: `vis-test-${Date.now()}`,
+              version: VERSION,
               context: { traceId: 'trace-vis-test' }
             })
           })

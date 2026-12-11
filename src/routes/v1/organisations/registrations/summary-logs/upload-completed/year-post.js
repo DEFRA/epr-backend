@@ -127,7 +127,7 @@ export const summaryLogsUploadCompletedYear = {
         logOutOfLocation(logger, summaryLogId, summaryLogUpload)
       }
 
-      const status = await updateStatusBasedOnUpload(
+      const { status, version } = await updateStatusBasedOnUpload(
         summaryLogsRepository,
         summaryLogId,
         isInLocation ? summaryLogUpload : asRejected(summaryLogUpload),
@@ -142,7 +142,7 @@ export const summaryLogsUploadCompletedYear = {
       }
 
       if (status === SUMMARY_LOG_STATUS.VALIDATING) {
-        await summaryLogsWorker.validate(summaryLogId)
+        await summaryLogsWorker.validate(summaryLogId, version)
       }
 
       const s3Info = formatS3Info(summaryLogUpload)

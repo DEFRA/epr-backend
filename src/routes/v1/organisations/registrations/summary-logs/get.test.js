@@ -15,9 +15,10 @@ import { createOrganisationBuilders } from '#repositories/organisations/contract
 import {
   createInMemorySummaryLogsRepository,
   buildAffectedLaterYearRows,
-  summaryLogFactory
+  summaryLogFactory,
+  seedSummaryLog,
+  seedSummaryLogUpdate
 } from '#summary-logs/test-support.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -139,17 +140,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     it('includes loads when present', async () => {
       const { server, summaryLogsRepository } = await createServer()
       const loads = createLoads()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.validated({
           ...numbers,
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         loads
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -180,17 +181,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     it('includes the later-year rows validation found affected', async () => {
       const { server, summaryLogsRepository } = await createServer()
       const affectedLaterYearRows = buildAffectedLaterYearRows()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.validated({
           ...numbers,
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         affectedLaterYearRows
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -220,17 +221,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   describe('meta fields in response', () => {
     it('includes processingType and material when meta exists', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.validated(numbers)
       )
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         meta: {
           PROCESSING_TYPE: 'REPROCESSOR_INPUT',
           MATERIAL: 'Paper_and_board'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -242,18 +243,18 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('includes accreditationNumber when present in meta', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.validated(numbers)
       )
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         meta: {
           PROCESSING_TYPE: 'EXPORTER',
           MATERIAL: 'Aluminium',
           ACCREDITATION_NUMBER: '87654321'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -264,17 +265,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('does not include accreditationNumber when missing from meta', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.validated(numbers)
       )
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         meta: {
           PROCESSING_TYPE: 'REPROCESSOR_OUTPUT',
           MATERIAL: 'Glass'
         }
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 
@@ -301,7 +302,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('omits null meta values from response', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await summaryLogsRepository.insert(
+      await seedSummaryLog(
+        summaryLogsRepository,
         summaryLogId,
         summaryLogFactory.invalid(numbers)
       )
@@ -312,10 +314,9 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         MATERIAL: null,
         ACCREDITATION_NUMBER: null
       }
-      await summaryLogsRepository.update(summaryLogId, 1, {
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
         meta: dirtyMeta
       })
-      await waitForVersion(summaryLogsRepository, summaryLogId, 2)
 
       const response = await makeRequest(server)
 

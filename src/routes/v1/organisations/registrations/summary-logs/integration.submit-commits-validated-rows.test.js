@@ -8,7 +8,6 @@ import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 
@@ -160,8 +159,7 @@ describe('Submitting commits what validation saved', () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-    const { summaryLog } = await waitForVersion(
-      env.summaryLogsRepository,
+    const { summaryLog } = await env.summaryLogsRepository.findById(
       summaryLogId,
       (validated?.version ?? 0) + 2
     )

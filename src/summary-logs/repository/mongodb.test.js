@@ -18,6 +18,7 @@ import {
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
+import { config } from '#root/config.js'
 
 /**
  * @import { SummaryLogsS3Config } from './mongodb.js'
@@ -52,7 +53,11 @@ const it = /** @type {import('vitest').TestAPI<SummaryLogsFixtures>} */ (
 
     summaryLogsRepositoryFactory: async ({ mongoClient }, use) => {
       const database = mongoClient.db(DATABASE_NAME)
-      const factory = await createSummaryLogsRepository(database, mockS3Config)
+      const factory = await createSummaryLogsRepository(
+        database,
+        mockS3Config,
+        config.get('mongo.eventualConsistency')
+      )
       await use(factory)
     },
 

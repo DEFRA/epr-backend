@@ -1,7 +1,9 @@
 import { ORGANISATION_STATUS } from '#domain/organisations/model.js'
 import { prepareOrgUpdate } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
-import { createApprovedOrgBuilder } from './build-approved-org.js'
+import {
+  createApprovedOrgBuilder,
+  readableOnceWritten
+} from './build-approved-org.js'
 import {
   COMPANY_1_ID,
   COMPANY_1_NAME,
@@ -28,8 +30,6 @@ export const createActiveOrgBuilder = (builders) => {
       organisationAdministrationRepository,
       overrides
     )
-    const INITIAL_VERSION = org.version
-
     const linkedDefraOrg = {
       orgId: COMPANY_1_ID,
       orgName: COMPANY_1_NAME,
@@ -40,19 +40,16 @@ export const createActiveOrgBuilder = (builders) => {
       linkedAt: new Date().toISOString()
     }
 
-    await organisationAdministrationRepository.replace(
-      org.id,
-      INITIAL_VERSION,
-      prepareOrgUpdate(org, {
-        status: ORGANISATION_STATUS.ACTIVE,
-        linkedDefraOrganisation: org.linkedDefraOrganisation ?? linkedDefraOrg
-      })
-    )
-
-    return waitForVersion(
+    return readableOnceWritten(
       organisationAdministrationRepository,
-      org.id,
-      INITIAL_VERSION + 1
+      await organisationAdministrationRepository.replace(
+        org.id,
+        org.version,
+        prepareOrgUpdate(org, {
+          status: ORGANISATION_STATUS.ACTIVE,
+          linkedDefraOrganisation: org.linkedDefraOrganisation ?? linkedDefraOrg
+        })
+      )
     )
   }
 }
