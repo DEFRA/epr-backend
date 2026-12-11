@@ -231,6 +231,9 @@ const buildAggregationPipeline = (latestSubmittedSummaryLogIds) => [
 ]
 
 /**
+ * Sums the tonnage of the row states in the given summary logs, by
+ * registration, month and operator type.
+ *
  * @param {import('mongodb').Db} db
  * @returns {TonnageQuery}
  */
