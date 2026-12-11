@@ -14,6 +14,7 @@ import {
   createDateFieldSchema,
   isDateNoLaterThan
 } from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
+import { SKIP_HEADER_ROW_TEXT } from '#domain/summary-logs/markers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 import { checkCrossYearRules } from './index.js'
@@ -292,7 +293,7 @@ const check = (
     tableSchemas: schemas,
     options,
     previousSubmission
-  }).getAllIssues()
+  }).issues.getAllIssues()
 
 describe('checkCrossYearRules', () => {
   it('rejects a date a linked row supplies in an earlier year that can still be corrected', () => {
@@ -1917,7 +1918,7 @@ describe('checkCrossYearRules', () => {
         },
         options: BEFORE_2026_CORRECTION_DEADLINE,
         previousSubmission: null
-      }).getAllIssues()
+      }).issues.getAllIssues()
     ).toStrictEqual([])
   })
 
@@ -1937,7 +1938,57 @@ describe('checkCrossYearRules', () => {
         tableSchemas,
         options: BEFORE_2026_CORRECTION_DEADLINE,
         previousSubmission: null
-      }).getAllIssues()
+      }).issues.getAllIssues()
     ).toStrictEqual([])
+  })
+})
+
+describe('linked rows', () => {
+  it('gives where each row naming a previous year row sits, found or not, and only in tables that link years', () => {
+    const unlinkedRow = { rowNumber: 10, values: rowOf({ ROW_ID: 1003 }) }
+    const headerDescriptionRow = {
+      rowNumber: 7,
+      values: rowOf({
+        ROW_ID: `${SKIP_HEADER_ROW_TEXT} (auto-generated)`,
+        PREVIOUS_YEAR_ROW_ID: 'Previous year row ID'
+      }),
+      previousYearLink: /** @type {const} */ ({
+        status: PREVIOUS_YEAR_LINK_STATUS.NOT_FOUND,
+        previousYearRowId: 'Previous year row ID'
+      })
+    }
+    const section = (rows) => ({
+      location: { sheet: 'Exported', row: 6, column: 'B' },
+      headers: HEADERS,
+      rows
+    })
+
+    expect(
+      checkCrossYearRules({
+        parsed: {
+          meta: {},
+          data: {
+            LOADS: section([
+              headerDescriptionRow,
+              filledInRow({ rowNumber: 8, dateOfExport: '2027-01-04' }),
+              unmatchedRow({ rowNumber: 9, previousYearRowId: 9999 }),
+              unlinkedRow
+            ]),
+            SENT_ON: section([
+              unmatchedRow({ rowNumber: 8, previousYearRowId: 1500 })
+            ])
+          }
+        },
+        tableSchemas: {
+          ...tableSchemas,
+          SENT_ON: { ...tableSchemas.LOADS, linking: undefined }
+        },
+        options: BEFORE_2026_CORRECTION_DEADLINE,
+        previousSubmission: null
+      }).linkedRows
+    ).toEqual([
+      { table: 'LOADS', row: 8 },
+      { table: 'LOADS', row: 9 }
+    ])
   })
 })

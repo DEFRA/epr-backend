@@ -4,7 +4,10 @@ import {
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { offsetColumn } from '#common/helpers/spreadsheet/columns.js'
-import { createValidationIssues } from '#common/validation/validation-issues.js'
+import {
+  createValidationIssues,
+  isFatalIssue
+} from '#common/validation/validation-issues.js'
 import {
   isEprMarker,
   isHeaderDescriptionRow
@@ -154,8 +157,7 @@ const mapMessageToErrorCode = (message) => JOI_MESSAGE_TO_ERROR_CODE[message]
  * @param {ValidationIssue[]} issues
  * @returns {boolean} True if any issue is fatal
  */
-const hasFatal = (issues) =>
-  issues.some((issue) => issue.severity === VALIDATION_SEVERITY.FATAL)
+const hasFatal = (issues) => issues.some(isFatalIssue)
 
 /**
  * Builds a map from header names to their column indices

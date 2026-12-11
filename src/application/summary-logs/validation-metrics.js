@@ -1,8 +1,14 @@
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import {
+  errorCodeOf,
+  isFatalIssue
+} from '#common/validation/validation-issues.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
-/** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
+/** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
+/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 /** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
 /** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
 
@@ -89,6 +95,84 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
   )
 }
 
+/** @param {ValidationIssueLocation} location */
+const rowKeyOf = ({ table, row }) => `${table}:${row}`
+
+/** @param {ValidationIssue} issue */
+const rowKeyOfIssue = (issue) => rowKeyOf(issue.context?.location ?? {})
+
+/**
+ * How many linked rows each fatal error code rejects; a row counts once per code.
+ * Error-severity issues only exclude a row, so they are not rejections.
+ *
+ * @param {{ linkedRows: readonly LinkedRowPosition[], issues: readonly ValidationIssue[] }} params
+ * @returns {Map<string, number>}
+ */
+export const rejectedLinkedRowCountByErrorCode = ({ linkedRows, issues }) => {
+  const linkedRowKeys = new Set(linkedRows.map(rowKeyOf))
+  const rejectionsOfLinkedRows = issues.filter(
+    (issue) => isFatalIssue(issue) && linkedRowKeys.has(rowKeyOfIssue(issue))
+  )
+  return new Map(
+    [...Map.groupBy(rejectionsOfLinkedRows, errorCodeOf)].map(
+      ([errorCode, rejections]) => [
+        errorCode,
+        new Set(rejections.map(rowKeyOfIssue)).size
+      ]
+    )
+  )
+}
+
+/**
+ * @param {{
+ *   linkedRows: readonly LinkedRowPosition[],
+ *   issues: ValidationIssuesCollector,
+ *   processingType: ProcessingType
+ * }} params
+ */
+const recordLinkedRowMetrics = async ({
+  linkedRows,
+  issues,
+  processingType
+}) => {
+  if (linkedRows.length === 0) {
+    return
+  }
+  await summaryLogMetrics.recordLinkedRows(
+    { processingType },
+    linkedRows.length
+  )
+  const rejectedCountByErrorCode = rejectedLinkedRowCountByErrorCode({
+    linkedRows,
+    issues: issues.getAllIssues()
+  })
+  await Promise.all(
+    [...rejectedCountByErrorCode].map(([errorCode, count]) =>
+      summaryLogMetrics.recordRejectedLinkedRows(
+        { processingType, errorCode },
+        count
+      )
+    )
+  )
+}
+
+/**
+ * @param {AffectedLaterYearRows | null} affectedLaterYearRows
+ * @param {ProcessingType} processingType
+ */
+export const recordAffectedLaterYearRowsMetric = async (
+  affectedLaterYearRows,
+  processingType
+) => {
+  if (!affectedLaterYearRows?.count) {
+    return
+  }
+  await summaryLogMetrics.recordAffectedLaterYearRows(
+    { processingType },
+    affectedLaterYearRows.count
+  )
+}
+
 /**
  * Records all validation-related metrics.
  *
@@ -98,13 +182,15 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
  * @param {SummaryLogStatus} params.status
  * @param {number} params.validationDurationMs
  * @param {ValidatedWasteRecord[]} params.wasteBalanceRecords
+ * @param {readonly LinkedRowPosition[]} params.linkedRows
  */
 export const recordValidationMetrics = async ({
   issues,
   processingType,
   status,
   validationDurationMs,
-  wasteBalanceRecords
+  wasteBalanceRecords,
+  linkedRows
 }) => {
   await summaryLogMetrics.recordValidationDuration(
     { processingType },
@@ -113,4 +199,5 @@ export const recordValidationMetrics = async ({
   await summaryLogMetrics.recordStatusTransition({ status, processingType })
   await recordValidationIssueMetrics(issues, processingType)
   await recordRowOutcomeMetrics(wasteBalanceRecords, processingType)
+  await recordLinkedRowMetrics({ linkedRows, issues, processingType })
 }
