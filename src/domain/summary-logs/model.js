@@ -23,7 +23,7 @@
 
 /**
  * @typedef {Object} ValidationIssue
- * @property {string} severity - One of: FATAL, ERROR, WARNING
+ * @property {ValidationSeverity} severity
  * @property {string} category - One of: parsing, technical, business
  * @property {string} message - Human-readable description
  * @property {string} [code] - Error code for i18n
@@ -37,6 +37,7 @@
  * @property {ValidationIssueCounts} [counts] - Issue counts by severity (computed pre-cap, so total may exceed issues.length when capped for storage)
  */
 
+/** @import {ValidationSeverity} from '#common/enums/validation.js' */
 /** @import {Loads} from './loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from './loads-by-period-status-schema.js' */
 /** @import {AffectedLaterYearRows} from './affected-later-year-rows-schema.js' */

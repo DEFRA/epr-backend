@@ -36,6 +36,7 @@ export const LOCATION_KEYS = /** @type {const} */ ([
  *   location?: ValidationIssueLocation,
  *   expected?: unknown,
  *   actual?: unknown,
+ *   errorCode?: string,
  *   [key: string]: unknown
  * }} ValidationIssueContext
  */
@@ -76,6 +77,28 @@ export const LOCATION_KEYS = /** @type {const} */ ([
  *   meta?: Record<string, unknown>
  * }} HttpValidationError
  */
+
+/** @param {Pick<ValidationIssue, 'severity'>} issue */
+export const isFatalIssue = ({ severity }) =>
+  severity === VALIDATION_SEVERITY.FATAL
+
+/** @type {Readonly<Record<ValidationSeverity, boolean>>} */
+const COUNTS_AGAINST_ROW = Object.freeze({
+  [VALIDATION_SEVERITY.FATAL]: true,
+  [VALIDATION_SEVERITY.ERROR]: true,
+  [VALIDATION_SEVERITY.WARNING]: false
+})
+
+/** @param {Pick<ValidationIssue, 'severity'>} issue */
+export const countsAgainstRow = ({ severity }) => COUNTS_AGAINST_ROW[severity]
+
+/**
+ * `code` is the generic category; `errorCode`, when given, names the rule.
+ *
+ * @param {ValidationIssue} issue
+ * @returns {string}
+ */
+export const errorCodeOf = ({ code, context }) => context?.errorCode ?? code
 
 /**
  * Collector returned by createValidationIssues. Accumulates issues and exposes
@@ -221,14 +244,8 @@ const createIssueQueries = (issues) => {
   }
 
   return {
-    isFatal: () =>
-      issues.some((issue) => issue.severity === VALIDATION_SEVERITY.FATAL),
-    isValid: () =>
-      !issues.some(
-        (issue) =>
-          issue.severity === VALIDATION_SEVERITY.FATAL ||
-          issue.severity === VALIDATION_SEVERITY.ERROR
-      ),
+    isFatal: () => issues.some(isFatalIssue),
+    isValid: () => !issues.some(countsAgainstRow),
     hasIssues: () => issues.length > 0,
     getIssuesBySeverity,
     getIssuesByCategory,
