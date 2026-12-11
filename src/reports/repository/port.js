@@ -123,17 +123,22 @@
  */
 
 /**
- * Per-report result returned by {@link ReportsRepository.markActiveReportsStaleForSummaryLog}.
- * Contains the fields needed to audit the stale transition.
+ * The fields that identify a report a flagging write flagged, for its audit.
  *
- * @typedef {Object} MarkReportStaleResult
+ * @typedef {Object} FlaggedReport
  * @property {string} reportId
  * @property {AccreditationNumber | null | undefined} accreditationNumber - As the report stores it
  * @property {Year} year
  * @property {string} cadence
  * @property {number} period
  * @property {number} submissionNumber
- * @property {ReportStale} stale
+ */
+
+/**
+ * Per-report result returned by {@link ReportsRepository.markActiveReportsStaleForSummaryLog}.
+ * Contains the fields needed to audit the stale transition.
+ *
+ * @typedef {FlaggedReport & { stale: ReportStale }} MarkReportStaleResult
  */
 
 /**
@@ -175,15 +180,7 @@
  * Per-report result returned by
  * {@link ReportsRepository.markSubmittedReportsRequiringResubmission}.
  * Contains the fields needed to audit the resubmission-required transition.
- * @typedef {{
- *   reportId: string,
- *   accreditationNumber: AccreditationNumber | null | undefined,
- *   year: Year,
- *   cadence: string,
- *   period: number,
- *   submissionNumber: number,
- *   resubmissionRequired: ReportResubmissionRequired
- * }} MarkSubmittedReportRequiringResubmissionResult
+ * @typedef {FlaggedReport & { resubmissionRequired: ReportResubmissionRequired }} MarkSubmittedReportRequiringResubmissionResult
  */
 
 /**

@@ -4,7 +4,10 @@ import {
   validateMarkSubmittedReportsRequiringResubmission,
   validateMarkSubmittedReportRequiringResubmissionByOperator
 } from './validation.js'
-import { latestSubmissionPerPeriod } from '#root/reports/repository/helpers.js'
+import {
+  latestSubmissionPerPeriod,
+  toFlaggedReport
+} from '#root/reports/repository/helpers.js'
 import {
   REPORT_STATUS,
   ACTIVE_REPORT_STATUSES
@@ -13,11 +16,10 @@ import { reportFromDocument, reportsCollection } from './mongodb-collection.js'
 
 /**
  * @import {
+ *   FlaggedReport,
  *   MarkSubmittedReportRequiringResubmissionResult,
  *   MarkSubmittedReportsRequiringResubmissionParams
  * } from './port.js'
- * @import { Year } from '#common/helpers/dates/year.js'
- * @import { AccreditationNumber } from '#domain/organisations/numbers.js'
  * @import { Db } from 'mongodb'
  */
 
@@ -29,16 +31,16 @@ import { reportFromDocument, reportsCollection } from './mongodb-collection.js'
  *   field: string,
  *   value: object
  * }} FlagParams
- *
- * @typedef {{ reportId: string, accreditationNumber: AccreditationNumber | null | undefined, year: Year, cadence: string, period: number, submissionNumber: number }} FlaggedReport
+
  */
 
 /**
  * Flags one report that `selectFilter` matches with a marker at `field` (a
  * dot-path, e.g. `stale.summaryLogChanged`) in one conditional write, and
  * returns the report as that write left it, or `null` when none matched. The
- * `$ne` guard makes a redelivered or concurrent trigger flag nothing twice, so
- * no report is audited twice. `field` is always a nested path under a
+ * `$ne` guard skips a report that already carries this trigger's marker, so a
+ * redelivered or concurrent trigger flags it, and audits it, only once while
+ * that marker stands. `field` is always a nested path under a
  * container field (`stale`, `resubmissionRequired`), so the `$set` only ever
  * touches that one named field — a sibling trigger's marker on the same
  * container is untouched.
@@ -71,16 +73,7 @@ const flagReport = async (
     }
   )
 
-  return (
-    doc && {
-      reportId: doc.id,
-      accreditationNumber: doc.accreditationNumber,
-      year: doc.year,
-      cadence: doc.cadence,
-      period: doc.period,
-      submissionNumber: doc.submissionNumber
-    }
-  )
+  return doc && toFlaggedReport(doc)
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   latestSubmissionPerPeriod,
   mapReport,
   prepareCreateReportParams,
+  toFlaggedReport,
   transformToPeriodicReports
 } from '#root/reports/repository/helpers.js'
 import Boom from '@hapi/boom'
@@ -331,18 +332,6 @@ const flagReports = (store, isToFlag, flag) =>
     }
     return flagged
   })
-
-/**
- * @param {Report} report
- */
-const toFlaggedReport = (report) => ({
-  reportId: report.id,
-  accreditationNumber: report.accreditationNumber,
-  year: report.year,
-  cadence: report.cadence,
-  period: report.period,
-  submissionNumber: report.submissionNumber
-})
 
 /**
  * @param {ReportsStore} store

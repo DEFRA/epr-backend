@@ -189,14 +189,12 @@ const mapCommand = async (request, h, response) =>
   serveReport(
     request,
     h,
-    /** @type {StoredReportBody} */ (
-      withRegistrationDetails(
-        await withResubmissionEligibility(
-          request.reportsRepository,
-          /** @type {Report} */ (response.source)
-        ),
-        request.app.registration
-      )
+    withRegistrationDetails(
+      await withResubmissionEligibility(
+        request.reportsRepository,
+        /** @type {Report} */ (response.source)
+      ),
+      request.app.registration
     ),
     response.statusCode
   )
