@@ -470,10 +470,10 @@ describe('validateMetaSyntax', () => {
     )
 
     it.each(['REPROCESSOR_INPUT', 'EXPORTER_REGISTERED_ONLY'])(
-      'accepts the 2027 template version 2027.01 for %s in a 2027 summary log',
+      'accepts the 2027 template version 2027.02 for %s in a 2027 summary log',
       (processingType) => {
         expect(
-          validateVersion(2027.01, {
+          validateVersion(2027.02, {
             processingType,
             year: toYear(2027)
           }).isValid()
@@ -481,7 +481,7 @@ describe('validateMetaSyntax', () => {
       }
     )
 
-    it.each([2027.02, 2027.1])(
+    it.each([2027.03, 2027.1])(
       'rejects %s, beyond the 2027 template versions, as TEMPLATE_VERSION_INVALID',
       (version) => {
         const fatals = fatalsFor(version, { year: toYear(2027) })
@@ -490,13 +490,24 @@ describe('validateMetaSyntax', () => {
         expect(fatals[0]).toMatchObject({
           code: 'TEMPLATE_VERSION_INVALID',
           message:
-            "Invalid meta field 'TEMPLATE_VERSION': must be at most 2027.01"
+            "Invalid meta field 'TEMPLATE_VERSION': must be at most 2027.02"
         })
       }
     )
 
-    it('rejects the 2027 template version 2027.01 in a 2026 summary log as TEMPLATE_YEAR_MISMATCH', () => {
-      const fatals = fatalsFor(2027.01)
+    it('rejects the superseded 2027 template version 2027.01 as TEMPLATE_VERSION_INVALID', () => {
+      const fatals = fatalsFor(2027.01, { year: toYear(2027) })
+
+      expect(fatals).toHaveLength(1)
+      expect(fatals[0]).toMatchObject({
+        code: 'TEMPLATE_VERSION_INVALID',
+        message:
+          "Invalid meta field 'TEMPLATE_VERSION': must be at least 2027.02"
+      })
+    })
+
+    it('rejects the 2027 template version 2027.02 in a 2026 summary log as TEMPLATE_YEAR_MISMATCH', () => {
+      const fatals = fatalsFor(2027.02)
 
       expect(fatals).toHaveLength(1)
       expect(fatals[0]).toMatchObject({
@@ -575,7 +586,7 @@ describe('validateMetaSyntax', () => {
       })
     })
 
-    it.each([5, 4, 2027.01])(
+    it.each([5, 4, 2027.02])(
       'rejects only the processing type when it is unknown, whatever the version (%s)',
       (version) => {
         const fatals = fatalsFor(version, { processingType: 'UNKNOWN' })

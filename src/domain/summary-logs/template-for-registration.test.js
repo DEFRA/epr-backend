@@ -93,7 +93,7 @@ describe('templateForRegistration', () => {
     (_label, registration, processingType) => {
       expect(templateForRegistration(registration, toYear(2027))).toEqual({
         PROCESSING_TYPE: processingType,
-        TEMPLATE_VERSION: 2027.01
+        TEMPLATE_VERSION: 2027.02
       })
     }
   )
