@@ -4,8 +4,15 @@ import { http, HttpResponse } from 'msw'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   accredited2026Log,
+  allowFutureDates,
+  createRegisteredOnlyMeta,
+  createRegisteredOnlyReceivedRow,
+  openNextYear,
+  REGISTERED_ONLY_EXPORTED_ROW,
   setupRegisteredOnlyWith2026Row,
-  submitted
+  setupWasteBalanceIntegrationEnvironment,
+  submitted,
+  tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -108,6 +115,38 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
         status: 'noIncompleteLoads',
         records: undefined
       })
+    })
+
+    it('has no incomplete loads when only a received load, which the next year cannot link to, is unfinished', async () => {
+      openNextYear()
+      allowFutureDates()
+      const env = await setupWasteBalanceIntegrationEnvironment({
+        processingType: 'exporter',
+        accredited: false,
+        year: toYear(2027)
+      })
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', {
+        meta: createRegisteredOnlyMeta('EXPORTER_REGISTERED_ONLY'),
+        data: {
+          RECEIVED_LOADS_FOR_EXPORT: tableOf('Received', [
+            createRegisteredOnlyReceivedRow(
+              { rowId: 1001, month: '2026-12-01' },
+              {
+                monthHeader: 'MONTH_RECEIVED_FOR_EXPORT',
+                tonnageHeader: 'TONNAGE_RECEIVED_FOR_EXPORT'
+              }
+            )
+          ]),
+          LOADS_EXPORTED: tableOf('Exported', [
+            {
+              ...REGISTERED_ONLY_EXPORTED_ROW,
+              ...COMPLETE_REGISTERED_ONLY_2026_LOAD
+            }
+          ])
+        }
+      })
+
+      expect((await check2026(env)).status).toBe('noIncompleteLoads')
     })
   })
 })
