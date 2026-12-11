@@ -27,6 +27,7 @@ import {
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  */
 
 /** @param {boolean} accredited */
@@ -54,7 +55,10 @@ const checkAt = (accredited) => ({
     response: { status: { [StatusCodes.OK]: checkResponseSchema } }
   },
   /**
-   * @param {HapiRequest & { params: RegistrationParams & { year: Year } }} request
+   * @param {HapiRequest & {
+   *   params: RegistrationParams & { year: Year },
+   *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
+   * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {

@@ -15,6 +15,7 @@ export const INCOMPLETE_LOADS_STATUS = Object.freeze(
     NOT_LINKABLE: 'notLinkable',
     NO_ACCREDITATION: 'noAccreditation',
     NO_SUBMITTED_SUMMARY_LOG: 'noSubmittedSummaryLog',
+    NO_INCOMPLETE_LOADS: 'noIncompleteLoads',
     AVAILABLE: 'available'
   })
 )
