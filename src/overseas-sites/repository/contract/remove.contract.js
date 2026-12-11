@@ -1,4 +1,4 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite } from './test-data.js'
 
@@ -37,7 +37,7 @@ export const testRemoveBehaviour = (it) => {
       const created = await repository.create(buildOverseasSite())
 
       await repository.remove(created.id)
-      await timePassesBetweenRequests()
+      await settled()
 
       const found = await repository.findById(created.id)
       expect(found).toBeNull()
@@ -50,7 +50,7 @@ export const testRemoveBehaviour = (it) => {
       )
 
       await repository.remove(site2.id)
-      await timePassesBetweenRequests()
+      await settled()
 
       const all = await repository.findAll()
       expect(all).toHaveLength(1)

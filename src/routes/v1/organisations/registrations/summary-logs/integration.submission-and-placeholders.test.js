@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import ExcelJS from 'exceljs'
 import { http, HttpResponse } from 'msw'
 
@@ -390,6 +391,7 @@ describe('Submission and placeholder tests', () => {
         attempts < maxAttempts
       ) {
         await new Promise((resolve) => setTimeout(resolve, 50))
+        await timePassesBetweenRequests()
 
         const checkResponse = await server.inject({
           method: 'GET',

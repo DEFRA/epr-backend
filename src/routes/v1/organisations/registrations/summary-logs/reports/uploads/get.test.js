@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   describe,
@@ -85,6 +86,7 @@ describe(`${summaryLogUploadsReportPath} route`, () => {
           submittedAt
         })
       )
+      await settled()
 
       const response = await server.inject({
         method: 'GET',

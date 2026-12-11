@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes'
+import { settled } from '#common/helpers/lagging-store.js'
 import { ObjectId } from 'mongodb'
 
 import {
@@ -63,8 +64,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     return { server, summaryLogsRepository }
   }
 
-  const insertSubmitted = (summaryLogsRepository) =>
-    summaryLogsRepository.insert(
+  const insertSubmitted = async (summaryLogsRepository) => {
+    await summaryLogsRepository.insert(
       summaryLogId,
       summaryLogFactory.submitted({
         ...numbers,
@@ -73,6 +74,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         file: { uri: 's3://re-ex-summary-logs/uploads/test-file.xlsx' }
       })
     )
+    await settled()
+  }
 
   const makeRequest = (server, logId = summaryLogId) =>
     server.inject({
@@ -163,6 +166,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         toSummaryLogId(summaryLogId),
         summaryLogFactory.preprocessing(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 

@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import {
   ORGANISATION_STATUS,
@@ -253,10 +254,12 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(firstLinkResponse.statusCode).toBe(StatusCodes.OK)
 
+        await timePassesBetweenRequests()
         const unlinkResponse = await performUnlink(approvedOrg)
 
         expect(unlinkResponse.statusCode).toBe(StatusCodes.NO_CONTENT)
 
+        await timePassesBetweenRequests()
         const secondLinkResponse = await performLink(approvedOrg, defraIdToken)
 
         expect(secondLinkResponse.statusCode).toBe(StatusCodes.OK)
@@ -443,6 +446,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           const { finalOrgVersion } = await performPostLinkOrganisation()
 
+          await timePassesBetweenRequests()
           const systemLogsResponse = await server.inject({
             method: 'GET',
             url: `/v1/system-logs/search?organisationNumber=${finalOrgVersion.organisationNumber}`,

@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import {
@@ -46,6 +47,7 @@ describe('GET /v1/organisations/{id}', () => {
 
       await organisationAdministrationRepository.insert(org1)
       await organisationAdministrationRepository.insert(org2)
+      await settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -67,6 +69,7 @@ describe('GET /v1/organisations/{id}', () => {
 
       await organisationAdministrationRepository.insert(org1)
       await organisationAdministrationRepository.insert(org2)
+      await settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -83,6 +86,7 @@ describe('GET /v1/organisations/{id}', () => {
     it('includes Cache-Control header in successful response', async () => {
       const org = buildOrganisation()
       await organisationAdministrationRepository.insert(org)
+      await settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -192,6 +196,7 @@ describe('GET /v1/organisations/{id}', () => {
     makeRequest: async () => {
       const org1 = buildOrganisation()
       await organisationAdministrationRepository.insert(org1)
+      await settled()
       return {
         method: 'GET',
         url: `/v1/organisations/${org1.id}`
@@ -248,6 +253,7 @@ describe('GET /v1/organisations/{id}', () => {
       it('returns 200 with valid Basic Auth credentials', async () => {
         const org = buildOrganisation()
         await basicAuthRepository.insert(org)
+        await settled()
 
         const response = await basicAuthServer.inject({
           method: 'GET',
@@ -261,6 +267,7 @@ describe('GET /v1/organisations/{id}', () => {
       it('returns 401 with wrong Basic Auth credentials', async () => {
         const org = buildOrganisation()
         await basicAuthRepository.insert(org)
+        await settled()
 
         const response = await basicAuthServer.inject({
           method: 'GET',

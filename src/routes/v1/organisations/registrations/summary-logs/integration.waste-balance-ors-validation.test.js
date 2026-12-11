@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 
 import {
@@ -75,6 +76,7 @@ describe('ORS waste balance validation (VAL014)', () => {
 
     while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < 10) {
       await new Promise((resolve) => setTimeout(resolve, 50))
+      await timePassesBetweenRequests()
 
       const checkResponse = await server.inject({
         method: 'GET',

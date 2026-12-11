@@ -3,6 +3,7 @@ import { createInMemorySystemLogsRepository } from '../repository/inmemory.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { logger } from '#common/helpers/logging/logger.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { testInvalidTokenScenarios } from '#vite/helpers/test-invalid-token-scenarios.js'
@@ -39,6 +40,7 @@ describe('GET /v1/system-logs/search', () => {
   const addOrganisation = async () => {
     const organisation = buildOrganisation()
     await organisationAdministrationRepository.insert(organisation)
+    await settled()
     return organisation
   }
 
@@ -79,6 +81,7 @@ describe('GET /v1/system-logs/search', () => {
         role: role ?? null
       }
     })
+    await settled()
   }
 
   /**

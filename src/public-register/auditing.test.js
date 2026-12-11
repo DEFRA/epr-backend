@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -91,7 +91,7 @@ describe('auditPublicRegisterGenerate', () => {
       expiresAt
     })
 
-    await timePassesBetweenRequests()
+    await settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),

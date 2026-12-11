@@ -1,5 +1,3 @@
-// Node's own timers, which keep running when a test fakes timers.
-import { setImmediate } from 'node:timers'
 import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
 
 /**
@@ -7,38 +5,50 @@ import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
  * @typedef {{
  *   primary: T,
  *   secondary: () => T,
- *   write: <R>(change: (primary: T) => R) => R
+ *   write: <R>(change: (primary: T) => R) => R,
+ *   catchUp: () => void
  * }} LaggingStore
  */
 
+/** @type {Set<() => void>} */
+const storesBehind = new Set()
+
 /**
- * Resolves once every lagging store has caught up with the writes made so
- * far. A test's own set-up waits for it, and so does an in-memory adapter
- * before each read at a minimum version. Code under test never does: it waits
- * for the version it needs, as it must against MongoDB.
+ * Catches every lagging store up with the writes made so far. A unit or
+ * contract test waits for it to arrange set-up that had already settled
+ * before the behaviour under test, or to check what a write stored where the
+ * write does not return what the test needs. Production code never calls it:
+ * it waits for the version it needs, as it must against MongoDB.
  *
  * @returns {Promise<void>}
  */
-export const settled = () => new Promise((resolve) => setImmediate(resolve))
-
-/** The test assumes time passed between a write and a later read, and could in principle fail without it. */
-export const timePassesBetweenRequests = () => settled()
+export const settled = async () => {
+  for (const catchUp of storesBehind) {
+    catchUp()
+  }
+}
 
 /**
- * A secondary catches up on the next tick, so a version that has not arrived
- * within this budget never will.
+ * Stands for time passing between two requests, which a test through the
+ * server needs before a later request, or the test itself, can see what an
+ * earlier request wrote. Production code never calls it.
+ *
+ * @returns {Promise<void>}
  */
+export const timePassesBetweenRequests = () => settled()
+
+/** A store caught up before the read holds every version written so far. */
 const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
 
 /**
  * Reads from a lagging store's secondary at `minimumVersion` or later, as
- * `readAtMinimumVersion` does. Each read at a minimum version first lets the
- * store catch up, so a retry never runs ahead of the catch-up, however long
- * the event loop is blocked. A read with no minimum version reads once, and
- * still lags.
+ * `readAtMinimumVersion` does. A read at a minimum version first catches the
+ * store up, as a secondary eventually reaches the version a reader waits for.
+ * A read with no minimum version reads once, and still lags.
  *
  * @template {{ version: number }} T
  * @overload
+ * @param {LaggingStore<unknown>} store
  * @param {() => T | null} read
  * @param {number} minimumVersion
  * @returns {Promise<T>}
@@ -46,22 +56,28 @@ const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
 /**
  * @template {{ version: number }} T
  * @overload
+ * @param {LaggingStore<unknown>} store
  * @param {() => T | null} read
  * @param {number} [minimumVersion]
  * @returns {Promise<T | null>}
  */
 /**
  * @template {{ version: number }} T
+ * @param {LaggingStore<unknown>} store
  * @param {() => T | null} read
  * @param {number} [minimumVersion]
  * @returns {Promise<T | null>}
  */
-export async function readSecondaryAtMinimumVersion(read, minimumVersion) {
+export async function readSecondaryAtMinimumVersion(
+  store,
+  read,
+  minimumVersion
+) {
   return minimumVersion === undefined
     ? read()
     : readAtMinimumVersion(
         async () => {
-          await settled()
+          store.catchUp()
           return read()
         },
         minimumVersion,
@@ -72,7 +88,10 @@ export async function readSecondaryAtMinimumVersion(read, minimumVersion) {
 /**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB
  * secondary do. Every write goes to the primary, and the secondary catches up
- * with all of them on the next tick, inserts and deletes included.
+ * with all of them, inserts and deletes included, only when a reader waiting
+ * for a version calls `catchUp` or a test calls `settled`. It never catches up
+ * by itself, so no wait between a write and a read can hide a read that
+ * misses the write.
  *
  * An in-memory adapter checks a write against `primary`, makes it through
  * `write`, and serves every read from `secondary()`. Code that reads its own
@@ -85,12 +104,10 @@ export async function readSecondaryAtMinimumVersion(read, minimumVersion) {
  */
 export const createLaggingStore = (primary) => {
   let secondary = structuredClone(primary)
-  /** @type {NodeJS.Immediate | null} */
-  let catchingUp = null
 
   const catchUp = () => {
     secondary = structuredClone(primary)
-    catchingUp = null
+    storesBehind.delete(catchUp)
   }
 
   return {
@@ -98,8 +115,9 @@ export const createLaggingStore = (primary) => {
     secondary: () => secondary,
     write: (change) => {
       const result = change(primary)
-      catchingUp ??= setImmediate(catchUp)
+      storesBehind.add(catchUp)
       return result
-    }
+    },
+    catchUp
   }
 }

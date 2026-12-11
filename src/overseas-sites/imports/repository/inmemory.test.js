@@ -9,10 +9,7 @@ import {
   createInMemoryOrsImportsRepositoryPlugin
 } from './inmemory.js'
 import { ORS_IMPORT_STATUS } from '../../domain/import-status.js'
-import {
-  settled,
-  timePassesBetweenRequests
-} from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
  * Creates the import a test needs and waits until it can be read.
@@ -94,7 +91,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await timePassesBetweenRequests()
+      await settled()
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
     })
@@ -112,7 +109,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(true)
-      await timePassesBetweenRequests()
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.PROCESSING)
       expect(after.updatedAt).toBeDefined()
@@ -126,7 +123,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
-      await timePassesBetweenRequests()
+      await settled()
 
       const after = await repository.findById('import-1')
       expect(after.expiresAt).toBeNull()
@@ -145,7 +142,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await timePassesBetweenRequests()
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
     })
@@ -163,7 +160,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await timePassesBetweenRequests()
+      await settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.FAILED)
     })
@@ -176,7 +173,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
-      await timePassesBetweenRequests()
+      await settled()
 
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
@@ -203,7 +200,7 @@ describe('In-memory ORS imports repository', () => {
       }
 
       await repository.recordFileResult('import-1', 1, result)
-      await timePassesBetweenRequests()
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files[0].result).toBeUndefined()
@@ -212,7 +209,7 @@ describe('In-memory ORS imports repository', () => {
 
     it('does nothing when recording result for nonexistent import', async () => {
       await repository.recordFileResult('nonexistent', 0, { status: 'success' })
-      await timePassesBetweenRequests()
+      await settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
@@ -233,7 +230,7 @@ describe('In-memory ORS imports repository', () => {
       ]
 
       await repository.addFiles('import-1', files)
-      await timePassesBetweenRequests()
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -251,7 +248,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('import-1', [
         { fileId: 'f2', fileName: 'b.xlsx', s3Uri: 's3://bucket/f2' }
       ])
-      await timePassesBetweenRequests()
+      await settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -262,7 +259,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('nonexistent', [
         { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
       ])
-      await timePassesBetweenRequests()
+      await settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()

@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert/strict'
 
 import { ObjectId } from 'mongodb'
@@ -107,6 +108,7 @@ const submitCredit = async (env, tonnage) => {
     attempts < MAX_POLL_ATTEMPTS
   ) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
+    await timePassesBetweenRequests()
 
     const checkResponse = await server.inject({
       method: 'GET',

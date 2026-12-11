@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate } from './test-data.js'
 import { seedOrganisations } from './seed-organisations.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -139,16 +140,8 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         prepareOrgUpdate(orgAfterInsert, { linkedDefraOrganisation })
       )
 
-      // Wait for eventual consistency - in production, replicas may lag behind primary
-      // Retry up to 10 times with 50ms delay (500ms total max wait)
-      let result
-      for (let i = 0; i < 10; i++) {
-        result = await repository.findByLinkedDefraOrgId(defraOrgId)
-        if (result) {
-          break
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
+      await settled()
+      const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
       expect(result).toMatchObject({
         id: org.id,

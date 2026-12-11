@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { ObjectId } from 'mongodb'
 import { http, HttpResponse } from 'msw'
 
@@ -80,6 +81,7 @@ describe('Waste balance stream (Exporter)', () => {
     let status = SUMMARY_LOG_STATUS.SUBMITTING
     while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < 10) {
       await new Promise((resolve) => setTimeout(resolve, 50))
+      await timePassesBetweenRequests()
       const checkResponse = await server.inject({
         method: 'GET',
         url: buildGetUrl(summaryLogId),
@@ -125,6 +127,7 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
+    await timePassesBetweenRequests()
     const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
     expect(latest).not.toBeNull()
     if (!latest) {
@@ -153,11 +156,13 @@ describe('Waste balance stream (Exporter)', () => {
     const data = createUploadData([{ rowId: 2001, exportTonnage: 50 }])
 
     await performSubmission(env, 'log-a', 'file-a', data)
+    await timePassesBetweenRequests()
     const afterFirst = await ledgerRepository.findLatestInLedger(
       ledgerIdOf(env)
     )
 
     await performSubmission(env, 'log-b', 'file-b', data)
+    await timePassesBetweenRequests()
     const afterSecond = await ledgerRepository.findLatestInLedger(
       ledgerIdOf(env)
     )
@@ -210,6 +215,7 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
+    await timePassesBetweenRequests()
     const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
     if (!latest) {
       throw new Error('latest stream event is null')

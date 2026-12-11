@@ -1,4 +1,5 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -116,6 +117,7 @@ export const ledgerIdOf = ({
  * @param {WasteBalanceLedgerId & { wasteBalanceService: ReturnType<typeof createWasteBalanceService> }} env
  */
 export const getWasteBalance = async (env) => {
+  await timePassesBetweenRequests()
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance
@@ -128,6 +130,7 @@ export const getWasteBalance = async (env) => {
  * @param {Year} [year]
  */
 export const exportedWasteRecords = async (env, year = env.year) => {
+  await timePassesBetweenRequests()
   const response = await env.server.inject({
     method: 'GET',
     url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
@@ -149,6 +152,7 @@ export const exportedWasteRecords = async (env, year = env.year) => {
  * @param {Date} now
  */
 export const creditedMonths = async (env, now) => {
+  await timePassesBetweenRequests()
   const report = await buildCreditedTonnageReport({
     ledgerRepository: env.ledgerRepository,
     summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
@@ -614,6 +618,7 @@ export const pollWhileStatus = async (server, summaryLogId, options = {}) => {
 
   while (status === waitWhile && attempts < maxAttempts) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
+    await timePassesBetweenRequests()
 
     const checkResponse = await server.inject({
       method: 'GET',

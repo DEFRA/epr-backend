@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 
 import {
@@ -110,6 +111,7 @@ describe('Submission and placeholder tests (Reprocessor Output)', () => {
         attempts < maxAttempts
       ) {
         await new Promise((resolve) => setTimeout(resolve, 50))
+        await timePassesBetweenRequests()
 
         const checkResponse = await server.inject({
           method: 'GET',

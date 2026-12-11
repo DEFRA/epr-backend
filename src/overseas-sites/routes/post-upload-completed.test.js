@@ -8,7 +8,10 @@ import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import { orsUploadCompletedPath } from './post-upload-completed.js'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
 
 const importId = 'import-123'
 const fileId = 'file-456'
@@ -96,6 +99,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -112,6 +116,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -135,6 +140,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -162,6 +168,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       files: [],
       createdBy
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -181,6 +188,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -201,6 +209,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -223,6 +232,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -263,6 +273,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       files: [],
       createdBy
     })
+    await settled()
 
     await server.inject({
       method: 'POST',
@@ -335,6 +346,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
           status: ORS_IMPORT_STATUS.PREPROCESSING,
           files: []
         })
+        await settled()
 
         const response = await server.inject({
           method: 'POST',
@@ -366,6 +378,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
+    await settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -420,6 +433,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
         status: ORS_IMPORT_STATUS.PREPROCESSING,
         files: []
       })
+      await settled()
 
       await server.inject({
         method: 'POST',

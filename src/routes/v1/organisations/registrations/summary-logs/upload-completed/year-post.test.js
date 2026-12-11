@@ -460,6 +460,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         url: uploadCompletedUrl(2026, summaryLogId),
         payload: callbackByFileStatus[firstFileStatus]
       })
+      await timePassesBetweenRequests()
       const second = await server.inject({
         method: 'POST',
         url: uploadCompletedUrl(2026, summaryLogId),

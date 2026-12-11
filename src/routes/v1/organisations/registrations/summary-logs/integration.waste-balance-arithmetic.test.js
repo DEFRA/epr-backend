@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert/strict'
 
 import { ObjectId } from 'mongodb'
@@ -117,6 +118,7 @@ describe('Waste balance arithmetic integration tests', () => {
 
     while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < maxAttempts) {
       await new Promise((resolve) => setTimeout(resolve, 50))
+      await timePassesBetweenRequests()
 
       const checkResponse = await server.inject({
         method: 'GET',

@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   vi,
@@ -62,6 +63,7 @@ describe(`${orsImportStatusPath} route`, () => {
           status: ORS_IMPORT_STATUS.PROCESSING,
           files: []
         })
+        await settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -95,6 +97,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
+        await settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -131,6 +134,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
+        await settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -157,6 +161,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
+        await settled()
 
         const response = await server.inject({
           method: 'GET',
