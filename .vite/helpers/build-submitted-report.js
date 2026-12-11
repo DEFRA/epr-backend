@@ -1,10 +1,12 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { buildCreateReportParams } from '#reports/repository/contract/test-data.js'
 
 const SUBMITTER = { id: 'user-1', name: 'Jane Smith', position: 'Officer' }
 
 /**
- * Creates a report and advances it to submitted status via ready_to_submit.
+ * Creates a report and advances it to submitted status via ready_to_submit,
+ * then waits until the submitted report can be read.
  *
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
  * @param {Partial<import('#reports/repository/port.js').CreateReportParams>} [overrides]
@@ -29,5 +31,6 @@ export async function buildSubmittedReport(reportsRepository, overrides = {}) {
     changedBy: SUBMITTER,
     submissionDeclaredBy: 'Test User'
   })
+  await settled()
   return id
 }

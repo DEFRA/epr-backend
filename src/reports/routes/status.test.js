@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -210,6 +211,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         status: 'submitted'
       })
 
+      await timePassesBetweenRequests()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.status.submitted?.declaredBy).toBe('Jane Smith')
     })

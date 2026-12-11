@@ -113,9 +113,7 @@ export const reportsStatus = {
       next: updated
     })
 
-    return h
-      .response({ status: updated.status.currentStatus })
-      .code(StatusCodes.OK)
+    return h.response(updated).code(StatusCodes.OK)
   }
 }
 

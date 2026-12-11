@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -133,6 +134,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(reportId)
       expect(updated.status.currentStatus).toBe('ready_to_submit')
       expect(updated.status[REPORT_STATUS_SLOT.CREATED]).toBeDefined()
@@ -157,6 +159,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(reportId)
 
       const lastEntry =
@@ -332,6 +335,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await timePassesBetweenRequests()
       const report = await reportsRepository.findReportById(reportId)
       expect(report.status.currentStatus).toBe('submitted')
     })

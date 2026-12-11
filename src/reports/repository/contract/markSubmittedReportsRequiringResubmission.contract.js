@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { beforeEach, describe, expect } from 'vitest'
@@ -70,8 +71,33 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
         resubmissionRequired: expectedResubmission
       })
 
+      await settled()
       const report = await repository.findReportById(reportId)
       expect(report.resubmissionRequired).toEqual(expectedResubmission)
+    })
+
+    it('flags the latest submitted report of every affected period', async () => {
+      const january = await createAndSubmitReport(repository)
+      const february = await createAndSubmitReport(repository, {
+        period: MONTHLY_PERIODS.February
+      })
+
+      const flagged = await callMark({
+        periods: [
+          period(MONTHLY_PERIODS.January),
+          period(MONTHLY_PERIODS.February)
+        ]
+      })
+
+      expect(flagged.map((report) => report.reportId).sort()).toEqual(
+        [january, february].sort()
+      )
+
+      await settled()
+      for (const reportId of [january, february]) {
+        const report = await repository.findReportById(reportId)
+        expect(report.resubmissionRequired).toEqual(expectedResubmission)
+      }
     })
 
     it('does not touch submitted reports in periods that were not listed', async () => {
@@ -86,6 +112,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
 
       expect(flagged.map((r) => r.period)).toEqual([MONTHLY_PERIODS.January])
 
+      await settled()
       const february = await repository.findReportById(februaryId)
       expect(february.resubmissionRequired).toBeUndefined()
     })
@@ -113,6 +140,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       const flagged = await callMark()
 
       expect(flagged).toEqual([])
+      await settled()
 
       const report = await repository.findReportById(activeId)
       expect(report.resubmissionRequired).toBeUndefined()

@@ -1,4 +1,5 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { randomInt, randomUUID } from 'node:crypto'
 import { MATERIAL, WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
@@ -72,7 +73,8 @@ export const DEFAULT_CHANGED_BY = {
 }
 
 /**
- * Creates a report and advances it to submitted via ready_to_submit.
+ * Creates a report and advances it to submitted via ready_to_submit, then
+ * waits until the submitted report can be read.
  * @param {import('../port.js').ReportsRepository} repository
  * @param {Partial<import('../port.js').CreateReportParams>} [overrides]
  * @returns {Promise<string>} the submitted report id
@@ -96,6 +98,7 @@ export const createAndSubmitReport = async (repository, overrides = {}) => {
     changedBy: DEFAULT_CHANGED_BY,
     submissionDeclaredBy: 'Test User'
   })
+  await settled()
   return id
 }
 

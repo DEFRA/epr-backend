@@ -4,95 +4,98 @@ import {
   validateMarkSubmittedReportsRequiringResubmission,
   validateMarkSubmittedReportRequiringResubmissionByOperator
 } from './validation.js'
-import { latestSubmissionPerPeriod } from '#root/reports/repository/helpers.js'
+import {
+  latestSubmissionPerPeriod,
+  toFlaggedReport
+} from '#root/reports/repository/helpers.js'
 import {
   REPORT_STATUS,
   ACTIVE_REPORT_STATUSES
 } from '#root/reports/domain/report-status.js'
-import { reportsCollection } from './mongodb-collection.js'
+import { reportFromDocument, reportsCollection } from './mongodb-collection.js'
 
 /**
  * @import {
+ *   FlaggedReport,
  *   MarkSubmittedReportRequiringResubmissionResult,
  *   MarkSubmittedReportsRequiringResubmissionParams
  * } from './port.js'
- * @import { Year } from '#common/helpers/dates/year.js'
- * @import { AccreditationNumber } from '#domain/organisations/numbers.js'
  * @import { Db } from 'mongodb'
  */
 
 /**
- * Atomically flags the reports matched by `selectFilter` with a marker at
- * `field` (a dot-path, e.g. `stale.summaryLogChanged`), then returns the
- * flagged reports (sans marker) for auditing. The `$ne` guard plus the
- * modifiedCount gate make a redelivered or concurrent trigger a no-op (no
- * double-flag, version over-increment, or duplicate audit). `field` is always
- * a nested path under a container field (`stale`, `resubmissionRequired`), so
- * the `$set` only ever touches that one named field — a sibling trigger's
- * marker on the same container is untouched.
- *
- * @param {Db} db
- * @param {{
+ * @typedef {{
  *   selectFilter: object,
- *   readScope: object,
  *   idempotencyKeyField: string,
  *   idempotencyKeyValue: string,
  *   field: string,
  *   value: object
- * }} params
- * @returns {Promise<Array<{ reportId: string, accreditationNumber: AccreditationNumber | null | undefined, year: Year, cadence: string, period: number, submissionNumber: number }>>}
+ * }} FlagParams
+
  */
-const flagReportsByIdempotencyKey = async (
+
+/**
+ * Flags one report that `selectFilter` matches with a marker at `field` (a
+ * dot-path, e.g. `stale.summaryLogChanged`) in one conditional write, and
+ * returns the report as that write left it, or `null` when none matched. The
+ * `$ne` guard skips a report that already carries this trigger's marker, so a
+ * redelivered or concurrent trigger flags it, and audits it, only once while
+ * that marker stands. `field` is always a nested path under a
+ * container field (`stale`, `resubmissionRequired`), so the `$set` only ever
+ * touches that one named field — a sibling trigger's marker on the same
+ * container is untouched.
+ *
+ * @param {Db} db
+ * @param {FlagParams} params
+ * @returns {Promise<FlaggedReport | null>}
+ */
+const flagReport = async (
   db,
-  {
-    selectFilter,
-    readScope,
-    idempotencyKeyField,
-    idempotencyKeyValue,
-    field,
-    value
-  }
+  { selectFilter, idempotencyKeyField, idempotencyKeyValue, field, value }
 ) => {
-  const { modifiedCount } = await reportsCollection(db).updateMany(
+  const doc = await reportsCollection(db).findOneAndUpdate(
     {
       ...selectFilter,
       [`${field}.${idempotencyKeyField}`]: { $ne: idempotencyKeyValue }
     },
-    { $set: { [field]: value }, $inc: { version: 1 } }
+    { $set: { [field]: value }, $inc: { version: 1 } },
+    {
+      returnDocument: 'after',
+      projection: {
+        _id: 0,
+        id: 1,
+        accreditationNumber: 1,
+        year: 1,
+        cadence: 1,
+        period: 1,
+        submissionNumber: 1
+      }
+    }
   )
 
-  if (modifiedCount === 0) {
-    return []
+  return doc && toFlaggedReport(doc)
+}
+
+/**
+ * Flags every report that `selectFilter` matches, one conditional write at a
+ * time, and returns the reports those writes flagged. Each write returns the
+ * report it flagged, so the result never depends on a read that could lag
+ * behind the writes. `selectFilter` must stop matching a report once it
+ * carries any marker at `field`, so that each report is flagged at most once
+ * and this returns.
+ *
+ * @param {Db} db
+ * @param {FlagParams} params
+ * @returns {Promise<FlaggedReport[]>}
+ */
+const flagReportsByIdempotencyKey = async (db, params) => {
+  const flagged = []
+  let report = await flagReport(db, params)
+  while (report) {
+    flagged.push(report)
+    report = await flagReport(db, params) // NOSONAR(javascript:S9382) each write must land before the next can pick a different report
   }
-
-  const flaggedDocs = await reportsCollection(db)
-    .find(
-      {
-        ...readScope,
-        [`${field}.${idempotencyKeyField}`]: idempotencyKeyValue
-      },
-      {
-        projection: {
-          _id: 0,
-          id: 1,
-          accreditationNumber: 1,
-          year: 1,
-          cadence: 1,
-          period: 1,
-          submissionNumber: 1
-        }
-      }
-    )
-    .toArray()
-
-  return flaggedDocs.map((doc) => ({
-    reportId: doc.id,
-    accreditationNumber: doc.accreditationNumber,
-    year: doc.year,
-    cadence: doc.cadence,
-    period: doc.period,
-    submissionNumber: doc.submissionNumber
-  }))
+  return flagged
 }
 
 /**
@@ -128,7 +131,6 @@ export const performMarkActiveReportsStaleForSummaryLog = async (
       'source.summaryLogId': { $ne: summaryLogId },
       'stale.summaryLogChanged': { $exists: false }
     },
-    readScope: { organisationNumber, registrationNumber },
     idempotencyKeyField: 'summaryLogId',
     idempotencyKeyValue: summaryLogId,
     field: 'stale.summaryLogChanged',
@@ -174,7 +176,6 @@ export const performMarkActiveReportsStaleForPrnCancellation = async (
       'status.currentStatus': { $in: [...ACTIVE_REPORT_STATUSES] },
       'stale.prnCancelled': { $exists: false }
     },
-    readScope: slot,
     idempotencyKeyField: 'prnId',
     idempotencyKeyValue: prnId,
     field: 'stale.prnCancelled',
@@ -241,34 +242,35 @@ export const performMarkSubmittedReportsRequiringResubmission = async (
 
   const flaggedIds = latestSubmissionPerPeriod(submitted).map((doc) => doc.id)
 
-  if (flaggedIds.length === 0) {
-    return []
-  }
+  const writes = await Promise.all(
+    flaggedIds.map((id) =>
+      flagReport(db, {
+        selectFilter: { id },
+        idempotencyKeyField: 'summaryLogId',
+        idempotencyKeyValue: summaryLogId,
+        field: 'resubmissionRequired.closedPeriodRestated',
+        value: closedPeriodRestated
+      })
+    )
+  )
 
-  const scope = { id: { $in: flaggedIds } }
-  const flagged = await flagReportsByIdempotencyKey(db, {
-    selectFilter: scope,
-    readScope: scope,
-    idempotencyKeyField: 'summaryLogId',
-    idempotencyKeyValue: summaryLogId,
-    field: 'resubmissionRequired.closedPeriodRestated',
-    value: closedPeriodRestated
-  })
-
-  return flagged.map((report) => ({
-    ...report,
-    resubmissionRequired: { closedPeriodRestated }
-  }))
+  return writes
+    .filter((report) => report !== null)
+    .map((report) => ({
+      ...report,
+      resubmissionRequired: { closedPeriodRestated }
+    }))
 }
 
 /**
  * Flags the exact report identified by `submissionNumber` as requiring
- * resubmission at the operator's own request. Returns `null` when nothing
- * matched (the caller checks eligibility immediately before calling this).
+ * resubmission at the operator's own request. Returns the report as written,
+ * or `null` when nothing matched (the caller checks eligibility immediately
+ * before calling this).
  *
  * @param {Db} db
  * @param {import('./port.js').MarkSubmittedReportRequiringResubmissionByOperatorParams} params
- * @returns {Promise<import('./port.js').MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult | null>}
+ * @returns {Promise<import('./port.js').ReportRequiringResubmission | null>}
  */
 export const performMarkSubmittedReportRequiringResubmissionByOperator = async (
   db,
@@ -302,35 +304,14 @@ export const performMarkSubmittedReportRequiringResubmissionByOperator = async (
       $set: { 'resubmissionRequired.operatorRequested': operatorRequested },
       $inc: { version: 1 }
     },
-    {
-      returnDocument: 'after',
-      projection: {
-        _id: 0,
-        id: 1,
-        accreditationNumber: 1,
-        year: 1,
-        cadence: 1,
-        period: 1,
-        submissionNumber: 1,
-        resubmissionRequired: 1
-      }
-    }
+    { returnDocument: 'after', projection: { _id: 0 } }
   )
 
   if (!doc) {
     return null
   }
 
-  return {
-    reportId: doc.id,
-    accreditationNumber: doc.accreditationNumber,
-    year: doc.year,
-    cadence: doc.cadence,
-    period: doc.period,
-    submissionNumber: doc.submissionNumber,
-    resubmissionRequired: {
-      ...doc.resubmissionRequired,
-      operatorRequested
-    }
-  }
+  return /** @type {import('./port.js').ReportRequiringResubmission} */ (
+    reportFromDocument(doc)
+  )
 }

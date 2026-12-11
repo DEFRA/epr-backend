@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -87,6 +88,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
 
       expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
+      await timePassesBetweenRequests()
       const periodicReport = await reportsRepository.findPeriodicReport({
         ...key,
         year: YEAR

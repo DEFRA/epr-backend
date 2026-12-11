@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   REPORT_STATUS,
@@ -105,6 +106,7 @@ export const testCreateReportBehaviour = (it) => {
           accreditationNumber: toAccreditationNumber('A26ER5000000001PA')
         })
       )
+      await settled()
 
       expect(await repository.findReportById(id)).toMatchObject({
         organisationNumber: '500123',
@@ -121,6 +123,7 @@ export const testCreateReportBehaviour = (it) => {
           accreditationNumber: null
         })
       )
+      await settled()
 
       expect(await repository.findReportById(id)).toMatchObject({
         accreditationNumber: null

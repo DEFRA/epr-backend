@@ -123,17 +123,22 @@
  */
 
 /**
- * Per-report result returned by {@link ReportsRepository.markActiveReportsStaleForSummaryLog}.
- * Contains the fields needed to audit the stale transition.
+ * The fields that identify a report a flagging write flagged, for its audit.
  *
- * @typedef {Object} MarkReportStaleResult
+ * @typedef {Object} FlaggedReport
  * @property {string} reportId
  * @property {AccreditationNumber | null | undefined} accreditationNumber - As the report stores it
  * @property {Year} year
  * @property {string} cadence
  * @property {number} period
  * @property {number} submissionNumber
- * @property {ReportStale} stale
+ */
+
+/**
+ * Per-report result returned by {@link ReportsRepository.markActiveReportsStaleForSummaryLog}.
+ * Contains the fields needed to audit the stale transition.
+ *
+ * @typedef {FlaggedReport & { stale: ReportStale }} MarkReportStaleResult
  */
 
 /**
@@ -175,15 +180,7 @@
  * Per-report result returned by
  * {@link ReportsRepository.markSubmittedReportsRequiringResubmission}.
  * Contains the fields needed to audit the resubmission-required transition.
- * @typedef {{
- *   reportId: string,
- *   accreditationNumber: AccreditationNumber | null | undefined,
- *   year: Year,
- *   cadence: string,
- *   period: number,
- *   submissionNumber: number,
- *   resubmissionRequired: ReportResubmissionRequired
- * }} MarkSubmittedReportRequiringResubmissionResult
+ * @typedef {FlaggedReport & { resubmissionRequired: ReportResubmissionRequired }} MarkSubmittedReportRequiringResubmissionResult
  */
 
 /**
@@ -203,17 +200,8 @@
  */
 
 /**
- * Fields needed to audit a resubmission transition, mirroring
- * {@link MarkSubmittedReportRequiringResubmissionResult}.
- * @typedef {{
- *   reportId: string,
- *   accreditationNumber: AccreditationNumber | null | undefined,
- *   year: Year,
- *   cadence: string,
- *   period: number,
- *   submissionNumber: number,
- *   resubmissionRequired: ReportResubmissionRequired
- * }} MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult
+ * A report as a write that requires its resubmission left it.
+ * @typedef {Report & { resubmissionRequired: ReportResubmissionRequired }} ReportRequiringResubmission
  */
 
 /**
@@ -405,22 +393,22 @@
  *   Marks all active (in_progress / ready_to_submit) reports as stale for the given org/reg/year,
  *   skipping any report already built from `summaryLogId` or already stale from it.
  *   Sets `stale.summaryLogChanged`, leaving `stale.prnCancelled` untouched if present.
- *   Returns the per-report stale details for auditing.
+ *   Returns the reports this call flagged, with the details for auditing them.
  * @property {(params: MarkActiveReportsStaleForPrnCancellationParams) => Promise<MarkReportStaleResult[]>} markActiveReportsStaleForPrnCancellation
  *   Marks the active (in_progress / ready_to_submit) report for the given org/reg/period
  *   as stale for a PRN cancellation, skipping it if already flagged for this `prnId`.
  *   Sets `stale.prnCancelled`, leaving `stale.summaryLogChanged` untouched if present.
- *   Returns the per-report stale details for auditing (empty array if no active report
- *   exists for the period).
+ *   Returns the reports this call flagged, with the details for auditing them
+ *   (empty array if no active report exists for the period).
  * @property {(params: MarkSubmittedReportsRequiringResubmissionParams) => Promise<MarkSubmittedReportRequiringResubmissionResult[]>} markSubmittedReportsRequiringResubmission
  *   For each given period, flags the latest submitted report as requiring resubmission,
  *   skipping any report already flagged from `summaryLogId`.
- *   Returns the per-report details for auditing.
- * @property {(params: MarkSubmittedReportRequiringResubmissionByOperatorParams) => Promise<MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult | null>} markSubmittedReportRequiringResubmissionByOperator
+ *   Returns the reports this call flagged, with the details for auditing them.
+ * @property {(params: MarkSubmittedReportRequiringResubmissionByOperatorParams) => Promise<ReportRequiringResubmission | null>} markSubmittedReportRequiringResubmissionByOperator
  *   Flags the exact report identified by `submissionNumber` as requiring
  *   resubmission at the operator's own request, conditional on it still
- *   being `submitted` and not already flagged this way. Returns `null` when
- *   the write matched nothing.
+ *   being `submitted` and not already flagged this way. Returns the report as
+ *   written, or `null` when the write matched nothing.
  * @property {(params: HasReportSubmittedSinceParams) => Promise<boolean>} hasReportSubmittedSince
  *   Returns true when any report for the org/reg/year was submitted strictly after
  *   `since` (a canonical ISO timestamp, as produced by toISOString throughout),

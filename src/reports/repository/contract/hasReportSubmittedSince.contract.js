@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
@@ -85,6 +86,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
       await repository.createReport(
         buildCreateReportParams({ organisationNumber, registrationNumber })
       )
+      await settled()
 
       expect(
         await repository.hasReportSubmittedSince({ ...params, since: BEFORE })

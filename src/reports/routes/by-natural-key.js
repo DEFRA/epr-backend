@@ -4,6 +4,7 @@ import Joi from 'joi'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import { accreditedFrom } from '#reports/application/report-calendar.js'
+import { withResubmissionEligibility } from '#reports/application/report-service.js'
 import { CADENCE_BY_KIND } from '#reports/domain/cadence.js'
 import { periodBounds } from '#reports/domain/reporting-period.js'
 import { periodSchema } from '#reports/repository/schema.js'
@@ -31,10 +32,11 @@ import {
 } from './report-resource.js'
 import { reportResponseFailAction } from './response-fail-action.js'
 import { resubmissionReasonsSchema } from './resubmission-reasons.schema.js'
-import { submissionNumberSchema } from './shared.js'
+import { submissionNumberSchema, withRegistrationDetails } from './shared.js'
 
 /**
  * @import { Cadence } from '#reports/domain/cadence.js'
+ * @import { Report, ReportsRepository } from '#reports/repository/port.js'
  * @import { ResponseObject } from '@hapi/hapi'
  * @import { HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { NaturalKeyRoute } from '#routes/organisations/at-natural-keys.js'
@@ -153,20 +155,6 @@ const expandableReportsGetDetail = {
 }
 
 /**
- * Serves the report detail handler's body as the report resource.
- * @param {SubmissionRequest} request
- * @param {HapiResponseToolkit} h
- * @param {ResponseObject} response
- */
-const mapDetail = (request, h, response) =>
-  serveReport(
-    request,
-    h,
-    /** @type {ReportDetailBody} */ (response.source),
-    response.statusCode
-  )
-
-/**
  * @param {SubmissionRequest} request
  * @param {HapiResponseToolkit} h
  * @param {ResponseObject} response
@@ -191,22 +179,24 @@ const mapCreated = (request, h, response) =>
 const mapAsServed = (_request, _h, response) => response
 
 /**
- * Serves the report as it stands after a command, read the way GET reads it.
- * @param {SubmissionRequest} request
+ * Serves the report a command wrote, as GET would serve it once the write is
+ * read.
+ * @param {SubmissionRequest & { reportsRepository: ReportsRepository }} request
  * @param {HapiResponseToolkit} h
+ * @param {ResponseObject} response
  */
-const mapCommand = async (request, h) =>
-  mapDetail(
+const mapCommand = async (request, h, response) =>
+  serveReport(
     request,
     h,
-    /** @type {ResponseObject} */ (
-      await reportsGetDetail.handler(
-        /** @type {Parameters<typeof reportsGetDetail.handler>[0]} */ (
-          /** @type {unknown} */ (request)
-        ),
-        h
-      )
-    )
+    withRegistrationDetails(
+      await withResubmissionEligibility(
+        request.reportsRepository,
+        /** @type {Report} */ (response.source)
+      ),
+      request.app.registration
+    ),
+    response.statusCode
   )
 
 /**

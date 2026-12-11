@@ -67,11 +67,7 @@ export function isLatestSubmissionOf(
   period,
   submissionNumber
 ) {
-  const slot = findPeriodSlot(periodicReport, { cadence, period })
-  const submissions = [
-    slot?.current,
-    ...(slot?.previousSubmissions ?? [])
-  ].flatMap((s) => (s ? [s.submissionNumber] : []))
+  const submissions = submissionNumbersFor(periodicReport, cadence, period)
   if (submissions.length === 0) {
     return false
   }
@@ -79,7 +75,38 @@ export function isLatestSubmissionOf(
 }
 
 /**
- * Whether an operator may request resubmission on a submitted report
+ * The submission numbers the periodic report records for a period.
+ * @param {PeriodicReport | null} periodicReport
+ * @param {Cadence} cadence
+ * @param {number} period
+ * @returns {number[]}
+ */
+const submissionNumbersFor = (periodicReport, cadence, period) => {
+  const slot = findPeriodSlot(periodicReport, { cadence, period })
+  return [slot?.current, ...(slot?.previousSubmissions ?? [])].flatMap((s) =>
+    s ? [s.submissionNumber] : []
+  )
+}
+
+/**
+ * Whether no submission the periodic report records for the period has a
+ * higher number than `submissionNumber`. For a submission known to exist this
+ * is the same as being the latest, and it still holds where the periodic
+ * report, read from a secondary, does not record that submission yet.
+ * @param {PeriodicReport | null} periodicReport
+ * @param {Cadence} cadence
+ * @param {number} period
+ * @param {number} submissionNumber
+ * @returns {boolean}
+ */
+const isUnsupersededIn = (periodicReport, cadence, period, submissionNumber) =>
+  submissionNumbersFor(periodicReport, cadence, period).every(
+    (recorded) => recorded <= submissionNumber
+  )
+
+/**
+ * Whether an operator may request resubmission on a submitted report. The
+ * target is a report known to exist, such as one read or just written.
  * @param {PeriodicReport | null} periodicReport
  * @param {object} target
  * @param {import('#reports/domain/report-status.js').ReportStatus} target.status
@@ -97,9 +124,7 @@ export function resubmissionEligibility(periodicReport, target) {
     return RESUBMISSION_INELIGIBLE_REASON.ALREADY_REQUESTED
   }
   const { cadence, period, submissionNumber } = target
-  if (
-    !isLatestSubmissionOf(periodicReport, cadence, period, submissionNumber)
-  ) {
+  if (!isUnsupersededIn(periodicReport, cadence, period, submissionNumber)) {
     return RESUBMISSION_INELIGIBLE_REASON.NOT_LATEST_SUBMISSION
   }
   return RESUBMISSION_INELIGIBLE_REASON.ELIGIBLE
@@ -138,7 +163,7 @@ export function canRequestResubmission(periodicReport, target) {
  * @param {number} params.period
  * @param {number} params.submissionNumber
  * @param {import('#reports/repository/port.js').UserSummary} params.requestedBy
- * @returns {Promise<import('#reports/repository/port.js').MarkSubmittedReportRequiringResubmissionByOperatorFlaggedResult>}
+ * @returns {Promise<import('#reports/repository/port.js').ReportRequiringResubmission>}
  */
 export async function requestOperatorResubmission({
   reportsRepository,

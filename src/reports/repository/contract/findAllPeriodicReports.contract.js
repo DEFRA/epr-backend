@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -74,6 +75,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams(TONNAGE_OVERRIDES)
       )
+      await settled()
 
       const [result] = await repository.findAllPeriodicReports()
 
@@ -135,6 +137,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           registrationNumber: uniqueRegistrationNumber()
         })
       )
+      await settled()
 
       const result = await repository.findAllPeriodicReports()
 
@@ -156,6 +159,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           ...TONNAGE_OVERRIDES
         })
       )
+      await settled()
 
       const [result] = await repository.findAllPeriodicReports()
       const slot = result.reports.monthly[MONTHLY_PERIODS.January]
@@ -235,6 +239,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
       await repository.createReport(
         buildCreateReportParams({ period: MONTHLY_PERIODS.February })
       )
+      await settled()
 
       const [doc] = await repository.findAllPeriodicReports()
 
@@ -256,6 +261,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           period: MONTHLY_PERIODS.January
         })
       )
+      await settled()
 
       const result = await repository.findAllPeriodicReports()
 
@@ -287,6 +293,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           }
         ]
       })
+      await settled()
 
       const [result] = await repository.findAllPeriodicReports()
       const slot = result.reports.monthly[DEFAULT_REPORT_PERIOD]

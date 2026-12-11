@@ -35,7 +35,7 @@ export const reportsRequestResubmission = {
       submissionNumber
     } = params
 
-    const result = await requestOperatorResubmission({
+    const flagged = await requestOperatorResubmission({
       reportsRepository,
       organisationNumber,
       registrationNumber,
@@ -49,16 +49,16 @@ export const reportsRequestResubmission = {
     await auditReportRequestResubmission(request, {
       organisationNumber,
       registrationNumber,
-      accreditationNumber: result.accreditationNumber,
+      accreditationNumber: flagged.accreditationNumber,
       year,
       cadence,
       period,
       submissionNumber,
-      reportId: result.reportId,
-      resubmissionRequired: result.resubmissionRequired
+      reportId: flagged.id,
+      resubmissionRequired: flagged.resubmissionRequired
     })
 
-    return h.response({ status: 'requires_resubmission' }).code(StatusCodes.OK)
+    return h.response(flagged).code(StatusCodes.OK)
   }
 }
 

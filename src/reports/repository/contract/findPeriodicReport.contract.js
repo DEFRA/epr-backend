@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -45,6 +46,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different organisation', async () => {
       await repository.createReport(buildCreateReportParams())
+      await settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -56,6 +58,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different registration', async () => {
       await repository.createReport(buildCreateReportParams())
+      await settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -67,6 +70,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different year', async () => {
       await repository.createReport(buildCreateReportParams())
+      await settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -80,6 +84,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
+      await settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 
@@ -112,6 +117,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
       const { id: r2 } = await repository.createReport(
         buildCreateReportParams({ period: MONTHLY_PERIODS.February })
       )
+      await settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 
@@ -161,6 +167,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
           submissionNumber: 2
         })
       )
+      await settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 

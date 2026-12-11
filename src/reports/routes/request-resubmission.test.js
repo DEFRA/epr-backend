@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -111,6 +112,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await server.inject({ method: 'POST', url, ...asOperator() })
 
+      await timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(
         /** @type {string} */ (reportId)
       )

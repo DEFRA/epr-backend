@@ -1,3 +1,7 @@
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -270,8 +274,9 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
    * @param {Awaited<ReturnType<typeof createServer>>} created
    * @param {number} [submissionNumber]
    */
-  const storedQuarterlyReport = (created, submissionNumber = 1) =>
-    fetchReportBySubmissionNumber(
+  const storedQuarterlyReport = async (created, submissionNumber = 1) => {
+    await timePassesBetweenRequests()
+    return fetchReportBySubmissionNumber(
       created.reportsRepositoryFactory(),
       created,
       YEAR,
@@ -279,6 +284,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       QUARTER,
       submissionNumber
     )
+  }
 
   const registeredOnlyReprocessor = { wasteProcessingType: 'reprocessor' }
 
@@ -342,6 +348,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     await created.post()
+    await timePassesBetweenRequests()
 
     expect(
       await fetchReportBySubmissionNumber(
@@ -384,6 +391,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
     expect(JSON.parse(response.payload).message).toBe('Accreditation not found')
+    await timePassesBetweenRequests()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -497,6 +505,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     const response = await created.post({ year: toYear(2025) })
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+    await timePassesBetweenRequests()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -809,14 +818,19 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
     }
 
-    const flagPeriod = (repo, { organisationNumber, registrationNumber }) =>
-      repo.markSubmittedReportsRequiringResubmission({
+    const flagPeriod = async (
+      repo,
+      { organisationNumber, registrationNumber }
+    ) => {
+      await settled()
+      return repo.markSubmittedReportsRequiringResubmission({
         organisationNumber,
         registrationNumber,
         summaryLogId: 'sl-2',
         uploadedAt: '2026-06-01T12:00:00.000Z',
         periods: [{ year: YEAR, cadence: 'quarterly', period: QUARTER }]
       })
+    }
 
     const setup = async () => {
       const { reportsRepositoryFactory, post, ...ids } = await createServer({

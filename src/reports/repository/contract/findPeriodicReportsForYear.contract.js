@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -69,6 +70,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
 
     it('returns empty array when no reports exist for the year', async () => {
       await repository.createReport(nextYearReport())
+      await settled()
 
       const result = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -81,6 +83,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams(TONNAGE_OVERRIDES)
       )
+      await settled()
 
       const [result] = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -145,6 +148,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
         })
       )
       await repository.createReport(nextYearReport())
+      await settled()
 
       const result = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -167,6 +171,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
           submissionNumber: 2
         })
       )
+      await settled()
 
       const [result] = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR

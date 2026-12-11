@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
@@ -40,6 +41,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -62,6 +64,21 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       })
     })
 
+    it('flags and returns a report that no read has caught up with yet', async () => {
+      const { id: reportId } = await repository.createReport(
+        buildCreateReportParams()
+      )
+
+      const reportsMarkedStale =
+        await repository.markActiveReportsStaleForPrnCancellation(
+          DEFAULT_PARAMS
+        )
+
+      expect(reportsMarkedStale.map((report) => report.reportId)).toEqual([
+        reportId
+      ])
+    })
+
     it('returns [] when no active report exists for the period', async () => {
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForPrnCancellation(
@@ -80,6 +97,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         )
 
       expect(reportsMarkedStale).toEqual([])
+      await settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
@@ -87,6 +105,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
     it('is idempotent — second call with same prnId returns []', async () => {
       await repository.createReport(buildCreateReportParams())
 
+      await settled()
       const first =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -105,6 +124,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await settled()
       const first =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -117,6 +137,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         occurredAt: '2026-06-02T12:00:00.000Z'
       })
       expect(second).toEqual([])
+      await settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale.prnCancelled).toEqual({
@@ -129,6 +150,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
+      await settled()
       await repository.markActiveReportsStaleForSummaryLog({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -138,6 +160,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       })
 
       await repository.markActiveReportsStaleForPrnCancellation(DEFAULT_PARAMS)
+      await settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale).toMatchObject({

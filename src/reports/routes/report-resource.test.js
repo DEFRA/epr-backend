@@ -1,4 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   DEFAULT_ORG_NUMBER,
@@ -61,18 +62,19 @@ const storedPeriod = {
 const newRepository = () => createInMemoryReportsRepository()()
 
 /**
+ * Reads the stored report once the test's set-up writes have settled.
+ *
  * @param {import('#reports/repository/port.js').ReportsRepository} repository
  * @param {string} reportId
  * @param {boolean} [canRequestResubmission]
  */
-const bodyOf = async (
-  repository,
-  reportId,
-  canRequestResubmission = false
-) => ({
-  ...(await repository.findReportById(reportId)),
-  canRequestResubmission
-})
+const bodyOf = async (repository, reportId, canRequestResubmission = false) => {
+  await settled()
+  return {
+    ...(await repository.findReportById(reportId)),
+    canRequestResubmission
+  }
+}
 
 /**
  * @param {object} [overrides]

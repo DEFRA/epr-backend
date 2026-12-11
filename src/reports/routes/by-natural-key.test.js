@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import {
@@ -215,6 +216,7 @@ describe('report routes by natural key', () => {
         for (const key of NEVER_SERVED) {
           expect(body).not.toHaveProperty(key)
         }
+        await timePassesBetweenRequests()
         const report = await fetchReportBySubmissionNumber(
           reportsRepository,
           numbersOf(registration),
@@ -377,6 +379,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.supportingInformation).toBe('Updated by number')
         const body = JSON.parse(response.payload)
@@ -401,6 +404,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         expect(JSON.parse(response.payload)).toMatchObject({
@@ -490,6 +494,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+        await timePassesBetweenRequests()
         await expect(
           reportsRepository.findReportById(seeded.inProgress)
         ).rejects.toThrow()
@@ -503,6 +508,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         const body = JSON.parse(response.payload)
@@ -521,6 +527,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.resubmissionRequired).toBeDefined()
         const body = JSON.parse(response.payload)
@@ -618,6 +625,7 @@ describe('report routes by natural key', () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.CREATED)
+      await timePassesBetweenRequests()
       const report = await fetchReportBySubmissionNumber(
         reportsRepository,
         numbersOf(accreditedRegistration),

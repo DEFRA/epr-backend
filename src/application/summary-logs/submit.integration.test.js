@@ -1,6 +1,7 @@
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { CreateReportParams } from '#reports/repository/port.js' */
 import { toYear } from '#common/helpers/dates/year.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 
@@ -542,6 +543,7 @@ describe('submitSummaryLog resubmission flag source', () => {
       })
     })
 
+    await settled()
     const isFlagged = async (/** @type {string} */ reportId) =>
       (await reportsRepository.findReportById(reportId))
         .resubmissionRequired !== undefined
@@ -608,6 +610,7 @@ describe('submitSummaryLog stale flagging', () => {
       })
     })
 
+    await settled()
     return {
       report: await reportsRepository.findReportById(reportId),
       summaryLog
