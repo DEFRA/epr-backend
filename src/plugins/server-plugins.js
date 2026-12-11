@@ -11,6 +11,7 @@ import { requestTracing } from '#common/helpers/request-tracing.js'
 import { incompleteLoadsRoutesPlugin } from '#incomplete-loads/plugin.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
 import { overseasSiteMatchDecisionsRoutesPlugin } from '#overseas-site-match-decisions/plugin.js'
+import { orsIdCorrectionsRoutesPlugin } from '#ors-id-corrections/plugin.js'
 import { authFailureLogger } from '#plugins/auth-failure-logger.js'
 import { authPlugin } from '#plugins/auth/auth-plugin.js'
 import { basicAuthPlugin } from '#plugins/auth/basic-auth-plugin.js'
@@ -82,6 +83,10 @@ export const moduleRoutePlugins = (config) => {
     },
     incompleteLoadsRoutesPlugin,
     overseasSiteMatchDecisionsRoutesPlugin,
+    {
+      plugin: orsIdCorrectionsRoutesPlugin,
+      options: { regAccredApi: config.get('regAccredApi') }
+    },
     {
       plugin: overseasSitesRoutesPlugin,
       options: {

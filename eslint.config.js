@@ -153,6 +153,11 @@ export default [
               './plugin.js'
             ]),
             ...moduleFence(
+              'ors-id-corrections',
+              'the ORS ID corrections module',
+              ['./index.js', './plugin.js', './test-support.js']
+            ),
+            ...moduleFence(
               'overseas-site-match-decisions',
               'the overseas site match decisions module',
               ['./index.js', './plugin.js', './test-support.js']

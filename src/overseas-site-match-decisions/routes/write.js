@@ -1,9 +1,12 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
-import { failedPartOf, jsonApiFailure } from '#common/helpers/json-api.js'
+import {
+  failedPartOf,
+  jsonApiFailure,
+  refuseInvalidDocument
+} from '#common/helpers/json-api.js'
 import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'
-import { refuseInvalidDocument } from './write.schema.js'
 
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
 /** @import { HumanCredentials, MachineCredentials } from '#common/hapi-types.js' */

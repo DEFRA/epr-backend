@@ -9,6 +9,7 @@
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
  * @import {OverseasSiteMatchDecisionsRepository} from '#overseas-site-match-decisions/index.js'
+ * @import {OrsIdCorrectionsRepository} from '#ors-id-corrections/index.js'
  * @import {OrsImportsRepository} from '#overseas-sites/index.js'
  * @import {OverseasSitesRepository} from '#overseas-sites/index.js'
  * @import {PrnEvents} from '#packaging-recycling-notes/index.js'
@@ -147,6 +148,7 @@
  *   organisationAdministrationRepository: OrganisationAdministrationRepository,
  *   organisationLinkingRepository: OrganisationLinkingRepository,
  *   organisationReadRepository: OrganisationReadRepository,
+ *   orsIdCorrectionsRepository: OrsIdCorrectionsRepository,
  *   orsImportsRepository: OrsImportsRepository,
  *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository,
  *   overseasSitesRepository: OverseasSitesRepository,
