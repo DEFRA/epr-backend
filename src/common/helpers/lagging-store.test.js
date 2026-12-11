@@ -105,14 +105,14 @@ describe('settled', () => {
 
   it('catches up every store with a write made before it', async () => {
     const first = createLaggingStore(new Map())
-    const second = createLaggingStore([])
+    const second = createLaggingStore([{ id: 'a' }])
 
     first.write((primary) => primary.set('a', { version: 1 }))
     second.write((primary) => primary.push({ id: 'b' }))
     await settled()
 
     expect(first.secondary().get('a')).toEqual({ version: 1 })
-    expect(second.secondary()).toEqual([{ id: 'b' }])
+    expect(second.secondary()).toEqual([{ id: 'a' }, { id: 'b' }])
   })
 
   it('leaves a later write behind', async () => {
