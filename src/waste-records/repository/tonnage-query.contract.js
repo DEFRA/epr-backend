@@ -9,7 +9,7 @@ import { buildSummaryLogRowStateEntry, DEFAULT_LEDGER_ID } from './test-data.js'
 
 /** @import { SummaryLogFileId } from '#domain/summary-logs/ids.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
-/** @import { FindRegistrationTonnages, SummaryLogRowStatesRepository, SummaryLogRowStatesRepositoryFactory, TonnageQuery } from './port.js' */
+/** @import { FindRegistrationTonnages, RegistrationTonnage, SummaryLogRowStatesRepository, SummaryLogRowStatesRepositoryFactory, TonnageQuery } from './port.js' */
 /** @import { SummaryLogRowStateEntry } from './schema.js' */
 
 /**
@@ -24,6 +24,10 @@ import { buildSummaryLogRowStateEntry, DEFAULT_LEDGER_ID } from './test-data.js'
 const LOG_1 = toSummaryLogFileId('log-1')
 const LOG_2 = toSummaryLogFileId('log-2')
 
+/**
+ * @param {Partial<SummaryLogRowStateEntry>} [overrides]
+ * @param {Record<string, unknown>} [data]
+ */
 const exportedRow = (overrides = {}, data = {}) =>
   buildSummaryLogRowStateEntry({
     wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
@@ -36,18 +40,27 @@ const exportedRow = (overrides = {}, data = {}) =>
     ...overrides
   })
 
-const receivedRow = (overrides = {}) =>
+/**
+ * @param {Partial<SummaryLogRowStateEntry>} [overrides]
+ * @param {Record<string, unknown>} [data]
+ */
+const receivedRow = (overrides = {}, data = {}) =>
   buildSummaryLogRowStateEntry({
     wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
     processingType: PROCESSING_TYPES.REPROCESSOR_INPUT,
     data: {
       TONNAGE_RECEIVED_FOR_RECYCLING: 20,
-      DATE_RECEIVED_FOR_REPROCESSING: '2026-04-15'
+      DATE_RECEIVED_FOR_REPROCESSING: '2026-04-15',
+      ...data
     },
     ...overrides
   })
 
-const processedRow = (data = {}) =>
+/**
+ * @param {Partial<SummaryLogRowStateEntry>} [overrides]
+ * @param {Record<string, unknown>} [data]
+ */
+const processedRow = (overrides = {}, data = {}) =>
   buildSummaryLogRowStateEntry({
     wasteRecordType: WASTE_RECORD_TYPE.PROCESSED,
     processingType: PROCESSING_TYPES.REPROCESSOR_OUTPUT,
@@ -56,9 +69,11 @@ const processedRow = (data = {}) =>
       PRODUCT_UK_PACKAGING_WEIGHT_PROPORTION: 30,
       DATE_LOAD_LEFT_SITE: '2026-05-15',
       ...data
-    }
+    },
+    ...overrides
   })
 
+/** @type {RegistrationTonnage} */
 const march = {
   organisationNumber: DEFAULT_LEDGER_ID.organisationNumber,
   registrationNumber: DEFAULT_LEDGER_ID.registrationNumber,
@@ -73,7 +88,7 @@ const march = {
 const UNCOUNTED_ROWS = [
   [
     'a processed load whose product weight is not to be added',
-    processedRow({ ADD_PRODUCT_WEIGHT: 'No' })
+    processedRow({}, { ADD_PRODUCT_WEIGHT: 'No' })
   ],
   [
     'a sent-on load',
@@ -94,6 +109,10 @@ const UNCOUNTED_ROWS = [
   [
     'a load of zero tonnes',
     exportedRow({}, { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 0 })
+  ],
+  [
+    'a load whose tonnage is text',
+    exportedRow({}, { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: '10' })
   ],
   ['a load with no date', exportedRow({}, { DATE_OF_EXPORT: null })],
   [
@@ -218,18 +237,26 @@ export const testTonnageQueryContract = (it) => {
       expect(await tonnagesOf(rows)).toEqual([{ ...march, totalTonnage: 12.5 }])
     })
 
+    it('adds up fractions of a tonne without drift', async () => {
+      const rows = [0.1, 0.2, 0.3].map((tonnage) =>
+        exportedRow(
+          { rowId: `row-${tonnage}` },
+          { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: tonnage }
+        )
+      )
+
+      expect(await tonnagesOf(rows)).toEqual([{ ...march, totalTonnage: 0.6 }])
+    })
+
     it('keeps months, years and operator types apart', async () => {
       const tonnages = await tonnagesOf([
         exportedRow({ rowId: 'row-1' }),
         exportedRow({ rowId: 'row-2' }, { DATE_OF_EXPORT: '2027-03-15' }),
         exportedRow({ rowId: 'row-3' }, { DATE_OF_EXPORT: '2026-02-15' }),
-        receivedRow({
-          rowId: 'row-4',
-          data: {
-            TONNAGE_RECEIVED_FOR_RECYCLING: 20,
-            DATE_RECEIVED_FOR_REPROCESSING: '2026-03-15'
-          }
-        })
+        receivedRow(
+          { rowId: 'row-4' },
+          { DATE_RECEIVED_FOR_REPROCESSING: '2026-03-15' }
+        )
       ])
 
       expect(tonnages).toHaveLength(4)

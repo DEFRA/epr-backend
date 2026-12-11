@@ -1,4 +1,5 @@
 import { getMonthNames } from '#common/helpers/date-formatter.js'
+import { add, toNumber } from '#common/helpers/decimal-utils.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 
@@ -11,7 +12,7 @@ import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
  *   wasteRecordType: WasteRecordType
  *   type: 'Exporter' | 'Reprocessor'
  *   dateField: string
- *   tonnageOf: (data: Record<string, any>) => number | null | undefined
+ *   tonnageOf: (data: Record<string, unknown>) => unknown
  * }} CountedRows
  */
 
@@ -73,9 +74,9 @@ const tonnageOfRow = ({
   if (counted?.wasteRecordType !== wasteRecordType) {
     return null
   }
-  const tonnage = counted.tonnageOf(data) ?? 0
+  const tonnage = counted.tonnageOf(data)
   const date = readDate(data[counted.dateField])
-  if (tonnage <= 0 || !date) {
+  if (typeof tonnage !== 'number' || tonnage <= 0 || !date) {
     return null
   }
   return {
@@ -109,10 +110,11 @@ export const createInMemoryTonnageQuery = (summaryLogRowStatesRepository) => ({
         continue
       }
       const { totalTonnage, ...group } = row
-      const key = Object.values(group).join('|')
+      const key = JSON.stringify(Object.values(group))
+      const runningTotal = totals.get(key)?.totalTonnage ?? 0
       totals.set(key, {
         ...group,
-        totalTonnage: (totals.get(key)?.totalTonnage ?? 0) + totalTonnage
+        totalTonnage: toNumber(add(runningTotal, totalTonnage))
       })
     }
 
