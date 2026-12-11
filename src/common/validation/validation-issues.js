@@ -78,9 +78,19 @@ export const LOCATION_KEYS = /** @type {const} */ ([
  * }} HttpValidationError
  */
 
-/** @param {ValidationIssue} issue */
+/** @param {Pick<ValidationIssue, 'severity'>} issue */
 export const isFatalIssue = ({ severity }) =>
   severity === VALIDATION_SEVERITY.FATAL
+
+/** @type {Readonly<Record<ValidationSeverity, boolean>>} */
+const COUNTS_AGAINST_ROW = Object.freeze({
+  [VALIDATION_SEVERITY.FATAL]: true,
+  [VALIDATION_SEVERITY.ERROR]: true,
+  [VALIDATION_SEVERITY.WARNING]: false
+})
+
+/** @param {Pick<ValidationIssue, 'severity'>} issue */
+export const countsAgainstRow = ({ severity }) => COUNTS_AGAINST_ROW[severity]
 
 /**
  * `code` is the generic category; `errorCode`, when given, names the rule.
@@ -235,12 +245,7 @@ const createIssueQueries = (issues) => {
 
   return {
     isFatal: () => issues.some(isFatalIssue),
-    isValid: () =>
-      !issues.some(
-        (issue) =>
-          issue.severity === VALIDATION_SEVERITY.FATAL ||
-          issue.severity === VALIDATION_SEVERITY.ERROR
-      ),
+    isValid: () => !issues.some(countsAgainstRow),
     hasIssues: () => issues.length > 0,
     getIssuesBySeverity,
     getIssuesByCategory,

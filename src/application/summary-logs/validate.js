@@ -573,6 +573,57 @@ const startValidation = async ({
   return { version, summaryLog, loggingContext }
 }
 
+/** @param {ValidationIssuesCollector} issues */
+const statusAfterValidation = (issues) =>
+  issues.isFatal() ? SUMMARY_LOG_STATUS.INVALID : SUMMARY_LOG_STATUS.VALIDATED
+
+/**
+ * Runs the checks, logs their issues and records the validation metrics.
+ *
+ * @param {ValidationCheckParams & { summaryLogId: SummaryLogId }} params
+ */
+const validateAndRecordMetrics = async ({ summaryLogId, ...params }) => {
+  const validationStart = Date.now()
+  const {
+    issues,
+    wasteRecords,
+    linkedRows,
+    meta,
+    registration,
+    classificationContext
+  } = await performValidationChecks(params)
+
+  const { summaryLog, logger } = params
+  logValidationIssues({ summaryLogId, summaryLog, issues, logger })
+
+  const processingType = meta?.[SUMMARY_LOG_META_FIELDS.PROCESSING_TYPE]
+  const status = statusAfterValidation(issues)
+  const wasteBalanceRecords = filterWasteBalanceRecords(
+    wasteRecords,
+    classificationContext?.tableSchemas
+  )
+
+  await recordValidationMetrics({
+    issues,
+    processingType,
+    status,
+    validationDurationMs: Date.now() - validationStart,
+    wasteBalanceRecords,
+    linkedRows
+  })
+
+  return {
+    issues,
+    status,
+    processingType,
+    wasteRecords,
+    wasteBalanceRecords,
+    meta,
+    registration,
+    classificationContext
+  }
+}
+
 /**
  * Creates a summary logs validator function.
  *
@@ -607,15 +658,17 @@ export const createSummaryLogsValidator = ({
       logger
     })
 
-    const validationStart = Date.now()
     const {
       issues,
+      status,
+      processingType,
       wasteRecords,
-      linkedRows,
+      wasteBalanceRecords,
       meta,
       registration,
       classificationContext
-    } = await performValidationChecks({
+    } = await validateAndRecordMetrics({
+      summaryLogId,
       summaryLog,
       loggingContext,
       logger,
@@ -623,26 +676,6 @@ export const createSummaryLogsValidator = ({
       organisationReadRepository,
       summaryLogRowStatesRepository,
       ledgerRepository
-    })
-
-    logValidationIssues({ summaryLogId, summaryLog, issues, logger })
-
-    const processingType = meta?.[SUMMARY_LOG_META_FIELDS.PROCESSING_TYPE]
-    const status = issues.isFatal()
-      ? SUMMARY_LOG_STATUS.INVALID
-      : SUMMARY_LOG_STATUS.VALIDATED
-    const wasteBalanceRecords = filterWasteBalanceRecords(
-      wasteRecords,
-      classificationContext?.tableSchemas
-    )
-
-    await recordValidationMetrics({
-      issues,
-      processingType,
-      status,
-      validationDurationMs: Date.now() - validationStart,
-      wasteBalanceRecords,
-      linkedRows
     })
 
     const validated = await compareAndPersistResult({

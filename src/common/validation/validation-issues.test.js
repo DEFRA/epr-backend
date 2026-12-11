@@ -1,4 +1,5 @@
 import {
+  countsAgainstRow,
   createValidationIssues,
   errorCodeOf,
   isFatalIssue,
@@ -1251,14 +1252,17 @@ describe('isFatalIssue', () => {
     { severity: VALIDATION_SEVERITY.ERROR, expected: false },
     { severity: VALIDATION_SEVERITY.WARNING, expected: false }
   ])('is $expected for a $severity issue', ({ severity, expected }) => {
-    expect(
-      isFatalIssue({
-        severity,
-        category: VALIDATION_CATEGORY.TECHNICAL,
-        message: 'Invalid value',
-        code: VALIDATION_CODE.INVALID_TYPE
-      })
-    ).toBe(expected)
+    expect(isFatalIssue({ severity })).toBe(expected)
+  })
+})
+
+describe('countsAgainstRow', () => {
+  it.each([
+    { severity: VALIDATION_SEVERITY.FATAL, expected: true },
+    { severity: VALIDATION_SEVERITY.ERROR, expected: true },
+    { severity: VALIDATION_SEVERITY.WARNING, expected: false }
+  ])('is $expected for a $severity issue', ({ severity, expected }) => {
+    expect(countsAgainstRow({ severity })).toBe(expected)
   })
 })
 
