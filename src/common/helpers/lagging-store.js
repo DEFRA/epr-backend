@@ -54,10 +54,11 @@ const holdsVersion = (found, minimumVersion) =>
 /**
  * Reads from a lagging store's secondary at `minimumVersion` or later, as
  * `readAtMinimumVersion` does. A read whose version the secondary lacks
- * catches the store up, as a secondary eventually reaches the version a reader
- * waits for, and fails at once if the version is still missing. A read whose
- * version the secondary already holds leaves later writes behind. A read with
- * no minimum version reads once, and still lags.
+ * catches the whole store up, and fails at once if the version is still
+ * missing. Later reads from the store then see every write made so far, which
+ * is more than a MongoDB secondary promises. A read whose version the
+ * secondary already holds leaves later writes behind. A read with no minimum
+ * version reads once, and still lags.
  *
  * @template {{ version: number }} T
  * @overload
