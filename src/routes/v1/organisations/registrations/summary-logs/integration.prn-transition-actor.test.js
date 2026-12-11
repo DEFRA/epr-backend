@@ -18,20 +18,16 @@ import {
 import {
   asOperator,
   accreditationUrl,
-  buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createUploadPayload,
   pollForValidation,
   setupWasteBalanceIntegrationEnvironment,
   createWasteBalanceMeta,
   createExporterRowValues,
   EXPORTER_HEADERS,
-  ledgerIdOf
+  ledgerIdOf,
+  submitAndWait
 } from './integration-test-helpers.js'
-
-const POLL_INTERVAL_MS = 50
-const MAX_POLL_ATTEMPTS = 20
 
 /**
  * The human whose authenticated session drives the PRN transition. The route
@@ -94,29 +90,7 @@ const submitCredit = async (env, tonnage) => {
 
   await pollForValidation(server, summaryLogId)
 
-  await server.inject({
-    method: 'POST',
-    url: buildSubmitUrl(summaryLogId),
-    ...asOperator()
-  })
-
-  let attempts = 0
-  let status = SUMMARY_LOG_STATUS.SUBMITTING
-  while (
-    status === SUMMARY_LOG_STATUS.SUBMITTING &&
-    attempts < MAX_POLL_ATTEMPTS
-  ) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
-
-    const checkResponse = await server.inject({
-      method: 'GET',
-      url: buildGetUrl(summaryLogId),
-      ...asOperator()
-    })
-
-    status = JSON.parse(checkResponse.payload).status
-    attempts++
-  }
+  const { status } = await submitAndWait({ server }, summaryLogId)
 
   assert.equal(status, SUMMARY_LOG_STATUS.SUBMITTED)
 }

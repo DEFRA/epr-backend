@@ -167,6 +167,7 @@ const performReplace = (store) => async (id, version, updates) => {
  */
 const findOneAtMinimumVersion = async (store, predicate, minimumVersion) => {
   const found = await readSecondaryAtMinimumVersion(
+    store,
     () => store.secondary().find(predicate) ?? null,
     minimumVersion
   )

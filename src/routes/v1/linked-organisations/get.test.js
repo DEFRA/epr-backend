@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
@@ -45,6 +46,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(linkedOrg)
     await organisationAdministrationRepository.insert(unlinkedOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -89,6 +91,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(linkedOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -111,6 +114,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
   it('returns 200 with empty array when no organisations are linked', async () => {
     const unlinkedOrg = buildOrganisation()
     await organisationAdministrationRepository.insert(unlinkedOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -141,6 +145,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(linkedOrg1)
     await organisationAdministrationRepository.insert(linkedOrg2)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -176,6 +181,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(acmeOrg)
     await organisationAdministrationRepository.insert(betaOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -199,6 +205,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(linkedOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -230,6 +237,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(testOrg)
     await organisationAdministrationRepository.insert(realOrg)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -254,6 +262,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(org)
+    await settled()
 
     const response = await server.inject({
       method: 'GET',

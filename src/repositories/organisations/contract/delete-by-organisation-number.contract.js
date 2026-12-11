@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, vi } from 'vitest'
+import { beforeEach, describe, expect } from 'vitest'
+import { settled } from '#common/helpers/lagging-store.js'
 import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { TestAPI } from 'vitest' */
@@ -41,11 +42,10 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBe(1)
 
-      await vi.waitFor(() =>
-        expect(
-          repository.findByOrganisationNumber(deleted.organisationNumber)
-        ).resolves.toBeNull()
-      )
+      await settled()
+      await expect(
+        repository.findByOrganisationNumber(deleted.organisationNumber)
+      ).resolves.toBeNull()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })
@@ -60,6 +60,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(unheld.organisationNumber)
       ).resolves.toBe(0)
 
+      await settled()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })

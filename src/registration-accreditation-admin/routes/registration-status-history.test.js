@@ -173,6 +173,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: 'approved' })
 
+      await timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -209,6 +210,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
+      await timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -413,6 +415,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: to })
 
+      await timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -443,6 +446,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
+      await timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -547,6 +551,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
+        await timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe('cancelled')
         expect(accreditation.statusHistory.at(-1)).toMatchObject({
@@ -563,6 +568,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
+        await timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe(accStatus)
       }
@@ -571,6 +577,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
     it('does not reinstate the cascade-cancelled accreditation when the registration is reinstated (REG9 AC4)', async () => {
       const ctx = await seedLinkedOrg('approved')
       await cancelRegistration(ctx)
+      await timePassesBetweenRequests()
 
       const response = await server.inject({
         method: 'POST',
@@ -580,6 +587,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
+      await timePassesBetweenRequests()
       const accreditation = await fetchAccreditation(ctx)
       expect(accreditation.status).toBe('cancelled')
     })

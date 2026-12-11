@@ -4,7 +4,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { randomBytes } from 'crypto'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { HapiRequest } from '#common/hapi-types.js'
@@ -88,7 +88,7 @@ describe('auditOrganisationUpdate', () => {
         })
       )
 
-      await timePassesBetweenRequests()
+      await settled()
       const storedLogs = await findStoredLogs()
       expect(storedLogs).toHaveLength(1)
       expect(storedLogs[0].event).toEqual(expectedEvent)
@@ -120,7 +120,7 @@ describe('auditOrganisationUpdate', () => {
         })
       )
 
-      await timePassesBetweenRequests()
+      await settled()
       const storedLogs = await findStoredLogs()
       expect(storedLogs).toHaveLength(1)
       expect(storedLogs[0].event).toEqual(expectedEvent)

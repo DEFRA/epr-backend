@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { describe, it, expect, vi } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from './create-test-server.js'
@@ -53,6 +54,7 @@ describe('createTestServer', () => {
         createInMemoryOrganisationsRepository()()
       const org = buildOrganisation()
       await organisationAdministrationRepository.insert(org)
+      await settled()
 
       const server = await createTestServer({
         repositories: { organisationAdministrationRepository }

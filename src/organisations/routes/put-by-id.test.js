@@ -7,6 +7,10 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -55,6 +59,7 @@ describe('PUT /v1/organisations/{id}', () => {
     const fixture = buildOrganisation()
     const organisationId = fixture.id
     await organisationAdministrationRepository.insert(fixture)
+    await settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -136,6 +141,7 @@ describe('PUT /v1/organisations/{id}', () => {
       expect(updateResponse.statusCode).toBe(StatusCodes.OK)
       const updatedOrgResponseBody = JSON.parse(updateResponse.payload)
 
+      await timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${initialOrg.orgId}`,
@@ -514,6 +520,7 @@ describe('PUT /v1/organisations/{id}', () => {
       const instance = createInMemoryOrganisationsRepository([])()
       const fixture = buildOrganisation()
       await instance.insert(fixture)
+      await settled()
 
       const testServer = await createTestServer({
         repositories: {
@@ -559,6 +566,7 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   const createOrgWithExporter = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
+    await settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -845,6 +853,7 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   const createOrganisation = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
+    await settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -1115,10 +1124,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('suspended')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('suspended')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.updatedAt)
+      updated.accreditations[0].statusHistory.map((entry) => entry.updatedAt)
     ).toEqual([CREATED_AT, APPROVED_AT, CORRECTED_AT])
   })
 
@@ -1143,10 +1152,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.registrations[0].status).toBe('cancelled')
+    const updated = JSON.parse(response.payload)
+    expect(updated.registrations[0].status).toBe('cancelled')
     expect(
-      reloaded.registrations[0].statusHistory.map((entry) => entry.updatedAt)
+      updated.registrations[0].statusHistory.map((entry) => entry.updatedAt)
     ).toEqual([CREATED_AT, APPROVED_AT, CORRECTED_AT])
   })
 
@@ -1170,6 +1179,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
     expect(response.statusCode).toBe(StatusCodes.OK)
 
+    await timePassesBetweenRequests()
     const systemLogsResponse = await server.inject({
       method: 'GET',
       url: `/v1/system-logs/search?organisationNumber=${org.orgId}`,
@@ -1206,10 +1216,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('cancelled')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('cancelled')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.status)
+      updated.accreditations[0].statusHistory.map((entry) => entry.status)
     ).toEqual(['created', 'approved', 'cancelled'])
   })
 
@@ -1238,8 +1248,8 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.registrations[0].status).toBe('rejected')
+    const updated = JSON.parse(response.payload)
+    expect(updated.registrations[0].status).toBe('rejected')
   })
 
   it('accepts adjacent entries with the same status — a repeat is not a transition', async () => {
@@ -1265,10 +1275,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('approved')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('approved')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.status)
+      updated.accreditations[0].statusHistory.map((entry) => entry.status)
     ).toEqual(['created', 'approved', 'approved'])
   })
 

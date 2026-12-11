@@ -1,25 +1,21 @@
 import { ObjectId } from 'mongodb'
 import { http, HttpResponse } from 'msw'
 
-import {
-  SUMMARY_LOG_STATUS,
-  UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 
 import {
   asOperator,
-  buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createUploadPayload,
   pollForValidation,
   setupWasteBalanceIntegrationEnvironment,
   createWasteBalanceMeta,
   createExporterRowValues,
   EXPORTER_HEADERS,
-  ledgerIdOf
+  ledgerIdOf,
+  submitAndWait
 } from './integration-test-helpers.js'
 
 describe('Waste balance stream (Exporter)', () => {
@@ -67,29 +63,8 @@ describe('Waste balance stream (Exporter)', () => {
     await pollForValidation(server, summaryLogId)
   }
 
-  const submitAndPoll = async (env, summaryLogId) => {
-    const { server } = env
-
-    await server.inject({
-      method: 'POST',
-      url: buildSubmitUrl(summaryLogId),
-      ...asOperator()
-    })
-
-    let attempts = 0
-    let status = SUMMARY_LOG_STATUS.SUBMITTING
-    while (status === SUMMARY_LOG_STATUS.SUBMITTING && attempts < 10) {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      const checkResponse = await server.inject({
-        method: 'GET',
-        url: buildGetUrl(summaryLogId),
-        ...asOperator()
-      })
-      status = JSON.parse(checkResponse.payload).status
-      attempts++
-    }
-    return status
-  }
+  const submitAndPoll = async (env, summaryLogId) =>
+    (await submitAndWait(env, summaryLogId)).status
 
   const performSubmission = async (env, summaryLogId, fileId, uploadData) => {
     await uploadAndValidate(env, summaryLogId, fileId, uploadData)

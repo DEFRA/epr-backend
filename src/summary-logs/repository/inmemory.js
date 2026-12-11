@@ -124,6 +124,7 @@ const findById = (store) => {
   async function findSummaryLogById(id, minimumVersion) {
     const validatedId = validateId(id)
     return readSecondaryAtMinimumVersion(
+      store,
       () => toVersion(validatedId, store.secondary().get(validatedId)),
       minimumVersion
     )

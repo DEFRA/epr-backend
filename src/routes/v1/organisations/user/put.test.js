@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
@@ -210,6 +211,7 @@ describe('PUT /organisations/{organisationNumber}/user', () => {
 
         await addUser(newUser) // this is needed while the user is added fire-and-forget in the auth layer
 
+        await timePassesBetweenRequests()
         const systemLogsResponse = await server.inject({
           method: 'GET',
           url: `/v1/system-logs/search?organisationNumber=${orgBefore.organisationNumber}`,
@@ -339,6 +341,7 @@ describe('PUT /organisations/{organisationNumber}/user', () => {
 
         await addUser(updatedUser())
 
+        await timePassesBetweenRequests()
         const systemLogsResponse = await server.inject({
           method: 'GET',
           url: `/v1/system-logs/search?organisationNumber=${orgBefore.organisationNumber}`,
@@ -402,6 +405,7 @@ describe('PUT /organisations/{organisationNumber}/user', () => {
 
       it('does not update the user in the organisation', async () => {
         await addUser(userNotChanged())
+        await timePassesBetweenRequests()
 
         const orgAfter = await organisationAdministrationRepository.findById(
           orgBefore.id,
@@ -420,6 +424,7 @@ describe('PUT /organisations/{organisationNumber}/user', () => {
       it('does not capture a system log', async () => {
         await addUser(userNotChanged())
 
+        await timePassesBetweenRequests()
         const systemLogsResponse = await server.inject({
           method: 'GET',
           url: `/v1/system-logs/search?organisationNumber=${orgBefore.organisationNumber}`,

@@ -159,9 +159,9 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
 
     const body = JSON.parse(response.payload)
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.file?.id).toEqual(expect.any(String))
-    expect(stored?.summaryLog.file?.id).not.toBe(body.summaryLogId)
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.file?.id).toEqual(expect.any(String))
+    expect(stored?.file?.id).not.toBe(body.summaryLogId)
   })
 
   it('answers with the invalid document and its issues when the content fails validation', async () => {
@@ -250,13 +250,13 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     const body = JSON.parse(response.payload)
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.year).toBe(ACCREDITED_YEAR)
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.year).toBe(ACCREDITED_YEAR)
     const { organisationNumber } =
       await env.organisationAdministrationRepository.findById(
         env.organisationId
       )
-    expect(stored?.summaryLog).toMatchObject({
+    expect(stored).toMatchObject({
       organisationNumber,
       registrationNumber: 'REG123',
       accreditationNumber: 'ACC-123'
@@ -297,8 +297,8 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
     const body = JSON.parse(response.payload)
     expect(body.processingType).toBe('REPROCESSOR_REGISTERED_ONLY')
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.accreditationNumber).toBe('ACC-123')
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.accreditationNumber).toBe('ACC-123')
   })
 
   it('stores a registration with no accreditation as registered-only', async () => {
@@ -331,8 +331,8 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     })
 
     const body = JSON.parse(response.payload)
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.accreditationNumber).toBeNull()
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.accreditationNumber).toBeNull()
   })
 
   it('refuses a summary log, storing nothing, when the registrationNumber is missing', async () => {
@@ -401,8 +401,8 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
 
     const body = JSON.parse(response.payload)
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.accreditationNumber).toBe('ACC-HELD-ELSEWHERE')
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.accreditationNumber).toBe('ACC-HELD-ELSEWHERE')
   })
 
   it('stores a summary log as registered-only when the read model holds no accreditation for the year', async () => {
@@ -415,8 +415,8 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
 
     const body = JSON.parse(response.payload)
-    const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
-    expect(stored?.summaryLog.accreditationNumber).toBeNull()
+    const stored = await storedAfterReplication(env, body.summaryLogId)
+    expect(stored?.accreditationNumber).toBeNull()
   })
 
   it('returns 422 for an invalid year', async () => {
@@ -457,6 +457,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
     expect(first.statusCode).toBe(StatusCodes.OK)
 
+    await timePassesBetweenRequests()
     const second = await submit(
       env,
       payloadWithReceived([{ rowId: '1001', tonnageReceived: 150 }])
@@ -464,6 +465,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
 
     expect(second.statusCode).toBe(StatusCodes.OK)
     const { summaryLogId } = JSON.parse(second.payload)
+    await timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(summaryLogId)
     expect(stored?.summaryLog.validatedAgainstSummaryLogId).toBe(
       JSON.parse(first.payload).summaryLogId
@@ -501,7 +503,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
    */
   const storedAfterReplication = async (env, summaryLogId) => {
     assert(summaryLogId)
-    await new Promise((resolve) => setImmediate(resolve))
+    await timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(
       toSummaryLogId(summaryLogId)
     )

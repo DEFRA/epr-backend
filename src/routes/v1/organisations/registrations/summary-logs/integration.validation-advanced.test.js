@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import {
   SUMMARY_LOG_STATUS,
@@ -837,6 +838,7 @@ describe('Advanced validation scenarios', () => {
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await settled()
 
       server = await createTestServer({
         repositories: {

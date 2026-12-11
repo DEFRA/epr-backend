@@ -32,14 +32,14 @@ import {
   asOperator,
   buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createTestSubmitterWorker,
   createUploadPayload,
   pollForValidation,
   servedTestReadOrganisation,
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER,
-  UPLOAD_YEAR
+  UPLOAD_YEAR,
+  submitAndWait
 } from './integration-test-helpers.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
@@ -375,31 +375,10 @@ describe('Submission and placeholder tests', () => {
 
       await pollForValidation(server, summaryLogId)
 
-      submitResponse = await server.inject({
-        method: 'POST',
-        url: buildSubmitUrl(summaryLogId),
-        ...asOperator()
-      })
-
-      let attempts = 0
-      const maxAttempts = 10
-      let status = SUMMARY_LOG_STATUS.SUBMITTING
-
-      while (
-        status === SUMMARY_LOG_STATUS.SUBMITTING &&
-        attempts < maxAttempts
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-
-        const checkResponse = await server.inject({
-          method: 'GET',
-          url: buildGetUrl(summaryLogId),
-          ...asOperator()
-        })
-
-        status = JSON.parse(checkResponse.payload).status
-        attempts++
-      }
+      ;({ response: submitResponse } = await submitAndWait(
+        { server },
+        summaryLogId
+      ))
     })
 
     it('should return OK', () => {

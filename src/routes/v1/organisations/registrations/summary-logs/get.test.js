@@ -1,3 +1,4 @@
+import { settled } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
@@ -80,6 +81,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validated(numbers)
       )
+      await settled()
 
       await makeRequest(server)
 
@@ -106,6 +108,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -168,6 +171,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -209,6 +213,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -290,6 +295,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.preprocessing(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -340,6 +346,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -357,6 +364,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -369,6 +377,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -382,6 +391,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -395,6 +405,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -410,6 +421,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.submissionFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 
@@ -422,6 +434,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.submissionFailed(numbers)
       )
+      await settled()
 
       const response = await makeRequest(server)
 

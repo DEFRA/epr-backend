@@ -1,7 +1,7 @@
 import { describe, expect } from 'vitest'
 import { randomUUID } from 'crypto'
 
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import { buildSystemLog } from './contract/test-data.js'
 import { seedSystemLogs } from './contract/seed-system-logs.js'
 
@@ -671,7 +671,7 @@ export const testSystemLogsRepositoryContract = (it) => {
         buildSystemLog({ userId, id: 1 }),
         buildSystemLog({ userId, id: 2 })
       ])
-      await timePassesBetweenRequests()
+      await settled()
 
       const result = await repository.find({ userId, limit: DEFAULT_LIMIT })
 
@@ -715,7 +715,7 @@ export const testSystemLogsRepositoryContract = (it) => {
         const userId = randomUUID()
 
         await write(repository, withUndefinedNumber(userId))
-        await timePassesBetweenRequests()
+        await settled()
 
         const { systemLogs } = await repository.find({
           userId,

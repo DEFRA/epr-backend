@@ -4,7 +4,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -101,7 +101,7 @@ describe('auditIncrementalFormMigration', () => {
     })
 
     // Verify system log stores full state
-    await timePassesBetweenRequests()
+    await settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: now,
@@ -171,7 +171,7 @@ describe('auditIncrementalFormMigration', () => {
     })
 
     // Verify system log still stores full state (no size limit)
-    await timePassesBetweenRequests()
+    await settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: now,

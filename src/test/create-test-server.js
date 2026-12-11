@@ -4,7 +4,6 @@ import { vi } from 'vitest'
 import { mockSqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/mock.plugin.js'
 import { mockDlqAdminPlugin } from '#plugins/dlq-admin.mock.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
-import { settled } from '#common/helpers/lagging-store.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { getConfig } from '#root/config.js'
@@ -329,19 +328,6 @@ function attachLoggerMocks(testServer) {
 }
 
 /**
- * Lets every in-memory secondary catch up with the writes made before a
- * request, such as a test's fixtures, so that only the request's own writes
- * lag its reads.
- *
- * @param {import('@hapi/hapi').Request} _request
- * @param {import('@hapi/hapi').ResponseToolkit} h
- */
-const settleWritesMadeBeforeTheRequest = async (_request, h) => {
-  await settled()
-  return h.continue
-}
-
-/**
  * Creates a test server with in-memory repositories.
  * Accepts optional overrides for repositories and workers.
  *
@@ -371,7 +357,6 @@ export async function createTestServer(options = {}) {
     ...(options.db ? [createDbPlugin(options.db)] : [])
   ]
 
-  server.ext('onRequest', settleWritesMadeBeforeTheRequest)
   await server.register(serverPlugins(config, infrastructure))
   await server.initialize()
 
