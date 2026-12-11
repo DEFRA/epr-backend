@@ -151,11 +151,13 @@ export const LOADS_EXPORTED_2027 = {
       FIELDS.WAS_THE_WASTE_REFUSED,
       FIELDS.WAS_THE_WASTE_STOPPED,
       FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
-      // No report reads them, so a linked row may give what the 2026 row left blank
       FIELDS.OSR_NAME,
       FIELDS.OSR_COUNTRY,
       FIELDS.CUSTOMS_CODES,
-      FIELDS.CONTAINER_NUMBER
+      FIELDS.CONTAINER_NUMBER,
+      // The 2026 template has no column for these, so only the linked row can give them
+      LOADS_EXPORTED_FIELDS_2027.EXIT_PORT,
+      LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,

@@ -42,7 +42,8 @@ const EXPECTED = {
       'LOADING_SITE_PHONE_NUMBER',
       'CARRIER_NAME',
       'CBD',
-      'CARRIER_VEHICLE_REGISTRATION_NUMBER'
+      'CARRIER_VEHICLE_REGISTRATION_NUMBER',
+      'DWT_SUPPLY_ID'
     ],
     inherited: [
       'DATE_RECEIVED_FOR_EXPORT',
@@ -63,8 +64,7 @@ const EXPECTED = {
       'SUPPLIER_POSTCODE',
       'SUPPLIER_EMAIL',
       'SUPPLIER_PHONE_NUMBER',
-      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER',
-      'DWT_SUPPLY_ID'
+      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
     ],
     mayDifferBeforeCorrectionDeadline: [
       'NET_WEIGHT',
@@ -92,15 +92,15 @@ const EXPECTED = {
       'OSR_NAME',
       'OSR_COUNTRY',
       'CUSTOMS_CODES',
-      'CONTAINER_NUMBER'
+      'CONTAINER_NUMBER',
+      'EXIT_PORT',
+      'DWT_EXPORT_ID'
     ],
     inherited: [
       'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
       'DATE_OF_EXPORT',
       'OSR_ID',
-      'BASEL_EXPORT_CODE',
-      'EXIT_PORT',
-      'DWT_EXPORT_ID'
+      'BASEL_EXPORT_CODE'
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: [
