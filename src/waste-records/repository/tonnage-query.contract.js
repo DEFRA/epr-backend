@@ -126,6 +126,14 @@ const UNCOUNTED_ROWS = [
   [
     'a load dated in a month that does not exist',
     exportedRow({}, { DATE_OF_EXPORT: '2026-13-01' })
+  ],
+  [
+    'a load dated on a day that does not exist',
+    exportedRow({}, { DATE_OF_EXPORT: '2026-02-30' })
+  ],
+  [
+    'a load whose tonnage is not a number',
+    exportedRow({}, { TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: Number.NaN })
   ]
 ]
 
@@ -217,6 +225,15 @@ export const testTonnageQueryContract = (it) => {
         }
       ])
     })
+
+    it.for(['2026-03-01T00:00:00.000Z', '2026-03-01T00:30:00'])(
+      'reads the timestamp %s as UTC',
+      async (/** @type {string} */ timestamp) => {
+        const row = exportedRow({}, { DATE_OF_EXPORT: timestamp })
+
+        expect(await tonnagesOf([row])).toEqual([march])
+      }
+    )
 
     it.for(UNCOUNTED_ROWS)(
       'leaves out %s',

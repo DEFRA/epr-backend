@@ -50,13 +50,23 @@ const COUNTED_ROWS = {
 
 const monthNames = getMonthNames()
 
-/** @param {unknown} value */
+const DATE_OR_UTC_TIMESTAMP =
+  /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/
+
+/**
+ * @param {unknown} value
+ * @returns {Date | null} the UTC calendar day the value names, if it exists
+ */
 const readDate = (value) => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) {
+  const day =
+    typeof value === 'string' ? DATE_OR_UTC_TIMESTAMP.exec(value)?.[1] : null
+  if (!day) {
     return null
   }
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
+  const date = new Date(day)
+  const exists =
+    !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day)
+  return exists ? date : null
 }
 
 /**
@@ -76,7 +86,8 @@ const tonnageOfRow = ({
   }
   const tonnage = counted.tonnageOf(data)
   const date = readDate(data[counted.dateField])
-  if (typeof tonnage !== 'number' || tonnage <= 0 || !date) {
+  const isPositive = typeof tonnage === 'number' && tonnage > 0
+  if (!isPositive || !date) {
     return null
   }
   return {
