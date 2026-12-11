@@ -1,6 +1,8 @@
 import Joi from 'joi'
 import {
   DROPDOWN_PLACEHOLDER,
+  RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
+  characterLimitSchemas,
   createDateFieldSchema,
   createFreeTextFieldSchema
 } from '../shared/index.js'
@@ -93,6 +95,9 @@ export const RECEIVED_LOADS_FOR_REPROCESSING_2027 = {
     ...Object.values(RECEIVED_LOADS_FIELDS_2027)
   ],
   validationSchema: RECEIVED_LOADS_FOR_REPROCESSING.validationSchema.keys({
-    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema()
+    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema(),
+    ...characterLimitSchemas(
+      RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027
+    )
   })
 }

@@ -384,7 +384,13 @@ const validateRows = ({
       const classification = classifyRow(
         rowObject,
         domainSchema,
-        foundLink ? { ...options, filledIn: true } : options
+        foundLink
+          ? {
+              ...options,
+              filledIn: true,
+              suppliedFields: foundLink.link.suppliedFields
+            }
+          : options
       )
       const rowId = toRowId(rowObject[domainSchema.rowIdField])
 
