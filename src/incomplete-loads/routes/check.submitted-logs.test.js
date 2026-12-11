@@ -4,38 +4,24 @@ import { http, HttpResponse } from 'msw'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   accredited2026Log,
-  allowFutureDates,
-  openNextYear,
-  PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   setupRegisteredOnlyWith2026Row,
-  setupWasteBalanceIntegrationEnvironment,
   submitted
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import {
+  COMPLETE_ACCREDITED_2026_LOAD,
+  COMPLETE_REGISTERED_ONLY_2026_LOAD,
+  setupAccreditedInBothYears
+} from './records-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
-const CURRENT_YEAR = toYear(2027)
-
-const EXPORTED_AND_RECEIVED_IN_DECEMBER_2026 = {
-  interimSite: 'No',
-  osrId: 100,
-  exportTonnage: 25,
-  exportDate: '2026-12-28',
-  exportControls: 'Article 18 (Green list)',
-  baselCode: 'B3020',
-  customsCode: '123456',
-  containerNumber: 'CONT123456',
-  wasteRefused: 'No',
-  wasteStopped: 'No',
-  dateReceivedByOsr: '2026-12-30'
-}
 
 /**
  * The 2026 check of the environment's stream of its kind, as its operator's
  * upload page asks it.
  *
- * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {Awaited<ReturnType<typeof setupAccreditedInBothYears>>} env
  */
 const check2026 = async (env) => {
   const registration = `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}`
@@ -64,18 +50,8 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
   })
 
   describe('for an accredited exporter accredited in both years', () => {
-    const setup = async () => {
-      openNextYear()
-      allowFutureDates()
-      return setupWasteBalanceIntegrationEnvironment({
-        processingType: 'exporter',
-        year: CURRENT_YEAR,
-        previousYearAccreditationNumber: PREVIOUS_YEAR_ACCREDITATION_NUMBER
-      })
-    }
-
     it('is available, with a records link, when a load is incomplete', async () => {
-      const env = await setup()
+      const env = await setupAccreditedInBothYears()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
       expect(await check2026(env)).toEqual({
@@ -85,12 +61,12 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
     })
 
     it('has no incomplete loads, with no records link, when every load is complete', async () => {
-      const env = await setup()
+      const env = await setupAccreditedInBothYears()
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026',
-        accredited2026Log(EXPORTED_AND_RECEIVED_IN_DECEMBER_2026)
+        accredited2026Log(COMPLETE_ACCREDITED_2026_LOAD)
       )
 
       expect(await check2026(env)).toEqual({
@@ -100,13 +76,13 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
     })
 
     it('reads the latest submitted log, so a correction completing the last load is reflected', async () => {
-      const env = await setup()
+      const env = await setupAccreditedInBothYears()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026-corrected',
-        accredited2026Log(EXPORTED_AND_RECEIVED_IN_DECEMBER_2026)
+        accredited2026Log(COMPLETE_ACCREDITED_2026_LOAD)
       )
 
       expect((await check2026(env)).status).toBe('noIncompleteLoads')
@@ -124,10 +100,9 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
     })
 
     it('has no incomplete loads, with no records link, when every load is complete', async () => {
-      const env = await setupRegisteredOnlyWith2026Row({
-        WAS_THE_WASTE_REFUSED: 'No',
-        WAS_THE_WASTE_STOPPED: 'No'
-      })
+      const env = await setupRegisteredOnlyWith2026Row(
+        COMPLETE_REGISTERED_ONLY_2026_LOAD
+      )
 
       expect(await check2026(env)).toEqual({
         status: 'noIncompleteLoads',
