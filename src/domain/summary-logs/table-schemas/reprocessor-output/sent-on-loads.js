@@ -1,5 +1,10 @@
 import Joi from 'joi'
-import { DROPDOWN_PLACEHOLDER, createDateFieldSchema } from '../shared/index.js'
+import {
+  DROPDOWN_PLACEHOLDER,
+  SENT_ON_LOADS_CHARACTER_LIMITS_2027,
+  createDateFieldSchema,
+  withCharacterLimits
+} from '../shared/index.js'
 import { SENT_ON_LOADS_FIELDS as FIELDS } from './fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
@@ -68,3 +73,8 @@ export const SENT_ON_LOADS = {
     .unknown(true)
     .prefs({ abortEarly: false })
 }
+
+export const SENT_ON_LOADS_2027 = withCharacterLimits(
+  SENT_ON_LOADS,
+  SENT_ON_LOADS_CHARACTER_LIMITS_2027
+)
