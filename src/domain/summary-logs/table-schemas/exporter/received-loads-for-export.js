@@ -157,10 +157,9 @@ const VALIDATED_SUPPLEMENTARY_FIELDS = [
 
 /**
  * Supplementary columns present in the template but not required for waste
- * balance. Named in requiredHeaders only: no 2026 validationSchema rule and no
+ * balance. Named in requiredHeaders only: no validationSchema rule and no
  * unfilledValues entry, so they keep the pass-through behaviour they had before
- * being named (asserted in the schema tests). The 2027 table limits the length
- * of the reference columns among them. WAS_THE_WASTE_REFUSED and
+ * being named (asserted in the schema tests). WAS_THE_WASTE_REFUSED and
  * WAS_THE_WASTE_STOPPED are read by classifyForWasteBalance below.
  */
 const NON_VALIDATED_SUPPLEMENTARY_FIELDS = [
@@ -530,10 +529,12 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       MESSAGES.MUST_BE_VALID_WASTE_DESCRIPTION
     ),
     [FIELDS.CUSTOMS_CODES]: createCharacterLimitSchema(
+      FIELDS.CUSTOMS_CODES,
       CHARACTER_LIMIT.CUSTOMS_CODE,
       createFreeTextFieldSchema()
     ),
     [FIELDS.CONTAINER_NUMBER]: createCharacterLimitSchema(
+      FIELDS.CONTAINER_NUMBER,
       CHARACTER_LIMIT.REFERENCE,
       createFreeTextFieldSchema()
     ),

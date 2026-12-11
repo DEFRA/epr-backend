@@ -186,10 +186,12 @@ export const LOADS_EXPORTED_2027 = {
     [LOADS_EXPORTED_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
     [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
     [FIELDS.CUSTOMS_CODES]: createCharacterLimitSchema(
+      FIELDS.CUSTOMS_CODES,
       CHARACTER_LIMIT.CUSTOMS_CODE,
       createFreeTextFieldSchema()
     ),
     [FIELDS.CONTAINER_NUMBER]: createCharacterLimitSchema(
+      FIELDS.CONTAINER_NUMBER,
       CHARACTER_LIMIT.REFERENCE,
       createFreeTextFieldSchema()
     )

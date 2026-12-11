@@ -4,6 +4,11 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 
 import { tableSchemasOf } from './index.js'
+import {
+  RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027,
+  SENT_ON_LOADS_CHARACTER_LIMITS_2027
+} from './shared/index.js'
 
 const tableOf = (year, processingType, tableName) =>
   tableSchemasOf(toYear(year), processingType)[tableName]
@@ -293,13 +298,30 @@ describe('2027 character limits', () => {
   )
 
   it.each(CHARACTER_LIMITS)(
-    'accepts %s %s %s longer than %s characters on a row filled in from the previous year',
+    'accepts %s %s %s longer than %s characters when a linked row takes it from the previous year',
     (processingType, tableName, column, limit) => {
       const table = tableOf(2027, processingType, tableName)
 
       expect(
-        errorOn(table, column, 'A'.repeat(limit + 1), { filledIn: true })
+        errorOn(table, column, 'A'.repeat(limit + 1), {
+          filledIn: true,
+          suppliedFields: []
+        })
       ).toBeUndefined()
+    }
+  )
+
+  it.each(CHARACTER_LIMITS)(
+    'rejects %s %s %s longer than %s characters when a linked row supplies it',
+    (processingType, tableName, column, limit) => {
+      const table = tableOf(2027, processingType, tableName)
+
+      expect(
+        errorOn(table, column, 'A'.repeat(limit + 1), {
+          filledIn: true,
+          suppliedFields: [column]
+        })?.type
+      ).toBe('string.max')
     }
   )
 
@@ -354,6 +376,32 @@ describe('2027 character limits', () => {
       )
 
       expect(table2027).toEqual(table2026)
+    }
+  )
+
+  it.each([
+    [
+      'RECEIVED_LOADS_FOR_REPROCESSING',
+      RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027
+    ],
+    ['REPROCESSED_LOADS', REPROCESSED_LOADS_CHARACTER_LIMITS_2027],
+    ['SENT_ON_LOADS', SENT_ON_LOADS_CHARACTER_LIMITS_2027]
+  ])(
+    'limits only %s columns every 2027 template with the table requires',
+    (tableName, characterLimits) => {
+      const tables = [
+        PROCESSING_TYPES.EXPORTER,
+        PROCESSING_TYPES.REPROCESSOR_INPUT,
+        PROCESSING_TYPES.REPROCESSOR_OUTPUT
+      ]
+        .map((processingType) => tableOf(2027, processingType, tableName))
+        .filter(Boolean)
+
+      for (const { requiredHeaders } of tables) {
+        expect(requiredHeaders).toEqual(
+          expect.arrayContaining(Object.keys(characterLimits))
+        )
+      }
     }
   )
 

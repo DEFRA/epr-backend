@@ -34,21 +34,31 @@ export const SENT_ON_LOADS_CHARACTER_LIMITS_2027 = Object.freeze({
   [SENT_ON_LOADS_FIELDS.WEIGHBRIDGE_TICKET]: CHARACTER_LIMIT.REFERENCE
 })
 
-const TOO_MANY_CHARACTERS = 'characterLimit.max'
+/**
+ * Whether the cell holds the previous-year row's value: a linked row takes
+ * each column it doesn't supply from that row, which had no character limit.
+ *
+ * @param {string} field
+ * @param {CustomHelpers} helpers
+ * @returns {boolean}
+ */
+const isFromPreviousYearRow = (field, helpers) => {
+  const { filledIn, suppliedFields = [] } = rowValidationOptionsOf(helpers)
+  return filledIn === true && !suppliedFields.includes(field)
+}
 
 /**
+ * @param {string} field
  * @param {number} limit
  * @returns {(value: unknown, helpers: CustomHelpers) => unknown}
  */
-const characterLimitOf = (limit) => (value, helpers) => {
-  // A row filled in from a previous-year row keeps that year's values, which
-  // had no character limit.
-  if (rowValidationOptionsOf(helpers).filledIn) {
+const characterLimitOf = (field, limit) => (value, helpers) => {
+  if (isFromPreviousYearRow(field, helpers)) {
     return value
   }
   const isText = typeof value === 'string' || typeof value === 'number'
   return isText && String(value).length > limit
-    ? helpers.error(TOO_MANY_CHARACTERS, { limit })
+    ? helpers.error('string.max', { limit })
     : value
 }
 
@@ -56,13 +66,14 @@ const characterLimitOf = (limit) => (value, helpers) => {
  * Limits a column's length to the 2027 template's character limit, on top of
  * any rule the column already has.
  *
+ * @param {string} field
  * @param {number} limit
  * @param {AnySchema} [schema]
  * @returns {AnySchema}
  */
-export const createCharacterLimitSchema = (limit, schema = Joi.any()) =>
-  schema.custom(characterLimitOf(limit)).messages({
-    [TOO_MANY_CHARACTERS]: 'must be at most {#limit} characters'
+export const createCharacterLimitSchema = (field, limit, schema = Joi.any()) =>
+  schema.custom(characterLimitOf(field, limit)).messages({
+    'string.max': 'must be at most {#limit} characters'
   })
 
 /**
@@ -73,7 +84,7 @@ export const characterLimitSchemas = (characterLimits) =>
   Object.fromEntries(
     Object.entries(characterLimits).map(([field, limit]) => [
       field,
-      createCharacterLimitSchema(limit)
+      createCharacterLimitSchema(field, limit)
     ])
   )
 

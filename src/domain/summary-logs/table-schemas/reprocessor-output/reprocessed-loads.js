@@ -74,11 +74,9 @@ export const REPROCESSED_LOADS = {
    *
    * All fields are OPTIONAL - validation only applies to fields that have values.
    *
-   * The product-detail columns are named in requiredHeaders only: no 2026
+   * The product-detail columns are named in requiredHeaders only: no
    * value-format rule and no unfilledValues entry, so they keep the pass-through
-   * behaviour they had before being named (asserted in the schema tests). The
-   * 2027 table limits the length of the weighbridge ticket and haulier vehicle
-   * registration.
+   * behaviour they had before being named (asserted in the schema tests).
    */
   validationSchema: Joi.object({
     [FIELDS.ROW_ID]: createRowIdSchema(

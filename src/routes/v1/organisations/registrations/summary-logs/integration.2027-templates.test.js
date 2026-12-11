@@ -157,6 +157,34 @@ describe('2027 summary logs', () => {
       }
     )
 
+    it('rejects a weighbridge ticket over 20 characters as VALUE_OUT_OF_RANGE on its cell', async () => {
+      openNextYear()
+      allowFutureDates()
+      const env = await setup()
+      const weighbridgeTicket = 'WB-'.padEnd(21, '0')
+
+      const validated = await uploadAndValidate(
+        env,
+        {
+          summaryLogId: 'summary-2027-long-weighbridge-ticket',
+          fileId: 'file-2027-long-weighbridge-ticket'
+        },
+        {
+          meta: withTemplateYear(createWasteBalanceMeta('EXPORTER'), YEAR),
+          data: exporter2027Loads([{ rowId: 1001, weighbridgeTicket }])
+        }
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toContainEqual(
+        expect.objectContaining({
+          code: 'VALUE_OUT_OF_RANGE',
+          location: expect.objectContaining({ header: 'WEIGHBRIDGE_TICKET' }),
+          actual: weighbridgeTicket
+        })
+      )
+    })
+
     it('rejects a 2027 log without the 2027 columns', async () => {
       openNextYear()
       allowFutureDates()
