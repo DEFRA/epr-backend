@@ -29,7 +29,6 @@ import {
   submitSummaryLogCommand,
   validateSummaryLogCommand
 } from '#server/queue-consumer/summary-log-commands.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import {
   summaryLogContentParamsSchema,
   summaryLogContentPayloadSchema
@@ -53,11 +52,6 @@ const MAX_PAYLOAD_BYTES = 100 * 1024 * 1024
 
 const COVER_SHEET = 'Cover'
 const FIRST_DATA_ROW = 2
-
-// Reads can come from a replica, so each read after a write waits for the
-// version that write leaves behind: the insert makes 1, validation makes 2.
-const INSERTED_VERSION = 1
-const VALIDATED_VERSION = INSERTED_VERSION + 1
 
 /**
  * A workbook's metadata sits on the cover sheet and each table on a sheet of
@@ -90,16 +84,19 @@ const toParsedSummaryLog = ({ meta, data }, template) => ({
 })
 
 /**
- * Runs a consumer command handler in-process: on a thrown error the handler's
- * own failure step marks the document, as the queue consumer would.
+ * Runs a consumer command handler in-process, and returns what it wrote. On a
+ * thrown error the handler's own failure step marks the document, as the
+ * queue consumer would.
  *
- * @param {CommandHandler} handler
+ * @template Result
+ * @param {CommandHandler<Result>} handler
  * @param {ValidateCommandPayload | SubmitCommandPayload} payload
  * @param {SummaryLogHandlerDeps} deps
+ * @returns {Promise<Result>}
  */
 const runCommand = async (handler, payload, deps) => {
   try {
-    await handler.execute(payload, deps)
+    return await handler.execute(payload, deps)
   } catch (error) {
     await handler.onFailure(payload, deps)
     throw Boom.boomify(error, {
@@ -182,6 +179,7 @@ const numbersForYear = async (
  * @param {SummaryLogId} summaryLogId
  * @param {Year} year
  * @param {RequiredNumbers} numbers
+ * @returns {Promise<number>} The version written
  */
 const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
   const { summaryLogsRepository } = request
@@ -198,7 +196,7 @@ const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
   const latestSubmitted = await summaryLogsRepository.findLatestSubmitted(
     summaryLogKeyOf(summaryLog)
   )
-  await summaryLogsRepository.insert(summaryLogId, {
+  return summaryLogsRepository.insert(summaryLogId, {
     ...summaryLog,
     validatedAgainstSummaryLogId: latestSubmitted?.id ?? NO_PRIOR_SUBMISSION
   })
@@ -209,7 +207,7 @@ const insertValidatingLog = async (request, summaryLogId, year, numbers) => {
  * consumer's submit step.
  *
  * @param {SubmitRequest} request
- * @param {SubmitCommandPayload} submitPayload
+ * @param {Omit<SubmitCommandPayload, 'version'>} submitPayload
  * @param {SummaryLogHandlerDeps} deps
  * @returns {Promise<SummaryLogVersion>} The submitted document
  */
@@ -245,13 +243,10 @@ const submitValidatedLog = async (request, submitPayload, deps) => {
     accreditationNumber
   })
 
-  await waitForVersion(summaryLogsRepository, summaryLogId, transition.version)
-  await runCommand(submitSummaryLogCommand, submitPayload, deps)
-
-  return waitForVersion(
-    summaryLogsRepository,
-    summaryLogId,
-    transition.version + 1
+  return runCommand(
+    submitSummaryLogCommand,
+    { ...submitPayload, version: transition.version },
+    deps
   )
 }
 
@@ -300,12 +295,7 @@ export const devSummaryLogsSubmit = {
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const {
-      summaryLogsRepository,
-      organisationAdministrationRepository,
-      payload,
-      logger
-    } = request
+    const { organisationAdministrationRepository, payload, logger } = request
     const { organisationId, registrationId, year } = request.params
     const user = extractUser(request)
     const summaryLogId = toSummaryLogId(randomUUID())
@@ -328,7 +318,12 @@ export const devSummaryLogsSubmit = {
       templateFor(payload, registration, year)
     )
 
-    await insertValidatingLog(request, summaryLogId, year, numbers)
+    const insertedVersion = await insertValidatingLog(
+      request,
+      summaryLogId,
+      year,
+      numbers
+    )
 
     const deps = {
       logger,
@@ -337,18 +332,10 @@ export const devSummaryLogsSubmit = {
     }
 
     try {
-      await waitForVersion(
-        summaryLogsRepository,
-        summaryLogId,
-        INSERTED_VERSION
-      )
-      await runCommand(validateSummaryLogCommand, { summaryLogId }, deps)
-
-      /** @type {SummaryLogVersion} */
-      const validated = await waitForVersion(
-        summaryLogsRepository,
-        summaryLogId,
-        VALIDATED_VERSION
+      const validated = await runCommand(
+        validateSummaryLogCommand,
+        { summaryLogId, version: insertedVersion },
+        deps
       )
       if (validated.summaryLog.status !== SUMMARY_LOG_STATUS.VALIDATED) {
         return h

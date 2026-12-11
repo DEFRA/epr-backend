@@ -8,12 +8,30 @@ import {
   prepareOrgUpdate,
   getValidDateRange
 } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js' */
 /** @import { RegistrationOther } from '#domain/organisations/registration.js' */
 /** @import { OrganisationBuilders } from '#repositories/organisations/contract/test-data.js' */
+
+/**
+ * Waits until the organisation a builder wrote can be read, so the test body
+ * reads it as usual. Resolves the organisation as written.
+ *
+ * @param {OrganisationAdministrationRepository} organisationAdministrationRepository
+ * @param {Organisation} written
+ * @returns {Promise<Organisation>}
+ */
+export const readableOnceWritten = async (
+  organisationAdministrationRepository,
+  written
+) => {
+  await organisationAdministrationRepository.findById(
+    written.id,
+    written.version
+  )
+  return written
+}
 
 /**
  * Approves organisations built by the caller's builders, so they draw numbers
@@ -36,9 +54,8 @@ export const createApprovedOrgBuilder =
   ) => {
     const org = buildOrganisation(overrides)
 
-    const INITIAL_VERSION = 1
-
-    await organisationAdministrationRepository.insert(org)
+    const insertedVersion =
+      await organisationAdministrationRepository.insert(org)
 
     const { VALID_FROM, VALID_TO } = dateRange
 
@@ -69,19 +86,16 @@ export const createApprovedOrgBuilder =
       })
     ]
 
-    await organisationAdministrationRepository.replace(
-      org.id,
-      INITIAL_VERSION,
-      prepareOrgUpdate(org, {
-        status: ORGANISATION_STATUS.APPROVED,
-        accreditations: approvedAccreditations,
-        registrations: approvedRegistrations
-      })
-    )
-
-    return waitForVersion(
+    return readableOnceWritten(
       organisationAdministrationRepository,
-      org.id,
-      INITIAL_VERSION + 1
+      await organisationAdministrationRepository.replace(
+        org.id,
+        insertedVersion,
+        prepareOrgUpdate(org, {
+          status: ORGANISATION_STATUS.APPROVED,
+          accreditations: approvedAccreditations,
+          registrations: approvedRegistrations
+        })
+      )
     )
   }

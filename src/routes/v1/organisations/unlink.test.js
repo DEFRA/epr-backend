@@ -6,7 +6,6 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createTestServer } from '#test/create-test-server.js'
 import {
   asServiceMaintainerRead,
@@ -166,8 +165,7 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
 
         // buildApprovedOrg leaves the org at version 2; the unlink replace
         // bumps it to version 3.
-        const unlinkedOrg = await waitForVersion(
-          organisationAdministrationRepository,
+        const unlinkedOrg = await organisationAdministrationRepository.findById(
           org.id,
           3
         )

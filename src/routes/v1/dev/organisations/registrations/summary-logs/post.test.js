@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { toYear } from '#common/helpers/dates/year.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { SUMMARY_LOG_SUB_CATEGORY } from '#system-logs/index.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { summaryLogFactory } from '#summary-logs/test-support.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
@@ -123,6 +126,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
       loadsByReportingPeriod: expect.any(Object)
     })
 
+    await timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
     expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
 

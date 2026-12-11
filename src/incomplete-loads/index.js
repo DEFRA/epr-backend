@@ -1,7 +1,8 @@
 /**
  * Incomplete loads
  *
- * Tells an exporter whether a year's stream has incomplete loads it can list.
+ * Tells an exporter whether a year's stream has incomplete loads it can list,
+ * and lists them.
  * Its README names the module's entry points.
  *
  * @module incomplete-loads
@@ -11,6 +12,7 @@
 export const INCOMPLETE_LOADS_STATUS = Object.freeze(
   /** @type {const} */ ({
     NOT_AN_EXPORTER: 'notAnExporter',
+    NOT_LINKABLE: 'notLinkable',
     NO_ACCREDITATION: 'noAccreditation',
     NO_SUBMITTED_SUMMARY_LOG: 'noSubmittedSummaryLog',
     AVAILABLE: 'available'

@@ -19,6 +19,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  *
  * @typedef {Object} YearLinking
  * @property {string} previousYearRowIdField - Field naming the previous year's row a row is linked to
+ * @property {LinkedTable} previousYearTable - The previous year's table whose rows a row links to
  * @property {readonly string[]} suppliableOnLinkedRow - The columns a linked row may supply; it takes every other column from the previous year's row
  * @property {readonly string[]} mayDifferBeforeCorrectionDeadline - The columns a linked row may give differently from the previous year's row while that year can still be corrected
  * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline, unless the previous year's row has a date of export (`dateOfExportField`)
@@ -35,6 +36,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @typedef {Object} TableSchema
  * @property {string} rowIdField - Field name containing the row identifier
  * @property {YearLinking} [linking] - Present on a table that links years (ADR-0060)
+ * @property {readonly IdentifyingColumn[]} [identifyingColumns] - On a table a later year links to: the columns that let an operator recognise a row, in template order, with the template's headings
  * @property {WasteRecordType} wasteRecordType - The waste record type this table maps to (e.g. 'received', 'exported')
  * @property {string} sheetName - The spreadsheet sheet name for this table (e.g. 'Received', 'Exported')
  * @property {(rowData: Record<string, any>, rowIndex?: number) => {wasteRecordType: WasteRecordType, rowId: string, data: Record<string, any>}} rowTransformer - Function to transform a parsed row into waste record metadata
@@ -42,6 +44,14 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {Record<string, readonly string[]>} unfilledValues - Per-field values that indicate "unfilled" (e.g. dropdown placeholders)
  * @property {JoiObjectSchema} validationSchema - Joi schema for VAL010 (in-sheet validation of filled fields)
  * @property {ClassifyForWasteBalance | null} [classifyForWasteBalance] - Classifies a row for waste balance. Absent or null declares the table as by-design non-contributing: its rows are reported under nonBalanceAffecting with the TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE exclusion reason, not as a data problem
+ */
+
+/** @typedef {{ field: string, heading: string }} IdentifyingColumn */
+
+/**
+ * @typedef {Pick<TableSchema, 'rowIdField' | 'wasteRecordType' | 'unfilledValues' | 'validationSchema'> & {
+ *   identifyingColumns: readonly IdentifyingColumn[]
+ * }} LinkedTable
  */
 
 /** @typedef {Record<string, TableSchema>} TableSchemas - A template's table schemas by table name */

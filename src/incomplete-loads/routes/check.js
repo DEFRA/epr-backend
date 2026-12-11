@@ -61,10 +61,11 @@ const checkAt = (accredited) => ({
     const { registration } =
       await findOrganisationAndRegistrationReadModels(request)
     const key = { ...request.params, accredited }
-    const resource = toResource(
-      key,
-      await incompleteLoadsStatusOf(request, { ...key, registration })
-    )
+    const { status } = await incompleteLoadsStatusOf(request, {
+      ...key,
+      registration
+    })
+    const resource = toResource(key, status)
     return jsonApiResponse(
       h,
       { data: resource, links: { self: resource.links.self } },

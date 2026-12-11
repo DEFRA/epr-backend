@@ -21,7 +21,7 @@ import { registrationForSummaryLog } from './registration-for-summary-log.js'
 /** @import { SummaryLogCommit } from '#domain/summary-logs/commit.js' */
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
+/** @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
@@ -109,12 +109,13 @@ const committableAs = async ({
 /**
  * @param {SupersedeParams} params
  * @param {SupersedeReason} reason
+ * @returns {Promise<SummaryLogVersion>} The summary log as superseded
  */
 const supersede = async (
   { summaryLogsRepository, logger, summaryLog, summaryLogId, version },
   reason
 ) => {
-  await summaryLogsRepository.update(
+  const superseded = await summaryLogsRepository.update(
     summaryLogId,
     version,
     transitionStatus(summaryLog, SUMMARY_LOG_STATUS.SUPERSEDED)
@@ -132,20 +133,27 @@ const supersede = async (
       reason
     }
   })
+  return superseded
 }
 
 /**
  * Supersedes a submitting summary log that can no longer be committed as
- * validated, so the operator uploads it again; otherwise returns the commit
- * validation saved for it.
+ * validated, so the operator uploads it again, and returns it as superseded.
+ * Otherwise returns the commit validation saved for it.
  *
  * @param {SupersedeParams} params
- * @returns {Promise<{ reason: SupersedeReason, commit: null } | { reason: null, commit: SummaryLogCommit }>}
+ * @returns {Promise<
+ *   | { reason: SupersedeReason, commit: null, superseded: SummaryLogVersion }
+ *   | { reason: null, commit: SummaryLogCommit }
+ * >}
  */
 export const supersedeIfStale = async (params) => {
   const committable = await committableAs(params)
   if (committable.reason) {
-    await supersede(params, committable.reason)
+    return {
+      ...committable,
+      superseded: await supersede(params, committable.reason)
+    }
   }
   return committable
 }

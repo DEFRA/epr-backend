@@ -39,6 +39,7 @@ import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 
 const YEAR = toYear(2026)
+const EARLIER_YEAR = toYear(2025)
 const LATER_YEAR = toYear(2027)
 const LATER_ACCREDITATION_NUMBER = toAccreditationNumber('A27EX5001180042PL')
 const REGISTERED_ONLY_NUMBER = toRegistrationNumber('R26EX5001180099PL')
@@ -146,13 +147,6 @@ describe('GET the incomplete loads check', () => {
   const get = (url, headers = {}) =>
     server.inject({ method: 'GET', url, headers, ...asServiceMaintainer() })
 
-  /** @param {string} url */
-  const statusAt = async (url) => {
-    const response = await get(url)
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    return documentOf(response).data.attributes.status
-  }
-
   describe('for an accreditation', () => {
     it('is available, with a records link, when the accreditation held in the year has a submitted log', async () => {
       await submit(accreditedLedgerId)
@@ -188,21 +182,6 @@ describe('GET the incomplete loads check', () => {
         links: { self: accreditedCheck(EXPORTER_NUMBER) },
         attributes: { status: 'noSubmittedSummaryLog' }
       })
-    })
-
-    it('reads the stream of the accreditation held in the year of the path', async () => {
-      await submit({
-        ...accreditedLedgerId,
-        accreditationNumber: LATER_ACCREDITATION_NUMBER,
-        year: LATER_YEAR
-      })
-
-      expect(await statusAt(accreditedCheck(EXPORTER_NUMBER, LATER_YEAR))).toBe(
-        'available'
-      )
-      expect(await statusAt(accreditedCheck(EXPORTER_NUMBER))).toBe(
-        'noSubmittedSummaryLog'
-      )
     })
 
     it('has no accreditation for a slot the registration holds nothing in, under an id of its own', async () => {
@@ -254,6 +233,46 @@ describe('GET the incomplete loads check', () => {
       })
     })
   })
+
+  it.each([
+    [
+      'an accreditation',
+      'no later template exists',
+      accreditedCheck(EXPORTER_NUMBER, LATER_YEAR),
+      {
+        ...accreditedLedgerId,
+        accreditationNumber: LATER_ACCREDITATION_NUMBER,
+        year: LATER_YEAR
+      }
+    ],
+    [
+      'a registered-only stream',
+      'no later template exists',
+      registeredOnlyCheck(REGISTERED_ONLY_NUMBER, LATER_YEAR),
+      { ...registeredOnlyLedgerId, year: LATER_YEAR }
+    ],
+    [
+      'an accreditation',
+      'the later template does not link years',
+      accreditedCheck(EXPORTER_NUMBER, EARLIER_YEAR),
+      { ...accreditedLedgerId, year: EARLIER_YEAR }
+    ]
+  ])(
+    "is not linkable for %s's year when %s, even with a submitted log",
+    async (_stream, _why, url, ledgerId) => {
+      await submit(ledgerId)
+
+      const response = await get(url)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(documentOf(response).data).toEqual(
+        expect.objectContaining({
+          links: { self: url },
+          attributes: { status: 'notLinkable' }
+        })
+      )
+    }
+  )
 
   it.each([
     ['an accreditation', accreditedCheck(REPROCESSOR_NUMBER)],

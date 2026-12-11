@@ -15,6 +15,7 @@ const OUTER_LAYERS = [
   './src/plugins',
   REPOSITORIES,
   './src/summary-logs/repository',
+  './src/summary-logs/test-support.js',
   './src/routes',
   './src/server'
 ]

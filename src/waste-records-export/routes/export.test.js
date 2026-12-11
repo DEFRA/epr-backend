@@ -22,7 +22,7 @@ import {
   buildReadExporterRegistration,
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { summaryLogFactory } from '#summary-logs/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
   DEFAULT_YEAR

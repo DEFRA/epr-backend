@@ -9,7 +9,6 @@ import {
 import { CADENCE } from '#reports/domain/cadence.js'
 import { QUARTERLY_PERIODS } from '#reports/domain/period-labels.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -139,20 +138,19 @@ describe('an operator accredited in July uploading their registered-only summary
     })
     await pollForValidation(server, summaryLogId)
 
-    const { summaryLog: validated } = await waitForVersion(
-      env.summaryLogsRepository,
+    const { summaryLog: validated } = await env.summaryLogsRepository.findById(
       summaryLogId,
       2
     )
     expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     expect(validated.accreditationNumber).toBeNull()
     expect(
-      validated.loadsByReportingPeriod.closedPeriodLoads.added
+      validated.loadsByReportingPeriod?.closedPeriodLoads.added
         .nonBalanceAffecting.count
     ).toBe(1)
     expect(
-      validated.loadsByReportingPeriod.openPeriodLoads.added.nonBalanceAffecting
-        .count
+      validated.loadsByReportingPeriod?.openPeriodLoads.added
+        .nonBalanceAffecting.count
     ).toBe(1)
 
     const submitted = await server.inject({

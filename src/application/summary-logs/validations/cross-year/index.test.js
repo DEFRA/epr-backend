@@ -42,6 +42,13 @@ const HEADERS = [
 /** @type {YearLinking} */
 const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
   previousYearRowIdField: 'PREVIOUS_YEAR_ROW_ID',
+  previousYearTable: {
+    rowIdField: 'ROW_ID',
+    wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+    unfilledValues: {},
+    validationSchema: Joi.object(),
+    identifyingColumns: []
+  },
   suppliableOnLinkedRow: ['DATE_OF_EXPORT'],
   mayDifferBeforeCorrectionDeadline: ['NET_WEIGHT'],
   answeredLaterOnLinkedRow: ['WAS_THE_WASTE_REFUSED', 'WAS_THE_WASTE_STOPPED'],
