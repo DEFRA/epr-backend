@@ -63,28 +63,33 @@ const characterLimitOf = (field, limit) => (value, helpers) => {
 }
 
 /**
- * Limits a column's length to the 2027 template's character limit, on top of
- * any rule the column already has.
- *
  * @param {string} field
  * @param {number} limit
- * @param {AnySchema} [schema]
+ * @param {AnySchema} schema
  * @returns {AnySchema}
  */
-export const createCharacterLimitSchema = (field, limit, schema = Joi.any()) =>
+const createCharacterLimitSchema = (field, limit, schema) =>
   schema.custom(characterLimitOf(field, limit)).messages({
     'string.max': 'must be at most {#limit} characters'
   })
 
 /**
+ * Limits each column's length to the 2027 template's character limit, on top
+ * of the rule given for it in `existingSchemas`.
+ *
  * @param {Record<string, number>} characterLimits - maximum characters by field
+ * @param {Record<string, AnySchema>} [existingSchemas] - by field
  * @returns {Record<string, AnySchema>}
  */
-export const characterLimitSchemas = (characterLimits) =>
+export const characterLimitSchemas = (characterLimits, existingSchemas = {}) =>
   Object.fromEntries(
     Object.entries(characterLimits).map(([field, limit]) => [
       field,
-      createCharacterLimitSchema(field, limit)
+      createCharacterLimitSchema(
+        field,
+        limit,
+        existingSchemas[field] ?? Joi.any()
+      )
     ])
   )
 
