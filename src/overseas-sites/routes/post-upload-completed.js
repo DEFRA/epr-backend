@@ -116,6 +116,7 @@ export const orsUploadCompleted = ({ orsBucket }) => ({
   path: orsUploadCompletedPath,
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
+    tags: ['api'],
     validate: {
       payload: orsUploadCompletedPayloadSchema
     }

@@ -38,8 +38,9 @@ function getSwaggerPlugins() {
     {
       plugin: HapiSwagger,
       options: {
+        OAS: 'v3.0',
         info: {
-          title: 'API Documentation',
+          title: 'pEPR backend API',
           version: '1'
         },
         documentationPath: '/swagger',

@@ -101,6 +101,7 @@ export const summaryLogsUploadCompletedYear = {
   method: 'POST',
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
+    tags: ['api'],
     validate: {
       payload: uploadCompletedPayloadSchema
     }
