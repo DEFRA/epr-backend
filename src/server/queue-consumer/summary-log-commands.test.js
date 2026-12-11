@@ -34,6 +34,9 @@ const validationErrorFrom = ({ error }) => {
   return error
 }
 
+/** The version of the write that queued the command */
+const QUEUED_VERSION = 2
+
 describe('summaryLogCommandHandlers', () => {
   let deps
 
@@ -69,7 +72,8 @@ describe('summaryLogCommandHandlers', () => {
     describe('payloadSchema', () => {
       it('accepts a valid payload', () => {
         const { error } = handler.payloadSchema.validate({
-          summaryLogId: 'log-123'
+          summaryLogId: 'log-123',
+          version: QUEUED_VERSION
         })
 
         expect(error).toBeUndefined()
@@ -81,10 +85,27 @@ describe('summaryLogCommandHandlers', () => {
         expect(error.message).toBe('"summaryLogId" is required')
       })
 
+      it('requires the version to read the summary log at', () => {
+        const error = validationErrorFrom(
+          handler.payloadSchema.validate({ summaryLogId: 'log-123' })
+        )
+
+        expect(error.message).toBe('"version" is required')
+      })
+
+      it.each([0, 1.5, 'two'])('rejects a version of %s', (version) => {
+        const error = validationErrorFrom(
+          handler.payloadSchema.validate({ summaryLogId: 'log-123', version })
+        )
+
+        expect(error.message).toMatch(/^"version" must be/)
+      })
+
       it('rejects unknown fields', () => {
         const error = validationErrorFrom(
           handler.payloadSchema.validate({
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             extra: true
           })
         )
@@ -98,7 +119,10 @@ describe('summaryLogCommandHandlers', () => {
         const mockValidator = vi.fn()
         vi.mocked(createSummaryLogsValidator).mockReturnValue(mockValidator)
 
-        await handler.execute({ summaryLogId: 'log-123' }, deps)
+        await handler.execute(
+          { summaryLogId: 'log-123', version: QUEUED_VERSION },
+          deps
+        )
 
         expect(createSummaryLogsValidator).toHaveBeenCalledWith({
           logger: deps.logger,
@@ -106,16 +130,20 @@ describe('summaryLogCommandHandlers', () => {
           reportsService: deps.reportsService,
           summaryLogExtractor: deps.summaryLogExtractor
         })
-        expect(mockValidator).toHaveBeenCalledWith('log-123')
+        expect(mockValidator).toHaveBeenCalledWith('log-123', QUEUED_VERSION)
       })
     })
 
     describe('onFailure', () => {
       it('calls markAsValidationFailed', async () => {
-        await handler.onFailure({ summaryLogId: 'log-123' }, deps)
+        await handler.onFailure(
+          { summaryLogId: 'log-123', version: QUEUED_VERSION },
+          deps
+        )
 
         expect(markAsValidationFailed).toHaveBeenCalledWith(
           'log-123',
+          QUEUED_VERSION,
           deps.summaryLogsRepository,
           deps.logger
         )
@@ -142,7 +170,8 @@ describe('summaryLogCommandHandlers', () => {
       it('rejects payload without user', () => {
         const error = validationErrorFrom(
           handler.payloadSchema.validate({
-            summaryLogId: 'log-123'
+            summaryLogId: 'log-123',
+            version: QUEUED_VERSION
           })
         )
 
@@ -152,6 +181,7 @@ describe('summaryLogCommandHandlers', () => {
       it('accepts payload with user', () => {
         const { error } = handler.payloadSchema.validate({
           summaryLogId: 'log-123',
+          version: QUEUED_VERSION,
           user: {
             id: 'user-1',
             email: 'test@example.com',
@@ -166,6 +196,7 @@ describe('summaryLogCommandHandlers', () => {
       it('accepts a user carrying a name', () => {
         const { error } = handler.payloadSchema.validate({
           summaryLogId: 'log-123',
+          version: QUEUED_VERSION,
           user: {
             id: 'user-1',
             name: 'Test User',
@@ -182,6 +213,7 @@ describe('summaryLogCommandHandlers', () => {
         const error = validationErrorFrom(
           handler.payloadSchema.validate({
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: {
               id: 'user-1',
               email: 'test@example.com',
@@ -199,10 +231,27 @@ describe('summaryLogCommandHandlers', () => {
         expect(error.message).toBe('"summaryLogId" is required')
       })
 
+      it('requires the version to read the summary log at', () => {
+        const error = validationErrorFrom(
+          handler.payloadSchema.validate({ summaryLogId: 'log-123' })
+        )
+
+        expect(error.message).toBe('"version" is required')
+      })
+
+      it.each([0, 1.5, 'two'])('rejects a version of %s', (version) => {
+        const error = validationErrorFrom(
+          handler.payloadSchema.validate({ summaryLogId: 'log-123', version })
+        )
+
+        expect(error.message).toMatch(/^"version" must be/)
+      })
+
       it('validates user schema when present', () => {
         const error = validationErrorFrom(
           handler.payloadSchema.validate({
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: { id: 'user-1' }
           })
         )
@@ -213,6 +262,7 @@ describe('summaryLogCommandHandlers', () => {
       it('accepts a user carrying a resolved role', () => {
         const { error } = handler.payloadSchema.validate({
           summaryLogId: 'log-123',
+          version: QUEUED_VERSION,
           user: {
             id: 'user-1',
             email: 'maintainer@example.com',
@@ -227,6 +277,7 @@ describe('summaryLogCommandHandlers', () => {
       it('accepts a user with a null role', () => {
         const { error } = handler.payloadSchema.validate({
           summaryLogId: 'log-123',
+          version: QUEUED_VERSION,
           user: {
             id: 'user-1',
             email: 'operator@example.com',
@@ -242,6 +293,7 @@ describe('summaryLogCommandHandlers', () => {
         const error = validationErrorFrom(
           handler.payloadSchema.validate({
             summaryLogId: 'log-123',
+            version: QUEUED_VERSION,
             user: {
               id: 'user-1',
               email: 'test@example.com',
@@ -260,6 +312,7 @@ describe('summaryLogCommandHandlers', () => {
       it('calls submitSummaryLog with payload spread into deps', async () => {
         const payload = {
           summaryLogId: 'log-123',
+          version: QUEUED_VERSION,
           user: {
             id: 'user-1',
             email: 'test@example.com',
@@ -270,19 +323,27 @@ describe('summaryLogCommandHandlers', () => {
 
         await handler.execute(payload, deps)
 
-        expect(submitSummaryLog).toHaveBeenCalledWith('log-123', {
-          ...deps,
-          user: payload.user
-        })
+        expect(submitSummaryLog).toHaveBeenCalledWith(
+          'log-123',
+          QUEUED_VERSION,
+          {
+            ...deps,
+            user: payload.user
+          }
+        )
       })
     })
 
     describe('onFailure', () => {
       it('calls markAsSubmissionFailed', async () => {
-        await handler.onFailure({ summaryLogId: 'log-123' }, deps)
+        await handler.onFailure(
+          { summaryLogId: 'log-123', version: QUEUED_VERSION },
+          deps
+        )
 
         expect(markAsSubmissionFailed).toHaveBeenCalledWith(
           'log-123',
+          QUEUED_VERSION,
           deps.summaryLogsRepository,
           deps.logger
         )

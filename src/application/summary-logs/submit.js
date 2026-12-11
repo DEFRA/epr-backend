@@ -23,7 +23,7 @@ import { supersedeIfStale } from './supersede-if-stale.js'
  * @import { ReportsService } from '#reports/application/report-service.js'
  * @import { OnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
- * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
+ * @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js'
  * @import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  */
@@ -123,7 +123,7 @@ const appendSubmittedEvent = async (
  * @param {SubmittableSummaryLog} summaryLog
  * @param {SummaryLogCommit} commit
  * @param {SubmitDependencies} deps
- * @returns {Promise<void>}
+ * @returns {Promise<SummaryLogVersion>} The summary log as submitted
  */
 const commitAndFinalise = async (
   summaryLogId,
@@ -163,7 +163,7 @@ const commitAndFinalise = async (
     decemberWasteRowCount
   )
 
-  await summaryLogsRepository.update(
+  const submitted = await summaryLogsRepository.update(
     summaryLogId,
     version,
     transitionStatus(summaryLog, SUMMARY_LOG_STATUS.SUBMITTED)
@@ -190,6 +190,8 @@ const commitAndFinalise = async (
       action: LOGGING_EVENT_ACTIONS.PROCESS_SUCCESS
     }
   })
+
+  return submitted
 }
 
 /**
@@ -197,10 +199,13 @@ const commitAndFinalise = async (
  * supersedes it when that can no longer be committed as validated.
  *
  * @param {SummaryLogId} summaryLogId
+ * @param {number} minimumVersion The version of the write that queued the
+ *   submission, which the summary log is read at
  * @param {SubmitDependencies} deps
- * @returns {Promise<void>}
+ * @returns {Promise<SummaryLogVersion>} The summary log as submitted, or as
+ *   superseded when it could no longer be committed as validated
  */
-export const submitSummaryLog = async (summaryLogId, deps) => {
+export const submitSummaryLog = async (summaryLogId, minimumVersion, deps) => {
   const {
     logger,
     summaryLogsRepository,
@@ -209,13 +214,10 @@ export const submitSummaryLog = async (summaryLogId, deps) => {
     reportsService
   } = deps
 
-  const existing = await summaryLogsRepository.findById(summaryLogId)
-
-  if (!existing) {
-    throw new PermanentError(`Summary log ${summaryLogId} not found`)
-  }
-
-  const { version, summaryLog } = existing
+  const { version, summaryLog } = await summaryLogsRepository.findById(
+    summaryLogId,
+    minimumVersion
+  )
 
   if (summaryLog.status !== SUMMARY_LOG_STATUS.SUBMITTING) {
     throw new PermanentError(
@@ -231,7 +233,7 @@ export const submitSummaryLog = async (summaryLogId, deps) => {
     reportsService
   )
 
-  const { commit } = await supersedeIfStale({
+  const committable = await supersedeIfStale({
     summaryLogsRepository,
     organisationReadRepository,
     ledgerRepository,
@@ -240,9 +242,15 @@ export const submitSummaryLog = async (summaryLogId, deps) => {
     summaryLogId,
     version
   })
-  if (!commit) {
-    return
+  if (committable.reason) {
+    return committable.superseded
   }
 
-  await commitAndFinalise(summaryLogId, version, submittableLog, commit, deps)
+  return commitAndFinalise(
+    summaryLogId,
+    version,
+    submittableLog,
+    committable.commit,
+    deps
+  )
 }

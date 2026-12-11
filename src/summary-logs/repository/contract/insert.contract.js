@@ -12,7 +12,6 @@ import {
   summaryLogFactory,
   withoutAccreditationId
 } from './test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 export const testInsertBehaviour = (it) => {
   describe('insert', () => {
@@ -34,8 +33,20 @@ export const testInsertBehaviour = (it) => {
 
         await repository.insert(id, summaryLogFactory.validating())
 
-        const found = await waitForVersion(repository, id, 1)
+        const found = await repository.findById(id, 1)
         expect(found).toBeTruthy()
+      })
+
+      it('returns the version it wrote', async () => {
+        const id = `contract-insert-version-${randomUUID()}`
+
+        const written = await repository.insert(
+          id,
+          summaryLogFactory.validating()
+        )
+
+        const found = await repository.findById(id, written)
+        expect(found.version).toBe(written)
       })
 
       it('stores a summary log by its numbers, without organisation, registration or accreditation ids', async () => {
@@ -51,7 +62,7 @@ export const testInsertBehaviour = (it) => {
           registrationId: 'reg-789',
           accreditationId: 'acc-456'
         })
-        const found = await waitForVersion(repository, id, 1)
+        const found = await repository.findById(id, 1)
 
         expect(found.summaryLog).toMatchObject({
           organisationNumber: '500456',
@@ -75,7 +86,7 @@ export const testInsertBehaviour = (it) => {
             accreditationNumber: 'ACC500123'
           })
         )
-        const found = await waitForVersion(repository, id, 1)
+        const found = await repository.findById(id, 1)
 
         expect(found.summaryLog).toMatchObject({
           organisationNumber: '500123',
@@ -122,7 +133,7 @@ export const testInsertBehaviour = (it) => {
           output: { statusCode: 409 }
         })
 
-        const final = await waitForVersion(repository, id, 1)
+        const final = await repository.findById(id, 1)
         expect(final).toBeTruthy()
         expect(['org-A', 'org-B']).toContain(
           final.summaryLog.organisationNumber
@@ -236,7 +247,7 @@ export const testInsertBehaviour = (it) => {
               }
             })
           )
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
 
           expect(found.summaryLog.hackerField).toBeUndefined()
           expect(found.summaryLog.anotherBadField).toBeUndefined()
@@ -247,7 +258,7 @@ export const testInsertBehaviour = (it) => {
 
           await repository.insert(id, summaryLogFactory.validating())
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found).toBeTruthy()
         })
 
@@ -262,7 +273,7 @@ export const testInsertBehaviour = (it) => {
             })
           )
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found.summaryLog.validatedAgainstSummaryLogId).toBe(
             baselineSummaryLogId
           )
@@ -273,7 +284,7 @@ export const testInsertBehaviour = (it) => {
 
           await repository.insert(id, summaryLogFactory.validating())
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found.summaryLog.validatedAgainstSummaryLogId).toBe(
             NO_PRIOR_SUBMISSION
           )
@@ -289,8 +300,8 @@ export const testInsertBehaviour = (it) => {
           )
           await repository.insert(id2, summaryLogFactory.rejected())
 
-          const found1 = await waitForVersion(repository, id1, 1)
-          const found2 = await waitForVersion(repository, id2, 1)
+          const found1 = await repository.findById(id1, 1)
+          const found2 = await repository.findById(id2, 1)
           expect(found1.summaryLog.file.status).toBe('complete')
           expect(found2.summaryLog.file.status).toBe('rejected')
         })
@@ -302,7 +313,7 @@ export const testInsertBehaviour = (it) => {
 
           await repository.insert(id, summaryLogFactory.preprocessing())
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found.summaryLog.status).toBe(SUMMARY_LOG_STATUS.PREPROCESSING)
           expect(found.summaryLog.file).toBeUndefined()
         })
@@ -327,7 +338,7 @@ export const testInsertBehaviour = (it) => {
 
           await repository.insert(id, summaryLogFactory.rejected())
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found.summaryLog.file.status).toBe('rejected')
           expect(found.summaryLog.file.uri).toBeUndefined()
         })
@@ -359,7 +370,7 @@ export const testInsertBehaviour = (it) => {
             summaryLogFactory.preprocessing({ file: buildPendingFile() })
           )
 
-          const found = await waitForVersion(repository, id, 1)
+          const found = await repository.findById(id, 1)
           expect(found.summaryLog.file.status).toBe('pending')
           expect(found.summaryLog.file.s3).toBeUndefined()
         })

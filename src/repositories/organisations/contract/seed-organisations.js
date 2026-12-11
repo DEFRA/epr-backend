@@ -1,18 +1,20 @@
 /**
  * Seeds organisations a test needs to exist, and waits until every one of
- * them can be read, so the test body reads them as usual.
+ * them can be read, so the test body reads them as usual. Resolves the
+ * organisations as stored, in the order given.
  *
+ * @template T
  * @param {{
- *   insert(organisation: { id: string }): Promise<unknown>,
- *   findById(id: string, minimumVersion: number): Promise<unknown>
+ *   insert(organisation: { id: string }): Promise<number>,
+ *   findById(id: string, minimumVersion: number): Promise<T>
  * }} repository
  * @param {...{ id: string }} organisations
+ * @returns {Promise<T[]>}
  */
-export const seedOrganisations = async (repository, ...organisations) => {
-  await Promise.all(
-    organisations.map((organisation) => repository.insert(organisation))
+export const seedOrganisations = async (repository, ...organisations) =>
+  Promise.all(
+    organisations.map(async (organisation) => {
+      const version = await repository.insert(organisation)
+      return repository.findById(organisation.id, version)
+    })
   )
-  await Promise.all(
-    organisations.map((organisation) => repository.findById(organisation.id, 1))
-  )
-}

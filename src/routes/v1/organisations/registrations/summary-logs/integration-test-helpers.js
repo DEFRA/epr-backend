@@ -86,6 +86,9 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 export { asOperator } from '#test/inject-auth.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
+/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
 /**
  * The environment's ledger id.
@@ -1330,14 +1333,26 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   const packagingRecyclingNotesRepository =
     packagingRecyclingNotesRepositoryFactory(mockLogger)
 
-  const validateSummaryLog = createSummaryLogsValidator({
+  const summaryLogsWorker = createTestSubmitterWorker({
+    logger: mockLogger,
     summaryLogsRepository,
     organisationReadRepository,
-    summaryLogRowStatesRepository,
     ledgerRepository,
+    wasteBalanceService,
     reportsService: createReportsService(reportsRepository),
-    summaryLogExtractor: dynamicExtractor,
-    logger: mockLogger
+    onSummaryLogUploaded: createOnSummaryLogUploaded({
+      reportsRepository,
+      systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
+    }),
+    validateSummaryLog: createSummaryLogsValidator({
+      summaryLogsRepository,
+      organisationReadRepository,
+      summaryLogRowStatesRepository,
+      ledgerRepository,
+      reportsService: createReportsService(reportsRepository),
+      summaryLogExtractor: dynamicExtractor,
+      logger: mockLogger
+    })
   })
 
   const server = await createTestServer({
@@ -1355,21 +1370,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
         organisationAdministrationRepository,
       organisationReadRepository: () => organisationReadRepository
     },
-    workers: {
-      summaryLogsWorker: createTestSubmitterWorker({
-        logger: mockLogger,
-        summaryLogsRepository,
-        organisationReadRepository,
-        ledgerRepository,
-        wasteBalanceService,
-        reportsService: createReportsService(reportsRepository),
-        onSummaryLogUploaded: createOnSummaryLogUploaded({
-          reportsRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
-        }),
-        validateSummaryLog
-      })
-    }
+    workers: { summaryLogsWorker }
   })
 
   return {
@@ -1393,7 +1394,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
     summaryLogRowStatesRepository,
     systemLogsForBalanceAudit,
     reportsRepository,
-    validateSummaryLog,
+    redeliverValidation: summaryLogsWorker.redeliverValidation,
     logger: mockLogger
   }
 }
@@ -1406,25 +1407,44 @@ const TEST_SYNC_USER = {
 }
 
 /**
- * @param {Omit<Parameters<typeof submitSummaryLog>[1], 'user' | 'onSummaryLogUploaded'> & {
- *   validateSummaryLog: (summaryLogId: import('#domain/summary-logs/ids.js').SummaryLogId) => Promise<void>,
- *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[1]['onSummaryLogUploaded']
+ * A summary logs worker that runs each command in process, as the queue
+ * consumer would. It keeps the version each validation was queued at, so a
+ * test can redeliver that validation as the queue would.
+ *
+ * @param {Omit<Parameters<typeof submitSummaryLog>[2], 'user' | 'onSummaryLogUploaded'> & {
+ *   validateSummaryLog: ReturnType<typeof createSummaryLogsValidator>,
+ *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[2]['onSummaryLogUploaded']
  * }} deps
+ * @returns {SummaryLogsCommandExecutor & {
+ *   redeliverValidation: (summaryLogId: SummaryLogId) => Promise<SummaryLogVersion>
+ * }}
  */
 export const createTestSubmitterWorker = ({
   validateSummaryLog,
   onSummaryLogUploaded = async () => {},
   ...submitDeps
-}) => ({
-  validate: validateSummaryLog,
-  submit: async (summaryLogId) => {
-    await submitSummaryLog(summaryLogId, {
-      ...submitDeps,
-      user: TEST_SYNC_USER,
-      onSummaryLogUploaded
-    })
+}) => {
+  /** @type {Map<SummaryLogId, number>} */
+  const queuedVersions = new Map()
+  return {
+    validate: async (summaryLogId, version) => {
+      queuedVersions.set(summaryLogId, version)
+      await validateSummaryLog(summaryLogId, version)
+    },
+    redeliverValidation: (summaryLogId) => {
+      const version = queuedVersions.get(summaryLogId)
+      assert(version, `No validation was queued for ${summaryLogId}`)
+      return validateSummaryLog(summaryLogId, version)
+    },
+    submit: async (summaryLogId, version) => {
+      await submitSummaryLog(summaryLogId, version, {
+        ...submitDeps,
+        user: TEST_SYNC_USER,
+        onSummaryLogUploaded
+      })
+    }
   }
-})
+}
 
 /**
  * A registration the organisation read model serves under the test keys, so

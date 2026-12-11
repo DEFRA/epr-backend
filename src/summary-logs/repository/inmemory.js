@@ -7,7 +7,10 @@ import {
   SUMMARY_LOG_STATUS
 } from '#domain/summary-logs/status.js'
 import Boom from '@hapi/boom'
-import { createLaggingStore } from '#common/helpers/lagging-store.js'
+import {
+  createLaggingStore,
+  readSecondaryAtMinimumVersion
+} from '#common/helpers/lagging-store.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { keyedBy, submittedKeyedBy } from './natural-keys.js'
 import { readStoredSummaryLog } from './stored-accreditation.js'
@@ -29,12 +32,14 @@ const insert = (store) => async (id, summaryLog) => {
     throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
   }
 
+  const version = 1
   store.write((primary) =>
     primary.set(validatedId, {
-      version: 1,
+      version,
       summaryLog: structuredClone(validatedSummaryLog)
     })
   )
+  return version
 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */
@@ -63,17 +68,15 @@ const update = (store, logger) => async (id, version, updates) => {
     throw Boom.conflict(conflictError.message)
   }
 
-  const written = existing.version + 1
-  store.write((primary) =>
-    primary.set(validatedId, {
-      version: written,
-      summaryLog: structuredClone({
-        ...existing.summaryLog,
-        ...validatedUpdates
-      })
-    })
-  )
-  return written
+  const written = {
+    version: existing.version + 1,
+    summaryLog: { ...existing.summaryLog, ...validatedUpdates }
+  }
+  store.write((primary) => primary.set(validatedId, structuredClone(written)))
+  return {
+    version: written.version,
+    summaryLog: fromStored(validatedId, written.summaryLog)
+  }
 }
 
 /**
@@ -102,9 +105,30 @@ const holdingFile = (secondary, fileId) =>
   [...secondary].find(([, held]) => held?.summaryLog?.file?.id === fileId) ?? []
 
 /** @param {LaggingStore<SummaryLogStore>} store */
-const findById = (store) => async (/** @type {SummaryLogId} */ id) => {
-  const validatedId = validateId(id)
-  return toVersion(validatedId, store.secondary().get(validatedId))
+const findById = (store) => {
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @returns {Promise<SummaryLogVersion | null>}
+   */
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @param {number} minimumVersion
+   * @returns {Promise<SummaryLogVersion>}
+   */
+  /**
+   * @param {SummaryLogId} id
+   * @param {number} [minimumVersion]
+   */
+  async function findSummaryLogById(id, minimumVersion) {
+    const validatedId = validateId(id)
+    return readSecondaryAtMinimumVersion(
+      () => toVersion(validatedId, store.secondary().get(validatedId)),
+      minimumVersion
+    )
+  }
+  return findSummaryLogById
 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */

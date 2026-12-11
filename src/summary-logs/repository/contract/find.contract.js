@@ -70,6 +70,40 @@ export const testFindBehaviour = (it) => {
 
         expect(result.summaryLog.organisationNumber).toBe('org-1')
       })
+
+      it('reads a log it has just inserted at the version the insert returns', async () => {
+        const id = `contract-summary-${randomUUID()}`
+
+        const written = await repository.insert(
+          id,
+          summaryLogFactory.validating({ organisationNumber: 'org-inserted' })
+        )
+        const result = await repository.findById(id, written)
+
+        expect(result.version).toBe(written)
+        expect(result.summaryLog.organisationNumber).toBe('org-inserted')
+      })
+
+      it('throws a consistency timeout when the minimum version never arrives', async () => {
+        const id = `contract-summary-${randomUUID()}`
+        await seedSummaryLog(repository, id, summaryLogFactory.validating())
+
+        await expect(repository.findById(id, 999)).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 500 },
+          message: 'Consistency timeout waiting for minimum version'
+        })
+      })
+
+      it('throws a consistency timeout when a log read at a minimum version never appears', async () => {
+        const id = `contract-nonexistent-${randomUUID()}`
+
+        await expect(repository.findById(id, 1)).rejects.toMatchObject({
+          isBoom: true,
+          output: { statusCode: 500 },
+          message: 'Consistency timeout waiting for minimum version'
+        })
+      })
     })
 
     describe('findByFileId', () => {

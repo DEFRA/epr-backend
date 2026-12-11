@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { toYear } from '#common/helpers/dates/year.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
@@ -123,6 +126,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
       loadsByReportingPeriod: expect.any(Object)
     })
 
+    await timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
     expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
 
