@@ -93,7 +93,7 @@ const flagReportsByIdempotencyKey = async (db, params) => {
   let report = await flagReport(db, params)
   while (report) {
     flagged.push(report)
-    report = await flagReport(db, params)
+    report = await flagReport(db, params) // NOSONAR(javascript:S9382) each write must land before the next can pick a different report
   }
   return flagged
 }
@@ -242,28 +242,24 @@ export const performMarkSubmittedReportsRequiringResubmission = async (
 
   const flaggedIds = latestSubmissionPerPeriod(submitted).map((doc) => doc.id)
 
-  if (flaggedIds.length === 0) {
-    return []
-  }
+  const writes = await Promise.all(
+    flaggedIds.map((id) =>
+      flagReport(db, {
+        selectFilter: { id },
+        idempotencyKeyField: 'summaryLogId',
+        idempotencyKeyValue: summaryLogId,
+        field: 'resubmissionRequired.closedPeriodRestated',
+        value: closedPeriodRestated
+      })
+    )
+  )
 
-  const flagged = []
-  for (const id of flaggedIds) {
-    const report = await flagReport(db, {
-      selectFilter: { id },
-      idempotencyKeyField: 'summaryLogId',
-      idempotencyKeyValue: summaryLogId,
-      field: 'resubmissionRequired.closedPeriodRestated',
-      value: closedPeriodRestated
-    })
-    if (report) {
-      flagged.push(report)
-    }
-  }
-
-  return flagged.map((report) => ({
-    ...report,
-    resubmissionRequired: { closedPeriodRestated }
-  }))
+  return writes
+    .filter((report) => report !== null)
+    .map((report) => ({
+      ...report,
+      resubmissionRequired: { closedPeriodRestated }
+    }))
 }
 
 /**
