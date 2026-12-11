@@ -6,7 +6,6 @@ import {
   SUMMARY_LOG_STATUS,
   calculateExpiresAt
 } from '#domain/summary-logs/status.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 import { seedSummaryLog } from './test-helpers.js'
 
 const generateOrgReg = () => ({
@@ -306,7 +305,7 @@ export const testTransitionToSubmittingExclusive = (it) => {
       expect(result.success).toBe(true)
       expect(result.version).toBe(2)
 
-      const updated = await waitForVersion(repository, logId, 2)
+      const updated = await repository.findById(logId, 2)
       expect(updated.version).toBe(2)
     })
 
@@ -368,8 +367,8 @@ export const testTransitionToSubmittingExclusive = (it) => {
 
         // Wait for eventual consistency - exactly one log will reach version 2
         await Promise.any([
-          waitForVersion(repository, logId1, 2),
-          waitForVersion(repository, logId2, 2)
+          repository.findById(logId1, 2),
+          repository.findById(logId2, 2)
         ])
 
         // Verify end state: exactly one submitting, one validated

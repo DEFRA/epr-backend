@@ -8,3 +8,7 @@ export {
   buildSummaryLogCommitFor,
   summaryLogFactory
 } from './repository/contract/test-data.js'
+export {
+  seedSummaryLog,
+  seedSummaryLogUpdate
+} from './repository/contract/test-helpers.js'

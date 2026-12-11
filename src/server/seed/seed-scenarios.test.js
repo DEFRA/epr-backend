@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { assertPresent } from '#test/type-helpers.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
+import { settled } from '#common/helpers/lagging-store.js'
 import {
   ACCREDITATION_STATUS,
   ORGANISATION_STATUS,
@@ -10,16 +11,6 @@ import {
   createEprOrganisationScenarios,
   SCENARIO_ORGANISATION_NUMBERS
 } from './seed-scenarios.js'
-
-/**
- * Wait for the inmemory repository's stale cache to sync.
- * The repository uses setImmediate for cache updates.
- *
- * Note: We can't use waitForVersion here because createEprOrganisationScenarios
- * doesn't return the created organisations, and we query by organisation number
- * rather than findById().
- */
-const waitForCacheSync = () => new Promise((resolve) => setImmediate(resolve))
 
 describe('seed-scenarios', () => {
   /** @type {import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository} */
@@ -33,6 +24,7 @@ describe('seed-scenarios', () => {
     it('creates approved, active, and active-with-rejected-accreditation scenarios', async () => {
       await createEprOrganisationScenarios(repository)
 
+      await settled()
       const scenarioOrgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
       )
@@ -53,7 +45,7 @@ describe('seed-scenarios', () => {
       ).resolves.not.toThrow()
 
       // Verify all scenarios were created successfully
-      await waitForCacheSync()
+      await settled()
       const scenarioOrgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
       )
@@ -74,7 +66,7 @@ describe('seed-scenarios', () => {
 
     it('creates an approved organisation with approved registration and accreditation', async () => {
       await createEprOrganisationScenarios(repository)
-      await waitForCacheSync()
+      await settled()
 
       const orgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -106,7 +98,7 @@ describe('seed-scenarios', () => {
 
     it('numbers registrations and accreditations in the production format', async () => {
       await createEprOrganisationScenarios(repository)
-      await waitForCacheSync()
+      await settled()
 
       const orgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -127,7 +119,7 @@ describe('seed-scenarios', () => {
 
     it('creates an active organisation with approved registration and accreditation', async () => {
       await createEprOrganisationScenarios(repository)
-      await waitForCacheSync()
+      await settled()
 
       const orgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -154,7 +146,7 @@ describe('seed-scenarios', () => {
 
     it('creates an active organisation with suspended accreditation', async () => {
       await createEprOrganisationScenarios(repository)
-      await waitForCacheSync()
+      await settled()
 
       const orgs = await repository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -185,7 +177,7 @@ describe('seed-scenarios', () => {
 
       try {
         await createEprOrganisationScenarios(repository)
-        await waitForCacheSync()
+        await settled()
 
         const orgs = await repository.findByOrganisationNumbers(
           Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -215,7 +207,7 @@ describe('seed-scenarios', () => {
 
       try {
         await createEprOrganisationScenarios(repository)
-        await waitForCacheSync()
+        await settled()
 
         const orgs = await repository.findByOrganisationNumbers(
           Object.values(SCENARIO_ORGANISATION_NUMBERS)
@@ -244,7 +236,7 @@ describe('seed-scenarios', () => {
       // First run - should create scenarios
       await createEprOrganisationScenarios(repository)
 
-      await waitForCacheSync()
+      await settled()
 
       const insertSpy = vi.spyOn(repository, 'insert')
       insertSpy.mockClear()
@@ -276,6 +268,7 @@ describe('seed-scenarios', () => {
 
       // Should have attempted all 3 scenarios despite first failing
       // The first scenario fails, so only 2 should succeed
+      await settled()
       const orgs = await failingRepository.findByOrganisationNumbers(
         Object.values(SCENARIO_ORGANISATION_NUMBERS)
       )

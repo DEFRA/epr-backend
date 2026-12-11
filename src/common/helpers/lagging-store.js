@@ -1,5 +1,6 @@
 // Node's own timers, which keep running when a test fakes timers.
 import { setImmediate } from 'node:timers'
+import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
 
 /**
  * @template T
@@ -22,6 +23,51 @@ export const settled = () => new Promise((resolve) => setImmediate(resolve))
 
 /** The test assumes time passed between a write and a later read, and could in principle fail without it. */
 export const timePassesBetweenRequests = () => settled()
+
+/**
+ * A secondary catches up on the next tick, so a version that has not arrived
+ * within this budget never will.
+ */
+const CATCH_UP_BUDGET = { budgetMs: 25, firstWaitMs: 1 }
+
+/**
+ * Reads from a lagging store's secondary at `minimumVersion` or later, as
+ * `readAtMinimumVersion` does. Each read at a minimum version first lets the
+ * store catch up, so a retry never runs ahead of the catch-up, however long
+ * the event loop is blocked. A read with no minimum version reads once, and
+ * still lags.
+ *
+ * @template {{ version: number }} T
+ * @overload
+ * @param {() => T | null} read
+ * @param {number} minimumVersion
+ * @returns {Promise<T>}
+ */
+/**
+ * @template {{ version: number }} T
+ * @overload
+ * @param {() => T | null} read
+ * @param {number} [minimumVersion]
+ * @returns {Promise<T | null>}
+ */
+/**
+ * @template {{ version: number }} T
+ * @param {() => T | null} read
+ * @param {number} [minimumVersion]
+ * @returns {Promise<T | null>}
+ */
+export async function readSecondaryAtMinimumVersion(read, minimumVersion) {
+  return minimumVersion === undefined
+    ? read()
+    : readAtMinimumVersion(
+        async () => {
+          await settled()
+          return read()
+        },
+        minimumVersion,
+        CATCH_UP_BUDGET
+      )
+}
 
 /**
  * An in-memory store whose reads lag its writes, as reads from a MongoDB

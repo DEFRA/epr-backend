@@ -30,7 +30,6 @@ import {
   prepareOrgUpdate,
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -196,8 +195,7 @@ async function buildApprovedOrgForSeed(
     ...overrides
   })
 
-  const INITIAL_VERSION = 1
-  await organisationAdministrationRepository.insert(org)
+  const insertedVersion = await organisationAdministrationRepository.insert(org)
 
   const dateRange = getValidDateRange()
   const approvedTesterEmail = getApprovedTesterEmail()
@@ -220,17 +218,15 @@ async function buildApprovedOrgForSeed(
     dateRange
   )
 
-  const written = await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
-    INITIAL_VERSION,
+    insertedVersion,
     prepareOrgUpdate(org, {
       status: ORGANISATION_STATUS.APPROVED,
       registrations: approvedRegistrations,
       accreditations: approvedAccreditations
     })
   )
-
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
@@ -264,7 +260,7 @@ async function buildActiveOrgForSeed(
     linkedAt: new Date().toISOString()
   }
 
-  const written = await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
     org.version,
     prepareOrgUpdate(org, {
@@ -279,8 +275,6 @@ async function buildActiveOrgForSeed(
       ]
     })
   )
-
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
@@ -321,15 +315,13 @@ async function buildActiveOrgWithSuspendedAccreditation(
       : acc
   )
 
-  const written = await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
     org.version,
     prepareOrgUpdate(org, {
       accreditations: updatedAccreditations
     })
   )
-
-  return waitForVersion(organisationAdministrationRepository, org.id, written)
 }
 
 /**
