@@ -9,7 +9,7 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { OrganisationReadRepository, Registration } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository, WasteRecordState } from '#waste-records/repository/port.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
  * @import { IncompleteLoadsStream } from './records.js'
  */
@@ -28,10 +28,13 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  */
 
 /**
- * The stream, its latest submitted log and how the next year links to it come
- * with `available`, so a reader serves what decided it.
+ * The stream, its latest submitted log, how the next year links to it and its
+ * incomplete loads come with `available`, so a reader serves what decided it.
  *
- * @typedef {({ status: typeof INCOMPLETE_LOADS_STATUS.AVAILABLE } & IncompleteLoadsStream) | {
+ * @typedef {({
+ *   status: typeof INCOMPLETE_LOADS_STATUS.AVAILABLE,
+ *   loads: WasteRecordState[]
+ * } & IncompleteLoadsStream) | {
  *   status: Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>
  * }} IncompleteLoadsStanding
  */
@@ -69,5 +72,5 @@ export const incompleteLoadsStatusOf = async (
   const loads = await incompleteLoadsOf(repositories, stream)
   return loads.length === 0
     ? { status: INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS }
-    : { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream }
+    : { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream, loads }
 }

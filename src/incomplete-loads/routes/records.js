@@ -105,12 +105,8 @@ const recordsAt = (accredited) => ({
     if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
       throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
     }
-    const { ledgerId, summaryLog, linking } = standing
-    const loads = await incompleteLoadsTableOf(request, {
-      ledgerId,
-      summaryLog,
-      linking
-    })
+    const { ledgerId, summaryLog } = standing
+    const table = await incompleteLoadsTableOf(request, standing)
 
     request.logger.info({
       message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber ?? 'none'}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,
@@ -123,7 +119,7 @@ const recordsAt = (accredited) => ({
 
     const name = ledgerId.accreditationNumber ?? ledgerId.registrationNumber
     return h
-      .response(await incompleteLoadsCsv(loads))
+      .response(await incompleteLoadsCsv(table))
       .type('text/csv; charset=utf-8')
       .header(
         'Content-Disposition',

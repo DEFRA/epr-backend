@@ -11,7 +11,7 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository, WasteRecordState } from '#waste-records/repository/port.js'
  * @import { SubmittedSummaryLog } from './status.js'
  */
 
@@ -108,14 +108,16 @@ export const incompleteLoadsOf = async (
  * gives it.
  *
  * @param {RecordsRepositories} repositories
- * @param {IncompleteLoadsStream} stream
+ * @param {IncompleteLoadsStream & { loads: WasteRecordState[] }} stream
  * @returns {Promise<IncompleteLoadsTable>}
  */
-export const incompleteLoadsTableOf = async (repositories, stream) => {
-  const { previousYearTable: table } = stream.linking
+export const incompleteLoadsTableOf = async (
+  repositories,
+  { ledgerId, linking, loads }
+) => {
+  const { previousYearTable: table } = linking
   const { identifyingColumns: columns, rowIdField } = table
-  const loads = await incompleteLoadsOf(repositories, stream)
-  const linkingRowIds = await linkingRowIdsOf(repositories, stream.ledgerId)
+  const linkingRowIds = await linkingRowIdsOf(repositories, ledgerId)
   return {
     header: columns.flatMap(({ field, heading }) =>
       field === rowIdField ? [heading, LINKED_FROM_HEADING] : [heading]
