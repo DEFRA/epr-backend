@@ -2,6 +2,7 @@ import Joi from 'joi'
 
 import { startOfDay } from '#common/helpers/date-formatter.js'
 import { fetchJson } from '#common/helpers/fetch-json.js'
+import { isOneOf } from '#common/helpers/is-one-of.js'
 import {
   REG_ACCRED_REQUEST_TIMEOUT_MS,
   regAccredRequestOptions
@@ -27,7 +28,7 @@ import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js
  *   registrationNumber: string
  *   accreditationNumber: string
  *   accreditationYear: number
- *   latestStatus: { status: AccreditationStatus, recordedAt: Date }
+ *   statusHistory: { status: AccreditationStatus, recordedAt: Date }[]
  *   statusTimeline: { status: AccreditationStatus, effectiveFromDate: CalendarDate }[]
  *   tonnageBand: ExternalAccreditation['prnIssuance']['tonnageBand']
  *   overseasSites?: unknown[]
@@ -78,13 +79,15 @@ const regAccredAccreditationSummarySchema = Joi.object({
     .valid(Joi.ref('$year'))
     .required()
     .messages({ 'any.only': '{{#label}} must be {{$year}}' }),
-  latestStatus: Joi.object({
-    status: accreditationStatusSchema.required(),
-    // Reg Accred writes it with no, or fewer than three, fractional digits
-    // at times, so any ISO 8601 date-time is accepted.
-    recordedAt: Joi.date().iso().required()
-  })
-    .unknown(true)
+  statusHistory: Joi.array()
+    .items(
+      Joi.object({
+        status: Joi.string(),
+        // Reg Accred writes it with no, or fewer than three, fractional
+        // digits at times, so any ISO 8601 date-time is accepted.
+        recordedAt: Joi.date().iso().required()
+      }).unknown(true)
+    )
     .required(),
   statusTimeline: Joi.array()
     .items(
@@ -93,6 +96,7 @@ const regAccredAccreditationSummarySchema = Joi.object({
         effectiveFromDate: effectiveFromDateSchema
       }).unknown(true)
     )
+    .min(1)
     .required(),
   tonnageBand: tonnageBandSchema.required(),
   // Each site is validated on its own, so a site the read model cannot
@@ -133,9 +137,21 @@ const regAccredOverseasSiteSchema = Joi.object({
 }).unknown(true)
 
 /**
- * The item with its numbers trimmed and upper-cased, or `null`, reported
- * through `onDrop`, when the read model cannot represent it or it is not for
- * the year asked for.
+ * The changes in a served status history to a status the read model knows.
+ *
+ * @param {{ status?: string, recordedAt: Date }[]} statusHistory
+ * @returns {RegAccredAccreditationSummary['statusHistory']}
+ */
+const knownChanges = (statusHistory) =>
+  statusHistory.flatMap(({ status, recordedAt }) =>
+    isOneOf(ACCREDITATION_STATUSES, status) ? [{ status, recordedAt }] : []
+  )
+
+/**
+ * The item with its numbers trimmed and upper-cased and only the changes to
+ * a status the read model knows kept in its status history, or `null`,
+ * reported through `onDrop`, when the read model cannot represent it, it has
+ * no such change, or it is not for the year asked for.
  *
  * @param {unknown} item
  * @param {Year} year
@@ -143,18 +159,25 @@ const regAccredOverseasSiteSchema = Joi.object({
  * @returns {RegAccredAccreditationSummary | null}
  */
 const toValidSummary = (item, year, onDrop) => {
+  /** @param {string} reason */
+  const drop = (reason) => {
+    const { accreditationNumber = 'with no number' } =
+      /** @type {{ accreditationNumber?: unknown }} */ (item ?? {})
+    onDrop(
+      `Reg Accred accreditation ${accreditationNumber} is invalid: ${reason}`
+    )
+    return null
+  }
   const { value, error } = regAccredAccreditationSummarySchema.validate(item, {
     context: { year }
   })
   if (error) {
-    const { accreditationNumber = 'with no number' } =
-      /** @type {{ accreditationNumber?: unknown }} */ (item ?? {})
-    onDrop(
-      `Reg Accred accreditation ${accreditationNumber} is invalid: ${error.message}`
-    )
-    return null
+    return drop(error.message)
   }
-  return value
+  const statusHistory = knownChanges(value.statusHistory)
+  return statusHistory.length === 0
+    ? drop('"statusHistory" has no status the read model knows')
+    : { ...value, statusHistory }
 }
 
 /**
@@ -171,6 +194,30 @@ const toTimeline = (statusTimeline) =>
       at: startOfDay(effectiveFromDate).toISOString()
     }))
     .toSorted((one, other) => one.at.localeCompare(other.at))
+
+/**
+ * The status in effect at `now`, or
+ * - the first entry when now is before the start of the timeline
+ * - the last entry when now is after the end of the timeline
+ *
+ * @param {ExternalAccreditation['status']['timeline']} timeline - oldest first, never empty
+ * @param {Date} now
+ * @returns {AccreditationStatus}
+ */
+const statusAt = (timeline, now) =>
+  (timeline.findLast(({ at }) => new Date(at) <= now) ?? timeline[0]).status
+
+/**
+ * When Reg Accred last recorded a change to the status. Its history is in no
+ * particular order, so this is the latest of them.
+ *
+ * @param {RegAccredAccreditationSummary['statusHistory']} statusHistory - never empty
+ * @returns {string}
+ */
+const lastRecordedAt = (statusHistory) =>
+  new Date(
+    Math.max(...statusHistory.map(({ recordedAt }) => recordedAt.getTime()))
+  ).toISOString()
 
 /**
  * A served value as text, or nothing where it is not a non-empty string.
@@ -262,11 +309,13 @@ const toAccreditedOverseasSites = (accreditationNumber, served, onDrop) => {
 
 /**
  * @param {RegAccredAccreditationSummary} summary
+ * @param {Date} now - when its current status is taken
  * @param {OnDrop} onDrop
  * @returns {ExternalAccreditation}
  */
-const toExternalAccreditation = (summary, onDrop) =>
-  /** @type {ExternalAccreditation} */ (
+const toExternalAccreditation = (summary, now, onDrop) => {
+  const timeline = toTimeline(summary.statusTimeline)
+  return /** @type {ExternalAccreditation} */ (
     /** @type {unknown} */ ({
       organisationNumber: String(summary.organisationNumber),
       registrationNumber: summary.registrationNumber,
@@ -274,9 +323,9 @@ const toExternalAccreditation = (summary, onDrop) =>
       accreditationNumber: summary.accreditationNumber,
       prnIssuance: { tonnageBand: summary.tonnageBand },
       status: {
-        current: summary.latestStatus.status,
-        lastUpdatedAt: summary.latestStatus.recordedAt.toISOString(),
-        timeline: toTimeline(summary.statusTimeline)
+        current: statusAt(timeline, now),
+        lastUpdatedAt: lastRecordedAt(summary.statusHistory),
+        timeline
       },
       ...(summary.overseasSites && {
         overseasSites: toAccreditedOverseasSites(
@@ -287,6 +336,7 @@ const toExternalAccreditation = (summary, onDrop) =>
       })
     })
   )
+}
 
 /**
  * A page of `GET /v1/accreditations`, its items not yet validated.
@@ -357,8 +407,9 @@ export const createRegAccredAccreditationsLoader =
       year,
       organisationNumber && { organisationNumber }
     )
+    const now = new Date()
     return accreditations
       .map((item) => toValidSummary(item, year, onDrop))
       .filter((summary) => summary !== null)
-      .map((summary) => toExternalAccreditation(summary, onDrop))
+      .map((summary) => toExternalAccreditation(summary, now, onDrop))
   }

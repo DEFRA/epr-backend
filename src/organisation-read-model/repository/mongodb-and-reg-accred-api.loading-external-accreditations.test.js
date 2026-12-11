@@ -76,25 +76,17 @@ const accreditedSite = (siteId, orsId, effectiveFrom, status = 'approved') => ({
   operationCodes: ['R3'],
   isEu: true,
   isOecd: true,
-  latestStatus: {
-    status,
-    effectiveFromDate: effectiveFrom,
-    effectiveToDate: null,
-    recordedAt: '2026-11-19T09:48:05.144Z'
-  },
   statusHistory: [
     {
       status,
       effectiveFromDate: effectiveFrom,
-      effectiveToDate: null,
       recordedAt: '2026-11-19T09:48:05.144Z'
     }
   ],
   statusTimeline: [
     {
       status,
-      effectiveFromDate: effectiveFrom,
-      effectiveToDate: null
+      effectiveFromDate: effectiveFrom
     }
   ],
   interimSites: []
@@ -169,17 +161,17 @@ const serveRegAccred = ({
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType,
-            latestStatus: {
-              status: 'approved',
-              effectiveFromDate: '2027-01-01',
-              effectiveToDate: null,
-              recordedAt: '2026-11-19T09:48:05.144Z'
-            },
-            statusTimeline: [
+            statusHistory: [
               {
                 status: 'approved',
                 effectiveFromDate: '2027-01-01',
-                effectiveToDate: null
+                recordedAt: '2026-11-19T09:48:05.144Z'
+              }
+            ],
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01'
               }
             ],
             tonnageBand: 'up_to_500',
@@ -625,10 +617,12 @@ describe('loading external accreditations', () => {
                 accreditationNumber: REG_ACCRED_ACCREDITATION_NUMBER,
                 accreditationYear: 2027,
                 wasteProcessingType: 'reprocessor',
-                latestStatus: {
-                  status: 'withdrawn',
-                  recordedAt: '2026-11-19T09:48:05.144Z'
-                },
+                statusHistory: [
+                  {
+                    status: 'withdrawn',
+                    recordedAt: '2026-11-19T09:48:05.144Z'
+                  }
+                ],
                 statusTimeline: [
                   { status: 'withdrawn', effectiveFromDate: '2027-01-01' }
                 ],
