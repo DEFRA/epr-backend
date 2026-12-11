@@ -148,7 +148,7 @@ describe('GET the incomplete loads check', () => {
     server.inject({ method: 'GET', url, headers, ...asServiceMaintainer() })
 
   describe('for an accreditation', () => {
-    it('is available, with a records link, when the accreditation held in the year has a submitted log', async () => {
+    it('has no incomplete loads, with no records link, when the latest submitted log of the accreditation held in the year has none', async () => {
       await submit(accreditedLedgerId)
 
       const response = await get(accreditedCheck(EXPORTER_NUMBER))
@@ -158,11 +158,8 @@ describe('GET the incomplete loads check', () => {
         data: {
           type: 'incompleteLoads',
           id: `${organisationNumber}/${EXPORTER_NUMBER}/accreditations/${YEAR}`,
-          links: {
-            self: accreditedCheck(EXPORTER_NUMBER),
-            records: `${accreditedCheck(EXPORTER_NUMBER)}/records.csv`
-          },
-          attributes: { status: 'available' }
+          links: { self: accreditedCheck(EXPORTER_NUMBER) },
+          attributes: { status: 'noIncompleteLoads' }
         },
         links: { self: accreditedCheck(EXPORTER_NUMBER) }
       })
@@ -200,7 +197,7 @@ describe('GET the incomplete loads check', () => {
   })
 
   describe('for a registered-only stream', () => {
-    it('is available, with a records link, when the stream has a submitted log', async () => {
+    it('has no incomplete loads, with no records link, when the latest submitted log has none', async () => {
       await submit(registeredOnlyLedgerId)
 
       const response = await get(registeredOnlyCheck(REGISTERED_ONLY_NUMBER))
@@ -210,11 +207,8 @@ describe('GET the incomplete loads check', () => {
         data: {
           type: 'incompleteLoads',
           id: `${organisationNumber}/${REGISTERED_ONLY_NUMBER}/${YEAR}`,
-          links: {
-            self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER),
-            records: `${registeredOnlyCheck(REGISTERED_ONLY_NUMBER)}/records.csv`
-          },
-          attributes: { status: 'available' }
+          links: { self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER) },
+          attributes: { status: 'noIncompleteLoads' }
         },
         links: { self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER) }
       })
