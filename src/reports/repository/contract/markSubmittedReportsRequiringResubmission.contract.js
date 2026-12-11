@@ -76,6 +76,30 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       expect(report.resubmissionRequired).toEqual(expectedResubmission)
     })
 
+    it('flags the latest submitted report of every affected period', async () => {
+      const january = await createAndSubmitReport(repository)
+      const february = await createAndSubmitReport(repository, {
+        period: MONTHLY_PERIODS.February
+      })
+
+      const flagged = await callMark({
+        periods: [
+          period(MONTHLY_PERIODS.January),
+          period(MONTHLY_PERIODS.February)
+        ]
+      })
+
+      expect(flagged.map((report) => report.reportId).sort()).toEqual(
+        [january, february].sort()
+      )
+
+      await settled()
+      for (const reportId of [january, february]) {
+        const report = await repository.findReportById(reportId)
+        expect(report.resubmissionRequired).toEqual(expectedResubmission)
+      }
+    })
+
     it('does not touch submitted reports in periods that were not listed', async () => {
       await createAndSubmitReport(repository, {
         period: MONTHLY_PERIODS.January

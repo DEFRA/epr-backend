@@ -393,17 +393,17 @@
  *   Marks all active (in_progress / ready_to_submit) reports as stale for the given org/reg/year,
  *   skipping any report already built from `summaryLogId` or already stale from it.
  *   Sets `stale.summaryLogChanged`, leaving `stale.prnCancelled` untouched if present.
- *   Returns the per-report stale details for auditing.
+ *   Returns the reports this call flagged, with the details for auditing them.
  * @property {(params: MarkActiveReportsStaleForPrnCancellationParams) => Promise<MarkReportStaleResult[]>} markActiveReportsStaleForPrnCancellation
  *   Marks the active (in_progress / ready_to_submit) report for the given org/reg/period
  *   as stale for a PRN cancellation, skipping it if already flagged for this `prnId`.
  *   Sets `stale.prnCancelled`, leaving `stale.summaryLogChanged` untouched if present.
- *   Returns the per-report stale details for auditing (empty array if no active report
- *   exists for the period).
+ *   Returns the reports this call flagged, with the details for auditing them
+ *   (empty array if no active report exists for the period).
  * @property {(params: MarkSubmittedReportsRequiringResubmissionParams) => Promise<MarkSubmittedReportRequiringResubmissionResult[]>} markSubmittedReportsRequiringResubmission
  *   For each given period, flags the latest submitted report as requiring resubmission,
  *   skipping any report already flagged from `summaryLogId`.
- *   Returns the per-report details for auditing.
+ *   Returns the reports this call flagged, with the details for auditing them.
  * @property {(params: MarkSubmittedReportRequiringResubmissionByOperatorParams) => Promise<ReportRequiringResubmission | null>} markSubmittedReportRequiringResubmissionByOperator
  *   Flags the exact report identified by `submissionNumber` as requiring
  *   resubmission at the operator's own request, conditional on it still

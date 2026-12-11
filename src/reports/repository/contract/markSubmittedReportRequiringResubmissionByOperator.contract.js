@@ -77,7 +77,6 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
         )
       expect(first).not.toBeNull()
 
-      await settled()
       const second =
         await repository.markSubmittedReportRequiringResubmissionByOperator(
           DEFAULT_PARAMS

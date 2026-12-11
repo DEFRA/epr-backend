@@ -1,4 +1,5 @@
 import { settled } from '#common/helpers/lagging-store.js'
+import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
@@ -60,6 +61,35 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       })
     })
 
+    it('marks every active report of the year stale and returns each once', async () => {
+      const { id: january } = await repository.createReport(
+        buildCreateReportParams()
+      )
+      const { id: february } = await repository.createReport(
+        buildCreateReportParams({ period: MONTHLY_PERIODS.February })
+      )
+      await repository.createReport(buildCreateReportParams(NEXT_YEAR_REPORT))
+      await createAndSubmitReport(repository, {
+        period: MONTHLY_PERIODS.March
+      })
+
+      const reportsMarkedStale =
+        await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
+
+      expect(
+        reportsMarkedStale.map((report) => report.reportId).sort()
+      ).toEqual([january, february].sort())
+
+      await settled()
+      for (const reportId of [january, february]) {
+        const report = await repository.findReportById(reportId)
+        expect(report.stale.summaryLogChanged).toEqual({
+          uploadedAt: UPLOADED_AT,
+          summaryLogId: SL_ID
+        })
+      }
+    })
+
     it('flags and returns a report that no read has caught up with yet', async () => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
@@ -115,7 +145,6 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
 
-      await settled()
       const second =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(second).toEqual([])
@@ -130,7 +159,6 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       const first =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
-      await settled()
 
       const second = await repository.markActiveReportsStaleForSummaryLog({
         ...DEFAULT_PARAMS,
@@ -175,7 +203,6 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         prnId: 'prn-1',
         occurredAt: '2026-05-01T00:00:00.000Z'
       })
-      await settled()
 
       await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       await settled()

@@ -112,7 +112,6 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         )
       expect(first).toHaveLength(1)
 
-      await settled()
       const second =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -131,7 +130,6 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
           DEFAULT_PARAMS
         )
       expect(first).toHaveLength(1)
-      await settled()
 
       const second = await repository.markActiveReportsStaleForPrnCancellation({
         ...DEFAULT_PARAMS,
@@ -160,7 +158,6 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         summaryLogId: 'sl-new',
         uploadedAt: '2026-05-01T00:00:00.000Z'
       })
-      await settled()
 
       await repository.markActiveReportsStaleForPrnCancellation(DEFAULT_PARAMS)
       await settled()
