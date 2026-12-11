@@ -125,7 +125,7 @@ export const incompleteLoadsTableOf = async (
       field === rowIdField ? [heading, LINKED_FROM_HEADING] : [heading]
     ),
     rows: loads
-      .sort((a, b) => byRowId(a.rowId, b.rowId))
+      .toSorted((a, b) => byRowId(a.rowId, b.rowId))
       .map(({ rowId, data }) => {
         const coerced = coerceRowData(data, table).data
         return columns.flatMap(({ field }) =>
