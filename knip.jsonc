@@ -5,6 +5,10 @@
     "scripts/generate-summary-log-rules.mjs",
     "scripts/mongo-performance-test/*/benchmark-*.js"
   ],
+  // The pre-commit hook passes the suite config to lint-staged by path.
+  "lint-staged": {
+    "config": [".lintstagedrc.mjs", ".husky/lint-staged-suite.mjs"]
+  },
   // Each module's callers reach past its interface until the modular-monolith
   // boundary lint covers it. Remove an entry once knip hints it is stale.
   "ignoreFiles": [
