@@ -4,7 +4,7 @@ export {
   createMongoSummaryLogRowStatesRepository,
   SUMMARY_LOG_ROW_STATES_COLLECTION_NAME
 } from './repository/mongodb.js'
-export { createTonnageQuery } from './repository/tonnage-query.mongodb.js'
+export { createMongoTonnageQuery } from './repository/tonnage-query.mongodb.js'
 export {
   DEFAULT_LEDGER_ID,
   DEFAULT_YEAR,
