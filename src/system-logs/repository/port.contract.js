@@ -1,7 +1,6 @@
 import { describe, expect } from 'vitest'
 import { randomUUID } from 'crypto'
 
-import { settled } from '#common/helpers/lagging-store.js'
 import { buildSystemLog } from './contract/test-data.js'
 import { seedSystemLogs } from './contract/seed-system-logs.js'
 
@@ -22,7 +21,8 @@ export const testSystemLogsRepositoryContract = (it) => {
   describe('find', () => {
     describe('filtering', () => {
       it('returns logs matching the provided userId', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -31,6 +31,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ userId, id: 1 }),
           buildSystemLog({ userId: randomUUID(), id: 2 })
         )
@@ -42,7 +43,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns logs matching the provided sub-category', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -51,6 +53,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ subCategory, id: 1 }),
           buildSystemLog({
             subCategory: `Organisations-${randomUUID()}`,
@@ -68,7 +71,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns logs matching the provided organisation ID', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -77,6 +81,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ organisationId, id: 1 }),
           buildSystemLog({ organisationId: randomUUID(), id: 2 })
         )
@@ -91,7 +96,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns logs matching the provided organisation number', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -100,6 +106,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ organisationNumber, id: 1 }),
           buildSystemLog({ organisationNumber: randomUUID(), id: 2 })
         )
@@ -113,7 +120,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns logs recording either the organisation id or number', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -123,6 +131,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ organisationId, id: 1 }),
           buildSystemLog({ organisationNumber, id: 2 }),
           buildSystemLog({
@@ -142,7 +151,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns logs matching combined filters', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -153,6 +163,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({ organisationId, userId, subCategory, id: 1 }),
           buildSystemLog({
             organisationId,
@@ -199,7 +210,10 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     describe('ordering', () => {
-      it('returns logs newest first', async ({ systemLogsRepository }) => {
+      it('returns logs newest first', async ({
+        systemLogsRepository,
+        replication
+      }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
@@ -207,6 +221,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           buildSystemLog({
             userId,
             createdAt: new Date('2025-01-01'),
@@ -227,37 +242,9 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     describe('forward pagination', () => {
-      it('respects the limit parameter', async ({ systemLogsRepository }) => {
-        /** @type {SystemLogsRepository} */
-        const repository = systemLogsRepository()
-
-        const userId = randomUUID()
-
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
-
-        const result = await repository.find({ userId, limit: 2 })
-
-        expect(result.systemLogs).toHaveLength(2)
-      })
-
-      it('returns hasNext true with a nextCursor when more items exist', async ({
-        systemLogsRepository
-      }) => {
-        /** @type {SystemLogsRepository} */
-        const repository = systemLogsRepository()
-
-        const userId = randomUUID()
-
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
-
-        const result = await repository.find({ userId, limit: 2 })
-
-        expect(result.hasNext).toBe(true)
-        expect(result.nextCursor).not.toBeNull()
-      })
-
-      it('returns hasNext false when all items fit within the limit', async ({
-        systemLogsRepository
+      it('respects the limit parameter', async ({
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -266,6 +253,48 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
+
+        const result = await repository.find({ userId, limit: 2 })
+
+        expect(result.systemLogs).toHaveLength(2)
+      })
+
+      it('returns hasNext true with a nextCursor when more items exist', async ({
+        systemLogsRepository,
+        replication
+      }) => {
+        /** @type {SystemLogsRepository} */
+        const repository = systemLogsRepository()
+
+        const userId = randomUUID()
+
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
+
+        const result = await repository.find({ userId, limit: 2 })
+
+        expect(result.hasNext).toBe(true)
+        expect(result.nextCursor).not.toBeNull()
+      })
+
+      it('returns hasNext false when all items fit within the limit', async ({
+        systemLogsRepository,
+        replication
+      }) => {
+        /** @type {SystemLogsRepository} */
+        const repository = systemLogsRepository()
+
+        const userId = randomUUID()
+
+        await seedSystemLogs(
+          repository,
+          replication,
           buildSystemLog({ userId, id: 1 }),
           buildSystemLog({ userId, id: 2 })
         )
@@ -278,14 +307,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('reports hasPrev false on the first page', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
 
         const result = await repository.find({ userId, limit: 2 })
 
@@ -294,14 +328,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('returns the next page and reports hasPrev true when given a cursor', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
 
         const page1 = await repository.find({ userId, limit: 1 })
         const page2 = await repository.find({
@@ -320,7 +359,8 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('paginates forward through all results without duplicates', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
@@ -329,6 +369,7 @@ export const testSystemLogsRepositoryContract = (it) => {
 
         await seedSystemLogs(
           repository,
+          replication,
           ...buildSystemLogsFor(userId, 5),
           buildSystemLog({ userId: randomUUID(), id: 99 })
         )
@@ -357,14 +398,19 @@ export const testSystemLogsRepositoryContract = (it) => {
 
     describe('backward pagination', () => {
       it('direction=prev returns the page immediately newer than the cursor', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 5))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 5)
+        )
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -386,14 +432,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('direction=prev always reports hasNext true', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
 
         const page1 = await repository.find({ userId, limit: 1 })
         const page2 = await repository.find({
@@ -413,14 +464,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('direction=prev reports hasPrev false when no older page exists', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 4))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 4)
+        )
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -440,14 +496,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('direction=prev returns the page nearest the cursor when more newer rows exist', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 6))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 6)
+        )
 
         const page1 = await repository.find({ userId, limit: 2 })
         const page2 = await repository.find({
@@ -477,14 +538,19 @@ export const testSystemLogsRepositoryContract = (it) => {
       })
 
       it('direction=prev returns an empty result with hasNext false when nothing is newer', async ({
-        systemLogsRepository
+        systemLogsRepository,
+        replication
       }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
 
         const userId = randomUUID()
 
-        await seedSystemLogs(repository, ...buildSystemLogsFor(userId, 3))
+        await seedSystemLogs(
+          repository,
+          replication,
+          ...buildSystemLogsFor(userId, 3)
+        )
 
         const newestPage = await repository.find({ userId, limit: 1 })
         const result = await repository.find({
@@ -505,13 +571,15 @@ export const testSystemLogsRepositoryContract = (it) => {
 
   describe('findSummaryLogSubmitActors', () => {
     it('returns the submitter and summary-log id for each requested document', async ({
-      systemLogsRepository
+      systemLogsRepository,
+      replication
     }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
       await seedSystemLogs(
         repository,
+        replication,
         buildSystemLog({
           userId: 'user-1',
           email: 'alice@example.com',
@@ -537,13 +605,15 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     it('excludes other actions and other sub-categories', async ({
-      systemLogsRepository
+      systemLogsRepository,
+      replication
     }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
       await seedSystemLogs(
         repository,
+        replication,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'upload',
@@ -577,13 +647,15 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     it('excludes submit logs for documents that were not requested', async ({
-      systemLogsRepository
+      systemLogsRepository,
+      replication
     }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
       await seedSystemLogs(
         repository,
+        replication,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
@@ -613,13 +685,15 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     it('returns an empty array for an empty list of document ids', async ({
-      systemLogsRepository
+      systemLogsRepository,
+      replication
     }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
       await seedSystemLogs(
         repository,
+        replication,
         buildSystemLog({
           subCategory: 'summary-log',
           action: 'submit',
@@ -633,13 +707,15 @@ export const testSystemLogsRepositoryContract = (it) => {
     })
 
     it('returns the most recent submit first when a document is submitted more than once', async ({
-      systemLogsRepository
+      systemLogsRepository,
+      replication
     }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
       await seedSystemLogs(
         repository,
+        replication,
         buildSystemLog({
           userId: 'first-user',
           subCategory: 'summary-log',
@@ -661,7 +737,10 @@ export const testSystemLogsRepositoryContract = (it) => {
   })
 
   describe('insertMany', () => {
-    it('inserts all provided system logs', async ({ systemLogsRepository }) => {
+    it('inserts all provided system logs', async ({
+      systemLogsRepository,
+      replication
+    }) => {
       /** @type {SystemLogsRepository} */
       const repository = systemLogsRepository()
 
@@ -671,7 +750,7 @@ export const testSystemLogsRepositoryContract = (it) => {
         buildSystemLog({ userId, id: 1 }),
         buildSystemLog({ userId, id: 2 })
       ])
-      await settled()
+      await replication.settled()
 
       const result = await repository.find({ userId, limit: DEFAULT_LIMIT })
 
@@ -709,13 +788,13 @@ export const testSystemLogsRepositoryContract = (it) => {
 
     it.for(writes)(
       'is not recorded as null by %s',
-      async ([, write], { systemLogsRepository }) => {
+      async ([, write], { systemLogsRepository, replication }) => {
         /** @type {SystemLogsRepository} */
         const repository = systemLogsRepository()
         const userId = randomUUID()
 
         await write(repository, withUndefinedNumber(userId))
-        await settled()
+        await replication.settled()
 
         const { systemLogs } = await repository.find({
           userId,

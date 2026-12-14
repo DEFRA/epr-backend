@@ -3,29 +3,35 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 /** @import { ServerApp } from '#common/hapi-types.js' */
 /** @import { OrsImportsRepository } from './port.js' */
+/** @import { Replication } from '#common/helpers/lagging-store.js' */
 
 import {
   createInMemoryOrsImportsRepository,
   createInMemoryOrsImportsRepositoryPlugin
 } from './inmemory.js'
 import { ORS_IMPORT_STATUS } from '../../domain/import-status.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 /**
  * Creates the import a test needs and waits until it can be read.
  * @param {OrsImportsRepository} repository
+ * @param {Replication} replication - the replication that owns the
+ *   repository's store
  * @param {Parameters<OrsImportsRepository['create']>[0]} importDoc
  */
-const seedImport = async (repository, importDoc) => {
+const seedImport = async (repository, replication, importDoc) => {
   await repository.create(importDoc)
-  await settled()
+  await replication.settled()
 }
 
 describe('In-memory ORS imports repository', () => {
   let repository
+  /** @type {Replication} */
+  let replication
 
   beforeEach(() => {
-    const factory = createInMemoryOrsImportsRepository()
+    replication = createReplication()
+    const factory = createInMemoryOrsImportsRepository(replication)
     repository = factory()
   })
 
@@ -67,7 +73,7 @@ describe('In-memory ORS imports repository', () => {
 
   describe('findById', () => {
     it('returns the import document', async () => {
-      await seedImport(repository, {
+      await seedImport(repository, replication, {
         _id: 'import-1',
         status: ORS_IMPORT_STATUS.PREPROCESSING,
         files: []
@@ -91,7 +97,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await settled()
+      await replication.settled()
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
     })
@@ -109,7 +115,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(true)
-      await settled()
+      await replication.settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.PROCESSING)
       expect(after.updatedAt).toBeDefined()
@@ -123,7 +129,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
-      await settled()
+      await replication.settled()
 
       const after = await repository.findById('import-1')
       expect(after.expiresAt).toBeNull()
@@ -142,7 +148,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await settled()
+      await replication.settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
     })
@@ -160,7 +166,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
-      await settled()
+      await replication.settled()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.FAILED)
     })
@@ -173,7 +179,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
-      await settled()
+      await replication.settled()
 
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
@@ -200,7 +206,7 @@ describe('In-memory ORS imports repository', () => {
       }
 
       await repository.recordFileResult('import-1', 1, result)
-      await settled()
+      await replication.settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files[0].result).toBeUndefined()
@@ -209,7 +215,7 @@ describe('In-memory ORS imports repository', () => {
 
     it('does nothing when recording result for nonexistent import', async () => {
       await repository.recordFileResult('nonexistent', 0, { status: 'success' })
-      await settled()
+      await replication.settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
@@ -230,7 +236,7 @@ describe('In-memory ORS imports repository', () => {
       ]
 
       await repository.addFiles('import-1', files)
-      await settled()
+      await replication.settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -248,7 +254,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('import-1', [
         { fileId: 'f2', fileName: 'b.xlsx', s3Uri: 's3://bucket/f2' }
       ])
-      await settled()
+      await replication.settled()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -259,7 +265,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('nonexistent', [
         { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
       ])
-      await settled()
+      await replication.settled()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
@@ -280,7 +286,7 @@ describe('In-memory ORS imports repository', () => {
     })
 
     it('serves the previous status straight after an update', async () => {
-      await seedImport(repository, preprocessing())
+      await seedImport(repository, replication, preprocessing())
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
 
@@ -289,7 +295,7 @@ describe('In-memory ORS imports repository', () => {
     })
 
     it('serves the previous files straight after adding some', async () => {
-      await seedImport(repository, preprocessing())
+      await seedImport(repository, replication, preprocessing())
 
       await repository.addFiles('import-1', [
         { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
@@ -308,7 +314,7 @@ describe('In-memory ORS imports repository', () => {
     })
 
     it('refuses to move an import on from a terminal status the lagging reads cannot see yet', async () => {
-      await seedImport(repository, preprocessing())
+      await seedImport(repository, replication, preprocessing())
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
 
       expect(

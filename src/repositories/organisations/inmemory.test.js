@@ -12,18 +12,26 @@ import {
   REGISTRATION_STATUS
 } from '#domain/organisations/model.js'
 import { partialMock } from '#test/type-helpers.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
 /** @import { OrganisationsRepositoryFactory } from './port.js' */
+/** @import { Replication } from '#common/helpers/lagging-store.js' */
 
 const it = base.extend({
-  organisationsRepository: async (
+  replication: async (
     // eslint-disable-next-line no-empty-pattern
     /** @type {object} */ {},
+    /** @type {(replication: Replication) => Promise<void>} */ use
+  ) => {
+    await use(createReplication())
+  },
+  organisationsRepository: async (
+    /** @type {{ replication: Replication }} */ { replication },
     /** @type {(factory: OrganisationsRepositoryFactory) => Promise<void>} */ use
   ) => {
-    const factory = createInMemoryOrganisationsRepository([])
+    const factory = createInMemoryOrganisationsRepository([], replication)
     await use(factory)
   }
 })

@@ -1,3 +1,4 @@
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
 
@@ -68,7 +69,9 @@ describe('Repeated uploads of identical data', () => {
     beforeEach(async () => {
       const mockLogger = createMockLogger()
 
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
       const uploadsRepository = createInMemoryUploadsRepository()
 
@@ -242,6 +245,7 @@ describe('Repeated uploads of identical data', () => {
       })
 
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,

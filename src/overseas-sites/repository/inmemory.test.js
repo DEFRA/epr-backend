@@ -1,18 +1,22 @@
 import { it as base, describe, expect } from 'vitest'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { buildOverseasSite } from './contract/test-data.js'
 import { seedOverseasSites } from './contract/seed-overseas-sites.js'
 import { createInMemoryOverseasSitesRepository } from './inmemory.plugin.js'
 import { testOverseasSitesRepositoryContract } from './port.contract.js'
 
 /** @import { OverseasSitesRepository } from './port.js' */
+/** @import { Replication } from '#common/helpers/lagging-store.js' */
 
 const it =
-  /** @type {import('vitest').TestAPI<{ overseasSitesRepository: OverseasSitesRepository }>} */ (
+  /** @type {import('vitest').TestAPI<{ replication: Replication, overseasSitesRepository: OverseasSitesRepository }>} */ (
     base.extend({
       // eslint-disable-next-line no-empty-pattern
-      overseasSitesRepository: async ({}, use) => {
-        const factory = createInMemoryOverseasSitesRepository([])
+      replication: async ({}, use) => {
+        await use(createReplication())
+      },
+      overseasSitesRepository: async ({ replication }, use) => {
+        const factory = createInMemoryOverseasSitesRepository([], replication)
         const repository = factory()
         await use(repository)
       }
@@ -32,10 +36,11 @@ describe('In-memory overseas sites repository', () => {
     })
 
     it('finds a created site once the write has settled', async ({
-      overseasSitesRepository
+      overseasSitesRepository,
+      replication
     }) => {
       const created = await overseasSitesRepository.create(buildOverseasSite())
-      await settled()
+      await replication.settled()
 
       expect(await overseasSitesRepository.findById(created.id)).toEqual(
         created
@@ -43,10 +48,12 @@ describe('In-memory overseas sites repository', () => {
     })
 
     it('still finds a removed site straight away', async ({
-      overseasSitesRepository
+      overseasSitesRepository,
+      replication
     }) => {
       const [created] = await seedOverseasSites(
         overseasSitesRepository,
+        replication,
         buildOverseasSite()
       )
 

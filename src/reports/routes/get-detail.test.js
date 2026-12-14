@@ -180,12 +180,13 @@ const createServer = async ({
     accreditations
   })
 
-  const { summaryLogsRepository, summaryLogRowStatesRepository } =
+  const { replication, summaryLogsRepository, summaryLogRowStatesRepository } =
     await seedRepositories(org, registration, accreditations[0], wasteRecords)
 
   const reportsRepositoryFactory = createInMemoryReportsRepository()
 
   const server = await createTestServer({
+    replication,
     repositories: {
       organisationReadRepository: createInMemoryOrganisationReadRepository([
         buildReadOrganisation({

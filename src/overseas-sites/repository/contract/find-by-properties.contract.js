@@ -5,14 +5,18 @@ import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 export const testFindByPropertiesBehaviour = (it) => {
   describe('findByProperties', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let replication
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          replication: testReplication
         }
       ) => {
         repository = overseasSitesRepository
+        replication = testReplication
       }
     )
 
@@ -32,7 +36,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         country: 'India',
         address: { line1: '42 Industrial Rd', townOrCity: 'Mumbai' }
       })
-      const [created] = await seedOverseasSites(repository, site)
+      const [created] = await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'Acme Reprocessing',
@@ -47,6 +51,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when name differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Acme Reprocessing',
           country: 'India',
@@ -66,6 +71,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when country differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Acme Reprocessing',
           country: 'India',
@@ -85,6 +91,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when address line1 differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Acme Reprocessing',
           country: 'India',
@@ -104,6 +111,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when townOrCity differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Acme Reprocessing',
           country: 'India',
@@ -123,6 +131,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when address line2 differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Line2 Site',
           country: 'India',
@@ -150,6 +159,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when stateOrRegion differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Region Site',
           country: 'India',
@@ -177,6 +187,7 @@ export const testFindByPropertiesBehaviour = (it) => {
     it('returns null when postcode differs', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({
           name: 'Postcode Site',
           country: 'India',
@@ -206,7 +217,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         name: 'Full Match Site',
         country: 'Germany'
       })
-      const [created] = await seedOverseasSites(repository, site)
+      const [created] = await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'Full Match Site',
@@ -225,7 +236,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         name: 'Coords Site',
         coordinates: '51.5074,-0.1278'
       })
-      await seedOverseasSites(repository, site)
+      await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'Coords Site',
@@ -243,7 +254,7 @@ export const testFindByPropertiesBehaviour = (it) => {
         name: 'Date Site',
         validFrom: new Date('2026-01-01')
       })
-      await seedOverseasSites(repository, site)
+      await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'Date Site',
@@ -258,7 +269,7 @@ export const testFindByPropertiesBehaviour = (it) => {
 
     it('treats undefined and null coordinates as equivalent', async () => {
       const site = buildOverseasSite({ name: 'No Coords Site' })
-      const [created] = await seedOverseasSites(repository, site)
+      const [created] = await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'No Coords Site',
@@ -273,7 +284,7 @@ export const testFindByPropertiesBehaviour = (it) => {
 
     it('treats undefined and null validFrom as equivalent', async () => {
       const site = buildOverseasSite({ name: 'No Date Site' })
-      const [created] = await seedOverseasSites(repository, site)
+      const [created] = await seedOverseasSites(repository, replication, site)
 
       const found = await repository.findByProperties({
         name: 'No Date Site',
@@ -294,6 +305,7 @@ export const testFindByPropertiesBehaviour = (it) => {
       })
       const [first] = await seedOverseasSites(
         repository,
+        replication,
         site,
         buildOverseasSite({
           name: 'Duplicate Site',

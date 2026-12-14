@@ -1,4 +1,4 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { ADMIN_ROLES } from '#common/helpers/auth/constants.js'
 import { ORGANISATION_STATUS } from '#domain/organisations/model.js'
 import {
@@ -61,14 +61,16 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
   let organisationAdministrationRepository
 
   beforeAll(async () => {
+    const replication = createReplication()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], replication)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(replication)
       }
     })
   })
@@ -192,7 +194,7 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
 
         const { unlinkedOrg } = await performUnlink()
 
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         const systemLogsResponse = await server.inject({
           method: 'GET',
           url: `/v1/system-logs/search?organisationNumber=${unlinkedOrg.organisationNumber}`,

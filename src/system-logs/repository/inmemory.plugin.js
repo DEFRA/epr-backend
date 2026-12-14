@@ -1,8 +1,11 @@
 import { portAdapter } from '#plugins/port-adapter.js'
 import { createInMemorySystemLogsRepository } from './inmemory.js'
 
-export function createInMemorySystemLogsRepositoryPlugin() {
-  const createRepository = createInMemorySystemLogsRepository()
+/** @import { Replication } from '#common/helpers/lagging-store.js' */
+
+/** @param {Replication} [replication] */
+export function createInMemorySystemLogsRepositoryPlugin(replication) {
+  const createRepository = createInMemorySystemLogsRepository(replication)
 
   return portAdapter({
     provides: 'systemLogsRepository',

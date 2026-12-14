@@ -8,7 +8,7 @@ import {
   createInMemoryFormSubmissionsRepository
 } from '#forms-submission-data/test-support.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 vi.mock('#common/helpers/logging/logger.js', () => ({
@@ -30,9 +30,12 @@ const soleTraderSubmission = {
 describe('runFormsDataMigration', () => {
   let server
   let lock
+  /** @type {import('#common/helpers/lagging-store.js').Replication} */
+  let replication
 
   beforeEach(() => {
     vi.clearAllMocks()
+    replication = createReplication()
 
     lock = { free: vi.fn().mockResolvedValue(undefined) }
 
@@ -45,8 +48,9 @@ describe('runFormsDataMigration', () => {
         )(),
         formsFileUploadsRepository: createInMemoryFormsFileUploadsRepository(),
         organisationAdministrationRepository:
-          createInMemoryOrganisationsRepository()(),
-        systemLogsRepository: createInMemorySystemLogsRepository()(logger)
+          createInMemoryOrganisationsRepository([], replication)(),
+        systemLogsRepository:
+          createInMemorySystemLogsRepository(replication)(logger)
       },
       locker: { lock: vi.fn().mockResolvedValue(lock) }
     }
@@ -54,7 +58,7 @@ describe('runFormsDataMigration', () => {
 
   it("migrates the forms' organisations into the server's organisations repository", async () => {
     await runFormsDataMigration(server)
-    await settled()
+    await replication.settled()
 
     const migrated =
       await server.app.organisationAdministrationRepository.findByOrganisationNumbers(

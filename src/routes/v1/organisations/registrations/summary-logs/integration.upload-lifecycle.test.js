@@ -1,4 +1,3 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { createEmptyLoads } from '#application/summary-logs/load-counts.js'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -221,7 +220,7 @@ describe('Summary logs upload lifecycle', () => {
       let response
 
       beforeEach(async () => {
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         response = await server.inject({
           method: 'GET',
           url: buildGetUrl(summaryLogId),

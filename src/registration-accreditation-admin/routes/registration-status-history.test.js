@@ -1,4 +1,4 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import {
   buildAccreditation,
   buildRegistration,
@@ -99,13 +99,18 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
   const seedOrg = async (status, options = {}) => {
     const { extraOrgs = [], ...builderOptions } = options
     const fixture = buildOrgWithRegistrationStatus(status, builderOptions)
+    const replication = createReplication()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([fixture, ...extraOrgs])
+      createInMemoryOrganisationsRepository(
+        [fixture, ...extraOrgs],
+        replication
+      )
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(replication)
       }
     })
 
@@ -173,7 +178,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: 'approved' })
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -210,7 +215,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -296,11 +301,13 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
           )
         )
 
+      const replication = createReplication()
       server = await createTestServer({
+        replication,
         repositories: {
           organisationAdministrationRepository:
-            createInMemoryOrganisationsRepository([fixture]),
-          systemLogsRepository: createInMemorySystemLogsRepository()
+            createInMemoryOrganisationsRepository([fixture], replication),
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         }
       })
 
@@ -415,7 +422,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: to })
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -446,7 +453,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -504,12 +511,14 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
   describe('cancellation cascade to the linked accreditation (PAE-1615)', () => {
     const seedLinkedOrg = async (accStatus) => {
       const fixture = buildOrgWithLinkedAccreditation(accStatus)
+      const replication = createReplication()
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([fixture])
+        createInMemoryOrganisationsRepository([fixture], replication)
       server = await createTestServer({
+        replication,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         }
       })
       const getResponse = await server.inject({
@@ -551,7 +560,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe('cancelled')
         expect(accreditation.statusHistory.at(-1)).toMatchObject({
@@ -568,7 +577,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe(accStatus)
       }
@@ -577,7 +586,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
     it('does not reinstate the cascade-cancelled accreditation when the registration is reinstated (REG9 AC4)', async () => {
       const ctx = await seedLinkedOrg('approved')
       await cancelRegistration(ctx)
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
 
       const response = await server.inject({
         method: 'POST',
@@ -587,7 +596,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const accreditation = await fetchAccreditation(ctx)
       expect(accreditation.status).toBe('cancelled')
     })
@@ -629,11 +638,13 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
           )
         )
 
+      const replication = createReplication()
       server = await createTestServer({
+        replication,
         repositories: {
           organisationAdministrationRepository:
-            createInMemoryOrganisationsRepository([fixture]),
-          systemLogsRepository: createInMemorySystemLogsRepository()
+            createInMemoryOrganisationsRepository([fixture], replication),
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         }
       })
 
@@ -771,13 +782,15 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       // registration first and the unrelated exporter registration second.
       const registration = fixture.registrations[0]
 
+      const replication = createReplication()
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([fixture])
+        createInMemoryOrganisationsRepository([fixture], replication)
 
       const integrationServer = await createTestServer({
+        replication,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         }
       })
 
@@ -792,7 +805,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(grantResponse.statusCode).toBe(StatusCodes.OK)
 
-      await timePassesBetweenRequests()
+      await integrationServer.replication.timePassesBetweenRequests()
       // findRegistrationById is the join point that hydrates a registration
       // with its linked accreditation (repositories/organisations/inmemory.js);
       // granting never sets accreditationId, so it stays absent.

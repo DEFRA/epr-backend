@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect } from 'vitest'
-import { settled } from '#common/helpers/lagging-store.js'
 import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { TestAPI } from 'vitest' */
@@ -13,7 +12,10 @@ import { seedOrganisations } from './seed-organisations.js'
  * }} ContractFixtures
  */
 
-/** @param {TestAPI<ContractFixtures>} it */
+/**
+ * @template {{ settled: () => Promise<void> }} R
+ * @param {TestAPI<ContractFixtures & { replication: R }>} it
+ */
 export const testDeleteByOrganisationNumberBehaviour = (it) => {
   describe('deleteByOrganisationNumber', () => {
     /** @type {OrganisationsRepository} */
@@ -33,7 +35,9 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
       }
     )
 
-    it('deletes only the organisation holding the number', async () => {
+    it('deletes only the organisation holding the number', async ({
+      replication
+    }) => {
       const deleted = buildOrganisation()
       const kept = buildOrganisation()
       await seedOrganisations(repository, deleted, kept)
@@ -42,7 +46,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBe(1)
 
-      await settled()
+      await replication.settled()
       await expect(
         repository.findByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBeNull()
@@ -51,7 +55,9 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
       ).resolves.toMatchObject({ id: kept.id })
     })
 
-    it('deletes nothing when no organisation holds the number', async () => {
+    it('deletes nothing when no organisation holds the number', async ({
+      replication
+    }) => {
       const kept = buildOrganisation()
       const unheld = buildOrganisation()
       await seedOrganisations(repository, kept)
@@ -60,7 +66,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(unheld.organisationNumber)
       ).resolves.toBe(0)
 
-      await settled()
+      await replication.settled()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })

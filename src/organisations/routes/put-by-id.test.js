@@ -7,10 +7,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import {
-  settled,
-  timePassesBetweenRequests
-} from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -39,14 +36,16 @@ describe('PUT /v1/organisations/{id}', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
+    const replication = createReplication()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], replication)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(replication)
       }
     })
   })
@@ -59,7 +58,7 @@ describe('PUT /v1/organisations/{id}', () => {
     const fixture = buildOrganisation()
     const organisationId = fixture.id
     await organisationAdministrationRepository.insert(fixture)
-    await settled()
+    await server.replication.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -141,7 +140,7 @@ describe('PUT /v1/organisations/{id}', () => {
       expect(updateResponse.statusCode).toBe(StatusCodes.OK)
       const updatedOrgResponseBody = JSON.parse(updateResponse.payload)
 
-      await timePassesBetweenRequests()
+      await server.replication.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${initialOrg.orgId}`,
@@ -517,15 +516,17 @@ describe('PUT /v1/organisations/{id}', () => {
 
   describe('unexpected repository errors', () => {
     it('returns 500 when the repository throws a non-Boom error', async () => {
-      const instance = createInMemoryOrganisationsRepository([])()
+      const replication = createReplication()
+      const instance = createInMemoryOrganisationsRepository([], replication)()
       const fixture = buildOrganisation()
       await instance.insert(fixture)
-      await settled()
+      await replication.settled()
 
       const testServer = await createTestServer({
+        replication,
         repositories: {
           organisationAdministrationRepository: instance,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         }
       })
 
@@ -566,7 +567,7 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   const createOrgWithExporter = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
-    await settled()
+    await server.replication.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -579,29 +580,34 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   }
 
   beforeEach(async () => {
+    const replication = createReplication()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], replication)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
-    const overseasSitesRepoFactory = createInMemoryOverseasSitesRepository([
-      {
-        id: knownSiteId,
-        name: 'Test Reprocessing Site',
-        address: {
-          line1: '123 Rue de Test',
-          townOrCity: 'Paris'
-        },
-        country: 'France',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ])
+    const overseasSitesRepoFactory = createInMemoryOverseasSitesRepository(
+      [
+        {
+          id: knownSiteId,
+          name: 'Test Reprocessing Site',
+          address: {
+            line1: '123 Rue de Test',
+            townOrCity: 'Paris'
+          },
+          country: 'France',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ],
+      replication
+    )
     overseasSitesRepository = overseasSitesRepoFactory()
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(),
+        systemLogsRepository: createInMemorySystemLogsRepository(replication),
         overseasSitesRepository: overseasSitesRepoFactory
       }
     })
@@ -834,14 +840,16 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
+    const replication = createReplication()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], replication)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(replication)
       }
     })
   })
@@ -853,7 +861,7 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   const createOrganisation = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
-    await settled()
+    await server.replication.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -1068,6 +1076,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     registrationHistory = CREATED_ONLY,
     accreditationHistory = CREATED_ONLY
   } = {}) => {
+    const replication = createReplication()
     const fixture = /** @type {Organisation} */ (
       /** @type {unknown} */ (
         buildOrganisation({
@@ -1093,10 +1102,11 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
 
     const server = await createTestServer({
+      replication,
       repositories: {
         organisationAdministrationRepository:
-          createInMemoryOrganisationsRepository([fixture]),
-        systemLogsRepository: createInMemorySystemLogsRepository()
+          createInMemoryOrganisationsRepository([fixture], replication),
+        systemLogsRepository: createInMemorySystemLogsRepository(replication)
       }
     })
 
@@ -1179,7 +1189,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const systemLogsResponse = await server.inject({
       method: 'GET',
       url: `/v1/system-logs/search?organisationNumber=${org.orgId}`,

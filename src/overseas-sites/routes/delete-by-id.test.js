@@ -15,7 +15,7 @@ import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { overseasSiteDeletePath } from './delete-by-id.js'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const mockCdpAuditing = vi.fn()
 
@@ -31,10 +31,15 @@ describe(`${overseasSiteDeletePath} route`, () => {
     let overseasSitesRepository
 
     beforeAll(async () => {
-      overseasSitesRepository = createInMemoryOverseasSitesRepository()()
+      const replication = createReplication()
+      overseasSitesRepository = createInMemoryOverseasSitesRepository(
+        [],
+        replication
+      )()
       vi.spyOn(overseasSitesRepository, 'remove')
 
       server = await createTestServer({
+        replication,
         repositories: {
           overseasSitesRepository: () => overseasSitesRepository
         }
@@ -73,7 +78,7 @@ describe(`${overseasSiteDeletePath} route`, () => {
           ...asServiceMaintainer()
         })
 
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         const found = await overseasSitesRepository.findById(created.id)
         expect(found).toBeNull()
       })

@@ -10,7 +10,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { Report } from '#reports/repository/port.js'
@@ -49,6 +49,8 @@ const REGISTRATION_NUMBER = toRegistrationNumber('R25SR500000001PA')
 const ACCREDITATION_NUMBER = toAccreditationNumber('A25SR500010912PL')
 
 let systemLogsRepository
+/** @type {import('#common/helpers/lagging-store.js').Replication} */
+let replication
 
 const createMockRequest = () =>
   /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: SystemLogsRepository }} */ ({
@@ -76,7 +78,8 @@ const user = {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2025-06-01T12:00:00.000Z'))
-  systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+  replication = createReplication()
+  systemLogsRepository = createInMemorySystemLogsRepository(replication)(logger)
 })
 
 afterEach(() => {
@@ -123,7 +126,7 @@ describe('auditReportStatusTransition', () => {
   it('records system log', async () => {
     await auditReportStatusTransition(createMockRequest(), params)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -186,7 +189,7 @@ describe('auditReportStatusTransition', () => {
       })
     )
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual({
       category: 'waste-reporting',
@@ -231,7 +234,7 @@ describe('auditReportDelete', () => {
   it('records system log', async () => {
     await auditReportDelete(createMockRequest(), params)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -287,7 +290,7 @@ describe('auditReportDelete', () => {
       })
     )
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual({
       category: 'waste-reporting',
@@ -458,7 +461,7 @@ describe('auditReportCreate', () => {
   it('records system log', async () => {
     await auditReportCreate(createMockRequest(), params)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -508,7 +511,7 @@ describe('auditReportRequestResubmission', () => {
   it('records system log', async () => {
     await auditReportRequestResubmission(createMockRequest(), params)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),

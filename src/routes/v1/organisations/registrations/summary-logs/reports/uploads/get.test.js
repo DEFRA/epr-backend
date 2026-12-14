@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   describe,
@@ -40,9 +40,12 @@ describe(`${summaryLogUploadsReportPath} route`, () => {
   let summaryLogsRepository
 
   beforeAll(async () => {
-    summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+    const replication = createReplication()
+    summaryLogsRepository =
+      createInMemorySummaryLogsRepository(replication)(logger)
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationReadRepository: () =>
           createInMemoryOrganisationReadRepository(servedOrganisations)(),
@@ -86,7 +89,7 @@ describe(`${summaryLogUploadsReportPath} route`, () => {
           submittedAt
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await server.inject({
         method: 'GET',

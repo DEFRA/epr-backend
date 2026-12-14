@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import {
   ORGANISATION_STATUS,
@@ -181,7 +180,9 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
         ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 422 } })
       })
 
-      it('rejects a stale version and leaves the organisation unlinked', async () => {
+      it('rejects a stale version and leaves the organisation unlinked', async ({
+        replication
+      }) => {
         const approved = await insertApprovedOrg()
 
         await expect(
@@ -192,7 +193,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
           )
         ).rejects.toMatchObject(versionConflict(1, 2))
 
-        await settled()
+        await replication.settled()
         const unchanged = await repository.findById(approved.id)
         expect(unchanged.version).toBe(2)
         expect(unchanged.linkedDefraOrganisation).toBeUndefined()

@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import {
   SUMMARY_LOG_STATUS,
@@ -377,7 +377,9 @@ describe('Advanced validation scenarios', () => {
     let testSummaryLogsRepository
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -467,6 +469,7 @@ describe('Advanced validation scenarios', () => {
         )
       })
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
@@ -561,7 +564,9 @@ describe('Advanced validation scenarios', () => {
     let testSummaryLogsRepository
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -635,6 +640,7 @@ describe('Advanced validation scenarios', () => {
         )
       })
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
@@ -817,7 +823,9 @@ describe('Advanced validation scenarios', () => {
     let server
 
     beforeEach(async () => {
-      summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -838,9 +846,10 @@ describe('Advanced validation scenarios', () => {
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
-      await settled()
+      await replication.settled()
 
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           organisationReadRepository: () =>

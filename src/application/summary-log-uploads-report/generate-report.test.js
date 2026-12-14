@@ -16,7 +16,7 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { ObjectId } from 'mongodb'
 import { logger } from '#common/helpers/logging/logger.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 /**
  * @param {{ organisationNumber: string }} organisation
@@ -29,6 +29,7 @@ const numbersOf = (organisation, registration) => ({
 
 describe('generateSummaryLogUploadsReport', () => {
   let served
+  let replication
   let summaryLogsRepo
   let org
   let registration
@@ -38,7 +39,8 @@ describe('generateSummaryLogUploadsReport', () => {
 
   beforeEach(async () => {
     served = servedOrganisations()
-    summaryLogsRepo = createInMemorySummaryLogsRepository()(logger)
+    replication = createReplication()
+    summaryLogsRepo = createInMemorySummaryLogsRepository(replication)(logger)
 
     org = served.approved({
       organisationNumber: nextOrganisationNumber(),
@@ -72,7 +74,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -110,7 +112,7 @@ describe('generateSummaryLogUploadsReport', () => {
         submittedAt
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -223,7 +225,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt: latestFailedAt
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -279,7 +281,7 @@ describe('generateSummaryLogUploadsReport', () => {
         createdAt
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -307,7 +309,7 @@ describe('generateSummaryLogUploadsReport', () => {
         organisationNumber: unapprovedOrg.organisationNumber
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -338,7 +340,7 @@ describe('generateSummaryLogUploadsReport', () => {
         registrationNumber
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),
@@ -396,7 +398,7 @@ describe('generateSummaryLogUploadsReport', () => {
             year
           })
         )
-        await settled()
+        await replication.settled()
 
         const result = await generateSummaryLogUploadsReport(
           /** @type {any} */ (readModel),
@@ -440,7 +442,7 @@ describe('generateSummaryLogUploadsReport', () => {
         year: toYear(YEAR + 1)
       })
     )
-    await settled()
+    await replication.settled()
 
     const result = await generateSummaryLogUploadsReport(
       served.repository(),

@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict'
 import { toYear } from '#common/helpers/dates/year.js'
-import {
-  settled,
-  timePassesBetweenRequests
-} from '#common/helpers/lagging-store.js'
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
@@ -126,7 +122,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
       loadsByReportingPeriod: expect.any(Object)
     })
 
-    await timePassesBetweenRequests()
+    await env.server.replication.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
     expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
 
@@ -457,7 +453,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
     expect(first.statusCode).toBe(StatusCodes.OK)
 
-    await timePassesBetweenRequests()
+    await env.server.replication.timePassesBetweenRequests()
     const second = await submit(
       env,
       payloadWithReceived([{ rowId: '1001', tonnageReceived: 150 }])
@@ -465,7 +461,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
 
     expect(second.statusCode).toBe(StatusCodes.OK)
     const { summaryLogId } = JSON.parse(second.payload)
-    await timePassesBetweenRequests()
+    await env.server.replication.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(summaryLogId)
     expect(stored?.summaryLog.validatedAgainstSummaryLogId).toBe(
       JSON.parse(first.payload).summaryLogId
@@ -491,7 +487,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     ).mockImplementation(async (summaryLogId) => {
       minted.summaryLogId = summaryLogId
       await interleave()
-      await settled()
+      await env.server.replication.settled()
       return original(summaryLogId)
     })
     return minted
@@ -503,7 +499,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
    */
   const storedAfterReplication = async (env, summaryLogId) => {
     assert(summaryLogId)
-    await timePassesBetweenRequests()
+    await env.server.replication.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(
       toSummaryLogId(summaryLogId)
     )

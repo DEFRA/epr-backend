@@ -4,7 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { randomBytes } from 'crypto'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -16,11 +16,15 @@ describe('auditOrganisationsDiscovery', () => {
   const now = new Date('2026-01-06T15:47:00.000Z')
 
   let systemLogsRepository
+  /** @type {import('#common/helpers/lagging-store.js').Replication} */
+  let replication
 
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    replication = createReplication()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(replication)(logger)
   })
 
   afterEach(() => {
@@ -84,7 +88,7 @@ describe('auditOrganisationsDiscovery', () => {
     const request = createMockRequest()
     await auditOrganisationsDiscovery(request, baseParams)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual(expectedEvent)
     expect(storedLog.createdAt).toEqual(now)
@@ -127,7 +131,7 @@ describe('auditOrganisationsDiscovery', () => {
       linkableOrgs
     })
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: null,
@@ -153,7 +157,7 @@ describe('auditOrganisationsDiscovery', () => {
       linkableOrgs: []
     })
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: null,
@@ -203,7 +207,7 @@ describe('auditOrganisationsDiscovery', () => {
     })
 
     // System log always gets full context
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationId: 'epr-org-1',

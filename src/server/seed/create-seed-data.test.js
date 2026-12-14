@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { describe, expect, it, vi } from 'vitest'
 import { createSeedData } from './create-seed-data.js'
@@ -80,9 +80,10 @@ describe('createSeedData', () => {
       countDocuments: async () => 1
     })
 
-    const repository = createInMemoryOrganisationsRepository()()
+    const replication = createReplication()
+    const repository = createInMemoryOrganisationsRepository([], replication)()
     await createSeedData(mockDb, NON_PRODUCTION, repository)
-    await settled()
+    await replication.settled()
     const spy = vi.spyOn(repository, 'insert')
 
     await createSeedData(mockDb, NON_PRODUCTION, repository)

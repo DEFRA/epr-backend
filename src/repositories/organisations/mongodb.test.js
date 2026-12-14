@@ -59,7 +59,11 @@ describe('MongoDB organisations repository', () => {
   )
 
   describe('organisations repository contract', () => {
-    testOrganisationsRepositoryContract(it)
+    testOrganisationsRepositoryContract(
+      /** @type {import('vitest').TestAPI<MongoFixtures & { replication: { settled: () => Promise<void> } }>} */ (
+        it
+      )
+    )
   })
 
   describe('MongoDB-specific error handling', () => {

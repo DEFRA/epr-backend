@@ -6,7 +6,7 @@ import {
 } from './auditing.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -24,6 +24,7 @@ describe('overseas sites auditing', () => {
   const now = new Date('2026-03-18T10:00:00.000Z')
 
   let systemLogsRepository
+  let replication
 
   const createMockRequest = (overrides = {}) =>
     /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#system-logs/index.js').SystemLogsRepository }} */ ({
@@ -46,7 +47,9 @@ describe('overseas sites auditing', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    replication = createReplication()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(replication)(logger)
   })
 
   afterEach(() => {
@@ -72,7 +75,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
-      await settled()
+      await replication.settled()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,
@@ -106,7 +109,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
-      await settled()
+      await replication.settled()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,
@@ -139,7 +142,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
-      await settled()
+      await replication.settled()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,

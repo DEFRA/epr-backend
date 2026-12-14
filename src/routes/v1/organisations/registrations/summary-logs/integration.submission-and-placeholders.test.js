@@ -1,3 +1,4 @@
+import { createReplication } from '#common/helpers/lagging-store.js'
 import ExcelJS from 'exceljs'
 import { http, HttpResponse } from 'msw'
 
@@ -75,7 +76,9 @@ describe('Submission and placeholder tests', () => {
     let server
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const mockLogger = createMockLogger()
       const uploadsRepository = createInMemoryUploadsRepository()
       const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -350,11 +353,12 @@ describe('Submission and placeholder tests', () => {
       })
 
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
           organisationReadRepository: () => organisationReadRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository: createInMemorySystemLogsRepository(replication)
         },
         workers: {
           summaryLogsWorker: submitterWorker
@@ -646,7 +650,9 @@ describe('Submission and placeholder tests', () => {
     }
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const replication = createReplication()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(replication)
       const mockLogger = createMockLogger()
       uploadsRepository = createInMemoryUploadsRepository()
       testSummaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -694,6 +700,7 @@ describe('Submission and placeholder tests', () => {
         )
       })
       server = await createTestServer({
+        replication,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,

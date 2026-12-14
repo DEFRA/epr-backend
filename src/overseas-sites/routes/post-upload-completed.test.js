@@ -8,10 +8,7 @@ import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import { orsUploadCompletedPath } from './post-upload-completed.js'
-import {
-  settled,
-  timePassesBetweenRequests
-} from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const importId = 'import-123'
 const fileId = 'file-456'
@@ -66,7 +63,8 @@ describe(`${orsUploadCompletedPath} route`, () => {
   let orsImportsWorker
 
   beforeAll(async () => {
-    const factory = createInMemoryOrsImportsRepository()
+    const replication = createReplication()
+    const factory = createInMemoryOrsImportsRepository(replication)
     orsImportsRepository = factory()
 
     orsImportsWorker = {
@@ -74,6 +72,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
     }
 
     server = await createTestServer({
+      replication,
       repositories: {
         orsImportsRepository: () => orsImportsRepository
       },
@@ -99,7 +98,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -116,7 +115,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -124,7 +123,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       payload: createPayload()
     })
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.files).toHaveLength(1)
     expect(doc.files[0]).toEqual({
@@ -140,7 +139,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -148,7 +147,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       payload: createMultipleFilesPayload()
     })
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.files).toHaveLength(2)
     expect(doc.files[0].fileId).toBe('file-1')
@@ -168,7 +167,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       files: [],
       createdBy
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -188,7 +187,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -209,7 +208,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -221,7 +220,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       })
     })
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.FAILED)
   })
@@ -232,7 +231,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -255,7 +254,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       }
     })
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.FAILED)
   })
@@ -273,7 +272,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       files: [],
       createdBy
     })
-    await settled()
+    await server.replication.settled()
 
     await server.inject({
       method: 'POST',
@@ -298,7 +297,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       }
     })
 
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.PREPROCESSING)
     expect(orsImportsWorker.importOverseasSites).toHaveBeenCalledWith(
@@ -346,7 +345,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
           status: ORS_IMPORT_STATUS.PREPROCESSING,
           files: []
         })
-        await settled()
+        await server.replication.settled()
 
         const response = await server.inject({
           method: 'POST',
@@ -355,7 +354,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-        await timePassesBetweenRequests()
+        await server.replication.timePassesBetweenRequests()
         const doc = await orsImportsRepository.findById(importId)
         expect(doc).toMatchObject({
           status: ORS_IMPORT_STATUS.FAILED,
@@ -378,7 +377,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       status: ORS_IMPORT_STATUS.PREPROCESSING,
       files: []
     })
-    await settled()
+    await server.replication.settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -387,7 +386,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED)
-    await timePassesBetweenRequests()
+    await server.replication.timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc).toMatchObject({
       status: ORS_IMPORT_STATUS.PREPROCESSING,
@@ -433,7 +432,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
         status: ORS_IMPORT_STATUS.PREPROCESSING,
         files: []
       })
-      await settled()
+      await server.replication.settled()
 
       await server.inject({
         method: 'POST',

@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   vi,
@@ -25,11 +25,13 @@ describe(`${orsImportStatusPath} route`, () => {
     let orsImportsRepository
 
     beforeAll(async () => {
-      const factory = createInMemoryOrsImportsRepository()
+      const replication = createReplication()
+      const factory = createInMemoryOrsImportsRepository(replication)
       orsImportsRepository = factory()
       vi.spyOn(orsImportsRepository, 'findById')
 
       server = await createTestServer({
+        replication,
         repositories: {
           orsImportsRepository: () => orsImportsRepository
         }
@@ -63,7 +65,7 @@ describe(`${orsImportStatusPath} route`, () => {
           status: ORS_IMPORT_STATUS.PROCESSING,
           files: []
         })
-        await settled()
+        await server.replication.settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -97,7 +99,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
-        await settled()
+        await server.replication.settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -134,7 +136,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
-        await settled()
+        await server.replication.settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -161,7 +163,7 @@ describe(`${orsImportStatusPath} route`, () => {
             }
           ]
         })
-        await settled()
+        await server.replication.settled()
 
         const response = await server.inject({
           method: 'GET',

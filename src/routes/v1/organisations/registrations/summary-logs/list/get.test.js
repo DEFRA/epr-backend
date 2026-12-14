@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -48,9 +48,12 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   let summaryLogsRepository
 
   beforeEach(async () => {
-    summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+    const replication = createReplication()
+    summaryLogsRepository =
+      createInMemorySummaryLogsRepository(replication)(logger)
 
     server = await createTestServer({
+      replication,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
@@ -103,7 +106,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           file: { name: 'february.xlsx' }
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 
@@ -139,7 +142,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           accreditationId: 'acc-1'
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 
@@ -157,7 +160,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           accreditationNumber: toAccreditationNumber('A26ER5001180001PL')
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 
@@ -177,7 +180,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             year: toYear(logYear)
           })
         )
-        await settled()
+        await server.replication.settled()
       }
 
       const response = await list(`${url}?year=2025`)
@@ -200,7 +203,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           new ObjectId().toString(),
           build({ organisationNumber, registrationNumber })
         )
-        await settled()
+        await server.replication.settled()
       }
 
       const visibleId = new ObjectId().toString()
@@ -212,7 +215,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           submittedAt: '2026-03-01T10:00:00.000Z'
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 
@@ -251,7 +254,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           submittedAt: '2026-04-03T10:00:00.000Z'
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 
@@ -271,7 +274,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           createdAt: '2026-05-10T08:00:00.000Z'
         })
       )
-      await settled()
+      await server.replication.settled()
 
       const response = await list()
 

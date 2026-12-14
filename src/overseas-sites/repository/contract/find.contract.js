@@ -5,14 +5,18 @@ import { buildOverseasSite } from './test-data.js'
 export const testFindBehaviour = (it) => {
   describe('findById', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let replication
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          replication: testReplication
         }
       ) => {
         repository = overseasSitesRepository
+        replication = testReplication
       }
     )
 
@@ -25,6 +29,7 @@ export const testFindBehaviour = (it) => {
     it('returns the site when found', async () => {
       const [created] = await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({ name: 'Find Me' })
       )
 
@@ -37,14 +42,18 @@ export const testFindBehaviour = (it) => {
 
   describe('findAll', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let replication
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          replication: testReplication
         }
       ) => {
         repository = overseasSitesRepository
+        replication = testReplication
       }
     )
 
@@ -57,6 +66,7 @@ export const testFindBehaviour = (it) => {
     it('returns all sites', async () => {
       await seedOverseasSites(
         repository,
+        replication,
         buildOverseasSite({ name: 'Site A' }),
         buildOverseasSite({ name: 'Site B' })
       )

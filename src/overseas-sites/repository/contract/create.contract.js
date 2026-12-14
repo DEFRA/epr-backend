@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 
@@ -7,14 +6,18 @@ import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 export const testCreateBehaviour = (it) => {
   describe('create', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let replication
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          replication: testReplication
         }
       ) => {
         repository = overseasSitesRepository
+        replication = testReplication
       }
     )
 
@@ -35,7 +38,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await settled()
+      await replication.settled()
       const found = await repository.findById(created.id)
 
       expect(found).toBeTruthy()
@@ -49,7 +52,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await settled()
+      await replication.settled()
       const found = await repository.findById(created.id)
 
       expect(found.name).toBe('Full Site Test')
@@ -78,7 +81,7 @@ export const testCreateBehaviour = (it) => {
       const input = buildOverseasSite()
 
       const created = await repository.create(input)
-      await settled()
+      await replication.settled()
       const found = await repository.findById(created.id)
 
       expect(found.coordinates).toBeUndefined()
@@ -100,7 +103,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await settled()
+      await replication.settled()
       const found = await repository.findById(created.id)
 
       expect(found).toBeTruthy()

@@ -2,7 +2,6 @@ import crypto from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate } from './test-data.js'
 import { seedOrganisations } from './seed-organisations.js'
-import { settled } from '#common/helpers/lagging-store.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -124,7 +123,9 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
       })
     })
 
-    it('eventually returns organisation after linkedDefraOrganisation is added', async () => {
+    it('eventually returns organisation after linkedDefraOrganisation is added', async ({
+      replication
+    }) => {
       const org = buildOrganisation()
       await seedOrganisations(repository, org)
 
@@ -140,7 +141,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         prepareOrgUpdate(orgAfterInsert, { linkedDefraOrganisation })
       )
 
-      await settled()
+      await replication.settled()
       const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
       expect(result).toMatchObject({

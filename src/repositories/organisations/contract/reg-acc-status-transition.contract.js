@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert'
 import {
   ACCREDITATION_STATUS,
@@ -155,7 +154,9 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           )
         })
 
-        it('rejects transition from APPROVED to SUSPENDED (registrations cannot be suspended)', async () => {
+        it('rejects transition from APPROVED to SUSPENDED (registrations cannot be suspended)', async ({
+          replication
+        }) => {
           const suspendedPayload = prepareOrgUpdate(afterApproval, {
             registrations: [
               {
@@ -182,7 +183,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           })
 
           // The registration and its linked accreditation are untouched
-          await settled()
+          await replication.settled()
           const result = await repository.findById(organisation.id, 2)
           const unchangedReg = result.registrations.find(
             (r) => r.id === registration1.id

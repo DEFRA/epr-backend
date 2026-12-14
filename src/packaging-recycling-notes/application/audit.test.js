@@ -4,7 +4,7 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { TEST_ORGANISATION_NUMBER } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createMockIssuedPrn } from '#packaging-recycling-notes/routes/test-helpers.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createReplication } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -32,6 +32,8 @@ describe('auditPrnStatusTransition', () => {
   })
 
   let systemLogsRepository
+  /** @type {import('#common/helpers/lagging-store.js').Replication} */
+  let replication
 
   const createMockRequest = () =>
     /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#system-logs/index.js').SystemLogsRepository }} */ ({
@@ -48,7 +50,9 @@ describe('auditPrnStatusTransition', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    replication = createReplication()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(replication)(logger)
   })
 
   afterEach(() => {
@@ -93,7 +97,7 @@ describe('auditPrnStatusTransition', () => {
 
     await auditPrnStatusTransition(request, prnId, previousPrn, nextPrn)
 
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),
@@ -150,7 +154,7 @@ describe('auditPrnStatusTransition', () => {
     })
 
     // System log should still receive full payload
-    await settled()
+    await replication.settled()
     const storedLog = await findStoredLog()
     expect(storedLog.context).toEqual({
       organisationNumber: TEST_ORGANISATION_NUMBER,
