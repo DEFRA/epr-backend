@@ -160,11 +160,13 @@ const createMissingTonnageQueryPlugin = () =>
   })
 
 /**
+ * The repositories that lag their writes, made in the test's replication.
+ *
  * @param {Replication} replication - the replication the default lagging
  *   repositories join
  * @returns {RepositoryConfig[]}
  */
-const repositoryConfigs = (replication) => [
+const laggingRepositoryConfigs = (replication) => [
   {
     name: 'organisationAdministrationRepository',
     createDefault: () =>
@@ -172,12 +174,29 @@ const repositoryConfigs = (replication) => [
     createOverride: createOrganisationsRepositoryPlugin
   },
   {
-    name: 'registrationAccreditationAdminRepository',
-    createDefault: createInMemoryRegistrationAccreditationAdminRepositoryPlugin
-  },
-  {
     name: 'summaryLogsRepository',
     createDefault: () => createInMemorySummaryLogsRepositoryPlugin(replication)
+  },
+  {
+    name: 'systemLogsRepository',
+    createDefault: () => createInMemorySystemLogsRepositoryPlugin(replication)
+  },
+  {
+    name: 'overseasSitesRepository',
+    createDefault: () =>
+      createInMemoryOverseasSitesRepositoryPlugin([], replication)
+  },
+  {
+    name: 'orsImportsRepository',
+    createDefault: () => createInMemoryOrsImportsRepositoryPlugin(replication)
+  }
+]
+
+/** @type {RepositoryConfig[]} */
+const repositoryConfigs = [
+  {
+    name: 'registrationAccreditationAdminRepository',
+    createDefault: createInMemoryRegistrationAccreditationAdminRepositoryPlugin
   },
   {
     name: 'formSubmissionsRepository',
@@ -200,10 +219,6 @@ const repositoryConfigs = (replication) => [
     createDefault: createInMemoryWasteBalanceServicePlugin
   },
   {
-    name: 'systemLogsRepository',
-    createDefault: () => createInMemorySystemLogsRepositoryPlugin(replication)
-  },
-  {
     name: 'uploadsRepository',
     createDefault: createInMemoryUploadsRepositoryPlugin
   },
@@ -218,15 +233,6 @@ const repositoryConfigs = (replication) => [
   {
     name: 'reportsRepository',
     createDefault: createInMemoryReportsRepositoryPlugin
-  },
-  {
-    name: 'overseasSitesRepository',
-    createDefault: () =>
-      createInMemoryOverseasSitesRepositoryPlugin([], replication)
-  },
-  {
-    name: 'orsImportsRepository',
-    createDefault: () => createInMemoryOrsImportsRepositoryPlugin(replication)
   },
   {
     name: 'overseasSiteMatchDecisionsRepository',
@@ -356,7 +362,7 @@ export async function createTestServer(options = {}) {
 
   const infrastructure = [
     ...buildRepositoryPlugins(
-      repositoryConfigs(replication),
+      [...laggingRepositoryConfigs(replication), ...repositoryConfigs],
       options.repositories ?? {}
     ),
     ...buildRepositoryPlugins(
