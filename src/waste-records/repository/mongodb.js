@@ -1,5 +1,5 @@
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
-/** @import { Collection, Db } from 'mongodb' */
+/** @import { Collection, Db, WriteError } from 'mongodb' */
 
 import { createHash } from 'node:crypto'
 import { MongoBulkWriteError } from 'mongodb'
@@ -274,22 +274,27 @@ const assertOneStatePerRow = async (
 const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
 
 /**
+ * @param {WriteError} writeError
+ */
+const isSecondStateRefused = ({ code, errmsg }) =>
+  code === MONGODB_DUPLICATE_KEY_ERROR_CODE &&
+  errmsg?.includes(`index: ${ONE_STATE_PER_ROW_INDEX_NAME} `)
+
+/**
  * The first of a bulk write's operations that the one-state-per-row index
- * refused. A write error names its index only in its message.
+ * refused, when that index refused every operation that failed. A write error
+ * names its index only in its message.
  *
  * @param {unknown} error
- * @returns {{ index: number } | undefined}
+ * @returns {WriteError | undefined}
  */
-const findSecondStateRefused = (error) =>
-  error instanceof MongoBulkWriteError
-    ? [error.writeErrors]
-        .flat()
-        .find(
-          ({ code, errmsg }) =>
-            code === MONGODB_DUPLICATE_KEY_ERROR_CODE &&
-            errmsg?.includes(`index: ${ONE_STATE_PER_ROW_INDEX_NAME} `)
-        )
-    : undefined
+const findSecondStateRefused = (error) => {
+  if (!(error instanceof MongoBulkWriteError)) {
+    return undefined
+  }
+  const writeErrors = [error.writeErrors].flat()
+  return writeErrors.every(isSecondStateRefused) ? writeErrors[0] : undefined
+}
 
 /**
  * Runs the upserts, and answers the first one the one-state-per-row index
@@ -297,7 +302,7 @@ const findSecondStateRefused = (error) =>
  *
  * @param {Collection} collection
  * @param {import('mongodb').AnyBulkWriteOperation[]} operations
- * @returns {Promise<{ index: number } | undefined>}
+ * @returns {Promise<WriteError | undefined>}
  */
 const attemptUpserts = async (collection, operations) => {
   try {
