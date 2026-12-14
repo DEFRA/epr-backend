@@ -5,8 +5,8 @@ npx lint-staged
 # one. --all turns the stash off by default, and --stash turns it back on,
 # which --hide-all needs. lint-staged fails when git has nothing to stash, so
 # on a clean tree, where the working tree is the commit, the suite runs as is.
-if [ -n "$(git status --porcelain)" ]; then
-  npx lint-staged --all --stash --hide-all --config .husky/lint-staged-suite.mjs
+if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+  npx lint-staged --all --stash --hide-all --verbose --config .husky/lint-staged-suite.mjs
 else
   npm test
 fi
