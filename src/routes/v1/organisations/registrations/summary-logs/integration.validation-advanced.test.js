@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import {
   SUMMARY_LOG_STATUS,
@@ -376,7 +377,9 @@ describe('Advanced validation scenarios', () => {
     let testSummaryLogsRepository
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -466,6 +469,7 @@ describe('Advanced validation scenarios', () => {
         )
       })
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
@@ -560,7 +564,9 @@ describe('Advanced validation scenarios', () => {
     let testSummaryLogsRepository
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -634,6 +640,7 @@ describe('Advanced validation scenarios', () => {
         )
       })
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
@@ -816,7 +823,9 @@ describe('Advanced validation scenarios', () => {
     let server
 
     beforeEach(async () => {
-      summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = {
         info: vi.fn(),
         error: vi.fn(),
@@ -837,8 +846,10 @@ describe('Advanced validation scenarios', () => {
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await laggingStores.settled()
 
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           organisationReadRepository: () =>

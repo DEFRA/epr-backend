@@ -180,7 +180,9 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
         ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 422 } })
       })
 
-      it('rejects a stale version and leaves the organisation unlinked', async () => {
+      it('rejects a stale version and leaves the organisation unlinked', async ({
+        laggingStores
+      }) => {
         const approved = await insertApprovedOrg()
 
         await expect(
@@ -191,6 +193,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
           )
         ).rejects.toMatchObject(versionConflict(1, 2))
 
+        await laggingStores.settled()
         const unchanged = await repository.findById(approved.id)
         expect(unchanged.version).toBe(2)
         expect(unchanged.linkedDefraOrganisation).toBeUndefined()

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import ExcelJS from 'exceljs'
 import { http, HttpResponse } from 'msw'
 
@@ -32,14 +33,14 @@ import {
   asOperator,
   buildGetUrl,
   buildPostUrl,
-  buildSubmitUrl,
   createTestSubmitterWorker,
   createUploadPayload,
   pollForValidation,
   servedTestReadOrganisation,
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER,
-  UPLOAD_YEAR
+  UPLOAD_YEAR,
+  submitAndWait
 } from './integration-test-helpers.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
@@ -75,7 +76,9 @@ describe('Submission and placeholder tests', () => {
     let server
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = createMockLogger()
       const uploadsRepository = createInMemoryUploadsRepository()
       const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -350,11 +353,13 @@ describe('Submission and placeholder tests', () => {
       })
 
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
           organisationReadRepository: () => organisationReadRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         },
         workers: {
           summaryLogsWorker: submitterWorker
@@ -375,31 +380,10 @@ describe('Submission and placeholder tests', () => {
 
       await pollForValidation(server, summaryLogId)
 
-      submitResponse = await server.inject({
-        method: 'POST',
-        url: buildSubmitUrl(summaryLogId),
-        ...asOperator()
-      })
-
-      let attempts = 0
-      const maxAttempts = 10
-      let status = SUMMARY_LOG_STATUS.SUBMITTING
-
-      while (
-        status === SUMMARY_LOG_STATUS.SUBMITTING &&
-        attempts < maxAttempts
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-
-        const checkResponse = await server.inject({
-          method: 'GET',
-          url: buildGetUrl(summaryLogId),
-          ...asOperator()
-        })
-
-        status = JSON.parse(checkResponse.payload).status
-        attempts++
-      }
+      ;({ response: submitResponse } = await submitAndWait(
+        { server },
+        summaryLogId
+      ))
     })
 
     it('should return OK', () => {
@@ -667,7 +651,9 @@ describe('Submission and placeholder tests', () => {
     }
 
     beforeEach(async () => {
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = createMockLogger()
       uploadsRepository = createInMemoryUploadsRepository()
       testSummaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -715,6 +701,7 @@ describe('Submission and placeholder tests', () => {
         )
       })
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
