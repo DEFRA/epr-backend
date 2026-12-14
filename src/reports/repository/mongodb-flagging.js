@@ -17,8 +17,13 @@ import { reportFromDocument, reportsCollection } from './mongodb-collection.js'
 /**
  * @import {
  *   FlaggedReport,
+ *   MarkActiveReportsStaleForPrnCancellationParams,
+ *   MarkActiveReportsStaleForSummaryLogParams,
+ *   MarkReportStaleResult,
+ *   MarkSubmittedReportRequiringResubmissionByOperatorParams,
  *   MarkSubmittedReportRequiringResubmissionResult,
- *   MarkSubmittedReportsRequiringResubmissionParams
+ *   MarkSubmittedReportsRequiringResubmissionParams,
+ *   ReportRequiringResubmission
  * } from './port.js'
  * @import { Db } from 'mongodb'
  */
@@ -31,7 +36,6 @@ import { reportFromDocument, reportsCollection } from './mongodb-collection.js'
  *   field: string,
  *   value: object
  * }} FlagParams
-
  */
 
 /**
@@ -98,8 +102,8 @@ const flagReportsByIdempotencyKey = async (db, params) => {
  * trigger wins; the audit trail records every occurrence).
  *
  * @param {Db} db
- * @param {import('./port.js').MarkActiveReportsStaleForSummaryLogParams} params
- * @returns {Promise<import('./port.js').MarkReportStaleResult[]>}
+ * @param {MarkActiveReportsStaleForSummaryLogParams} params
+ * @returns {Promise<MarkReportStaleResult[]>}
  */
 export const performMarkActiveReportsStaleForSummaryLog = async (
   db,
@@ -142,8 +146,8 @@ export const performMarkActiveReportsStaleForSummaryLog = async (
  * cancellation wins; the audit trail records every occurrence).
  *
  * @param {Db} db
- * @param {import('./port.js').MarkActiveReportsStaleForPrnCancellationParams} params
- * @returns {Promise<import('./port.js').MarkReportStaleResult[]>}
+ * @param {MarkActiveReportsStaleForPrnCancellationParams} params
+ * @returns {Promise<MarkReportStaleResult[]>}
  */
 export const performMarkActiveReportsStaleForPrnCancellation = async (
   db,
@@ -263,8 +267,8 @@ export const performMarkSubmittedReportsRequiringResubmission = async (
  * before calling this).
  *
  * @param {Db} db
- * @param {import('./port.js').MarkSubmittedReportRequiringResubmissionByOperatorParams} params
- * @returns {Promise<import('./port.js').ReportRequiringResubmission | null>}
+ * @param {MarkSubmittedReportRequiringResubmissionByOperatorParams} params
+ * @returns {Promise<ReportRequiringResubmission | null>}
  */
 export const performMarkSubmittedReportRequiringResubmissionByOperator = async (
   db,
@@ -305,7 +309,5 @@ export const performMarkSubmittedReportRequiringResubmissionByOperator = async (
     return null
   }
 
-  return /** @type {import('./port.js').ReportRequiringResubmission} */ (
-    reportFromDocument(doc)
-  )
+  return /** @type {ReportRequiringResubmission} */ (reportFromDocument(doc))
 }

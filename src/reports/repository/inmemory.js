@@ -320,18 +320,13 @@ const findPeriodicReportsForYear = async (reports, params) => {
  * @returns {Report[]}
  */
 const flagReports = (store, isToFlag, flag) =>
-  store.write((primary) => {
-    /** @type {Report[]} */
-    const flagged = []
-    for (const [id, report] of primary) {
-      if (isToFlag(report)) {
-        const updated = { ...flag(report), version: report.version + 1 }
-        primary.set(id, updated)
-        flagged.push(structuredClone(updated))
-      }
-    }
-    return flagged
-  })
+  store.write((primary) =>
+    [...primary.values()].filter(isToFlag).map((report) => {
+      const updated = { ...flag(report), version: report.version + 1 }
+      primary.set(report.id, updated)
+      return structuredClone(updated)
+    })
+  )
 
 /**
  * @param {ReportsStore} store

@@ -100,10 +100,13 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       )
 
       await laggingStores.settled()
-      for (const reportId of [january, february]) {
-        const report = await repository.findReportById(reportId)
-        expect(report.resubmissionRequired).toEqual(expectedResubmission)
-      }
+      const reports = await Promise.all(
+        [january, february].map((id) => repository.findReportById(id))
+      )
+
+      expect(
+        reports.map((report) => report.resubmissionRequired)
+      ).toStrictEqual([expectedResubmission, expectedResubmission])
     })
 
     it('does not touch submitted reports in periods that were not listed', async () => {

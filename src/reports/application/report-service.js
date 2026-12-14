@@ -36,7 +36,7 @@ import {
  * @import { Cadence, CadenceAccreditation } from '#reports/domain/cadence.js'
  * @import { GeneratedPeriod } from '#reports/domain/generate-reporting-periods.js'
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
- * @import { HasReportSubmittedSinceParams, PeriodicReport, RegistrationKey } from '#reports/repository/port.js'
+ * @import { HasReportSubmittedSinceParams, PeriodicReport, RegistrationKey, Report, ReportsRepository } from '#reports/repository/port.js'
  * @import { PeriodFilter } from '#waste-records/index.js'
  */
 
@@ -182,9 +182,9 @@ function buildStoredReportResult(storedReport, periodicReport) {
  * periodic report that has not caught up with the report's own creation still
  * leaves it eligible.
  *
- * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
- * @param {import('#reports/repository/port.js').Report} writtenReport
- * @returns {Promise<import('#reports/repository/port.js').Report & { canRequestResubmission: boolean }>}
+ * @param {ReportsRepository} reportsRepository
+ * @param {Report} writtenReport
+ * @returns {Promise<Report & { canRequestResubmission: boolean }>}
  */
 export async function withResubmissionEligibility(
   reportsRepository,

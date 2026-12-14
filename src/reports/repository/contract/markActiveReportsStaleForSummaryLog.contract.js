@@ -82,13 +82,16 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       ).toEqual([january, february].sort())
 
       await laggingStores.settled()
-      for (const reportId of [january, february]) {
-        const report = await repository.findReportById(reportId)
-        expect(report.stale.summaryLogChanged).toEqual({
-          uploadedAt: UPLOADED_AT,
-          summaryLogId: SL_ID
-        })
-      }
+      const reports = await Promise.all(
+        [january, february].map((id) => repository.findReportById(id))
+      )
+
+      expect(
+        reports.map((report) => report.stale.summaryLogChanged)
+      ).toStrictEqual([
+        { uploadedAt: UPLOADED_AT, summaryLogId: SL_ID },
+        { uploadedAt: UPLOADED_AT, summaryLogId: SL_ID }
+      ])
     })
 
     it('flags and returns a report that no read has caught up with yet', async () => {

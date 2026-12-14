@@ -14,7 +14,7 @@ import { findSubmissionByNumber } from './submission-lookup.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { Cadence } from '#reports/domain/cadence.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
- * @import { PeriodicReport, RegistrationKey } from '#reports/repository/port.js'
+ * @import { PeriodicReport, RegistrationKey, ReportRequiringResubmission } from '#reports/repository/port.js'
  */
 
 /**
@@ -163,7 +163,7 @@ export function canRequestResubmission(periodicReport, target) {
  * @param {number} params.period
  * @param {number} params.submissionNumber
  * @param {import('#reports/repository/port.js').UserSummary} params.requestedBy
- * @returns {Promise<import('#reports/repository/port.js').ReportRequiringResubmission>}
+ * @returns {Promise<ReportRequiringResubmission>}
  */
 export async function requestOperatorResubmission({
   reportsRepository,
