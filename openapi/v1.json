@@ -2094,6 +2094,21 @@
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
       },
+      "Model100": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "rejectedAt": { "type": "string", "x-format": { "isoDate": true } }
+        }
+      },
+      "Model101": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "acceptedAt": { "type": "string", "x-format": { "isoDate": true } },
+          "obligationYear": { "type": "integer" }
+        }
+      },
       "Model102": {
         "type": "object",
         "properties": { "purged": { "type": "boolean", "enum": [true] } },
@@ -2439,6 +2454,43 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/MeResponse" }
               }
+            }
+          }
+        }
+      }
+    },
+    "/v1/packaging-recycling-notes": {
+      "get": {
+        "operationId": "getV1Packagingrecyclingnotes",
+        "parameters": [
+          {
+            "name": "statuses",
+            "in": "query",
+            "schema": { "type": "string" },
+            "required": true
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": { "type": "string", "x-format": { "isoDate": true } }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": { "type": "string", "x-format": { "isoDate": true } }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
             }
           }
         }
@@ -4651,6 +4703,64 @@
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/Model99" }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/packaging-recycling-notes/{prnNumber}/reject": {
+      "post": {
+        "operationId": "postV1PackagingrecyclingnotesPrnnumberReject",
+        "parameters": [
+          {
+            "name": "prnNumber",
+            "in": "path",
+            "schema": { "type": "string", "maxLength": 20 },
+            "required": true
+          }
+        ],
+        "tags": ["external-api"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Model100" }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/v1/packaging-recycling-notes/{prnNumber}/accept": {
+      "post": {
+        "operationId": "postV1PackagingrecyclingnotesPrnnumberAccept",
+        "parameters": [
+          {
+            "name": "prnNumber",
+            "in": "path",
+            "schema": { "type": "string", "maxLength": 20 },
+            "required": true
+          }
+        ],
+        "tags": ["external-api"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Model101" }
             }
           }
         },
