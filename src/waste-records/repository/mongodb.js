@@ -105,7 +105,8 @@ export async function ensureSummaryLogRowStatesCollection(db) {
       rowId: 1,
       summaryLogIds: 1
     },
-    { name: ONE_STATE_PER_ROW_INDEX_NAME, unique: true }
+    { name: ONE_STATE_PER_ROW_INDEX_NAME, unique: true },
+    undefined
   )
 
   return collection
