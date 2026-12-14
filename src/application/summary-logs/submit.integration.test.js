@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { CreateReportParams } from '#reports/repository/port.js' */
 import { toYear } from '#common/helpers/dates/year.js'
@@ -206,7 +207,9 @@ const setupSubmit = async ({
   const registrationId = new ObjectId().toString()
   const logger = createMockLogger()
 
-  const summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+  const laggingStores = createLaggingStores()
+  const summaryLogsRepository =
+    createInMemorySummaryLogsRepository(laggingStores)(logger)
   const organisation = buildTestOrg(organisationId, registrationId)
   if (accreditationHeldExternally) {
     organisation.accreditations = []
@@ -331,6 +334,7 @@ const setupSubmit = async ({
     reportKey,
     organisationReadRepository,
     summaryLogsRepository,
+    laggingStores,
     removeFile: () => {
       fileAvailable = false
     }
@@ -384,6 +388,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       summaryLog: { year },
       reportKey,
       summaryLogsRepository,
+      laggingStores,
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
@@ -403,6 +408,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
     ).rejects.toBeInstanceOf(PermanentError)
 
     // The guard throws before any write, so the log is untouched.
+    await laggingStores.settled()
     const { summaryLog, version } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion

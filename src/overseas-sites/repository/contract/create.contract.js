@@ -1,4 +1,3 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 
@@ -7,14 +6,18 @@ import { buildOverseasSite, buildFullOverseasSite } from './test-data.js'
 export const testCreateBehaviour = (it) => {
   describe('create', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -35,7 +38,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const found = await repository.findById(created.id)
 
       expect(found).toBeTruthy()
@@ -49,7 +52,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const found = await repository.findById(created.id)
 
       expect(found.name).toBe('Full Site Test')
@@ -78,7 +81,7 @@ export const testCreateBehaviour = (it) => {
       const input = buildOverseasSite()
 
       const created = await repository.create(input)
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const found = await repository.findById(created.id)
 
       expect(found.coordinates).toBeUndefined()
@@ -100,7 +103,7 @@ export const testCreateBehaviour = (it) => {
       })
 
       const created = await repository.create(input)
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const found = await repository.findById(created.id)
 
       expect(found).toBeTruthy()

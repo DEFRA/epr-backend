@@ -30,7 +30,11 @@ import { seedOrganisations } from './contract/seed-organisations.js'
 /** @import { OrganisationsRepositoryFactory } from './port.js' */
 
 /**
- * @param {TestAPI<{ organisationsRepository: OrganisationsRepositoryFactory }>} repositoryFactory
+ * @template {{ settled: () => Promise<void> }} R
+ * @param {TestAPI<{
+ *   organisationsRepository: OrganisationsRepositoryFactory,
+ *   laggingStores: R
+ * }>} repositoryFactory
  */
 export const testOrganisationsRepositoryContract = (repositoryFactory) => {
   const it = repositoryFactory.extend({
