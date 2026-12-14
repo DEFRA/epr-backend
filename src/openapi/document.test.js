@@ -44,7 +44,7 @@ describe('committed OpenAPI document', () => {
 
     await expect(
       json,
-      'v1.json is stale: run `npm run openapi`'
+      'v1.json is stale: run `npm run openapi`, and see src/openapi/README.md for when the commit hook does not'
     ).toMatchFileSnapshot('./v1.json')
   })
 })
