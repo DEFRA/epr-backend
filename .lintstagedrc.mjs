@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
+/** @import {Configuration} from 'lint-staged' */
+
 const execFileAsync = promisify(execFile)
 
 /**
@@ -15,7 +17,8 @@ const run = async (command, args, options) => {
   try {
     return await execFileAsync(command, args, options)
   } catch (error) {
-    const failure = new Error(`${error.stdout}${error.stderr}`)
+    const output = `${error.stdout ?? ''}${error.stderr ?? ''}`
+    const failure = new Error(output || error.message)
     failure.stack = failure.message
     throw failure
   }
@@ -63,6 +66,7 @@ const generateOpenApiDocument = {
 
 // The pre-commit hook runs these tasks one at a time, in this order, against
 // the staged tree alone. It also passes deleted files, which the fixers skip.
+/** @type {Configuration} */
 export default {
   '**/*.{js,json,md}': 'prettier --write --no-error-on-unmatched-pattern',
   '{src,scripts}/**/*.js': [
