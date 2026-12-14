@@ -10,7 +10,12 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 describe('committed OpenAPI document', () => {
   setupAuthContext()
 
-  it('openapi/v1.json matches the routes', async () => {
+  /** @type {{ statusCode: number, payload: string }} */
+  let response
+
+  // Building the document takes several seconds, so it runs under the hook
+  // timeout rather than the test timeout
+  beforeAll(async () => {
     const server = await createTestServer({
       config: {
         isSwaggerEnabled: true,
@@ -18,10 +23,10 @@ describe('committed OpenAPI document', () => {
       }
     })
 
-    const response = await server.inject({
-      method: 'GET',
-      url: '/openapi.json'
-    })
+    response = await server.inject({ method: 'GET', url: '/openapi.json' })
+  })
+
+  it('openapi/v1.json matches the routes', async () => {
     expect(response.statusCode).toBe(200)
 
     const { servers: _requestHost, ...document } = JSON.parse(response.payload)
