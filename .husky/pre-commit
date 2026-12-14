@@ -1,7 +1,12 @@
 npx lint-staged
 # The suite judges only what is being committed: --hide-all stashes unstaged
 # and untracked work while it runs. --all keeps lint-staged's file list
-# non-empty, so the suite runs for every commit, including a deletion-only
-# commit, an empty commit and a message-only amend. --all turns the stash off
-# by default, and --stash turns it back on, which --hide-all needs.
-npx lint-staged --all --stash --hide-all --config .husky/lint-staged-suite.mjs
+# non-empty, so the suite also runs for a deletion-only commit and an empty
+# one. --all turns the stash off by default, and --stash turns it back on,
+# which --hide-all needs. lint-staged fails when git has nothing to stash, so
+# on a clean tree, where the working tree is the commit, the suite runs as is.
+if [ -n "$(git status --porcelain)" ]; then
+  npx lint-staged --all --stash --hide-all --config .husky/lint-staged-suite.mjs
+else
+  npm test
+fi
