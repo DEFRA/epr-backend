@@ -7,6 +7,7 @@ import {
   toOrganisationNumber
 } from '#domain/organisations/numbers.js'
 import { STRATEGY_NAME as BASIC_AUTH } from '#plugins/auth/basic-auth-plugin.js'
+import { bearerOrBasicAuth } from '#openapi/index.js'
 
 /** @typedef {import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository} OrganisationAdministrationRepository */
 
@@ -47,7 +48,8 @@ export const organisationsGetById = {
       strategies: ['access-token', BASIC_AUTH],
       scope: [SCOPES.organisationRead, SCOPES.adminRead]
     },
-    tags: ['api', 'admin']
+    tags: ['api', 'admin'],
+    plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } }
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
