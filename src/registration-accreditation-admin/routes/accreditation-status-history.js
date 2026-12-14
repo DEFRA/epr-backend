@@ -1,4 +1,6 @@
 import Boom from '@hapi/boom'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { statusChangeResponseSchema } from './status-history-response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { StatusCodes } from 'http-status-codes'
 import { auditOrganisationUpdate } from '#root/auditing/organisations.js'
@@ -111,6 +113,10 @@ export const accreditationStatusHistory = {
     tags: ['api', 'admin'],
     validate: {
       payload: accreditationStatusHistoryPayloadSchema
+    },
+    response: {
+      status: { [StatusCodes.OK]: statusChangeResponseSchema },
+      failAction: logResponseViolation
     }
   },
 

@@ -12,6 +12,28 @@ import {
   ORGANISATION_NUMBER_PATTERN,
   toOrganisationNumber
 } from '#domain/organisations/numbers.js'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+
+const systemLogSchema = Joi.object({
+  createdAt: Joi.date().required(),
+  createdBy: Joi.object().unknown().required(),
+  event: Joi.object({
+    category: Joi.string().required(),
+    subCategory: Joi.string().required(),
+    action: Joi.string().required()
+  })
+    .unknown()
+    .required(),
+  context: Joi.object().unknown().required()
+}).label('SystemLog')
+
+const systemLogsSearchResponseSchema = Joi.object({
+  systemLogs: Joi.array().items(systemLogSchema).required(),
+  hasNext: Joi.boolean().required(),
+  hasPrev: Joi.boolean().required(),
+  nextCursor: Joi.string().optional(),
+  prevCursor: Joi.string().optional()
+}).label('SystemLogsSearchResponse')
 
 /**
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
@@ -53,6 +75,10 @@ export const systemLogsGetSearch = {
       })
         .or('organisationNumber', 'userId', 'subCategory')
         .with('direction', 'cursor')
+    },
+    response: {
+      status: { [StatusCodes.OK]: systemLogsSearchResponseSchema },
+      failAction: logResponseViolation
     }
   },
   /**

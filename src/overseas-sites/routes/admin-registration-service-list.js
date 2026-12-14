@@ -1,5 +1,7 @@
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { registrationServiceOverseasSitesResponseSchema } from './response.schema.js'
 
 import {
   LOGGING_EVENT_ACTIONS,
@@ -167,7 +169,13 @@ export const adminRegistrationServiceOverseasSitesList = ({
   path: adminRegistrationServiceOverseasSitesListPath,
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
-    tags: ['api']
+    tags: ['api'],
+    response: {
+      status: {
+        [StatusCodes.OK]: registrationServiceOverseasSitesResponseSchema
+      },
+      failAction: logResponseViolation
+    }
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {

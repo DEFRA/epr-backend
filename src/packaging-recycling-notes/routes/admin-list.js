@@ -8,6 +8,8 @@ import {
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { adminPrnListResponseSchema } from '#packaging-recycling-notes/routes/response.schema.js'
 import { mapToAdminPrn } from '#packaging-recycling-notes/application/admin-prn-mapper.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { createStatusesValidator } from '#packaging-recycling-notes/routes/validation.js'
@@ -28,6 +30,10 @@ export const adminPackagingRecyclingNotesList = {
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
+    response: {
+      status: { [StatusCodes.OK]: adminPrnListResponseSchema },
+      failAction: logResponseViolation
+    },
     validate: {
       query: Joi.object({
         statuses: createStatusesValidator(Object.values(PRN_STATUS)),

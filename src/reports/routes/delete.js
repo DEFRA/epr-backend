@@ -12,7 +12,14 @@ export const reportsDelete = {
   method: 'DELETE',
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
-    tags: ['api']
+    tags: ['api'],
+    plugins: {
+      'hapi-swagger': {
+        responses: {
+          [StatusCodes.NO_CONTENT]: { description: 'No content' }
+        }
+      }
+    }
   },
   /**
    * @param {HapiRequest & {

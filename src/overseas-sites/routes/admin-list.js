@@ -5,6 +5,8 @@ import { toWireOrgId } from '#common/helpers/organisation-wire.js'
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { adminOverseasSitesListResponseSchema } from './response.schema.js'
 
 import {
   LOGGING_EVENT_ACTIONS,
@@ -128,6 +130,10 @@ export const adminOverseasSitesList = {
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
+    response: {
+      status: { [StatusCodes.OK]: adminOverseasSitesListResponseSchema },
+      failAction: logResponseViolation
+    },
     validate: {
       query: Joi.object({
         year: openYearSchema().required(),

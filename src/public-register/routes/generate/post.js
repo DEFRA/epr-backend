@@ -9,6 +9,14 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { openYearSchema } from '#common/validation/year-schema.js'
 import { auditPublicRegisterGenerate } from '#public-register/auditing.js'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+
+const generatePublicRegisterResponseSchema = Joi.object({
+  status: Joi.string().valid('generated').required(),
+  downloadUrl: Joi.string().required(),
+  generatedAt: Joi.string().isoDate().required(),
+  expiresAt: Joi.string().required()
+}).label('GeneratePublicRegisterResponse')
 
 /**
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
@@ -30,6 +38,10 @@ export const generateLatestPublicRegister = {
     tags: ['api', 'admin'],
     validate: {
       params: Joi.object({ year: openYearSchema().required() })
+    },
+    response: {
+      status: { [StatusCodes.CREATED]: generatePublicRegisterResponseSchema },
+      failAction: logResponseViolation
     }
   },
   /**

@@ -5,6 +5,8 @@ import {
 } from '#common/helpers/organisation-wire.js'
 import Boom from '@hapi/boom'
 import Joi from 'joi'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { adminOrganisationSchema } from './response.schema.js'
 import { StatusCodes } from 'http-status-codes'
 import { auditOrganisationUpdate } from '#root/auditing/organisations.js'
 import {
@@ -398,6 +400,10 @@ export const organisationsPutById = {
     tags: ['api', 'admin'],
     validate: {
       payload: validateMyPayload
+    },
+    response: {
+      status: { [StatusCodes.OK]: adminOrganisationSchema },
+      failAction: logResponseViolation
     },
     plugins: {
       'hapi-swagger': {

@@ -1,5 +1,7 @@
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
+import { orsImportStatusResponseSchema } from './response.schema.js'
 
 import {
   LOGGING_EVENT_ACTIONS,
@@ -18,7 +20,11 @@ export const orsImportStatus = {
   path: orsImportStatusPath,
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
-    tags: ['api']
+    tags: ['api'],
+    response: {
+      status: { [StatusCodes.OK]: orsImportStatusResponseSchema },
+      failAction: logResponseViolation
+    }
   },
   /**
    * @param {HapiRequest & {

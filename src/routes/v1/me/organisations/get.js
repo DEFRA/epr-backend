@@ -6,6 +6,8 @@ import {
   auditTokenValidationFailed
 } from '#auditing/organisations-discovery.js'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
+import { logResponseViolation } from '#common/helpers/log-response-violation.js'
 import { StatusCodes } from 'http-status-codes'
 
 /** @import { TypedLogger } from '#common/hapi-types.js' */
@@ -108,6 +110,33 @@ const tryGetCurrentDetailsFromToken = async (request, defraIdRelationships) => {
   }
 }
 
+const epr = {
+  id: Joi.string().required(),
+  name: Joi.string().required(),
+  orgId: Joi.number().required(),
+  referenceNumber: Joi.string().required()
+}
+
+const userOrganisationsResponseSchema = Joi.object({
+  organisations: Joi.object({
+    current: Joi.object({
+      id: Joi.string().required(),
+      name: Joi.string().required()
+    }).required(),
+    linked: Joi.object({
+      ...epr,
+      linkedBy: Joi.object({
+        email: Joi.string().required(),
+        id: Joi.string().required()
+      }).required(),
+      linkedAt: Joi.date().required()
+    })
+      .allow(null)
+      .required(),
+    unlinked: Joi.array().items(Joi.object(epr)).required()
+  }).required()
+}).label('UserOrganisations')
+
 export const organisationsLinkedGetAll = {
   method: 'GET',
   path: '/v1/me/organisations',
@@ -115,7 +144,11 @@ export const organisationsLinkedGetAll = {
     auth: {
       scope: [SCOPES.organisationLinkedRead]
     },
-    tags: ['api']
+    tags: ['api'],
+    response: {
+      status: { [StatusCodes.OK]: userOrganisationsResponseSchema },
+      failAction: logResponseViolation
+    }
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest} request
