@@ -1,7 +1,4 @@
-import {
-  RECEIVED_LOADS_FOR_REPROCESSING,
-  RECEIVED_LOADS_FOR_REPROCESSING_2027
-} from './received-loads-for-reprocessing.js'
+import { RECEIVED_LOADS_FOR_REPROCESSING } from './received-loads-for-reprocessing.js'
 import { SENT_ON_LOADS } from './sent-on-loads.js'
 
 /**
@@ -16,10 +13,10 @@ export const REPROCESSOR_REGISTERED_ONLY_TEMPLATES = {
     }
   },
   2027: {
-    minVersion: 2027.01,
-    maxVersion: 2027.01,
+    minVersion: 2027.02,
+    maxVersion: 2027.02,
     tableSchemas: {
-      RECEIVED_LOADS_FOR_REPROCESSING: RECEIVED_LOADS_FOR_REPROCESSING_2027,
+      RECEIVED_LOADS_FOR_REPROCESSING,
       SENT_ON_LOADS
     }
   }

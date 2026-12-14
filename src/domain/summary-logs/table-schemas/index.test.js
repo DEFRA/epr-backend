@@ -281,11 +281,11 @@ describe('table-schemas', () => {
     })
 
     it.each(Object.values(PROCESSING_TYPES))(
-      'has a 2027 %s template accepting only version 2027.01',
+      'has a 2027 %s template accepting only version 2027.02',
       (processingType) => {
         expect(getTemplate(toYear(2027), processingType)).toMatchObject({
-          minVersion: 2027.01,
-          maxVersion: 2027.01
+          minVersion: 2027.02,
+          maxVersion: 2027.02
         })
       }
     )
@@ -361,26 +361,29 @@ describe('table-schemas', () => {
       })
     })
 
-    it('accepts version 2027.01 for 2027', () => {
-      expect(check(2027.01, toYear(2027))).toBeNull()
+    it('accepts version 2027.02 for 2027', () => {
+      expect(check(2027.02, toYear(2027))).toBeNull()
     })
 
-    it.each([2027.02, 2027.1])(
+    it.each([2027.03, 2027.1])(
       'rejects version %s for 2027 with the maximum',
       (version) => {
         expect(check(version, toYear(2027))).toEqual({
           error: 'number.max',
-          context: { limit: 2027.01 }
+          context: { limit: 2027.02 }
         })
       }
     )
 
-    it('rejects a version below the 2027 minimum with the minimum', () => {
-      expect(check(2027, toYear(2027))).toEqual({
-        error: 'number.min',
-        context: { limit: 2027.01 }
-      })
-    })
+    it.each([2027, 2027.01])(
+      'rejects version %s, below the 2027 minimum, with the minimum',
+      (version) => {
+        expect(check(version, toYear(2027))).toEqual({
+          error: 'number.min',
+          context: { limit: 2027.02 }
+        })
+      }
+    )
 
     it('rejects a version for a year with no template', () => {
       expect(check(2028.01, toYear(2028))).toEqual({
@@ -394,7 +397,7 @@ describe('table-schemas', () => {
 
     it.each([
       [5, 2027, 2026],
-      [2027.01, 2026, 2027]
+      [2027.02, 2026, 2027]
     ])(
       'rejects version %s in a %s summary log as a year mismatch with a %s template',
       (version, year, actualYear) => {

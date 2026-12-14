@@ -173,10 +173,11 @@ export const coerceRowData = (
  */
 
 /**
- * @typedef {{ summaryLogYear?: undefined, filledIn?: undefined } | (SummaryLogValidationOptions & { filledIn?: true })} RowValidationOptions
+ * @typedef {{ summaryLogYear?: undefined, filledIn?: undefined, suppliedFields?: undefined } | (SummaryLogValidationOptions & { filledIn?: true, suppliedFields?: readonly string[] })} RowValidationOptions
  * The Joi context a row is validated in. Without a summary log, as when
  * exporting stored rows, dates are not checked against its year. `filledIn`
- * marks a row filled in from a previous-year row (ADR-0060).
+ * marks a row filled in from a previous-year row (ADR-0060), and
+ * `suppliedFields` the columns that row supplies itself.
  */
 
 /**
@@ -291,7 +292,7 @@ const mapWasteBalanceResult = (wasteBalanceResult) => {
  * @param {Record<string, readonly string[]>} tableSchema.unfilledValues - Per-field unfilled values
  * @param {import('joi').ObjectSchema} tableSchema.validationSchema - Joi schema for VAL010
  * @param {ClassifyForWasteBalance | null} [tableSchema.classifyForWasteBalance] - Waste balance classifier
- * @param {SummaryLogValidationOptions & { filledIn?: true }} options
+ * @param {SummaryLogValidationOptions & { filledIn?: true, suppliedFields?: readonly string[] }} options
  * @returns {{ outcome: RowOutcome, issues: RowClassificationIssue[], data: Record<string, any> }}
  */
 export const classifyRow = (row, tableSchema, options) => {
