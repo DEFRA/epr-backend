@@ -177,6 +177,7 @@ const cdpUploaderStackFixture = {
           AWS_ACCESS_KEY_ID: CREDENTIALS.accessKeyId,
           AWS_SECRET_ACCESS_KEY: CREDENTIALS.secretAccessKey,
           CONSUMER_BUCKETS: 're-ex-summary-logs,re-ex-overseas-sites',
+          DYNAMODB_ENDPOINT: 'http://floci:4566',
           MOCK_VIRUS_RESULT_DELAY: '1',
           MOCK_VIRUS_SCAN_ENABLED: 'true',
           NODE_ENV: 'development',

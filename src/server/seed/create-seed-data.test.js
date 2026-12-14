@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { describe, expect, it, vi } from 'vitest'
 import { createSeedData } from './create-seed-data.js'
@@ -8,7 +9,6 @@ import { createMockDb as createSharedMockDb } from '#test/mock-db.js'
  */
 
 const PRODUCTION = () => true
-const waitForCacheSync = () => new Promise((resolve) => setImmediate(resolve))
 const NON_PRODUCTION = () => false
 
 describe('createSeedData', () => {
@@ -80,9 +80,13 @@ describe('createSeedData', () => {
       countDocuments: async () => 1
     })
 
-    const repository = createInMemoryOrganisationsRepository()()
+    const laggingStores = createLaggingStores()
+    const repository = createInMemoryOrganisationsRepository(
+      [],
+      laggingStores
+    )()
     await createSeedData(mockDb, NON_PRODUCTION, repository)
-    await waitForCacheSync()
+    await laggingStores.settled()
     const spy = vi.spyOn(repository, 'insert')
 
     await createSeedData(mockDb, NON_PRODUCTION, repository)

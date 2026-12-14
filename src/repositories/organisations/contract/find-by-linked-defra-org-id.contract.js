@@ -123,7 +123,9 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
       })
     })
 
-    it('eventually returns organisation after linkedDefraOrganisation is added', async () => {
+    it('eventually returns organisation after linkedDefraOrganisation is added', async ({
+      laggingStores
+    }) => {
       const org = buildOrganisation()
       await seedOrganisations(repository, org)
 
@@ -139,16 +141,8 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         prepareOrgUpdate(orgAfterInsert, { linkedDefraOrganisation })
       )
 
-      // Wait for eventual consistency - in production, replicas may lag behind primary
-      // Retry up to 10 times with 50ms delay (500ms total max wait)
-      let result
-      for (let i = 0; i < 10; i++) {
-        result = await repository.findByLinkedDefraOrgId(defraOrgId)
-        if (result) {
-          break
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
+      await laggingStores.settled()
+      const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
       expect(result).toMatchObject({
         id: org.id,

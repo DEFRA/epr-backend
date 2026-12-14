@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 import { mockSqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/mock.plugin.js'
 import { mockDlqAdminPlugin } from '#plugins/dlq-admin.mock.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { getConfig } from '#root/config.js'
@@ -43,6 +43,7 @@ import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-record
 /** @import { ServerApp } from '#common/hapi-types.js' */
 /** @import { LogMethod } from '#common/helpers/logging/logger.js' */
 /** @import { Mock } from 'vitest' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /**
  * @typedef {import('#common/hapi-types.js').HapiServer & {
@@ -51,12 +52,14 @@ import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-record
  *     error: Mock<LogMethod>
  *     warn: Mock<LogMethod>
  *   }
+ *   laggingStores: LaggingStores
  * }} TestServer
  */
 
 /**
  * @typedef {{
  *   config?: Record<string, any>
+ *   laggingStores?: LaggingStores
  *   db?: Db
  *   repositories?: object
  *   workers?: object
@@ -156,20 +159,45 @@ const createMissingTonnageQueryPlugin = () =>
     }
   })
 
-/** @type {RepositoryConfig[]} */
-const repositoryConfigs = [
+/**
+ * The default repositories that lag their writes.
+ *
+ * @param {LaggingStores} laggingStores - the test's lagging stores, which these
+ *   repositories join
+ * @returns {RepositoryConfig[]}
+ */
+const laggingRepositoryConfigs = (laggingStores) => [
   {
     name: 'organisationAdministrationRepository',
-    createDefault: createInMemoryOrganisationsRepositoryPlugin,
+    createDefault: () =>
+      createInMemoryOrganisationsRepositoryPlugin([], laggingStores),
     createOverride: createOrganisationsRepositoryPlugin
   },
   {
-    name: 'registrationAccreditationAdminRepository',
-    createDefault: createInMemoryRegistrationAccreditationAdminRepositoryPlugin
+    name: 'summaryLogsRepository',
+    createDefault: () =>
+      createInMemorySummaryLogsRepositoryPlugin(laggingStores)
   },
   {
-    name: 'summaryLogsRepository',
-    createDefault: createInMemorySummaryLogsRepositoryPlugin
+    name: 'systemLogsRepository',
+    createDefault: () => createInMemorySystemLogsRepositoryPlugin(laggingStores)
+  },
+  {
+    name: 'overseasSitesRepository',
+    createDefault: () =>
+      createInMemoryOverseasSitesRepositoryPlugin([], laggingStores)
+  },
+  {
+    name: 'orsImportsRepository',
+    createDefault: () => createInMemoryOrsImportsRepositoryPlugin(laggingStores)
+  }
+]
+
+/** @type {RepositoryConfig[]} */
+const repositoryConfigs = [
+  {
+    name: 'registrationAccreditationAdminRepository',
+    createDefault: createInMemoryRegistrationAccreditationAdminRepositoryPlugin
   },
   {
     name: 'formSubmissionsRepository',
@@ -192,10 +220,6 @@ const repositoryConfigs = [
     createDefault: createInMemoryWasteBalanceServicePlugin
   },
   {
-    name: 'systemLogsRepository',
-    createDefault: createInMemorySystemLogsRepositoryPlugin
-  },
-  {
     name: 'uploadsRepository',
     createDefault: createInMemoryUploadsRepositoryPlugin
   },
@@ -210,14 +234,6 @@ const repositoryConfigs = [
   {
     name: 'reportsRepository',
     createDefault: createInMemoryReportsRepositoryPlugin
-  },
-  {
-    name: 'overseasSitesRepository',
-    createDefault: createInMemoryOverseasSitesRepositoryPlugin
-  },
-  {
-    name: 'orsImportsRepository',
-    createDefault: createInMemoryOrsImportsRepositoryPlugin
   },
   {
     name: 'overseasSiteMatchDecisionsRepository',
@@ -329,33 +345,27 @@ function attachLoggerMocks(testServer) {
 }
 
 /**
- * Lets every in-memory secondary catch up with the writes made before a
- * request, such as a test's fixtures, so that only the request's own writes
- * lag its reads.
- *
- * @param {import('@hapi/hapi').Request} _request
- * @param {import('@hapi/hapi').ResponseToolkit} h
- */
-const settleWritesMadeBeforeTheRequest = async (_request, h) => {
-  await settled()
-  return h.continue
-}
-
-/**
  * Creates a test server with in-memory repositories.
- * Accepts optional overrides for repositories and workers.
+ * Accepts optional overrides for repositories and workers. Its default lagging
+ * repositories join the server's `laggingStores`, which a test releases to let
+ * time pass between requests. A test that overrides a lagging repository
+ * passes the lagging stores it made that repository in.
  *
  * @param {CreateTestServerOptions} [options]
  * @returns {Promise<TestServer>}
  */
 export async function createTestServer(options = {}) {
   const config = getConfig(options.config ?? {})
+  const laggingStores = options.laggingStores ?? createLaggingStores()
   const server = createHapiServer(config)
 
   server.decorate('request', 'config', () => config, { apply: true })
 
   const infrastructure = [
-    ...buildRepositoryPlugins(repositoryConfigs, options.repositories ?? {}),
+    ...buildRepositoryPlugins(
+      [...laggingRepositoryConfigs(laggingStores), ...repositoryConfigs],
+      options.repositories ?? {}
+    ),
     ...buildRepositoryPlugins(
       config.get('featureFlags.devEndpoints')
         ? devEndpointsRepositoryConfigs
@@ -371,13 +381,13 @@ export async function createTestServer(options = {}) {
     ...(options.db ? [createDbPlugin(options.db)] : [])
   ]
 
-  server.ext('onRequest', settleWritesMadeBeforeTheRequest)
   await server.register(serverPlugins(config, infrastructure))
   await server.initialize()
 
   /** @type {TestServer} */
   const testServer = /** @type {*} */ (server)
   attachLoggerMocks(testServer)
+  testServer.laggingStores = laggingStores
 
   return testServer
 }
