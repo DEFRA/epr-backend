@@ -11,7 +11,7 @@ import {
   createOrganisationBuilders
 } from './contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from './inmemory.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -49,9 +49,10 @@ describe('the organisations port names records by their numbers', () => {
       ],
       accreditations: [accreditation]
     })
-    repository = createInMemoryOrganisationsRepository()()
+    const laggingStores = createLaggingStores()
+    repository = createInMemoryOrganisationsRepository([], laggingStores)()
     await repository.insert(organisation)
-    await settled()
+    await laggingStores.settled()
   })
 
   it('finds the organisation by its number', async () => {

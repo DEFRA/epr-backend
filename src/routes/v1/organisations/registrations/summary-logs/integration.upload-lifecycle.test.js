@@ -220,6 +220,7 @@ describe('Summary logs upload lifecycle', () => {
       let response
 
       beforeEach(async () => {
+        await server.laggingStores.timePassesBetweenRequests()
         response = await server.inject({
           method: 'GET',
           url: buildGetUrl(summaryLogId),

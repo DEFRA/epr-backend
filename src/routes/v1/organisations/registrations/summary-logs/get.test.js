@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
@@ -38,11 +39,14 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   const summaryLogId = toSummaryLogId(new ObjectId().toString())
 
   const createServer = async () => {
-    const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+    const laggingStores = createLaggingStores()
+    const summaryLogsRepositoryFactory =
+      createInMemorySummaryLogsRepository(laggingStores)
     const summaryLogsRepository =
       summaryLogsRepositoryFactory(createMockLogger())
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           buildReadOrganisationWithNumbersOf(organisation)
@@ -80,6 +84,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validated(numbers)
       )
+      await server.laggingStores.settled()
 
       await makeRequest(server)
 
@@ -106,6 +111,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -168,6 +174,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -209,6 +216,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -290,6 +298,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.preprocessing(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -340,6 +349,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           meta: { PROCESSING_TYPE: 'EXPORTER' }
         })
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -357,6 +367,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -369,6 +380,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -382,6 +394,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -395,6 +408,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.validationFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -410,6 +424,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.submissionFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -422,6 +437,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId,
         summaryLogFactory.submissionFailed(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
