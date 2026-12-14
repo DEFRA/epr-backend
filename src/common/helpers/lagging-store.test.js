@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createLaggingStore,
+  forgetStoresLeftBehind,
   readSecondaryAtMinimumVersion,
   settled,
   timePassesBetweenRequests
@@ -130,6 +131,28 @@ describe('settled', () => {
     vi.useFakeTimers()
     const store = createLaggingStore(new Map())
 
+    store.write((primary) => primary.set('a', { version: 1 }))
+    await settled()
+
+    expect(store.secondary().get('a')).toEqual({ version: 1 })
+  })
+})
+
+describe('forgetStoresLeftBehind', () => {
+  it('stops settled catching up a store left behind before it', async () => {
+    const store = createLaggingStore(new Map())
+
+    store.write((primary) => primary.set('a', { version: 1 }))
+    forgetStoresLeftBehind()
+    await settled()
+
+    expect(store.secondary().has('a')).toBe(false)
+  })
+
+  it('lets settled catch up a store written after it', async () => {
+    const store = createLaggingStore(new Map())
+
+    forgetStoresLeftBehind()
     store.write((primary) => primary.set('a', { version: 1 }))
     await settled()
 

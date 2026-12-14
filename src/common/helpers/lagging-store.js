@@ -29,6 +29,16 @@ export const settled = async () => {
 }
 
 /**
+ * Forgets every store left behind, so a later `settled` no longer catches it
+ * up and nothing keeps its data alive. The test setup calls it after each test
+ * file, because test files that share a module graph share the stores left
+ * behind. Production code never calls it.
+ */
+export const forgetStoresLeftBehind = () => {
+  storesBehind.clear()
+}
+
+/**
  * Stands for time passing between two requests, which a test through the
  * server needs before a later request, or the test itself, can see what an
  * earlier request wrote. Production code never calls it.
