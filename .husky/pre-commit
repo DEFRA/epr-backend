@@ -1,2 +1,9 @@
-npx lint-staged
-npm test
+if git diff --cached --quiet; then
+  # Nothing is staged, as in an empty commit or an amend that only rewords it,
+  # so lint-staged would run no tasks
+  npm test
+else
+  npx lint-staged --hide-all --concurrent false --diff-filter ACMRD
+  npx lint-staged --hide-all --diff-filter ACMRD --fail-on-changes \
+    --config .lintstagedrc.tests.mjs
+fi
