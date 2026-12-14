@@ -36,6 +36,13 @@ aws sqs create-queue \
   --attributes '{"RedrivePolicy":"{\"deadLetterTargetArn\":\"arn:aws:sqs:eu-west-2:000000000000:epr_backend_commands_dlq\",\"maxReceiveCount\":\"3\"}"}' >/dev/null 2>&1 || true
 mk_queue mock-clamav
 
+echo "[floci-init] Creating cdp-uploader session table" >&2
+aws dynamodb create-table \
+  --table-name cdp-uploader-session \
+  --attribute-definitions AttributeName=id,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST >/dev/null 2>&1 || true
+
 echo "[floci-init] Configuring quarantine bucket notifications" >&2
 aws s3api put-bucket-notification-configuration \
   --bucket cdp-uploader-quarantine \
