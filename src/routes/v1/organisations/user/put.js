@@ -4,11 +4,15 @@ import {
 } from './add-or-update-organisation-user.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { auditOrganisationUserAdded } from './audit-organisation-user.js'
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OrganisationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { ResolvedRecords, ResolvedRequest } from '#routes/organisations/at-natural-keys.js' */
+
+/** The rule hapi compiles `schema: false` to, built with the app's Joi so hapi-swagger can read it. */
+const noContent = Joi.object({}).allow(null)
 
 /**
  * Adds the user in the token to the organisation, or updates their details.
@@ -18,7 +22,10 @@ export const organisationsUserPut = {
   options: {
     auth: { scope: [SCOPES.organisationWrite] },
     tags: ['api'],
-    response: { schema: false }
+    response: {
+      schema: noContent,
+      status: { [StatusCodes.NO_CONTENT]: noContent }
+    }
   },
   /**
    * @param {ResolvedRequest & {

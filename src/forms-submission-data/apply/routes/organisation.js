@@ -19,6 +19,8 @@ import {
 } from '#forms-submission-data/apply/extract-answers.js'
 import { organisationFactory } from '#forms-submission-data/apply/collections/factories/index.js'
 import { sendEmail } from '#common/helpers/notify.js'
+import { noAuth } from '#openapi/index.js'
+import { formSubmissionDocumentation } from '#forms-submission-data/apply/payload.js'
 
 export const organisationPath = '/v1/apply/organisation'
 
@@ -66,6 +68,12 @@ export const organisation = {
   options: {
     auth: false,
     tags: ['api'],
+    plugins: {
+      'hapi-swagger': {
+        security: noAuth,
+        validate: { payload: formSubmissionDocumentation }
+      }
+    },
     validate: {
       payload: (data, _options) => {
         if (!data || typeof data !== 'object') {
