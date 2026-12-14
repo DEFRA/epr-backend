@@ -2,6 +2,15 @@ import { format } from 'prettier'
 
 import { createTestServer } from '#test/create-test-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { getConfig } from '#root/config.js'
+
+// Documents every route the code can serve, except dev endpoints (ADR 65)
+const everyFeatureFlagOn = {
+  ...Object.fromEntries(
+    Object.keys(getConfig().get('featureFlags')).map((flag) => [flag, true])
+  ),
+  devEndpoints: false
+}
 
 /**
  * v1.json is generated from the routes. This test fails when it is
@@ -19,7 +28,7 @@ describe('committed OpenAPI document', () => {
     const server = await createTestServer({
       config: {
         isSwaggerEnabled: true,
-        featureFlags: { devEndpoints: false, prnAdminCancellation: true }
+        featureFlags: everyFeatureFlagOn
       }
     })
 
