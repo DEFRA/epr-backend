@@ -5,17 +5,17 @@ export const testRemoveBehaviour = (it) => {
   describe('remove', () => {
     let repository
     /** @type {{ settled: () => Promise<void> }} */
-    let replication
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
           overseasSitesRepository,
-          replication: testReplication
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
-        replication = testReplication
+        laggingStores = testLaggingStores
       }
     )
 
@@ -38,13 +38,13 @@ export const testRemoveBehaviour = (it) => {
 
     it('makes the site unfindable after removal', async () => {
       const created = await repository.create(buildOverseasSite())
-      await replication.settled()
+      await laggingStores.settled()
       await expect(repository.findById(created.id)).resolves.toMatchObject({
         id: created.id
       })
 
       await repository.remove(created.id)
-      await replication.settled()
+      await laggingStores.settled()
 
       const found = await repository.findById(created.id)
       expect(found).toBeNull()
@@ -57,7 +57,7 @@ export const testRemoveBehaviour = (it) => {
       )
 
       await repository.remove(site2.id)
-      await replication.settled()
+      await laggingStores.settled()
 
       const all = await repository.findAll()
       expect(all).toHaveLength(1)

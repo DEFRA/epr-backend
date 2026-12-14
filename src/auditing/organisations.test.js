@@ -4,7 +4,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { randomBytes } from 'crypto'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { HapiRequest } from '#common/hapi-types.js'
@@ -22,15 +22,15 @@ describe('auditOrganisationUpdate', () => {
   const organisationId = 'org-id-001'
 
   let systemLogsRepository
-  /** @type {import('#common/helpers/lagging-store.js').Replication} */
-  let replication
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
-    replication = createReplication()
+    laggingStores = createLaggingStores()
     systemLogsRepository =
-      createInMemorySystemLogsRepository(replication)(logger)
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   afterEach(() => {
@@ -92,7 +92,7 @@ describe('auditOrganisationUpdate', () => {
         })
       )
 
-      await replication.settled()
+      await laggingStores.settled()
       const storedLogs = await findStoredLogs()
       expect(storedLogs).toHaveLength(1)
       expect(storedLogs[0].event).toEqual(expectedEvent)
@@ -124,7 +124,7 @@ describe('auditOrganisationUpdate', () => {
         })
       )
 
-      await replication.settled()
+      await laggingStores.settled()
       const storedLogs = await findStoredLogs()
       expect(storedLogs).toHaveLength(1)
       expect(storedLogs[0].event).toEqual(expectedEvent)

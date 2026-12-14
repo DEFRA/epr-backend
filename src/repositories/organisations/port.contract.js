@@ -33,7 +33,7 @@ import { seedOrganisations } from './contract/seed-organisations.js'
  * @template {{ settled: () => Promise<void> }} R
  * @param {TestAPI<{
  *   organisationsRepository: OrganisationsRepositoryFactory,
- *   replication: R
+ *   laggingStores: R
  * }>} repositoryFactory
  */
 export const testOrganisationsRepositoryContract = (repositoryFactory) => {

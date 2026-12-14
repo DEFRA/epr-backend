@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import ExcelJS from 'exceljs'
 import { http, HttpResponse } from 'msw'
 
@@ -76,9 +76,9 @@ describe('Submission and placeholder tests', () => {
     let server
 
     beforeEach(async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const summaryLogsRepositoryFactory =
-        createInMemorySummaryLogsRepository(replication)
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = createMockLogger()
       const uploadsRepository = createInMemoryUploadsRepository()
       const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -353,12 +353,13 @@ describe('Submission and placeholder tests', () => {
       })
 
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,
           organisationReadRepository: () => organisationReadRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         },
         workers: {
           summaryLogsWorker: submitterWorker
@@ -650,9 +651,9 @@ describe('Submission and placeholder tests', () => {
     }
 
     beforeEach(async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const summaryLogsRepositoryFactory =
-        createInMemorySummaryLogsRepository(replication)
+        createInMemorySummaryLogsRepository(laggingStores)
       const mockLogger = createMockLogger()
       uploadsRepository = createInMemoryUploadsRepository()
       testSummaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -700,7 +701,7 @@ describe('Submission and placeholder tests', () => {
         )
       })
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,

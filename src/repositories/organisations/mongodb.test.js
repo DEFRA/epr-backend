@@ -60,7 +60,7 @@ describe('MongoDB organisations repository', () => {
 
   describe('organisations repository contract', () => {
     testOrganisationsRepositoryContract(
-      /** @type {import('vitest').TestAPI<MongoFixtures & { replication: { settled: () => Promise<void> } }>} */ (
+      /** @type {import('vitest').TestAPI<MongoFixtures & { laggingStores: { settled: () => Promise<void> } }>} */ (
         it
       )
     )

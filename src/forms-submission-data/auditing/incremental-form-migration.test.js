@@ -4,7 +4,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { vi, describe, it, beforeEach, afterEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -33,15 +33,15 @@ describe('auditIncrementalFormMigration', () => {
   const now = new Date('2026-02-11T12:00:00.000Z')
 
   let systemLogsRepository
-  /** @type {import('#common/helpers/lagging-store.js').Replication} */
-  let replication
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
-    replication = createReplication()
+    laggingStores = createLaggingStores()
     systemLogsRepository =
-      createInMemorySystemLogsRepository(replication)(logger)
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   afterEach(() => {
@@ -105,7 +105,7 @@ describe('auditIncrementalFormMigration', () => {
     })
 
     // Verify system log stores full state
-    await replication.settled()
+    await laggingStores.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: now,
@@ -175,7 +175,7 @@ describe('auditIncrementalFormMigration', () => {
     })
 
     // Verify system log still stores full state (no size limit)
-    await replication.settled()
+    await laggingStores.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: now,

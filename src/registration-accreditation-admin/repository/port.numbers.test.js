@@ -12,7 +12,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemoryRegistrationAccreditationAdminRepository } from './inmemory.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -37,10 +37,10 @@ describe('the admin repository names records by their numbers', () => {
     accreditation = buildAccreditation({
       accreditationNumber: ACCREDITATION_NUMBER
     })
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisations = createInMemoryOrganisationsRepository(
       [],
-      replication
+      laggingStores
     )()
     await organisations.insert(
       buildOrganisation({
@@ -54,7 +54,7 @@ describe('the admin repository names records by their numbers', () => {
         accreditations: [accreditation]
       })
     )
-    await replication.settled()
+    await laggingStores.settled()
     repository =
       createInMemoryRegistrationAccreditationAdminRepository(organisations)()
   })

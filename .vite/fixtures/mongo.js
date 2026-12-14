@@ -5,12 +5,12 @@ import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 // infer a scoped fixture's value type in JSDoc, so the string type is asserted
 // here, at the boundary, and flows to every consumer typed.
 export const it =
-  /** @type {import('vitest').TestAPI<{ db: string, replication: { settled: () => Promise<void> } }>} */ (
+  /** @type {import('vitest').TestAPI<{ db: string, laggingStores: { settled: () => Promise<void> } }>} */ (
     baseTest.extend({
-      // A contract test releases its repository's replication. A single MongoDB
+      // A contract test releases its repository's lagging stores. A single MongoDB
       // server never lags, so there is nothing to release.
       // eslint-disable-next-line no-empty-pattern
-      replication: async ({}, use) => {
+      laggingStores: async ({}, use) => {
         await use({ settled: async () => {} })
       },
       db: [

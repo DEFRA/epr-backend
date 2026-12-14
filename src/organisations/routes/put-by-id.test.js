@@ -7,7 +7,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -36,16 +36,16 @@ describe('PUT /v1/organisations/{id}', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([], replication)
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -58,7 +58,7 @@ describe('PUT /v1/organisations/{id}', () => {
     const fixture = buildOrganisation()
     const organisationId = fixture.id
     await organisationAdministrationRepository.insert(fixture)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -140,7 +140,7 @@ describe('PUT /v1/organisations/{id}', () => {
       expect(updateResponse.statusCode).toBe(StatusCodes.OK)
       const updatedOrgResponseBody = JSON.parse(updateResponse.payload)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${initialOrg.orgId}`,
@@ -516,17 +516,21 @@ describe('PUT /v1/organisations/{id}', () => {
 
   describe('unexpected repository errors', () => {
     it('returns 500 when the repository throws a non-Boom error', async () => {
-      const replication = createReplication()
-      const instance = createInMemoryOrganisationsRepository([], replication)()
+      const laggingStores = createLaggingStores()
+      const instance = createInMemoryOrganisationsRepository(
+        [],
+        laggingStores
+      )()
       const fixture = buildOrganisation()
       await instance.insert(fixture)
-      await replication.settled()
+      await laggingStores.settled()
 
       const testServer = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: instance,
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
 
@@ -567,7 +571,7 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   const createOrgWithExporter = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -580,9 +584,9 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   }
 
   beforeEach(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([], replication)
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     const overseasSitesRepoFactory = createInMemoryOverseasSitesRepository(
@@ -599,15 +603,15 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
           updatedAt: new Date()
         }
       ],
-      replication
+      laggingStores
     )
     overseasSitesRepository = overseasSitesRepoFactory()
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication),
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores),
         overseasSitesRepository: overseasSitesRepoFactory
       }
     })
@@ -840,16 +844,16 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([], replication)
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -861,7 +865,7 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   const createOrganisation = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -1076,7 +1080,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     registrationHistory = CREATED_ONLY,
     accreditationHistory = CREATED_ONLY
   } = {}) => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const fixture = /** @type {Organisation} */ (
       /** @type {unknown} */ (
         buildOrganisation({
@@ -1102,11 +1106,11 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
 
     const server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository:
-          createInMemoryOrganisationsRepository([fixture], replication),
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+          createInMemoryOrganisationsRepository([fixture], laggingStores),
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
 
@@ -1189,7 +1193,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
     const systemLogsResponse = await server.inject({
       method: 'GET',
       url: `/v1/system-logs/search?organisationNumber=${org.orgId}`,

@@ -1,19 +1,19 @@
 /**
  * Inserts the system logs a test needs, in order, and waits until every one can be read.
  * @param {{ insert(systemLog: SystemLog): Promise<void> }} repository
- * @param {Pick<Replication, 'settled'>} replication - the replication that owns the repository's stores
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's stores
  * @param {...SystemLog} systemLogs
  */
 export const seedSystemLogs = async (
   repository,
-  replication,
+  laggingStores,
   ...systemLogs
 ) => {
   for (const systemLog of systemLogs) {
     await repository.insert(systemLog)
   }
-  await replication.settled()
+  await laggingStores.settled()
 }
 
 /** @import { SystemLog } from '../port.js' */
-/** @import { Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

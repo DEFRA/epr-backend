@@ -203,14 +203,14 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     const {
-      replication,
+      laggingStores,
       summaryLogsRepository,
       summaryLogRowStatesRepository
     } = await seedRepositories(org, registration, accreditationRecord, rows)
     const reportsRepositoryFactory = createInMemoryReportsRepository()
 
     const server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           readOrganisationOf(org, registration, accreditationRecord)

@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { portAdapter } from '#plugins/port-adapter.js'
 import {
   calculateOrsImportExpiresAt,
@@ -7,7 +7,7 @@ import {
 
 /** @import { OrsImport, OrsImportsRepositoryFactory } from './port.js' */
 
-/** @import { LaggingStore, Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /** @typedef {LaggingStore<Map<string, OrsImport>>} Storage */
 
@@ -32,15 +32,15 @@ const updateImport = (storage, id, change) =>
  * Create an in-memory ORS imports repository, whose reads lag every write as
  * reads from a MongoDB secondary do.
  *
- * @param {Replication} [replication] - the test's replication, which it
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
  *   releases to let the reads catch up
  * @returns {OrsImportsRepositoryFactory}
  */
 export function createInMemoryOrsImportsRepository(
-  replication = createReplication()
+  laggingStores = createLaggingStores()
 ) {
   /** @type {Storage} */
-  const storage = replication.createStore(new Map())
+  const storage = laggingStores.createStore(new Map())
 
   return () => ({
     async create(importDoc) {
@@ -94,9 +94,9 @@ export function createInMemoryOrsImportsRepository(
  * The in-memory adapter for the ORS imports repository, which the test server
  * registers.
  */
-/** @param {Replication} [replication] */
-export function createInMemoryOrsImportsRepositoryPlugin(replication) {
-  const repository = createInMemoryOrsImportsRepository(replication)()
+/** @param {LaggingStores} [laggingStores] */
+export function createInMemoryOrsImportsRepositoryPlugin(laggingStores) {
+  const repository = createInMemoryOrsImportsRepository(laggingStores)()
 
   return portAdapter({
     provides: 'orsImportsRepository',

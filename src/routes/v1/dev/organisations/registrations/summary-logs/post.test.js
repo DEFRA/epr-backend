@@ -122,7 +122,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
       loadsByReportingPeriod: expect.any(Object)
     })
 
-    await env.server.replication.timePassesBetweenRequests()
+    await env.server.laggingStores.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(body.summaryLogId)
     expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
 
@@ -453,7 +453,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     )
     expect(first.statusCode).toBe(StatusCodes.OK)
 
-    await env.server.replication.timePassesBetweenRequests()
+    await env.server.laggingStores.timePassesBetweenRequests()
     const second = await submit(
       env,
       payloadWithReceived([{ rowId: '1001', tonnageReceived: 150 }])
@@ -461,7 +461,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
 
     expect(second.statusCode).toBe(StatusCodes.OK)
     const { summaryLogId } = JSON.parse(second.payload)
-    await env.server.replication.timePassesBetweenRequests()
+    await env.server.laggingStores.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(summaryLogId)
     expect(stored?.summaryLog.validatedAgainstSummaryLogId).toBe(
       JSON.parse(first.payload).summaryLogId
@@ -487,7 +487,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     ).mockImplementation(async (summaryLogId) => {
       minted.summaryLogId = summaryLogId
       await interleave()
-      await env.server.replication.settled()
+      await env.server.laggingStores.settled()
       return original(summaryLogId)
     })
     return minted
@@ -499,7 +499,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
    */
   const storedAfterReplication = async (env, summaryLogId) => {
     assert(summaryLogId)
-    await env.server.replication.timePassesBetweenRequests()
+    await env.server.laggingStores.timePassesBetweenRequests()
     const stored = await env.summaryLogsRepository.findById(
       toSummaryLogId(summaryLogId)
     )

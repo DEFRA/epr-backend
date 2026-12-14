@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -22,8 +22,8 @@ describe('auditPublicRegisterGenerate', () => {
   const userScope = ['service_maintainer']
 
   let systemLogsRepository
-  /** @type {import('#common/helpers/lagging-store.js').Replication} */
-  let replication
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   const createMockRequest = () =>
     /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#system-logs/index.js').SystemLogsRepository }} */ ({
@@ -40,9 +40,9 @@ describe('auditPublicRegisterGenerate', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
-    replication = createReplication()
+    laggingStores = createLaggingStores()
     systemLogsRepository =
-      createInMemorySystemLogsRepository(replication)(logger)
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   afterEach(() => {
@@ -95,7 +95,7 @@ describe('auditPublicRegisterGenerate', () => {
       expiresAt
     })
 
-    await replication.settled()
+    await laggingStores.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),

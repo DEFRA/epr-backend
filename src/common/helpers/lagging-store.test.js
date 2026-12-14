@@ -2,13 +2,13 @@ import { setImmediate as nextTick, setTimeout } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  createReplication,
+  createLaggingStores,
   readSecondaryAtMinimumVersion
 } from './lagging-store.js'
 
 describe('createStore', () => {
   it('serves what it was created with on the secondary at once', () => {
-    const store = createReplication().createStore(
+    const store = createLaggingStores().createStore(
       new Map([['a', { version: 1 }]])
     )
 
@@ -16,7 +16,7 @@ describe('createStore', () => {
   })
 
   it('serves an insert on the secondary only once caught up', () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
 
@@ -27,7 +27,7 @@ describe('createStore', () => {
   })
 
   it('serves an update on the secondary only once caught up', () => {
-    const store = createReplication().createStore([{ id: 'a', version: 1 }])
+    const store = createLaggingStores().createStore([{ id: 'a', version: 1 }])
 
     store.write((primary) => {
       primary[0].version = 2
@@ -39,7 +39,7 @@ describe('createStore', () => {
   })
 
   it('serves a delete on the secondary only once caught up', () => {
-    const store = createReplication().createStore(
+    const store = createLaggingStores().createStore(
       new Map([['a', { version: 1 }]])
     )
 
@@ -51,7 +51,7 @@ describe('createStore', () => {
   })
 
   it('catches up with every write made before it catches up', () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
     store.write((primary) => primary.set('b', { version: 1 }))
@@ -61,7 +61,7 @@ describe('createStore', () => {
   })
 
   it('does not catch up by itself, however long the reader waits', async () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
     await nextTick()
@@ -71,8 +71,8 @@ describe('createStore', () => {
   })
 
   it('catches up only its own writes', () => {
-    const caughtUp = createReplication().createStore(new Map())
-    const lagging = createReplication().createStore(new Map())
+    const caughtUp = createLaggingStores().createStore(new Map())
+    const lagging = createLaggingStores().createStore(new Map())
 
     caughtUp.write((primary) => primary.set('a', { version: 1 }))
     lagging.write((primary) => primary.set('a', { version: 1 }))
@@ -83,14 +83,14 @@ describe('createStore', () => {
   })
 
   it('returns what the write returns', () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
 
     expect(store.write(() => 'written')).toBe('written')
   })
 
   it('keeps the secondary apart from the primary', () => {
     const record = { version: 1 }
-    const store = createReplication().createStore(new Map([['a', record]]))
+    const store = createLaggingStores().createStore(new Map([['a', record]]))
 
     record.version = 2
     store.write(() => {})
@@ -106,35 +106,35 @@ describe('settled', () => {
     vi.useRealTimers()
   })
 
-  it('catches up every store in the replication with a write made before it', async () => {
-    const replication = createReplication()
-    const first = replication.createStore(new Map())
-    const second = replication.createStore([{ id: 'a' }])
+  it('catches up every one of its stores with a write made before it', async () => {
+    const laggingStores = createLaggingStores()
+    const first = laggingStores.createStore(new Map())
+    const second = laggingStores.createStore([{ id: 'a' }])
 
     first.write((primary) => primary.set('a', { version: 1 }))
     second.write((primary) => primary.push({ id: 'b' }))
-    await replication.settled()
+    await laggingStores.settled()
 
     expect(first.secondary().get('a')).toEqual({ version: 1 })
     expect(second.secondary()).toEqual([{ id: 'a' }, { id: 'b' }])
   })
 
-  it('leaves a store in another replication behind', async () => {
-    const replication = createReplication()
-    const other = createReplication().createStore(new Map())
+  it("leaves behind a store that another test's lagging stores hold", async () => {
+    const laggingStores = createLaggingStores()
+    const other = createLaggingStores().createStore(new Map())
 
     other.write((primary) => primary.set('a', { version: 1 }))
-    await replication.settled()
+    await laggingStores.settled()
 
     expect(other.secondary().has('a')).toBe(false)
   })
 
   it('leaves a later write behind', async () => {
-    const replication = createReplication()
-    const store = replication.createStore(new Map())
+    const laggingStores = createLaggingStores()
+    const store = laggingStores.createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
-    await replication.settled()
+    await laggingStores.settled()
     store.write((primary) => primary.set('a', { version: 2 }))
 
     expect(store.secondary().get('a')).toEqual({ version: 1 })
@@ -142,11 +142,11 @@ describe('settled', () => {
 
   it('catches up while a test fakes timers', async () => {
     vi.useFakeTimers()
-    const replication = createReplication()
-    const store = replication.createStore(new Map())
+    const laggingStores = createLaggingStores()
+    const store = laggingStores.createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
-    await replication.settled()
+    await laggingStores.settled()
 
     expect(store.secondary().get('a')).toEqual({ version: 1 })
   })
@@ -154,11 +154,11 @@ describe('settled', () => {
 
 describe('timePassesBetweenRequests', () => {
   it('lets a later request read what an earlier one wrote', async () => {
-    const replication = createReplication()
-    const store = replication.createStore(new Map())
+    const laggingStores = createLaggingStores()
+    const store = laggingStores.createStore(new Map())
 
     store.write((primary) => primary.set('a', { version: 1 }))
-    await replication.timePassesBetweenRequests()
+    await laggingStores.timePassesBetweenRequests()
 
     expect(store.secondary().get('a')).toEqual({ version: 1 })
   })
@@ -173,7 +173,7 @@ describe('readSecondaryAtMinimumVersion', () => {
   const readA = (store) => () => store.secondary().get('a') ?? null
 
   it('reads once and lags, given no minimum version', async () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
     store.write((primary) => primary.set('a', { version: 1 }))
 
     await expect(
@@ -182,7 +182,7 @@ describe('readSecondaryAtMinimumVersion', () => {
   })
 
   it('catches up to read a version the secondary lacks', async () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
     store.write((primary) => primary.set('a', { version: 1 }))
 
     await expect(
@@ -191,7 +191,7 @@ describe('readSecondaryAtMinimumVersion', () => {
   })
 
   it('leaves later writes behind when the secondary already holds the version', async () => {
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
     store.write((primary) => primary.set('a', { version: 1 }))
     store.catchUp()
     store.write((primary) => primary.set('b', { version: 1 }))
@@ -204,7 +204,7 @@ describe('readSecondaryAtMinimumVersion', () => {
 
   it('fails at once when no write made the version, while a test fakes timers', async () => {
     vi.useFakeTimers()
-    const store = createReplication().createStore(new Map())
+    const store = createLaggingStores().createStore(new Map())
     store.write((primary) => primary.set('a', { version: 1 }))
 
     await expect(

@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 import { mockSqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/mock.plugin.js'
 import { mockDlqAdminPlugin } from '#plugins/dlq-admin.mock.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
 import { getConfig } from '#root/config.js'
@@ -43,7 +43,7 @@ import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-record
 /** @import { ServerApp } from '#common/hapi-types.js' */
 /** @import { LogMethod } from '#common/helpers/logging/logger.js' */
 /** @import { Mock } from 'vitest' */
-/** @import { Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /**
  * @typedef {import('#common/hapi-types.js').HapiServer & {
@@ -52,14 +52,14 @@ import { createInMemorySummaryLogRowStatesRepositoryPlugin } from '#waste-record
  *     error: Mock<LogMethod>
  *     warn: Mock<LogMethod>
  *   }
- *   replication: Replication
+ *   laggingStores: LaggingStores
  * }} TestServer
  */
 
 /**
  * @typedef {{
  *   config?: Record<string, any>
- *   replication?: Replication
+ *   laggingStores?: LaggingStores
  *   db?: Db
  *   repositories?: object
  *   workers?: object
@@ -160,35 +160,36 @@ const createMissingTonnageQueryPlugin = () =>
   })
 
 /**
- * The repositories that lag their writes, made in the test's replication.
+ * The default repositories that lag their writes.
  *
- * @param {Replication} replication - the replication the default lagging
+ * @param {LaggingStores} laggingStores - the test's lagging stores, which these
  *   repositories join
  * @returns {RepositoryConfig[]}
  */
-const laggingRepositoryConfigs = (replication) => [
+const laggingRepositoryConfigs = (laggingStores) => [
   {
     name: 'organisationAdministrationRepository',
     createDefault: () =>
-      createInMemoryOrganisationsRepositoryPlugin([], replication),
+      createInMemoryOrganisationsRepositoryPlugin([], laggingStores),
     createOverride: createOrganisationsRepositoryPlugin
   },
   {
     name: 'summaryLogsRepository',
-    createDefault: () => createInMemorySummaryLogsRepositoryPlugin(replication)
+    createDefault: () =>
+      createInMemorySummaryLogsRepositoryPlugin(laggingStores)
   },
   {
     name: 'systemLogsRepository',
-    createDefault: () => createInMemorySystemLogsRepositoryPlugin(replication)
+    createDefault: () => createInMemorySystemLogsRepositoryPlugin(laggingStores)
   },
   {
     name: 'overseasSitesRepository',
     createDefault: () =>
-      createInMemoryOverseasSitesRepositoryPlugin([], replication)
+      createInMemoryOverseasSitesRepositoryPlugin([], laggingStores)
   },
   {
     name: 'orsImportsRepository',
-    createDefault: () => createInMemoryOrsImportsRepositoryPlugin(replication)
+    createDefault: () => createInMemoryOrsImportsRepositoryPlugin(laggingStores)
   }
 ]
 
@@ -346,23 +347,23 @@ function attachLoggerMocks(testServer) {
 /**
  * Creates a test server with in-memory repositories.
  * Accepts optional overrides for repositories and workers. Its default lagging
- * repositories join the server's `replication`, which a test releases to let
+ * repositories join the server's `laggingStores`, which a test releases to let
  * time pass between requests. A test that overrides a lagging repository
- * passes the replication it made that repository in.
+ * passes the lagging stores it made that repository in.
  *
  * @param {CreateTestServerOptions} [options]
  * @returns {Promise<TestServer>}
  */
 export async function createTestServer(options = {}) {
   const config = getConfig(options.config ?? {})
-  const replication = options.replication ?? createReplication()
+  const laggingStores = options.laggingStores ?? createLaggingStores()
   const server = createHapiServer(config)
 
   server.decorate('request', 'config', () => config, { apply: true })
 
   const infrastructure = [
     ...buildRepositoryPlugins(
-      [...laggingRepositoryConfigs(replication), ...repositoryConfigs],
+      [...laggingRepositoryConfigs(laggingStores), ...repositoryConfigs],
       options.repositories ?? {}
     ),
     ...buildRepositoryPlugins(
@@ -386,7 +387,7 @@ export async function createTestServer(options = {}) {
   /** @type {TestServer} */
   const testServer = /** @type {*} */ (server)
   attachLoggerMocks(testServer)
-  testServer.replication = replication
+  testServer.laggingStores = laggingStores
 
   return testServer
 }

@@ -11,17 +11,17 @@ import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import { createFormDataMigrator } from './migration/migration-orchestrator.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 describe('Migration Integration Tests with Fixtures', () => {
   let sharedOrganisationsRepo
   let sharedSystemLogsRepo
-  /** @type {import('#common/helpers/lagging-store.js').Replication} */
-  let replication
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
   const formsFileUploadsRepo = createInMemoryFormsFileUploadsRepository()
 
   async function readFixtureOrganisations() {
-    await replication.settled()
+    await laggingStores.settled()
     const organisationNumbers = loadFixtures('organisation').map((fixture) =>
       toOrganisationNumber(String(fixture.orgId))
     )
@@ -73,13 +73,13 @@ describe('Migration Integration Tests with Fixtures', () => {
   }
 
   beforeAll(() => {
-    replication = createReplication()
+    laggingStores = createLaggingStores()
     sharedOrganisationsRepo = createInMemoryOrganisationsRepository(
       [],
-      replication
+      laggingStores
     )()
     sharedSystemLogsRepo =
-      createInMemorySystemLogsRepository(replication)(logger)
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   function createFormsRepo(includeAllAccreditations) {

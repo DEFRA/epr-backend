@@ -14,7 +14,7 @@ import { seedOrganisations } from './seed-organisations.js'
 
 /**
  * @template {{ settled: () => Promise<void> }} R
- * @param {TestAPI<ContractFixtures & { replication: R }>} it
+ * @param {TestAPI<ContractFixtures & { laggingStores: R }>} it
  */
 export const testDeleteByOrganisationNumberBehaviour = (it) => {
   describe('deleteByOrganisationNumber', () => {
@@ -36,7 +36,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
     )
 
     it('deletes only the organisation holding the number', async ({
-      replication
+      laggingStores
     }) => {
       const deleted = buildOrganisation()
       const kept = buildOrganisation()
@@ -46,7 +46,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBe(1)
 
-      await replication.settled()
+      await laggingStores.settled()
       await expect(
         repository.findByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBeNull()
@@ -56,7 +56,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
     })
 
     it('deletes nothing when no organisation holds the number', async ({
-      replication
+      laggingStores
     }) => {
       const kept = buildOrganisation()
       const unheld = buildOrganisation()
@@ -66,7 +66,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(unheld.organisationNumber)
       ).resolves.toBe(0)
 
-      await replication.settled()
+      await laggingStores.settled()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })

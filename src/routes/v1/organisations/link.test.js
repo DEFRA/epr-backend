@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import {
   ORGANISATION_STATUS,
@@ -97,16 +97,16 @@ describe('POST /organisations/{organisationNumber}/link', () => {
   const { VALID_FROM } = getValidDateRange()
 
   beforeAll(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([], replication)
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -256,12 +256,12 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(firstLinkResponse.statusCode).toBe(StatusCodes.OK)
 
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const unlinkResponse = await performUnlink(approvedOrg)
 
         expect(unlinkResponse.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const secondLinkResponse = await performLink(approvedOrg, defraIdToken)
 
         expect(secondLinkResponse.statusCode).toBe(StatusCodes.OK)
@@ -297,7 +297,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           'Organisation is not in a linkable state'
         )
 
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const unchanged = await organisationAdministrationRepository.findById(
           org.id
         )
@@ -449,7 +449,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           const { finalOrgVersion } = await performPostLinkOrganisation()
 
-          await server.replication.timePassesBetweenRequests()
+          await server.laggingStores.timePassesBetweenRequests()
           const systemLogsResponse = await server.inject({
             method: 'GET',
             url: `/v1/system-logs/search?organisationNumber=${finalOrgVersion.organisationNumber}`,

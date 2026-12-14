@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert'
 import { randomUUID } from 'node:crypto'
 
@@ -133,9 +133,9 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   }
 
   beforeAll(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const summaryLogsRepositoryFactory =
-      createInMemorySummaryLogsRepository(replication)
+      createInMemorySummaryLogsRepository(laggingStores)
     summaryLogsRepository = summaryLogsRepositoryFactory(createMockLogger())
 
     summaryLogsWorker = {
@@ -143,7 +143,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     }
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         summaryLogsRepository: summaryLogsRepositoryFactory,
         organisationReadRepository: () => organisationReadRepository
@@ -317,7 +317,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       `Summary log must be validated before submission. Current status: ${SUMMARY_LOG_STATUS.VALIDATING}`
     )
 
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
     const stored = await summaryLogsRepository.findById(summaryLogId)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
   })
@@ -397,7 +397,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       'Another submission is in progress. Please try again.'
     )
 
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
     const stored = await summaryLogsRepository.findById(summaryLogId)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
 

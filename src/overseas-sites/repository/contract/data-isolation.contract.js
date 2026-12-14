@@ -6,24 +6,24 @@ export const testDataIsolation = (it) => {
   describe('data isolation', () => {
     let repository
     /** @type {{ settled: () => Promise<void> }} */
-    let replication
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
           overseasSitesRepository,
-          replication: testReplication
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
-        replication = testReplication
+        laggingStores = testLaggingStores
       }
     )
 
     it('returns cloned data from findById that cannot mutate storage', async () => {
       const [created] = await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite()
       )
 
@@ -39,7 +39,7 @@ export const testDataIsolation = (it) => {
       const originalLine1 = created.address.line1
 
       created.address.line1 = 'mutated'
-      await replication.settled()
+      await laggingStores.settled()
 
       const retrieved = await repository.findById(created.id)
       expect(retrieved.address.line1).toBe(originalLine1)

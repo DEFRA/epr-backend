@@ -124,7 +124,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
     })
 
     it('eventually returns organisation after linkedDefraOrganisation is added', async ({
-      replication
+      laggingStores
     }) => {
       const org = buildOrganisation()
       await seedOrganisations(repository, org)
@@ -141,7 +141,7 @@ export const testFindByLinkedDefraOrgIdBehaviour = (it) => {
         prepareOrgUpdate(orgAfterInsert, { linkedDefraOrganisation })
       )
 
-      await replication.settled()
+      await laggingStores.settled()
       const result = await repository.findByLinkedDefraOrgId(defraOrgId)
 
       expect(result).toMatchObject({

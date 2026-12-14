@@ -1,5 +1,5 @@
 import { StatusCodes } from 'http-status-codes'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { ObjectId } from 'mongodb'
 
 import {
@@ -49,12 +49,12 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   const fileUrl = (logId = summaryLogId) => `${summaryLogs}/${logId}/file`
 
   const createServer = async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const summaryLogsRepository =
-      createInMemorySummaryLogsRepository(replication)(createMockLogger())
+      createInMemorySummaryLogsRepository(laggingStores)(createMockLogger())
 
     const server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           buildReadOrganisationWithNumbersOf(organisation)
@@ -76,7 +76,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         file: { uri: 's3://re-ex-summary-logs/uploads/test-file.xlsx' }
       })
     )
-    await server.replication.settled()
+    await server.laggingStores.settled()
   }
 
   const makeRequest = (server, logId = summaryLogId) =>
@@ -168,7 +168,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         toSummaryLogId(summaryLogId),
         summaryLogFactory.preprocessing(numbers)
       )
-      await server.replication.settled()
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 

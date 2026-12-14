@@ -6,17 +6,17 @@ export const testFindBehaviour = (it) => {
   describe('findById', () => {
     let repository
     /** @type {{ settled: () => Promise<void> }} */
-    let replication
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
           overseasSitesRepository,
-          replication: testReplication
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
-        replication = testReplication
+        laggingStores = testLaggingStores
       }
     )
 
@@ -29,7 +29,7 @@ export const testFindBehaviour = (it) => {
     it('returns the site when found', async () => {
       const [created] = await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite({ name: 'Find Me' })
       )
 
@@ -43,17 +43,17 @@ export const testFindBehaviour = (it) => {
   describe('findAll', () => {
     let repository
     /** @type {{ settled: () => Promise<void> }} */
-    let replication
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
           overseasSitesRepository,
-          replication: testReplication
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
-        replication = testReplication
+        laggingStores = testLaggingStores
       }
     )
 
@@ -66,7 +66,7 @@ export const testFindBehaviour = (it) => {
     it('returns all sites', async () => {
       await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite({ name: 'Site A' }),
         buildOverseasSite({ name: 'Site B' })
       )

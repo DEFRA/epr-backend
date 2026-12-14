@@ -19,7 +19,7 @@ import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { orsImportCreatePath } from './post-import.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockCdpAuditing = vi.fn()
 
@@ -37,15 +37,15 @@ describe(`${orsImportCreatePath} route`, () => {
     let originalInitiateOrsImport
 
     beforeAll(async () => {
-      const replication = createReplication()
-      const factory = createInMemoryOrsImportsRepository(replication)
+      const laggingStores = createLaggingStores()
+      const factory = createInMemoryOrsImportsRepository(laggingStores)
       orsImportsRepository = factory()
 
       uploadsRepository = createInMemoryUploadsRepository()
       originalInitiateOrsImport = uploadsRepository.initiateOrsImport
 
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           orsImportsRepository: () => orsImportsRepository,
           uploadsRepository
@@ -95,7 +95,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored).not.toBeNull()
@@ -114,7 +114,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored.createdBy).toEqual({

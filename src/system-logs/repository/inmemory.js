@@ -1,7 +1,7 @@
 /** @import { FindParams, SystemLog, SystemLogsRepositoryFactory } from './port.js' */
-/** @import { LaggingStore, Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   SUMMARY_LOG_SUB_CATEGORY,
   SUMMARY_LOG_SUBMIT_ACTION
@@ -132,15 +132,15 @@ const performFindSummaryLogSubmitActors =
  * Create an in-memory system logs repository, whose reads lag every write as
  * reads from a MongoDB secondary do.
  *
- * @param {Replication} [replication] - the test's replication, which it
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
  *   releases to let the reads catch up
  * @returns {SystemLogsRepositoryFactory}
  */
 export function createInMemorySystemLogsRepository(
-  replication = createReplication()
+  laggingStores = createLaggingStores()
 ) {
   /** @type {Storage} */
-  const storage = replication.createStore([])
+  const storage = laggingStores.createStore([])
   const state = { nextId: 1 }
 
   return () => ({

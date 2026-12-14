@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   buildAccreditation,
   createOrganisationBuilders
@@ -61,18 +61,18 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
   const seedOrg = async (status, options = {}) => {
     const { extraOrgs = [], ...builderOptions } = options
     const fixture = buildOrgWithAccreditationStatus(status, builderOptions)
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
       createInMemoryOrganisationsRepository(
         [fixture, ...extraOrgs],
-        replication
+        laggingStores
       )
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
 
@@ -127,7 +127,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -170,7 +170,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -198,7 +198,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -295,7 +295,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -380,7 +380,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -448,7 +448,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -543,7 +543,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: 'approved' })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -699,7 +699,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -776,7 +776,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -848,7 +848,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         headers: { Authorization: `Bearer ${validToken}` }
       })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,

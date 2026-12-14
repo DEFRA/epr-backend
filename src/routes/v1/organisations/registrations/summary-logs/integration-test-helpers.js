@@ -1,5 +1,5 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -129,7 +129,7 @@ export const getWasteBalance = async (env) => {
  * @param {Year} [year]
  */
 export const exportedWasteRecords = async (env, year = env.year) => {
-  await env.server.replication.timePassesBetweenRequests()
+  await env.server.laggingStores.timePassesBetweenRequests()
   const response = await env.server.inject({
     method: 'GET',
     url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
@@ -616,7 +616,7 @@ export const pollWhileStatus = async (server, summaryLogId, options = {}) => {
 
   while (status === waitWhile && attempts < maxAttempts) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
 
     const checkResponse = await server.inject({
       method: 'GET',
@@ -1193,10 +1193,10 @@ export const createTestInfrastructure = async (
   { reprocessingType = 'input' } = {}
 ) => {
   const mockLogger = createMockLogger()
-  const replication = createReplication()
+  const laggingStores = createLaggingStores()
 
   const summaryLogsRepositoryFactory =
-    createInMemorySummaryLogsRepository(replication)
+    createInMemorySummaryLogsRepository(laggingStores)
   const uploadsRepository = createInMemoryUploadsRepository()
   const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
 
@@ -1224,7 +1224,7 @@ export const createTestInfrastructure = async (
   })
 
   const server = await createTestServer({
-    replication,
+    laggingStores,
     repositories: {
       summaryLogsRepository: summaryLogsRepositoryFactory,
       organisationReadRepository: () => organisationReadRepository,
@@ -1277,9 +1277,9 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository()()
 } = {}) => {
   const accreditationId = 'ACC-123'
-  const replication = createReplication()
+  const laggingStores = createLaggingStores()
   const summaryLogsRepositoryFactory =
-    createInMemorySummaryLogsRepository(replication)
+    createInMemorySummaryLogsRepository(laggingStores)
   const mockLogger = createMockLogger()
   const uploadsRepository = createInMemoryUploadsRepository()
   const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -1311,7 +1311,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   const organisationAdministrationRepository =
     createInMemoryOrganisationsRepository(
       [{ ...testOrg, status: 'active' }],
-      replication
+      laggingStores
     )()
 
   const systemLogsForBalanceAudit = {
@@ -1354,7 +1354,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
     onSummaryLogUploaded: createOnSummaryLogUploaded({
       reportsRepository,
       systemLogsRepository:
-        createInMemorySystemLogsRepository(replication)(mockLogger)
+        createInMemorySystemLogsRepository(laggingStores)(mockLogger)
     }),
     validateSummaryLog: createSummaryLogsValidator({
       summaryLogsRepository,
@@ -1369,7 +1369,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
 
   const server = await createTestServer({
     config,
-    replication,
+    laggingStores,
     repositories: {
       summaryLogsRepository: () => summaryLogsRepository,
       summaryLogRowStatesRepository: () => summaryLogRowStatesRepository,

@@ -6,17 +6,17 @@ export const testFindByIdsBehaviour = (it) => {
   describe('findByIds', () => {
     let repository
     /** @type {{ settled: () => Promise<void> }} */
-    let replication
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, replication: { settled: () => Promise<void> } }} */ {
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
           overseasSitesRepository,
-          replication: testReplication
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
-        replication = testReplication
+        laggingStores = testLaggingStores
       }
     )
 
@@ -29,7 +29,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('returns matching sites for given ids', async () => {
       const [siteA, siteB] = await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite({ name: 'Site A' }),
         buildOverseasSite({ name: 'Site B' }),
         buildOverseasSite({ name: 'Site C' })
@@ -46,7 +46,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('skips ids that do not exist', async () => {
       const [site] = await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite({ name: 'Only One' })
       )
 
@@ -71,7 +71,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('treats a malformed id as a miss', async () => {
       const [site] = await seedOverseasSites(
         repository,
-        replication,
+        laggingStores,
         buildOverseasSite({ name: 'Only One' })
       )
 

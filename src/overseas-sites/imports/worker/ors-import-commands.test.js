@@ -4,7 +4,7 @@ import {
   importOverseasSitesHandler,
   orsImportCommandHandlers
 } from './ors-import-commands.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 vi.mock('../../application/process-import.js')
 vi.mock('../../metrics/ors-imports.js')
@@ -18,11 +18,11 @@ const seedImport = (orsImportsRepository, _id, status) =>
 describe('orsImportCommandHandlers', () => {
   let deps
   let orsImportsRepository
-  let replication
+  let laggingStores
 
   beforeEach(() => {
-    replication = createReplication()
-    orsImportsRepository = createInMemoryOrsImportsRepository(replication)()
+    laggingStores = createLaggingStores()
+    orsImportsRepository = createInMemoryOrsImportsRepository(laggingStores)()
     deps = {
       logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
       orsImportsRepository,
@@ -162,7 +162,7 @@ describe('orsImportCommandHandlers', () => {
 
         await handler.onFailure({ importId: 'import-123' }, deps)
 
-        await replication.settled()
+        await laggingStores.settled()
         const stored = await orsImportsRepository.findById('import-123')
         expect(stored.status).toBe(ORS_IMPORT_STATUS.FAILED)
         expect(orsImportMetrics.recordStatusTransition).toHaveBeenCalledWith({
@@ -179,7 +179,7 @@ describe('orsImportCommandHandlers', () => {
 
         await handler.onFailure({ importId: 'import-123' }, deps)
 
-        await replication.settled()
+        await laggingStores.settled()
         const stored = await orsImportsRepository.findById('import-123')
         expect(stored.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
         expect(orsImportMetrics.recordStatusTransition).not.toHaveBeenCalled()

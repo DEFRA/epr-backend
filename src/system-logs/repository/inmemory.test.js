@@ -2,23 +2,23 @@ import { describe, expect, it as base } from 'vitest'
 import { createInMemorySystemLogsRepository } from './inmemory.js'
 import { testSystemLogsRepositoryContract } from './port.contract.js'
 import { invalidArg } from '#test/type-helpers.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { buildSystemLog } from './contract/test-data.js'
 
 /** @import {SystemLogsRepository} from './port.js' */
-/** @import { Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import {TestAPI} from 'vitest' */
 
 const it =
-  /** @type {TestAPI<{ replication: Replication, systemLogsRepository: () => SystemLogsRepository }>} */ (
+  /** @type {TestAPI<{ laggingStores: LaggingStores, systemLogsRepository: () => SystemLogsRepository }>} */ (
     base.extend({
       // eslint-disable-next-line no-empty-pattern
-      replication: async ({}, use) => {
-        await use(createReplication())
+      laggingStores: async ({}, use) => {
+        await use(createLaggingStores())
       },
-      systemLogsRepository: async ({ replication }, use) => {
+      systemLogsRepository: async ({ laggingStores }, use) => {
         const factory = () =>
-          createInMemorySystemLogsRepository(replication)(invalidArg(null))
+          createInMemorySystemLogsRepository(laggingStores)(invalidArg(null))
         await use(factory)
       }
     })
@@ -64,12 +64,12 @@ describe('In memory system logs repository', () => {
 
     it('finds an inserted log once the write has settled', async ({
       systemLogsRepository,
-      replication
+      laggingStores
     }) => {
       const repository = systemLogsRepository()
 
       await repository.insert(buildSystemLog({ userId, id: 1 }))
-      await replication.settled()
+      await laggingStores.settled()
 
       const result = await repository.find({ userId, limit: 10 })
       expect(result.systemLogs).toHaveLength(1)

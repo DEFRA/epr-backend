@@ -22,7 +22,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockRecordStatusTransition = vi.fn()
 
@@ -84,9 +84,9 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   let summaryLogsWorker
 
   beforeAll(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const summaryLogsRepositoryFactory =
-      createInMemorySummaryLogsRepository(replication)
+      createInMemorySummaryLogsRepository(laggingStores)
     summaryLogsRepository = summaryLogsRepositoryFactory(createMockLogger())
 
     summaryLogsWorker = {
@@ -94,7 +94,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     }
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         summaryLogsRepository: summaryLogsRepositoryFactory,
         organisationReadRepository: testReadOrganisationRepository()
@@ -153,14 +153,14 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     let accreditedSummaryLogsRepository
 
     beforeAll(async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const accreditedSummaryLogsRepositoryFactory =
-        createInMemorySummaryLogsRepository(replication)
+        createInMemorySummaryLogsRepository(laggingStores)
       accreditedSummaryLogsRepository =
         accreditedSummaryLogsRepositoryFactory(createMockLogger())
 
       accreditedServer = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           summaryLogsRepository: accreditedSummaryLogsRepositoryFactory,
           organisationReadRepository: createInMemoryOrganisationReadRepository([
@@ -242,7 +242,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       const response = await completeAccreditedUpload(2028, summaryLogId)
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
-      await accreditedServer.replication.timePassesBetweenRequests()
+      await accreditedServer.laggingStores.timePassesBetweenRequests()
       expect(
         await accreditedSummaryLogsRepository.findById(summaryLogId)
       ).toBeNull()
@@ -266,7 +266,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     }
   )
@@ -318,7 +318,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         numberOfRejectedFiles: 0
       }
     })
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
 
     const response = await server.inject({
       method: 'POST',
@@ -418,7 +418,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED)
-    await server.replication.timePassesBetweenRequests()
+    await server.laggingStores.timePassesBetweenRequests()
     expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     expect(summaryLogsWorker.validate).not.toHaveBeenCalled()
   })
@@ -468,7 +468,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         url: uploadCompletedUrl(2026, summaryLogId),
         payload: callbackByFileStatus[firstFileStatus]
       })
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const second = await server.inject({
         method: 'POST',
         url: uploadCompletedUrl(2026, summaryLogId),

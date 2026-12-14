@@ -181,7 +181,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
       })
 
       it('rejects a stale version and leaves the organisation unlinked', async ({
-        replication
+        laggingStores
       }) => {
         const approved = await insertApprovedOrg()
 
@@ -193,7 +193,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
           )
         ).rejects.toMatchObject(versionConflict(1, 2))
 
-        await replication.settled()
+        await laggingStores.settled()
         const unchanged = await repository.findById(approved.id)
         expect(unchanged.version).toBe(2)
         expect(unchanged.linkedDefraOrganisation).toBeUndefined()

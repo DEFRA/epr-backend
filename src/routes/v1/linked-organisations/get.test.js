@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
@@ -26,15 +26,15 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     organisationsRepositoryFactory = createInMemoryOrganisationsRepository(
       [],
-      replication
+      laggingStores
     )
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory
       }
@@ -51,7 +51,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(linkedOrg)
     await organisationAdministrationRepository.insert(unlinkedOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -96,7 +96,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(linkedOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -119,7 +119,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
   it('returns 200 with empty array when no organisations are linked', async () => {
     const unlinkedOrg = buildOrganisation()
     await organisationAdministrationRepository.insert(unlinkedOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -150,7 +150,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(linkedOrg1)
     await organisationAdministrationRepository.insert(linkedOrg2)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -186,7 +186,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(acmeOrg)
     await organisationAdministrationRepository.insert(betaOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -210,7 +210,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(linkedOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -242,7 +242,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
 
     await organisationAdministrationRepository.insert(testOrg)
     await organisationAdministrationRepository.insert(realOrg)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',
@@ -267,7 +267,7 @@ describe(`GET ${linkedOrganisationsGetAllPath}`, () => {
       )
     })
     await organisationAdministrationRepository.insert(org)
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'GET',

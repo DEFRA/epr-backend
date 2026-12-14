@@ -15,7 +15,7 @@ import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
  *   createStore: <T>(primary: T) => LaggingStore<T>,
  *   settled: () => Promise<void>,
  *   timePassesBetweenRequests: () => Promise<void>
- * }} Replication
+ * }} LaggingStores
  */
 
 /**
@@ -77,18 +77,18 @@ export async function readSecondaryAtMinimumVersion(
 }
 
 /**
- * Replication for the lagging stores one test makes, so the test can release
+ * Holds the lagging stores one test makes, so the test can release
  * them and no other test's stores. A store whose test never releases it
  * catches up only when a reader waits for a version.
  *
- * @returns {Replication}
+ * @returns {LaggingStores}
  */
-export const createReplication = () => {
+export const createLaggingStores = () => {
   /** @type {Set<() => void>} */
   const storesBehind = new Set()
 
   /**
-   * Catches every store in this replication up with the writes made so far.
+   * Catches every one of these stores up with the writes made so far.
    * A unit or contract test waits for it to arrange set-up that had already
    * settled before the behaviour under test, or to check what a write stored
    * where the write does not return what the test needs. Production code never

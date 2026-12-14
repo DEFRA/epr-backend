@@ -8,19 +8,19 @@ import {
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { findAccreditationById } from './find-accreditation-by-id.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
 describe('findAccreditationById', () => {
   /** @type {import('#repositories/organisations/port.js').OrganisationsRepository} */
   let repository
-  /** @type {import('#common/helpers/lagging-store.js').Replication} */
-  let replication
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
-    replication = createReplication()
-    repository = createInMemoryOrganisationsRepository([], replication)()
+    laggingStores = createLaggingStores()
+    repository = createInMemoryOrganisationsRepository([], laggingStores)()
   })
 
   it('returns accreditation when both organisation ID and accreditation ID are valid', async () => {
@@ -41,7 +41,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     const result = await findAccreditationById(
       repository,
@@ -65,7 +65,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     const nonExistentOrgId = new ObjectId().toString()
 
@@ -85,7 +85,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     const nonExistentAccreditationId = new ObjectId().toString()
 
@@ -104,7 +104,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     const nonExistentAccreditationId = new ObjectId().toString()
 
@@ -134,7 +134,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     // Request a version that will never exist
     await expect(
@@ -155,7 +155,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
-    await replication.settled()
+    await laggingStores.settled()
 
     // Update to create version 2
     const orgAfterInsert = await repository.findById(org.id)

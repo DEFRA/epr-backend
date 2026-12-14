@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes'
 
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
@@ -114,9 +114,9 @@ const createServer = async ({
     toSummaryLogFileId(FILE_ID)
   )
 
-  const replication = createReplication()
+  const laggingStores = createLaggingStores()
   const summaryLogsRepository =
-    createInMemorySummaryLogsRepository(replication)(createMockLogger())
+    createInMemorySummaryLogsRepository(laggingStores)(createMockLogger())
   for (const { id, summaryLog } of summaryLogs) {
     await summaryLogsRepository.insert(id, {
       ...summaryLog,
@@ -124,10 +124,10 @@ const createServer = async ({
       registrationNumber
     })
   }
-  await replication.settled()
+  await laggingStores.settled()
 
   const server = await createTestServer({
-    replication,
+    laggingStores,
     repositories: {
       organisationReadRepository: () =>
         createInMemoryOrganisationReadRepository(
@@ -287,7 +287,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       [receivedRowState({ data: { A_KEY_ADDED_LATER: 'x' } })],
       toSummaryLogFileId('file-other')
     )
-    await server.replication.settled()
+    await server.laggingStores.settled()
 
     const after = await download()
 

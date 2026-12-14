@@ -15,7 +15,7 @@ import { randomUUID } from 'crypto'
 import { StatusCodes } from 'http-status-codes'
 import { describe, expect, it } from 'vitest'
 import { logger } from '#common/helpers/logging/logger.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const organisationBuilders = createOrganisationBuilders()
 const { buildOrganisation } = organisationBuilders
@@ -583,14 +583,14 @@ describe('GET /v1/me/organisations', () => {
 
   describe('system log auditing', () => {
     it('should persist a system log when the endpoint is called', async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const systemLogsRepositoryFactory =
-        createInMemorySystemLogsRepository(replication)
+        createInMemorySystemLogsRepository(laggingStores)
       const systemLogsRepository = systemLogsRepositoryFactory(logger)
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([], replication)
+        createInMemoryOrganisationsRepository([], laggingStores)
       const server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
           systemLogsRepository: systemLogsRepositoryFactory
@@ -605,7 +605,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await replication.timePassesBetweenRequests()
+      await laggingStores.timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10
@@ -614,14 +614,14 @@ describe('GET /v1/me/organisations', () => {
     })
 
     it('should persist a token-validation-failed log when the token has no current organisation', async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const systemLogsRepositoryFactory =
-        createInMemorySystemLogsRepository(replication)
+        createInMemorySystemLogsRepository(laggingStores)
       const systemLogsRepository = systemLogsRepositoryFactory(logger)
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([], replication)
+        createInMemoryOrganisationsRepository([], laggingStores)
       const server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
           systemLogsRepository: systemLogsRepositoryFactory
@@ -648,7 +648,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
 
-      await replication.timePassesBetweenRequests()
+      await laggingStores.timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10

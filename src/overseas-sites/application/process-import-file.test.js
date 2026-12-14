@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { processImportFile } from './process-import-file.js'
 import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
 import { SpreadsheetValidationError } from '#adapters/parsers/summary-logs/exceljs-parser.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 
 vi.mock('../parsers/ors-spreadsheet-parser.js')
@@ -820,7 +820,7 @@ describe('processImportFile', () => {
   })
 
   describe('while the overseas sites repository lags its writes', () => {
-    let replication
+    let laggingStores
 
     const METADATA = {
       organisationNumber: '500001',
@@ -850,10 +850,10 @@ describe('processImportFile', () => {
     })
 
     beforeEach(() => {
-      replication = createReplication()
+      laggingStores = createLaggingStores()
       overseasSitesRepository = createInMemoryOverseasSitesRepository(
         [],
-        replication
+        laggingStores
       )()
       organisationAdministrationRepository.findByOrganisationNumber.mockResolvedValue(
         {
@@ -887,7 +887,7 @@ describe('processImportFile', () => {
         deps(),
         new Map()
       )
-      await replication.settled()
+      await laggingStores.settled()
 
       const sites = await overseasSitesRepository.findAll()
       expect(sites).toHaveLength(1)
@@ -918,7 +918,7 @@ describe('processImportFile', () => {
         deps(),
         importedSiteIds
       )
-      await replication.settled()
+      await laggingStores.settled()
 
       expect(await overseasSitesRepository.findAll()).toHaveLength(1)
       expect(second.sitesCreated).toBe(0)

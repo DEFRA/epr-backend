@@ -28,11 +28,11 @@ import {
 } from './inmemory.targeted-updates.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
 import {
-  createReplication,
+  createLaggingStores,
   readSecondaryAtMinimumVersion
 } from '#common/helpers/lagging-store.js'
 
-/** @import { LaggingStore, Replication } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @typedef {LaggingStore<Object[]>} OrganisationStore */
 
 const initializeItems = (items) =>
@@ -411,13 +411,13 @@ const performFindRegistrationById =
  * readable at once. It deep-clones on store and on read.
  *
  * @param {Organisation[]} [initialOrganisations=[]]
- * @param {Replication} [replication] - the test's replication, which it
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
  *   releases to let the reads catch up
  * @returns {OrganisationsRepositoryFactory}
  */
 export const createInMemoryOrganisationsRepository = (
   initialOrganisations = [],
-  replication = createReplication()
+  laggingStores = createLaggingStores()
 ) => {
   const storage = initialOrganisations.map(({ id, ...rest }) => ({
     _id: id,
@@ -428,7 +428,7 @@ export const createInMemoryOrganisationsRepository = (
   )
 
   /** @type {OrganisationStore} */
-  const store = replication.createStore(storage)
+  const store = laggingStores.createStore(storage)
 
   return () => {
     const findById = performFindById(store)

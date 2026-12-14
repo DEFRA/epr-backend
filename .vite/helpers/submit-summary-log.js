@@ -5,10 +5,10 @@ import {
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 /**
- * @import { Replication } from '#common/helpers/lagging-store.js'
+ * @import { LaggingStores } from '#common/helpers/lagging-store.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
@@ -17,7 +17,7 @@ import { createReplication } from '#common/helpers/lagging-store.js'
 
 /**
  * @typedef {{
- *   replication: Replication,
+ *   laggingStores: LaggingStores,
  *   summaryLogsRepository: SummaryLogsRepository,
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
  * }} SummaryLogStores
@@ -41,11 +41,11 @@ import { createReplication } from '#common/helpers/lagging-store.js'
 
 /** @returns {SummaryLogStores} */
 export const emptySummaryLogStores = () => {
-  const replication = createReplication()
+  const laggingStores = createLaggingStores()
   return {
-    replication,
+    laggingStores,
     summaryLogsRepository:
-      createInMemorySummaryLogsRepository(replication)(createMockLogger()),
+      createInMemorySummaryLogsRepository(laggingStores)(createMockLogger()),
     summaryLogRowStatesRepository:
       createInMemorySummaryLogRowStatesRepository()()
   }
@@ -60,7 +60,7 @@ export const emptySummaryLogStores = () => {
  * @param {Submission} submission
  */
 export const submitSummaryLog = async (
-  { replication, summaryLogsRepository, summaryLogRowStatesRepository },
+  { laggingStores, summaryLogsRepository, summaryLogRowStatesRepository },
   ledgerId,
   { fileId, submittedAt, entries }
 ) => {
@@ -77,5 +77,5 @@ export const submitSummaryLog = async (
       submittedAt
     })
   )
-  await replication.settled()
+  await laggingStores.settled()
 }

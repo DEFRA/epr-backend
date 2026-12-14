@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   buildAccreditation,
   buildRegistration,
@@ -99,18 +99,18 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
   const seedOrg = async (status, options = {}) => {
     const { extraOrgs = [], ...builderOptions } = options
     const fixture = buildOrgWithRegistrationStatus(status, builderOptions)
-    const replication = createReplication()
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
       createInMemoryOrganisationsRepository(
         [fixture, ...extraOrgs],
-        replication
+        laggingStores
       )
 
     server = await createTestServer({
-      replication,
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(replication)
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
 
@@ -178,7 +178,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: 'approved' })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -215,7 +215,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -301,13 +301,14 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
           )
         )
 
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository:
-            createInMemoryOrganisationsRepository([fixture], replication),
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+            createInMemoryOrganisationsRepository([fixture], laggingStores),
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
 
@@ -422,7 +423,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(JSON.parse(response.payload)).toEqual({ status: to })
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const getResponse = await server.inject({
         method: 'GET',
         url: `/v1/organisations/${ctx.organisationId}`,
@@ -453,7 +454,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${ctx.org.orgId}`,
@@ -511,14 +512,15 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
   describe('cancellation cascade to the linked accreditation (PAE-1615)', () => {
     const seedLinkedOrg = async (accStatus) => {
       const fixture = buildOrgWithLinkedAccreditation(accStatus)
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([fixture], replication)
+        createInMemoryOrganisationsRepository([fixture], laggingStores)
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
       const getResponse = await server.inject({
@@ -560,7 +562,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe('cancelled')
         expect(accreditation.statusHistory.at(-1)).toMatchObject({
@@ -577,7 +579,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
         const response = await cancelRegistration(ctx)
         expect(response.statusCode).toBe(StatusCodes.OK)
 
-        await server.replication.timePassesBetweenRequests()
+        await server.laggingStores.timePassesBetweenRequests()
         const accreditation = await fetchAccreditation(ctx)
         expect(accreditation.status).toBe(accStatus)
       }
@@ -586,7 +588,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
     it('does not reinstate the cascade-cancelled accreditation when the registration is reinstated (REG9 AC4)', async () => {
       const ctx = await seedLinkedOrg('approved')
       await cancelRegistration(ctx)
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
 
       const response = await server.inject({
         method: 'POST',
@@ -596,7 +598,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.replication.timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const accreditation = await fetchAccreditation(ctx)
       expect(accreditation.status).toBe('cancelled')
     })
@@ -638,13 +640,14 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
           )
         )
 
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       server = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository:
-            createInMemoryOrganisationsRepository([fixture], replication),
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+            createInMemoryOrganisationsRepository([fixture], laggingStores),
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
 
@@ -782,15 +785,16 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       // registration first and the unrelated exporter registration second.
       const registration = fixture.registrations[0]
 
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const organisationsRepositoryFactory =
-        createInMemoryOrganisationsRepository([fixture], replication)
+        createInMemoryOrganisationsRepository([fixture], laggingStores)
 
       const integrationServer = await createTestServer({
-        replication,
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: organisationsRepositoryFactory,
-          systemLogsRepository: createInMemorySystemLogsRepository(replication)
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
 
@@ -805,7 +809,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(grantResponse.statusCode).toBe(StatusCodes.OK)
 
-      await integrationServer.replication.timePassesBetweenRequests()
+      await integrationServer.laggingStores.timePassesBetweenRequests()
       // findRegistrationById is the join point that hydrates a registration
       // with its linked accreditation (repositories/organisations/inmemory.js);
       // granting never sets accreditationId, so it stays absent.

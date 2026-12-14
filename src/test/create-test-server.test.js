@@ -1,4 +1,4 @@
-import { createReplication } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { describe, it, expect, vi } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from './create-test-server.js'
@@ -48,32 +48,32 @@ describe('createTestServer', () => {
     })
   })
 
-  describe('replication', () => {
-    it('makes its own replication when given none', async () => {
+  describe('laggingStores', () => {
+    it('makes its own lagging stores when given none', async () => {
       const server = await createTestServer()
 
-      expect(server.replication.timePassesBetweenRequests).toBeTypeOf(
+      expect(server.laggingStores.timePassesBetweenRequests).toBeTypeOf(
         'function'
       )
     })
 
-    it('uses the replication it is given', async () => {
-      const replication = createReplication()
+    it('uses the lagging stores it is given', async () => {
+      const laggingStores = createLaggingStores()
 
-      const server = await createTestServer({ replication })
+      const server = await createTestServer({ laggingStores })
 
-      expect(server.replication).toBe(replication)
+      expect(server.laggingStores).toBe(laggingStores)
     })
   })
 
   describe('repository overrides', () => {
     it('uses provided repository override', async () => {
-      const replication = createReplication()
+      const laggingStores = createLaggingStores()
       const organisationAdministrationRepository =
-        createInMemoryOrganisationsRepository([], replication)()
+        createInMemoryOrganisationsRepository([], laggingStores)()
       const org = buildOrganisation()
       await organisationAdministrationRepository.insert(org)
-      await replication.settled()
+      await laggingStores.settled()
 
       const server = await createTestServer({
         repositories: { organisationAdministrationRepository }
