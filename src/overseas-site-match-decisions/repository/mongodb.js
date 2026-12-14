@@ -2,8 +2,8 @@ import { MongoServerError } from 'mongodb'
 
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 
-/** @import { Db, WithId } from 'mongodb' */
-/** @import { Application, CounterpartCopy, DecisionKey, OrsIdMove, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
+/** @import { Collection, Db, WithId } from 'mongodb' */
+/** @import { Application, CounterpartCopy, DecisionKey, OrsIdMove, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
 
 export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
   'overseas-site-match-decisions'
@@ -122,6 +122,78 @@ const toRecord = ({
   }
 }
 
+/** @typedef {Collection<StoredDecision>} DecisionCollection */
+
+/**
+ * @param {DecisionCollection} collection
+ * @returns {OverseasSiteMatchDecisionsRepository['create']}
+ */
+const createIn = (collection) => async (decision) => {
+  try {
+    await collection.updateOne(
+      { ...keyFilter(decision), decidedBy: { $exists: false } },
+      { $set: { ...decision } },
+      { upsert: true }
+    )
+    return { outcome: 'created' }
+  } catch (error) {
+    if (isChosenCopyDuplicate(error)) {
+      return { outcome: 'counterpart-already-chosen' }
+    }
+    if (isDuplicate(error)) {
+      return { outcome: 'decision-exists' }
+    }
+    throw error
+  }
+}
+
+/**
+ * @param {DecisionCollection} collection
+ * @returns {OverseasSiteMatchDecisionsRepository['change']}
+ */
+const changeIn = (collection) => async (key, change) => {
+  try {
+    const document = await collection.findOneAndUpdate(
+      { ...keyFilter(key), ...DECIDED },
+      { $set: change },
+      { returnDocument: 'after' }
+    )
+    return document
+      ? {
+          outcome: 'changed',
+          decision: /** @type {OverseasSiteMatchDecision} */ (
+            toRecord(document)
+          )
+        }
+      : { outcome: 'no-decision' }
+  } catch (error) {
+    if (isChosenCopyDuplicate(error)) {
+      return { outcome: 'counterpart-already-chosen' }
+    }
+    throw error
+  }
+}
+
+/**
+ * @param {DecisionCollection} collection
+ * @returns {OverseasSiteMatchDecisionsRepository['remove']}
+ */
+const removeFrom = (collection) => async (key) => {
+  const deleted = await collection.deleteOne({
+    ...keyFilter(key),
+    ...DECIDED,
+    application: { $exists: false }
+  })
+  if (deleted.deletedCount > 0) {
+    return { removed: true }
+  }
+  const updated = await collection.updateOne(
+    { ...keyFilter(key), ...DECIDED },
+    { $unset: DECISION_FIELDS }
+  )
+  return { removed: updated.modifiedCount > 0 }
+}
+
 /**
  * Creates the collection's unique key index, then returns the repository
  * factory.
@@ -130,7 +202,7 @@ const toRecord = ({
  * @returns {Promise<OverseasSiteMatchDecisionsRepositoryFactory>}
  */
 export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
-  /** @type {import('mongodb').Collection<StoredDecision>} */
+  /** @type {DecisionCollection} */
   const collection = db.collection(
     OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME
   )
@@ -146,68 +218,16 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
   )
 
   return () => ({
-    create: async (decision) => {
-      try {
-        await collection.updateOne(
-          { ...keyFilter(decision), decidedBy: { $exists: false } },
-          { $set: { ...decision } },
-          { upsert: true }
-        )
-        return { outcome: 'created' }
-      } catch (error) {
-        if (isChosenCopyDuplicate(error)) {
-          return { outcome: 'counterpart-already-chosen' }
-        }
-        if (isDuplicate(error)) {
-          return { outcome: 'decision-exists' }
-        }
-        throw error
-      }
-    },
+    create: createIn(collection),
 
-    change: async (key, change) => {
-      try {
-        const document = await collection.findOneAndUpdate(
-          { ...keyFilter(key), ...DECIDED },
-          { $set: change },
-          { returnDocument: 'after' }
-        )
-        return document
-          ? {
-              outcome: 'changed',
-              decision: /** @type {OverseasSiteMatchDecision} */ (
-                toRecord(document)
-              )
-            }
-          : { outcome: 'no-decision' }
-      } catch (error) {
-        if (isChosenCopyDuplicate(error)) {
-          return { outcome: 'counterpart-already-chosen' }
-        }
-        throw error
-      }
-    },
+    change: changeIn(collection),
 
     find: async (key) => {
       const document = await collection.findOne(keyFilter(key), FROM_PRIMARY)
       return document ? toRecord(document) : null
     },
 
-    remove: async (key) => {
-      const deleted = await collection.deleteOne({
-        ...keyFilter(key),
-        ...DECIDED,
-        application: { $exists: false }
-      })
-      if (deleted.deletedCount > 0) {
-        return { removed: true }
-      }
-      const updated = await collection.updateOne(
-        { ...keyFilter(key), ...DECIDED },
-        { $unset: DECISION_FIELDS }
-      )
-      return { removed: updated.modifiedCount > 0 }
-    },
+    remove: removeFrom(collection),
 
     list: async () => {
       const documents = await collection
