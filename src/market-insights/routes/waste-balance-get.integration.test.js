@@ -17,7 +17,7 @@ import { buildSubmittedReport, reportKeyOf } from '#reports/test-support.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   MATERIAL,
@@ -33,7 +33,7 @@ import {
 import { partialMock } from '#test/type-helpers.js'
 import { marketInsightsWasteBalancePath } from './waste-balance-get.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const organisationBuilders = createOrganisationBuilders()
 const buildApprovedOrg = createApprovedOrgBuilder(organisationBuilders)

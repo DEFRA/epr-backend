@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import { StatusCodes } from 'http-status-codes'
 import Boom from '@hapi/boom'
 import {
@@ -9,7 +9,7 @@ import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   formatS3Info,
   isInUploadLocation,
@@ -23,7 +23,7 @@ import { uploadCompletedPayloadSchema } from './year-post.schema.js'
 /** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { AccreditationNumber, RequiredNumbers } from '#domain/organisations/numbers.js' */
-/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { SummaryLogUpload } from './year-post.schema.js' */

@@ -1,10 +1,10 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { metaText } from '#domain/summary-logs/stored-meta.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
+import { metaText } from '#summary-logs/domain/stored-meta.js'
 import { buildDownloadDisposition } from '#summary-logs/repository/download-disposition.js'
 import {
   findOrganisationAndRegistrationReadModels,

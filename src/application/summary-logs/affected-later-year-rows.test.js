@@ -1,5 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-later-year-rows-schema.js'
+import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#summary-logs/domain/affected-later-year-rows-schema.js'
 import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 
 import { partialMock } from '#test/type-helpers.js'

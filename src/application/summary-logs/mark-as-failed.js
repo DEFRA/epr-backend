@@ -1,11 +1,11 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import {
   PROCESSING_STATUSES,
   SUBMISSION_PROCESSING_STATUSES,
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+} from '#summary-logs/domain/status.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogMetrics } from './metrics.js'
 
 /**

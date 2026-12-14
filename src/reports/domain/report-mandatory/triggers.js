@@ -1,4 +1,4 @@
-import { isYes } from '#domain/summary-logs/table-schemas/shared/index.js'
+import { isYes } from '#summary-logs/domain/table-schemas/shared/index.js'
 
 /**
  * A rule trigger: given a row's data, decides whether the rule's required

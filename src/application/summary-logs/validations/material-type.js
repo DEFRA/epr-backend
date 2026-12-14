@@ -3,8 +3,8 @@ import {
   VALIDATION_CATEGORY,
   VALIDATION_CODE
 } from '#common/enums/validation.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
-import { materialFromSpreadsheet } from '#domain/summary-logs/stored-meta.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
+import { materialFromSpreadsheet } from '#summary-logs/domain/stored-meta.js'
 import {
   buildMetaFieldLocation,
   extractMetaField,

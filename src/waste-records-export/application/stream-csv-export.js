@@ -7,8 +7,8 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import {
   findSchemaByWasteRecordType,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
-import { coerceRowData } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/index.js'
+import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
 import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'

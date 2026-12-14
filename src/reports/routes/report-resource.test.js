@@ -19,7 +19,7 @@ import {
   reportResourceSchema,
   toReportResource
 } from './report-resource.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /** @import { PreviewBody } from './report-resource.js' */
 

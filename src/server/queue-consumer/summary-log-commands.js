@@ -1,7 +1,7 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Joi from 'joi'
 
-import { SUMMARY_LOG_COMMAND } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_COMMAND } from '#summary-logs/domain/status.js'
 import {
   markAsValidationFailed,
   markAsSubmissionFailed
@@ -10,7 +10,7 @@ import { createSummaryLogsValidator } from '#application/summary-logs/validate.j
 import { submitSummaryLog } from '#application/summary-logs/submit.js'
 
 /**
- * @import { SubmitUser } from '#domain/summary-logs/worker/port.js'
+ * @import { SubmitUser } from '#summary-logs/domain/worker/port.js'
  * @import { OnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
  */
 
@@ -19,7 +19,7 @@ import { submitSummaryLog } from '#application/summary-logs/submit.js'
 /** @typedef {import('#waste-records/index.js').SummaryLogRowStatesRepository} SummaryLogRowStatesRepository */
 /** @typedef {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository */
 /** @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService */
-/** @typedef {import('#domain/summary-logs/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
 /** @typedef {import('#reports/domain/period-key.js').PeriodRef} PeriodRef */
 /** @typedef {import('#reports/application/report-service.js').ReportsService} ReportsService */
 

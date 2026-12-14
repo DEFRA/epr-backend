@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 
 /**

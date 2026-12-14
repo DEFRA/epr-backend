@@ -20,6 +20,8 @@ const OUTER_LAYERS = [
   './src/server'
 ]
 
+const DOMAINS = ['./src/domain', './src/summary-logs/domain']
+
 const DOMAIN_LAYERING_MESSAGE =
   'The domain must not import from an outer layer. Move the shared code into the domain, or pass it in.'
 
@@ -108,12 +110,12 @@ export default [
         {
           zones: [
             {
-              target: './src/domain',
+              target: DOMAINS,
               from: OUTER_LAYERS.filter((layer) => layer !== REPOSITORIES),
               message: DOMAIN_LAYERING_MESSAGE
             },
             {
-              target: './src/domain',
+              target: DOMAINS,
               from: REPOSITORIES,
               // Tests in the domain build fixtures from the repository contract
               // test data. Nothing else in a repository is available to it.
@@ -217,8 +219,8 @@ export default [
       '**/*test-helpers.js',
       // These read a year out of a date or string, so mint it.
       'src/common/helpers/dates/year-month.js',
-      'src/domain/summary-logs/template-year.js',
-      'src/domain/summary-logs/table-schemas/index.js',
+      'src/summary-logs/domain/template-year.js',
+      'src/summary-logs/domain/table-schemas/index.js',
       'src/reports/domain/period-for-date.js',
       'src/routes/organisations/get.organisation.js',
       'src/waste-balances/application/read-model-accreditations.js'

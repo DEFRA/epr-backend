@@ -2,7 +2,7 @@ import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   summaryLogFactory,
   createInMemorySummaryLogsRepository

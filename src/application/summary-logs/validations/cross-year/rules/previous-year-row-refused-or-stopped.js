@@ -1,5 +1,5 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
+import { LINKED_COLUMN_CHECK } from '#summary-logs/domain/linked-row.js'
 import { cadenceFor } from '#reports/domain/cadence.js'
 import { reportedPeriodForDate } from '#reports/domain/period-for-date.js'
 

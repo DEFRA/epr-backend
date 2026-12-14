@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
@@ -6,8 +6,8 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogSubmitResponseSchema } from '../response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
@@ -18,9 +18,9 @@ import {
   supersedeIfStale
 } from '#application/summary-logs/supersede-if-stale.js'
 
-/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { HapiRequest } from '#common/hapi-types.js' */
-/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { SystemLogsRepository } from '#system-logs/index.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */

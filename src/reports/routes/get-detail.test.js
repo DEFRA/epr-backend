@@ -33,7 +33,7 @@ import {
   createAndSubmitReport,
   reportKeyOf
 } from '#reports/repository/contract/test-data.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   emptySummaryLogStores,
   submitSummaryLog

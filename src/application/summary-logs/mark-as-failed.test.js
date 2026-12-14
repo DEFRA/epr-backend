@@ -5,10 +5,10 @@ import {
   markAsSubmissionFailed,
   markAsValidationFailed
 } from './mark-as-failed.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createMockSummaryLogsRepository } from '#test/mock-repositories.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import {
   createInMemorySummaryLogsRepository,
   summaryLogFactory

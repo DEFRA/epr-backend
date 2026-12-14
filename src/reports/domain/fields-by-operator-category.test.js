@@ -5,9 +5,9 @@ import {
   reportingDateFieldsFor
 } from './aggregation/fields-by-operator-category.js'
 import { OPERATOR_CATEGORY, isExporterCategory } from './operator-category.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 
 /** @import { OperatorCategory } from './operator-category.js' */
 

@@ -1,4 +1,4 @@
-/** @import { SubmitUser } from '#domain/summary-logs/worker/port.js' */
+/** @import { SubmitUser } from '#summary-logs/domain/worker/port.js' */
 /** @import { LedgerUserSummary } from '#waste-balances/repository/ledger-schema.js' */
 
 /**

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 

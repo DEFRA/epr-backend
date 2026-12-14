@@ -1,5 +1,5 @@
 /**
- * @import {SummaryLogFileId} from '#domain/summary-logs/ids.js'
+ * @import {SummaryLogFileId} from '#summary-logs/domain/ids.js'
  * @import {WasteRecord} from '#waste-records/index.js'
  * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
  */

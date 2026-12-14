@@ -7,7 +7,7 @@ import {
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { SUMMARY_LOG_SUB_CATEGORY } from '#system-logs/index.js'
 import { summaryLogFactory } from '#summary-logs/test-support.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
@@ -24,7 +24,7 @@ import {
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
 
 import { devSummaryLogsSubmitPath } from './post.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber

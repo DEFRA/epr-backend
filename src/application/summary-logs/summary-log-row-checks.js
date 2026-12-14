@@ -1,7 +1,7 @@
 import { createValidationIssues } from '#common/validation/validation-issues.js'
-import { REGISTERED_ONLY_PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { REGISTERED_ONLY_PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { ORS_VALIDATION_DISABLED } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { config } from '#root/config.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { latestSubmittedSummaryLogRowStates } from '#waste-records/index.js'
@@ -13,9 +13,9 @@ import { createDataSyntaxValidator } from './validations/data-syntax.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
-/** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
+/** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
+/** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
@@ -40,7 +40,7 @@ const markIgnoredByDateRange = (
   for (const wasteRecord of wasteRecords) {
     const schema = tableSchemas[wasteRecord.tableName]
 
-    /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').WasteBalanceClassificationResult | undefined} */
+    /** @type {import('#summary-logs/domain/table-schemas/validation-pipeline.js').WasteBalanceClassificationResult | undefined} */
     const result = schema?.classifyForWasteBalance?.(
       wasteRecord.record.data,
       orsValidationDisabled

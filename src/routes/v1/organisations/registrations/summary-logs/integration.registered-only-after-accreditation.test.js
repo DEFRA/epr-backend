@@ -5,7 +5,7 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { QUARTERLY_PERIODS } from '#reports/domain/period-labels.js'
 import { createAndSubmitReport } from '#reports/test-support.js'

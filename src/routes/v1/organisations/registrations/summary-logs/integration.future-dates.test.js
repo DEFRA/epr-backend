@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import {

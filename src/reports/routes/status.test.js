@@ -22,7 +22,7 @@ import {
 } from '#reports/repository/contract/test-data.js'
 import { REPORT_STATUS_SLOT } from '#reports/domain/report-status.js'
 import * as reportAudit from '#reports/application/audit.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /** @import { StoredAccreditationStatus } from '#domain/organisations/model.js' */
 

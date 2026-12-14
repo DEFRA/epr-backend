@@ -1,5 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { partialMock } from '#test/type-helpers.js'
 import {
@@ -8,7 +8,7 @@ import {
   DEFAULT_LEDGER_ID
 } from '#waste-records/test-support.js'
 
-import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
+import { PREVIOUS_YEAR_LINK_STATUS } from '#summary-logs/domain/linked-row.js'
 
 import { fillInLinkedRows } from './fill-in-linked-rows.js'
 

@@ -6,12 +6,12 @@ import { ObjectId } from 'mongodb'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   MONTHLY_PERIODS,
   QUARTERLY_PERIODS
 } from '#reports/domain/period-labels.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'

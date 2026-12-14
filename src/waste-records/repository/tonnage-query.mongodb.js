@@ -1,4 +1,4 @@
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { getMonthNames } from '#common/helpers/date-formatter.js'

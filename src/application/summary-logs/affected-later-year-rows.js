@@ -1,10 +1,10 @@
 import { nextYear } from '#common/helpers/dates/year.js'
-import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#domain/summary-logs/affected-later-year-rows-schema.js'
+import { MAX_AFFECTED_LATER_YEAR_ROWS } from '#summary-logs/domain/affected-later-year-rows-schema.js'
 import {
   hasTemplate,
   linksYears,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/table-schemas/index.js'
 import {
   summaryLogRowStatesForLedger,
   recordKey
@@ -13,8 +13,8 @@ import { streamIn } from './classification-context.js'
 import { RECORD_CHANGE } from './record-change.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
-/** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
+/** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#summary-logs/domain/affected-later-year-rows-schema.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { WasteRecordState } from '#waste-records/index.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */

@@ -1,11 +1,11 @@
-/** @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 
 /**
  * @typedef {import('#waste-records/index.js').WasteRecord} WasteRecord
  * @typedef {import('#waste-records/index.js').WasteRecordType} WasteRecordType
  * @typedef {import('#common/validation/validation-issues.js').ValidationIssue} ValidationIssue
- * @typedef {import('#domain/summary-logs/table-schemas/validation-pipeline.js').RowOutcome} RowOutcome
- * @typedef {import('#domain/summary-logs/extractor/port.js').MetadataEntry} MetadataEntry
+ * @typedef {import('#summary-logs/domain/table-schemas/validation-pipeline.js').RowOutcome} RowOutcome
+ * @typedef {import('#summary-logs/domain/extractor/port.js').MetadataEntry} MetadataEntry
  */
 
 /**

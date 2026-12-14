@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 
 const cell = Joi.alternatives()

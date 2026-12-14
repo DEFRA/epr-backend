@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
@@ -6,9 +6,9 @@ import {
 import {
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { toLedgerUser } from '#waste-balances/application/ledger-user.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
@@ -17,9 +17,9 @@ import { supersedeIfStale } from './supersede-if-stale.js'
 /**
  * @import { TypedLogger } from '#common/hapi-types.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
- * @import { SummaryLogCommit } from '#domain/summary-logs/commit.js'
- * @import { SummaryLog } from '#domain/summary-logs/model.js'
- * @import { SubmitUser } from '#domain/summary-logs/worker/port.js'
+ * @import { SummaryLogCommit } from '#summary-logs/domain/commit.js'
+ * @import { SummaryLog } from '#summary-logs/domain/model.js'
+ * @import { SubmitUser } from '#summary-logs/domain/worker/port.js'
  * @import { ReportsService } from '#reports/application/report-service.js'
  * @import { OnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'

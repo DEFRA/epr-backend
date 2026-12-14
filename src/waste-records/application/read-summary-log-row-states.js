@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 
 /**
@@ -14,7 +14,7 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * @typedef {Object} WasteRecordState
  * @property {string} rowId
  * @property {import('#waste-records/domain/model.js').WasteRecordType} wasteRecordType
- * @property {import('#domain/summary-logs/meta-fields.js').ProcessingType} processingType
+ * @property {import('#summary-logs/domain/meta-fields.js').ProcessingType} processingType
  * @property {Record<string, any>} data
  * @property {import('#waste-records/repository/schema.js').RowStateLink} [link]
  * @property {import('#waste-records/repository/schema.js').RowClassification} classification

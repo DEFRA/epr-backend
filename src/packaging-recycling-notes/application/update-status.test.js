@@ -34,7 +34,7 @@ import { whileRegAccredIsDown } from '#organisation-read-model/test-support.js'
 import { readRepositoryHolding } from './issuing-accreditation-test-helpers.js'
 import { createOnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

@@ -33,7 +33,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { MAX_ISSUES_REPORTED } from './report-mandatory/assert-report-data-complete.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   emptySummaryLogStores,
   submitSummaryLog

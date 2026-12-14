@@ -1,6 +1,6 @@
-import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { PREVIOUS_YEAR_LINK_STATUS } from '#summary-logs/domain/linked-row.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 import { toApplicationIssue } from '../data-syntax.js'
 

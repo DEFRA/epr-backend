@@ -7,8 +7,8 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { summaryLogFactory } from './test-data.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { seedSummaryLog } from './test-helpers.js'
 

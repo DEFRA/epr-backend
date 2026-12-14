@@ -1,10 +1,10 @@
 import Joi from 'joi'
 
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { loadsSchema } from '#domain/summary-logs/loads-schema.js'
-import { loadsByReportingPeriodSchema } from '#domain/summary-logs/loads-by-period-status-schema.js'
-import { affectedLaterYearRowsSchema } from '#domain/summary-logs/affected-later-year-rows-schema.js'
-import { summaryLogCommitSchema } from '#domain/summary-logs/commit.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
+import { loadsSchema } from '#summary-logs/domain/loads-schema.js'
+import { loadsByReportingPeriodSchema } from '#summary-logs/domain/loads-by-period-status-schema.js'
+import { affectedLaterYearRowsSchema } from '#summary-logs/domain/affected-later-year-rows-schema.js'
+import { summaryLogCommitSchema } from '#summary-logs/domain/commit.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 
 const commonMessages = {

@@ -6,13 +6,13 @@ import {
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
 import { resolveQueueUrl } from '#common/helpers/sqs/sqs-client.js'
-import { SUMMARY_LOG_COMMAND } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_COMMAND } from '#summary-logs/domain/status.js'
 import { ORS_IMPORT_COMMAND } from '#overseas-sites/index.js'
 
 /**
  * @import { SQSClient } from '@aws-sdk/client-sqs'
  * @import { TypedLogger } from '#common/hapi-types.js'
- * @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js'
+ * @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js'
  * @import { OrsImportsCommandExecutor } from '#overseas-sites/index.js'
  * @import { SubmitCommandPayload, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js'
  */
@@ -30,7 +30,7 @@ import { ORS_IMPORT_COMMAND } from '#overseas-sites/index.js'
  * union is narrowed to human credentials at the boundary.
  *
  * @param {import('#common/hapi-types.js').AuthenticatedRequest} request
- * @returns {import('#domain/summary-logs/worker/port.js').SubmitUser}
+ * @returns {import('#summary-logs/domain/worker/port.js').SubmitUser}
  */
 export const extractUser = (request) => {
   const { credentials } = request.auth

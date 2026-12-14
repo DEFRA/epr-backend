@@ -11,11 +11,11 @@ import {
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   PROCESSING_TYPES,
   SUMMARY_LOG_META_FIELDS
-} from '#domain/summary-logs/meta-fields.js'
+} from '#summary-logs/domain/meta-fields.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import {
   accreditationsByYear,
@@ -70,7 +70,7 @@ const seedValidatingSummaryLog = (repository, id, overrides = {}) =>
  * @param {SummaryLogsRepository} repository
  * @param {string} id
  * @param {Record<string, unknown>} [overrides]
- * @param {import('#domain/summary-logs/commit.js').SummaryLogCommit | null} [commit] - `null` for a log validated before commits were saved
+ * @param {import('#summary-logs/domain/commit.js').SummaryLogCommit | null} [commit] - `null` for a log validated before commits were saved
  */
 const seedValidatedSummaryLog = async (
   repository,

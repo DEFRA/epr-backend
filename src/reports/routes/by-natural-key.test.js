@@ -34,7 +34,7 @@ import {
 } from '#reports/domain/report-status.js'
 import { fetchReportBySubmissionNumber } from '#reports/application/report-service.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /**
  * @import { Cadence } from '#reports/domain/cadence.js'

@@ -1,6 +1,6 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
-import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { isYes } from '#summary-logs/domain/table-schemas/shared/answers.js'
+import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 import {
   valueEnteredOnLinkedRow,

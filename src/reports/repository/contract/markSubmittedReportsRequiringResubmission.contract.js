@@ -1,5 +1,5 @@
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,

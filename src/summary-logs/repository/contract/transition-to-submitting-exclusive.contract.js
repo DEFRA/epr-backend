@@ -5,7 +5,7 @@ import { summaryLogFactory } from './test-data.js'
 import {
   SUMMARY_LOG_STATUS,
   calculateExpiresAt
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { seedSummaryLog } from './test-helpers.js'
 
 const generateOrgReg = () => ({
