@@ -24,23 +24,28 @@ import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
   ACCREDITED_HEADER,
-  REGISTERED_ONLY_HEADER
+  COMPLETE_ACCREDITED_2026_LOAD,
+  COMPLETE_REGISTERED_ONLY_2026_LOAD,
+  EXPORTED_IN_DECEMBER_2026,
+  REGISTERED_ONLY_HEADER,
+  setupAccreditedInBothYears
 } from './records-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 const CURRENT_YEAR = toYear(2027)
 
-const EXPORTED_IN_DECEMBER_2026 = {
-  interimSite: 'No',
-  osrId: 100,
-  exportTonnage: 25,
-  exportDate: '2026-12-28',
-  exportControls: 'Article 18 (Green list)',
-  baselCode: 'B3020',
-  customsCode: '123456',
-  containerNumber: 'CONT123456',
-  wasteRefused: 'No',
-  wasteStopped: 'No'
+/**
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ */
+const download2026 = (env) => {
+  const registration = `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}`
+  return env.server.inject({
+    method: 'GET',
+    url: env.accredited
+      ? `${registration}/accreditations/${PREVIOUS_YEAR}/incomplete-loads/records.csv`
+      : `${registration}/incomplete-loads/${PREVIOUS_YEAR}/records.csv`,
+    ...asOperator()
+  })
 }
 
 /**
@@ -50,14 +55,7 @@ const EXPORTED_IN_DECEMBER_2026 = {
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  */
 const incompleteLoads2026 = async (env) => {
-  const registration = `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}`
-  const response = await env.server.inject({
-    method: 'GET',
-    url: env.accredited
-      ? `${registration}/accreditations/${PREVIOUS_YEAR}/incomplete-loads/records.csv`
-      : `${registration}/incomplete-loads/${PREVIOUS_YEAR}/records.csv`,
-    ...asOperator()
-  })
+  const response = await download2026(env)
   expect(response.statusCode).toBe(StatusCodes.OK)
   return {
     filename: response.headers['content-disposition'],
@@ -80,29 +78,15 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
   })
 
   describe('for an accredited exporter accredited in both years', () => {
-    const setup = async () => {
-      openNextYear()
-      allowFutureDates()
-      return setupWasteBalanceIntegrationEnvironment({
-        processingType: 'exporter',
-        year: CURRENT_YEAR,
-        previousYearAccreditationNumber: PREVIOUS_YEAR_ACCREDITATION_NUMBER
-      })
-    }
-
     it('lists exactly the loads a 2027 row can still link to, in row ID order, named after the 2026 accreditation', async () => {
-      const env = await setup()
+      const env = await setupAccreditedInBothYears()
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026',
         accredited2026LogOf([
           { rowId: 10001, yourReference: 'NOT-EXPORTED' },
-          {
-            rowId: 1501,
-            ...EXPORTED_IN_DECEMBER_2026,
-            dateReceivedByOsr: '2026-12-30'
-          },
+          { rowId: 1501, ...COMPLETE_ACCREDITED_2026_LOAD },
           { rowId: 1500, ...EXPORTED_IN_DECEMBER_2026 },
           {
             rowId: 1502,
@@ -129,25 +113,25 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
       })
     })
 
-    it('lists the header alone when every load of the log is complete', async () => {
-      const env = await setup()
+    it('is not found, as having no incomplete loads, when every load of the log is complete', async () => {
+      const env = await setupAccreditedInBothYears()
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026',
-        accredited2026Log({
-          ...EXPORTED_IN_DECEMBER_2026,
-          dateReceivedByOsr: '2026-12-30'
-        })
+        accredited2026Log(COMPLETE_ACCREDITED_2026_LOAD)
       )
 
-      expect((await incompleteLoads2026(env)).lines).toEqual([
-        ACCREDITED_HEADER
+      const response = await download2026(env)
+
+      expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      expect(JSON.parse(response.payload).errors).toEqual([
+        expect.objectContaining({ code: 'no-incomplete-loads' })
       ])
     })
 
     it('keeps a load a submitted 2027 row links to, with that row’s ID', async () => {
-      const env = await setup()
+      const env = await setupAccreditedInBothYears()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
       await submitted(
         env,
@@ -163,20 +147,23 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
     })
 
     it('reads the latest submitted 2026 log, so a correction is reflected', async () => {
-      const env = await setup()
-      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+      const env = await setupAccreditedInBothYears()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ yourReference: 'BEFORE' })
+      )
       await submitted(
         env,
         PREVIOUS_YEAR,
         'log-2026-corrected',
-        accredited2026Log({
-          ...EXPORTED_IN_DECEMBER_2026,
-          dateReceivedByOsr: '2026-12-30'
-        })
+        accredited2026Log({ yourReference: 'CORRECTED' })
       )
 
       expect((await incompleteLoads2026(env)).lines).toEqual([
-        ACCREDITED_HEADER
+        ACCREDITED_HEADER,
+        '1500,,2026-12-10,850,,,,CORRECTED'
       ])
     })
   })
@@ -206,9 +193,8 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
             { ...REGISTERED_ONLY_EXPORTED_ROW, ROW_ID: 2003 },
             {
               ...REGISTERED_ONLY_EXPORTED_ROW,
-              ROW_ID: 2001,
-              WAS_THE_WASTE_REFUSED: 'No',
-              WAS_THE_WASTE_STOPPED: 'No'
+              ...COMPLETE_REGISTERED_ONLY_2026_LOAD,
+              ROW_ID: 2001
             },
             {
               ...REGISTERED_ONLY_EXPORTED_ROW,

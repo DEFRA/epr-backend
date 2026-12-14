@@ -6,7 +6,9 @@ import {
   createWeightFieldSchema,
   createPercentageFieldSchema,
   createYesNoFieldSchema,
-  YES_NO_VALUES
+  YES_NO_VALUES,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027,
+  withCharacterLimits
 } from '../shared/index.js'
 import {
   REPROCESSED_LOADS_FIELDS as FIELDS,
@@ -138,3 +140,8 @@ export const REPROCESSED_LOADS = {
     }
   }
 }
+
+export const REPROCESSED_LOADS_2027 = withCharacterLimits(
+  REPROCESSED_LOADS,
+  REPROCESSED_LOADS_CHARACTER_LIMITS_2027
+)

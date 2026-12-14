@@ -241,6 +241,47 @@ describe('2027 rows linked to a 2026 row', () => {
       expect((await getWasteBalance(env)).amount).toBe(100)
     })
 
+    it('accepts a 2026 reference over the 2027 character limit that the linked row takes from the 2026 row', async () => {
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ yourReference: 'PO-2026-000123456789-A' })
+      )
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ yourReference: null })])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+    })
+
+    it('rejects a container number over the 2027 character limit that the linked row supplies', async () => {
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+      const containerNumber = 'MSKU-1234567-2027-0001'
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ containerNumber })])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toContainEqual(
+        expect.objectContaining({
+          code: 'VALUE_OUT_OF_RANGE',
+          location: expect.objectContaining({ header: 'CONTAINER_NUMBER' }),
+          actual: containerNumber
+        })
+      )
+    })
+
     it('reports a load received in December 2026 in that month and its January 2027 export in January 2027', async () => {
       afterJanuary2027()
       const env = await setup()

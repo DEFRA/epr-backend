@@ -81,7 +81,7 @@ describe('2027 summary log templates', () => {
       const buffer = await readFile(
         new URL(
           import.meta.resolve(
-            `#data/fixtures/spreadsheet/templates/2027.01/${fixture}`
+            `#data/fixtures/spreadsheet/templates/2027.02/${fixture}`
           )
         )
       )
@@ -110,9 +110,9 @@ describe('2027 summary log templates', () => {
       ).toEqual([])
     })
 
-    it('is a 2027.01 template for its processing type', () => {
+    it('is a 2027.02 template for its processing type', () => {
       expect(parsed.meta.PROCESSING_TYPE.value).toBe(processingType)
-      expect(parsed.meta.TEMPLATE_VERSION.value).toBe(2027.01)
+      expect(parsed.meta.TEMPLATE_VERSION.value).toBe(2027.02)
     })
 
     it('has the tables of the 2027 template definition', () => {
