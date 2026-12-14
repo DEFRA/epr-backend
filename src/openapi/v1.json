@@ -703,8 +703,22 @@
         },
         "required": ["approximateMessageCount", "messages"]
       },
-      "Model35": { "type": "string", "enum": ["incompleteLoads"] },
-      "Model36": {
+      "events": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/SummaryLogLedgerEvent" },
+            { "$ref": "#/x-alt-definitions/PrnLedgerEvent" }
+          ]
+        }
+      },
+      "Model35": {
+        "type": "object",
+        "properties": { "events": { "$ref": "#/components/schemas/events" } },
+        "required": ["events"]
+      },
+      "Model36": { "type": "string", "enum": ["incompleteLoads"] },
+      "Model37": {
         "type": "object",
         "properties": {
           "self": { "type": "string" },
@@ -712,7 +726,7 @@
         },
         "required": ["self"]
       },
-      "Model37": {
+      "Model38": {
         "type": "string",
         "enum": [
           "notAnExporter",
@@ -723,250 +737,108 @@
           "available"
         ]
       },
-      "Model38": {
-        "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model37" } },
-        "required": ["status"]
-      },
       "Model39": {
         "type": "object",
-        "properties": {
-          "type": { "$ref": "#/components/schemas/Model35" },
-          "id": { "type": "string" },
-          "links": { "$ref": "#/components/schemas/Model36" },
-          "attributes": { "$ref": "#/components/schemas/Model38" }
-        },
-        "required": ["type", "id", "links", "attributes"]
+        "properties": { "status": { "$ref": "#/components/schemas/Model38" } },
+        "required": ["status"]
       },
       "Model40": {
         "type": "object",
         "properties": {
-          "data": { "$ref": "#/components/schemas/Model39" },
+          "type": { "$ref": "#/components/schemas/Model36" },
+          "id": { "type": "string" },
+          "links": { "$ref": "#/components/schemas/Model37" },
+          "attributes": { "$ref": "#/components/schemas/Model39" }
+        },
+        "required": ["type", "id", "links", "attributes"]
+      },
+      "Model41": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/Model40" },
           "links": { "$ref": "#/components/schemas/links" }
         },
         "required": ["data", "links"]
       },
-      "events": {
-        "type": "array",
-        "items": {
-          "anyOf": [
-            { "$ref": "#/x-alt-definitions/SummaryLogLedgerEvent" },
-            { "$ref": "#/x-alt-definitions/PrnLedgerEvent" }
-          ]
-        }
-      },
-      "Model41": {
-        "type": "object",
-        "properties": { "events": { "$ref": "#/components/schemas/events" } },
-        "required": ["events"]
-      },
-      "reports": {
-        "type": "object",
-        "properties": {
-          "expected": { "type": "integer", "minimum": 0 },
-          "submitted": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["expected", "submitted"]
-      },
-      "contributingOperatorCounts": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
-          "tonnageRecycled": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled"
-        ]
-      },
-      "reprocessor": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "averagePricePerTonne": { "type": "number" },
-          "tonnageRecycled": { "type": "number" },
-          "tonnageReceivedButNotRecycled": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/contributingOperatorCounts"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "Model42": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
-          "tonnageExported": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
-          "tonnageStopped": { "type": "integer", "minimum": 0 },
-          "tonnageRefused": { "type": "integer", "minimum": 0 },
-          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated"
-        ]
-      },
-      "exporter": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "averagePricePerTonne": { "type": "number" },
-          "tonnageExported": { "type": "number" },
-          "tonnageReceivedButNotExported": { "type": "number" },
-          "tonnageStopped": { "type": "number" },
-          "tonnageRefused": { "type": "number" },
-          "tonnageRepatriated": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model42"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
       "aluminium": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "fibre": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "paper": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "plastic": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "steel": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "wood": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "glass_re_melt": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "glass_other": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
+          "up_to_500": { "type": "integer", "minimum": 0 },
+          "up_to_5000": { "type": "integer", "minimum": 0 },
+          "up_to_10000": { "type": "integer", "minimum": 0 },
+          "over_10000": { "type": "integer", "minimum": 0 }
         },
-        "required": ["reprocessor", "exporter"]
+        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
       "figures": {
         "type": "object",
@@ -991,179 +863,41 @@
           "glass_other"
         ]
       },
+      "Model42": {
+        "type": "object",
+        "properties": { "figures": { "$ref": "#/components/schemas/figures" } },
+        "required": ["figures"]
+      },
       "Model43": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "tonnageRecycled": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled"
-        ]
-      },
-      "Model44": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "tonnageRecycled": { "type": "number" },
-          "tonnageReceivedButNotRecycled": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model43"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "Model45": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "tonnageExported": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
-          "tonnageStopped": { "type": "integer", "minimum": 0 },
-          "tonnageRefused": { "type": "integer", "minimum": 0 },
-          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated"
-        ]
-      },
-      "Model46": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "tonnageExported": { "type": "number" },
-          "tonnageReceivedButNotExported": { "type": "number" },
-          "tonnageStopped": { "type": "number" },
-          "tonnageRefused": { "type": "number" },
-          "tonnageRepatriated": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model45"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "totals": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/Model44" },
-          "exporter": { "$ref": "#/components/schemas/Model46" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model47": {
-        "type": "object",
-        "properties": {
-          "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/figures" },
-          "totals": { "$ref": "#/components/schemas/totals" }
-        },
-        "required": ["reports", "figures", "totals"]
-      },
-      "period": {
-        "type": "object",
-        "properties": { "reports": { "$ref": "#/components/schemas/reports" } },
-        "required": ["reports"]
-      },
-      "Model48": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model47" }
+              "string": { "$ref": "#/components/schemas/Model42" }
             }
-          },
-          "period": { "$ref": "#/components/schemas/period" }
+          }
         },
-        "required": ["months", "period"]
+        "required": ["months"]
       },
-      "Model49": {
+      "Model44": {
         "type": "object",
         "properties": {
           "meta": { "$ref": "#/components/schemas/meta" },
-          "data": { "$ref": "#/components/schemas/Model48" }
+          "data": { "$ref": "#/components/schemas/Model43" }
         },
         "required": ["meta", "data"]
       },
-      "Model50": {
+      "reports": {
+        "type": "object",
+        "properties": {
+          "expected": { "type": "integer", "minimum": 0 },
+          "submitted": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["expected", "submitted"]
+      },
+      "Model45": {
         "type": "object",
         "properties": {
           "aluminium": {
@@ -1226,15 +960,15 @@
           "glass_other"
         ]
       },
-      "Model51": {
+      "Model46": {
         "type": "object",
         "properties": {
           "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model50" }
+          "figures": { "$ref": "#/components/schemas/Model45" }
         },
         "required": ["reports", "figures"]
       },
-      "Model52": {
+      "Model47": {
         "type": "object",
         "properties": {
           "aluminium": {
@@ -1360,128 +1094,248 @@
           "glass_other"
         ]
       },
-      "Model53": {
+      "period": {
         "type": "object",
         "properties": {
           "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model52" },
+          "figures": { "$ref": "#/components/schemas/Model47" },
           "operatorCounts": { "$ref": "#/components/schemas/operatorCounts" }
         },
         "required": ["reports", "figures", "operatorCounts"]
       },
-      "Model54": {
+      "Model48": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model51" }
+              "string": { "$ref": "#/components/schemas/Model46" }
             }
           },
-          "period": { "$ref": "#/components/schemas/Model53" }
+          "period": { "$ref": "#/components/schemas/period" }
         },
         "required": ["months", "period"]
+      },
+      "Model49": {
+        "type": "object",
+        "properties": {
+          "meta": { "$ref": "#/components/schemas/meta" },
+          "data": { "$ref": "#/components/schemas/Model48" }
+        },
+        "required": ["meta", "data"]
+      },
+      "contributingOperatorCounts": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+          "totalRevenue": { "type": "integer", "minimum": 0 },
+          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
+          "tonnageRecycled": { "type": "integer", "minimum": 0 },
+          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "averagePricePerTonne",
+          "tonnageRecycled",
+          "tonnageReceivedButNotRecycled"
+        ]
+      },
+      "reprocessor": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "number" },
+          "tonnageSentOnTotal": { "type": "number" },
+          "tonnageSentOnToReprocessor": { "type": "number" },
+          "tonnageSentOnToExporter": { "type": "number" },
+          "tonnageSentOnToOtherFacilities": { "type": "number" },
+          "revisedTonnageIssued": { "type": "number" },
+          "totalRevenue": { "type": "number" },
+          "averagePricePerTonne": { "type": "number" },
+          "tonnageRecycled": { "type": "number" },
+          "tonnageReceivedButNotRecycled": { "type": "number" },
+          "operatorCount": { "type": "integer", "minimum": 0 },
+          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+          "contributingOperatorCounts": {
+            "$ref": "#/components/schemas/contributingOperatorCounts"
+          }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "averagePricePerTonne",
+          "tonnageRecycled",
+          "tonnageReceivedButNotRecycled",
+          "operatorCount",
+          "submittingOperatorCount",
+          "contributingOperatorCounts"
+        ]
+      },
+      "Model50": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+          "totalRevenue": { "type": "integer", "minimum": 0 },
+          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
+          "tonnageExported": { "type": "integer", "minimum": 0 },
+          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
+          "tonnageStopped": { "type": "integer", "minimum": 0 },
+          "tonnageRefused": { "type": "integer", "minimum": 0 },
+          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "averagePricePerTonne",
+          "tonnageExported",
+          "tonnageReceivedButNotExported",
+          "tonnageStopped",
+          "tonnageRefused",
+          "tonnageRepatriated"
+        ]
+      },
+      "exporter": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "number" },
+          "tonnageSentOnTotal": { "type": "number" },
+          "tonnageSentOnToReprocessor": { "type": "number" },
+          "tonnageSentOnToExporter": { "type": "number" },
+          "tonnageSentOnToOtherFacilities": { "type": "number" },
+          "revisedTonnageIssued": { "type": "number" },
+          "totalRevenue": { "type": "number" },
+          "averagePricePerTonne": { "type": "number" },
+          "tonnageExported": { "type": "number" },
+          "tonnageReceivedButNotExported": { "type": "number" },
+          "tonnageStopped": { "type": "number" },
+          "tonnageRefused": { "type": "number" },
+          "tonnageRepatriated": { "type": "number" },
+          "operatorCount": { "type": "integer", "minimum": 0 },
+          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+          "contributingOperatorCounts": {
+            "$ref": "#/components/schemas/Model50"
+          }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "averagePricePerTonne",
+          "tonnageExported",
+          "tonnageReceivedButNotExported",
+          "tonnageStopped",
+          "tonnageRefused",
+          "tonnageRepatriated",
+          "operatorCount",
+          "submittingOperatorCount",
+          "contributingOperatorCounts"
+        ]
+      },
+      "Model51": {
+        "type": "object",
+        "properties": {
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
+        },
+        "required": ["reprocessor", "exporter"]
+      },
+      "Model52": {
+        "type": "object",
+        "properties": {
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
+        },
+        "required": ["reprocessor", "exporter"]
+      },
+      "Model53": {
+        "type": "object",
+        "properties": {
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
+        },
+        "required": ["reprocessor", "exporter"]
+      },
+      "Model54": {
+        "type": "object",
+        "properties": {
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
+        },
+        "required": ["reprocessor", "exporter"]
       },
       "Model55": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/meta" },
-          "data": { "$ref": "#/components/schemas/Model54" }
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
         },
-        "required": ["meta", "data"]
+        "required": ["reprocessor", "exporter"]
       },
       "Model56": {
         "type": "object",
         "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
         },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
+        "required": ["reprocessor", "exporter"]
       },
       "Model57": {
         "type": "object",
         "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
         },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
+        "required": ["reprocessor", "exporter"]
       },
       "Model58": {
         "type": "object",
         "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
+          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
+          "exporter": { "$ref": "#/components/schemas/exporter" }
         },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
+        "required": ["reprocessor", "exporter"]
       },
       "Model59": {
         "type": "object",
         "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "Model60": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "Model61": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "Model62": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "Model63": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "Model64": {
-        "type": "object",
-        "properties": {
-          "aluminium": { "$ref": "#/components/schemas/Model56" },
-          "fibre": { "$ref": "#/components/schemas/Model57" },
-          "paper": { "$ref": "#/components/schemas/Model58" },
-          "plastic": { "$ref": "#/components/schemas/Model59" },
-          "steel": { "$ref": "#/components/schemas/Model60" },
-          "wood": { "$ref": "#/components/schemas/Model61" },
-          "glass_re_melt": { "$ref": "#/components/schemas/Model62" },
-          "glass_other": { "$ref": "#/components/schemas/Model63" }
+          "aluminium": { "$ref": "#/components/schemas/Model51" },
+          "fibre": { "$ref": "#/components/schemas/Model52" },
+          "paper": { "$ref": "#/components/schemas/Model53" },
+          "plastic": { "$ref": "#/components/schemas/Model54" },
+          "steel": { "$ref": "#/components/schemas/Model55" },
+          "wood": { "$ref": "#/components/schemas/Model56" },
+          "glass_re_melt": { "$ref": "#/components/schemas/Model57" },
+          "glass_other": { "$ref": "#/components/schemas/Model58" }
         },
         "required": [
           "aluminium",
@@ -1494,10 +1348,155 @@
           "glass_other"
         ]
       },
+      "Model60": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+          "totalRevenue": { "type": "integer", "minimum": 0 },
+          "tonnageRecycled": { "type": "integer", "minimum": 0 },
+          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "tonnageRecycled",
+          "tonnageReceivedButNotRecycled"
+        ]
+      },
+      "Model61": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "number" },
+          "tonnageSentOnTotal": { "type": "number" },
+          "tonnageSentOnToReprocessor": { "type": "number" },
+          "tonnageSentOnToExporter": { "type": "number" },
+          "tonnageSentOnToOtherFacilities": { "type": "number" },
+          "revisedTonnageIssued": { "type": "number" },
+          "totalRevenue": { "type": "number" },
+          "tonnageRecycled": { "type": "number" },
+          "tonnageReceivedButNotRecycled": { "type": "number" },
+          "operatorCount": { "type": "integer", "minimum": 0 },
+          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+          "contributingOperatorCounts": {
+            "$ref": "#/components/schemas/Model60"
+          }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "tonnageRecycled",
+          "tonnageReceivedButNotRecycled",
+          "operatorCount",
+          "submittingOperatorCount",
+          "contributingOperatorCounts"
+        ]
+      },
+      "Model62": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+          "totalRevenue": { "type": "integer", "minimum": 0 },
+          "tonnageExported": { "type": "integer", "minimum": 0 },
+          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
+          "tonnageStopped": { "type": "integer", "minimum": 0 },
+          "tonnageRefused": { "type": "integer", "minimum": 0 },
+          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "tonnageExported",
+          "tonnageReceivedButNotExported",
+          "tonnageStopped",
+          "tonnageRefused",
+          "tonnageRepatriated"
+        ]
+      },
+      "Model63": {
+        "type": "object",
+        "properties": {
+          "tonnageReceived": { "type": "number" },
+          "tonnageSentOnTotal": { "type": "number" },
+          "tonnageSentOnToReprocessor": { "type": "number" },
+          "tonnageSentOnToExporter": { "type": "number" },
+          "tonnageSentOnToOtherFacilities": { "type": "number" },
+          "revisedTonnageIssued": { "type": "number" },
+          "totalRevenue": { "type": "number" },
+          "tonnageExported": { "type": "number" },
+          "tonnageReceivedButNotExported": { "type": "number" },
+          "tonnageStopped": { "type": "number" },
+          "tonnageRefused": { "type": "number" },
+          "tonnageRepatriated": { "type": "number" },
+          "operatorCount": { "type": "integer", "minimum": 0 },
+          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+          "contributingOperatorCounts": {
+            "$ref": "#/components/schemas/Model62"
+          }
+        },
+        "required": [
+          "tonnageReceived",
+          "tonnageSentOnTotal",
+          "tonnageSentOnToReprocessor",
+          "tonnageSentOnToExporter",
+          "tonnageSentOnToOtherFacilities",
+          "revisedTonnageIssued",
+          "totalRevenue",
+          "tonnageExported",
+          "tonnageReceivedButNotExported",
+          "tonnageStopped",
+          "tonnageRefused",
+          "tonnageRepatriated",
+          "operatorCount",
+          "submittingOperatorCount",
+          "contributingOperatorCounts"
+        ]
+      },
+      "totals": {
+        "type": "object",
+        "properties": {
+          "reprocessor": { "$ref": "#/components/schemas/Model61" },
+          "exporter": { "$ref": "#/components/schemas/Model63" }
+        },
+        "required": ["reprocessor", "exporter"]
+      },
+      "Model64": {
+        "type": "object",
+        "properties": {
+          "reports": { "$ref": "#/components/schemas/reports" },
+          "figures": { "$ref": "#/components/schemas/Model59" },
+          "totals": { "$ref": "#/components/schemas/totals" }
+        },
+        "required": ["reports", "figures", "totals"]
+      },
       "Model65": {
         "type": "object",
-        "properties": { "figures": { "$ref": "#/components/schemas/Model64" } },
-        "required": ["figures"]
+        "properties": { "reports": { "$ref": "#/components/schemas/reports" } },
+        "required": ["reports"]
       },
       "Model66": {
         "type": "object",
@@ -1506,11 +1505,12 @@
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model65" }
+              "string": { "$ref": "#/components/schemas/Model64" }
             }
-          }
+          },
+          "period": { "$ref": "#/components/schemas/Model65" }
         },
-        "required": ["months"]
+        "required": ["months", "period"]
       },
       "Model67": {
         "type": "object",
@@ -1802,11 +1802,6 @@
         "properties": { "items": { "$ref": "#/components/schemas/Model78" } },
         "required": ["items"]
       },
-      "Model80": {
-        "type": "object",
-        "properties": { "version": { "type": "number" } },
-        "required": ["version"]
-      },
       "periodStatus": {
         "type": "string",
         "enum": [
@@ -1818,7 +1813,7 @@
           "requires_resubmission"
         ]
       },
-      "Model81": {
+      "Model80": {
         "type": "string",
         "enum": ["in_progress", "ready_to_submit", "submitted"]
       },
@@ -1833,7 +1828,7 @@
       "report": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model81" },
+          "status": { "$ref": "#/components/schemas/Model80" },
           "submissionNumber": { "type": "integer" },
           "submittedAt": { "type": "string" },
           "submittedBy": { "$ref": "#/components/schemas/submittedBy" }
@@ -1841,7 +1836,7 @@
         "required": ["status", "submissionNumber", "submittedAt", "submittedBy"]
       },
       "cadence": { "type": "string", "enum": ["quarterly"] },
-      "Model82": {
+      "Model81": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -1867,7 +1862,7 @@
       },
       "reportingPeriods": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model82" }
+        "items": { "$ref": "#/components/schemas/Model81" }
       },
       "registeredOnly": {
         "type": "object",
@@ -1878,8 +1873,8 @@
         },
         "required": ["reportingPeriods"]
       },
-      "Model83": { "type": "string", "enum": ["monthly"] },
-      "Model84": {
+      "Model82": { "type": "string", "enum": ["monthly"] },
+      "Model83": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -1890,7 +1885,7 @@
           "submissionNumber": { "type": "integer" },
           "periodStatus": { "$ref": "#/components/schemas/periodStatus" },
           "report": { "$ref": "#/components/schemas/report" },
-          "cadence": { "$ref": "#/components/schemas/Model83" }
+          "cadence": { "$ref": "#/components/schemas/Model82" }
         },
         "required": [
           "year",
@@ -1903,19 +1898,19 @@
           "cadence"
         ]
       },
-      "Model85": {
+      "Model84": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model84" }
+        "items": { "$ref": "#/components/schemas/Model83" }
       },
       "accredited": {
         "type": "object",
         "properties": {
           "accreditationNumber": { "type": "string" },
-          "reportingPeriods": { "$ref": "#/components/schemas/Model85" }
+          "reportingPeriods": { "$ref": "#/components/schemas/Model84" }
         },
         "required": ["accreditationNumber", "reportingPeriods"]
       },
-      "Model86": {
+      "Model85": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -1923,6 +1918,11 @@
           "accredited": { "$ref": "#/components/schemas/accredited" }
         },
         "required": ["year"]
+      },
+      "Model86": {
+        "type": "object",
+        "properties": { "version": { "type": "number" } },
+        "required": ["version"]
       },
       "Model87": {
         "type": "object",
@@ -2939,9 +2939,9 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/incomplete-loads/{year}": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}": {
       "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberIncompleteloadsYear",
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogid",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -2956,9 +2956,9 @@
             "required": true
           },
           {
-            "name": "year",
+            "name": "summaryLogId",
             "in": "path",
-            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "schema": { "type": "string" },
             "required": true
           }
         ],
@@ -2967,7 +2967,12 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model40" }
+                "schema": {
+                  "anyOf": [
+                    { "$ref": "#/x-alt-definitions/Model20" },
+                    { "$ref": "#/x-alt-definitions/Model29" }
+                  ]
+                }
               }
             }
           }
@@ -3002,16 +3007,16 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model41" }
+                "schema": { "$ref": "#/components/schemas/Model35" }
               }
             }
           }
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/incomplete-loads/{year}": {
       "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogid",
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberIncompleteloadsYear",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -3026,9 +3031,9 @@
             "required": true
           },
           {
-            "name": "summaryLogId",
+            "name": "year",
             "in": "path",
-            "schema": { "type": "string" },
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
             "required": true
           }
         ],
@@ -3037,12 +3042,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": {
-                  "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model21" },
-                    { "$ref": "#/x-alt-definitions/Model31" }
-                  ]
-                }
+                "schema": { "$ref": "#/components/schemas/Model41" }
               }
             }
           }
@@ -3082,9 +3082,9 @@
         }
       }
     },
-    "/v1/market-insights/{year}/{cadence}/{period}/export.zip": {
+    "/v1/market-insights/{year}/{cadence}/{period}/workbook.xlsx": {
       "get": {
-        "operationId": "getV1MarketinsightsYearCadencePeriodExportzip",
+        "operationId": "getV1MarketinsightsYearCadencePeriodWorkbookxlsx",
         "parameters": [
           {
             "name": "year",
@@ -3103,6 +3103,11 @@
             "in": "path",
             "schema": { "type": "string", "enum": ["monthly"] },
             "required": true
+          },
+          {
+            "name": "unredacted",
+            "in": "query",
+            "schema": { "type": "boolean", "default": false }
           }
         ],
         "tags": ["market-insights"],
@@ -3116,9 +3121,9 @@
         }
       }
     },
-    "/v1/market-insights/{year}/{cadence}/{period}/reprocessor-exporter-figures": {
+    "/v1/market-insights/{year}/{cadence}/{period}/outstanding-returns": {
       "get": {
-        "operationId": "getV1MarketinsightsYearCadencePeriodReprocessorexporterfigures",
+        "operationId": "getV1MarketinsightsYearCadencePeriodOutstandingreturns",
         "parameters": [
           {
             "name": "year",
@@ -3145,7 +3150,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model49" }
+                "schema": { "$ref": "#/components/schemas/Model44" }
               }
             }
           }
@@ -3181,16 +3186,16 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model55" }
+                "schema": { "$ref": "#/components/schemas/Model49" }
               }
             }
           }
         }
       }
     },
-    "/v1/market-insights/{year}/{cadence}/{period}/outstanding-returns": {
+    "/v1/market-insights/{year}/{cadence}/{period}/reprocessor-exporter-figures": {
       "get": {
-        "operationId": "getV1MarketinsightsYearCadencePeriodOutstandingreturns",
+        "operationId": "getV1MarketinsightsYearCadencePeriodReprocessorexporterfigures",
         "parameters": [
           {
             "name": "year",
@@ -3224,9 +3229,9 @@
         }
       }
     },
-    "/v1/market-insights/{year}/{cadence}/{period}/workbook.xlsx": {
+    "/v1/market-insights/{year}/{cadence}/{period}/export.zip": {
       "get": {
-        "operationId": "getV1MarketinsightsYearCadencePeriodWorkbookxlsx",
+        "operationId": "getV1MarketinsightsYearCadencePeriodExportzip",
         "parameters": [
           {
             "name": "year",
@@ -3245,11 +3250,6 @@
             "in": "path",
             "schema": { "type": "string", "enum": ["monthly"] },
             "required": true
-          },
-          {
-            "name": "unredacted",
-            "in": "query",
-            "schema": { "type": "boolean", "default": false }
           }
         ],
         "tags": ["market-insights"],
@@ -3391,178 +3391,9 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/incomplete-loads/{year}/records.csv": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/incomplete-loads": {
       "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberIncompleteloadsYearRecordscsv",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "year",
-            "in": "path",
-            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
-            "required": true
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
-      }
-    },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/waste-balance": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearWastebalance",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "year",
-            "in": "path",
-            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/string" }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/files/{fileId}": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsFilesFileid",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "fileId",
-            "in": "path",
-            "schema": { "type": "string" },
-            "required": true
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
-      }
-    },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/file": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogidFile",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "summaryLogId",
-            "in": "path",
-            "schema": { "type": "string" },
-            "required": true
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
-      }
-    },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/document": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogidDocument",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "summaryLogId",
-            "in": "path",
-            "schema": { "type": "string" },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model80" }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/ledger": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearLedger",
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearIncompleteloads",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -3628,16 +3459,16 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model86" }
+                "schema": { "$ref": "#/components/schemas/Model85" }
               }
             }
           }
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/incomplete-loads": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/ledger": {
       "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearIncompleteloads",
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearLedger",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -3663,8 +3494,177 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model40" }
+                "schema": { "$ref": "#/components/schemas/Model35" }
               }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/document": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogidDocument",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "summaryLogId",
+            "in": "path",
+            "schema": { "type": "string" },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Model86" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/file": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsSummarylogidFile",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "summaryLogId",
+            "in": "path",
+            "schema": { "type": "string" },
+            "required": true
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/files/{fileId}": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsFilesFileid",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "schema": { "type": "string" },
+            "required": true
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/waste-balance": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearWastebalance",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/incomplete-loads/{year}/records.csv": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberIncompleteloadsYearRecordscsv",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
             }
           }
         }
@@ -3817,7 +3817,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model49" }
+                "schema": { "$ref": "#/components/schemas/Model67" }
               }
             }
           }
@@ -3869,39 +3869,6 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/files/{fileId}/records.csv": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsFilesFileidRecordscsv",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "fileId",
-            "in": "path",
-            "schema": { "type": "string" },
-            "required": true
-          }
-        ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
-      }
-    },
     "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/incomplete-loads/records.csv": {
       "get": {
         "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearIncompleteloadsRecordscsv",
@@ -3922,6 +3889,39 @@
             "name": "year",
             "in": "path",
             "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Successful",
+            "content": {
+              "application/json": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/files/{fileId}/records.csv": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummarylogsFilesFileidRecordscsv",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "schema": { "type": "string" },
             "required": true
           }
         ],
@@ -4234,60 +4234,6 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/resubmission-reasons": {
-      "get": {
-        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberResubmissionreasons",
-        "parameters": [
-          {
-            "name": "organisationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
-            "required": true
-          },
-          {
-            "name": "registrationNumber",
-            "in": "path",
-            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
-            "required": true
-          },
-          {
-            "name": "year",
-            "in": "path",
-            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
-            "required": true
-          },
-          {
-            "name": "cadence",
-            "in": "path",
-            "schema": { "type": "string", "enum": ["quarterly"] },
-            "required": true
-          },
-          {
-            "name": "period",
-            "in": "path",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 12 },
-            "required": true
-          },
-          {
-            "name": "submissionNumber",
-            "in": "path",
-            "schema": { "type": "integer", "minimum": 1 },
-            "required": true
-          }
-        ],
-        "tags": ["admin"],
-        "responses": {
-          "200": {
-            "description": "Successful",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model90" }
-              }
-            }
-          }
-        }
-      }
-    },
     "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/reports/{cadence}/{period}/submissions/{submissionNumber}": {
       "get": {
         "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumber",
@@ -4513,6 +4459,60 @@
                     { "$ref": "#/x-alt-definitions/Model91" }
                   ]
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/resubmission-reasons": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberResubmissionreasons",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          },
+          {
+            "name": "cadence",
+            "in": "path",
+            "schema": { "type": "string", "enum": ["quarterly"] },
+            "required": true
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 12 },
+            "required": true
+          },
+          {
+            "name": "submissionNumber",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 1 },
+            "required": true
+          }
+        ],
+        "tags": ["admin"],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Model90" }
               }
             }
           }
@@ -5928,110 +5928,13 @@
         "wasteProcessingType"
       ]
     },
-    "createdBy": {
+    "Model19": { "type": "string", "enum": ["preprocessing"] },
+    "Model20": {
       "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" }
-      },
-      "required": ["id"]
-    },
-    "opening": {
-      "type": "object",
-      "properties": {
-        "total": { "type": "number" },
-        "available": { "type": "number" },
-        "decemberTotal": { "type": "number" },
-        "decemberAvailable": { "type": "number" }
-      },
-      "required": ["total", "available"]
-    },
-    "closing": {
-      "type": "object",
-      "properties": {
-        "total": { "type": "number" },
-        "available": { "type": "number" },
-        "decemberTotal": { "type": "number" },
-        "decemberAvailable": { "type": "number" }
-      },
-      "required": ["total", "available"]
-    },
-    "balance": {
-      "type": "object",
-      "properties": {
-        "opening": { "$ref": "#/x-alt-definitions/opening" },
-        "closing": { "$ref": "#/x-alt-definitions/closing" }
-      },
-      "required": ["opening", "closing"]
-    },
-    "kind": { "type": "string", "enum": ["summary-log-submitted"] },
-    "summaryLog": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "creditTotal": { "type": "number" }
-      },
-      "required": ["id", "creditTotal"]
-    },
-    "SummaryLogLedgerEvent": {
-      "type": "object",
-      "properties": {
-        "number": { "type": "integer", "minimum": 1 },
-        "createdAt": { "type": "string", "format": "date" },
-        "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
-        "balance": { "$ref": "#/x-alt-definitions/balance" },
-        "kind": { "$ref": "#/x-alt-definitions/kind" },
-        "summaryLog": { "$ref": "#/x-alt-definitions/summaryLog" }
-      },
-      "required": [
-        "number",
-        "createdAt",
-        "createdBy",
-        "balance",
-        "kind",
-        "summaryLog"
-      ]
-    },
-    "Model19": {
-      "type": "string",
-      "enum": [
-        "prn-created",
-        "prn-issued",
-        "prn-creation-cancelled",
-        "prn-cancelled-after-issue",
-        "prn-accepted",
-        "prn-rejected"
-      ]
-    },
-    "prn": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "prnNumber": { "type": "string", "nullable": true },
-        "tonnage": { "type": "number" }
-      },
-      "required": ["id", "prnNumber", "tonnage"]
-    },
-    "PrnLedgerEvent": {
-      "type": "object",
-      "properties": {
-        "number": { "type": "integer", "minimum": 1 },
-        "createdAt": { "type": "string", "format": "date" },
-        "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
-        "balance": { "$ref": "#/x-alt-definitions/balance" },
-        "kind": { "$ref": "#/x-alt-definitions/Model19" },
-        "prn": { "$ref": "#/x-alt-definitions/prn" }
-      },
-      "required": ["number", "createdAt", "createdBy", "balance", "kind", "prn"]
-    },
-    "Model20": { "type": "string", "enum": ["preprocessing"] },
-    "Model21": {
-      "type": "object",
-      "properties": { "status": { "$ref": "#/x-alt-definitions/Model20" } },
+      "properties": { "status": { "$ref": "#/x-alt-definitions/Model19" } },
       "required": ["status"]
     },
-    "Model22": {
+    "Model21": {
       "type": "string",
       "enum": [
         "preprocessing",
@@ -6069,7 +5972,7 @@
         "column": { "type": "string" }
       }
     },
-    "Model23": {
+    "Model22": {
       "type": "object",
       "properties": {
         "type": { "$ref": "#/x-alt-definitions/type" },
@@ -6089,13 +5992,13 @@
     },
     "failures": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model23" }
+      "items": { "$ref": "#/x-alt-definitions/Model22" }
     },
     "issues": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model23" }
+      "items": { "$ref": "#/x-alt-definitions/Model22" }
     },
-    "Model24": {
+    "Model23": {
       "type": "object",
       "properties": {
         "row": { "type": "number" },
@@ -6105,9 +6008,9 @@
     },
     "rows": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model24" }
+      "items": { "$ref": "#/x-alt-definitions/Model23" }
     },
-    "Model25": {
+    "Model24": {
       "type": "object",
       "properties": {
         "sheet": { "type": "string" },
@@ -6131,7 +6034,7 @@
         "failures": { "$ref": "#/x-alt-definitions/failures" },
         "concerns": {
           "type": "object",
-          "properties": { "string": { "$ref": "#/x-alt-definitions/Model25" } }
+          "properties": { "string": { "$ref": "#/x-alt-definitions/Model24" } }
         },
         "counts": { "$ref": "#/x-alt-definitions/counts" }
       },
@@ -6222,7 +6125,7 @@
       "properties": { "rowId": { "type": "string" } },
       "required": ["rowId"]
     },
-    "Model26": {
+    "Model25": {
       "type": "object",
       "properties": {
         "wasteRecordType": { "$ref": "#/x-alt-definitions/wasteRecordType" },
@@ -6231,11 +6134,11 @@
       },
       "required": ["wasteRecordType", "rowId", "link"]
     },
-    "Model27": {
+    "Model26": {
       "type": "array",
       "maxItems": 100,
       "x-constraint": {},
-      "items": { "$ref": "#/x-alt-definitions/Model26" }
+      "items": { "$ref": "#/x-alt-definitions/Model25" }
     },
     "affectedLaterYearRows": {
       "type": "object",
@@ -6243,29 +6146,29 @@
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
         "count": { "type": "integer", "minimum": 0 },
-        "rows": { "$ref": "#/x-alt-definitions/Model27" }
+        "rows": { "$ref": "#/x-alt-definitions/Model26" }
       },
       "required": ["year", "count", "rows"]
     },
-    "Model28": { "type": "string", "enum": ["accredited"] },
+    "kind": { "type": "string", "enum": ["accredited"] },
     "ledgerAccreditation": {
       "type": "object",
       "properties": {
-        "kind": { "$ref": "#/x-alt-definitions/Model28" },
+        "kind": { "$ref": "#/x-alt-definitions/kind" },
         "accreditationNumber": { "type": "string" }
       },
       "required": ["kind", "accreditationNumber"]
     },
-    "Model29": { "type": "string", "enum": ["registeredOnly"] },
-    "Model30": {
+    "Model27": { "type": "string", "enum": ["registeredOnly"] },
+    "Model28": {
       "type": "object",
-      "properties": { "kind": { "$ref": "#/x-alt-definitions/Model29" } },
+      "properties": { "kind": { "$ref": "#/x-alt-definitions/Model27" } },
       "required": ["kind"]
     },
-    "Model31": {
+    "Model29": {
       "type": "object",
       "properties": {
-        "status": { "$ref": "#/x-alt-definitions/Model22" },
+        "status": { "$ref": "#/x-alt-definitions/Model21" },
         "validation": { "$ref": "#/x-alt-definitions/validation" },
         "loads": { "$ref": "#/x-alt-definitions/loads" },
         "loadsByReportingPeriod": { "type": "string" },
@@ -6279,7 +6182,7 @@
         "ledgerAccreditation": {
           "anyOf": [
             { "$ref": "#/x-alt-definitions/ledgerAccreditation" },
-            { "$ref": "#/x-alt-definitions/Model30" }
+            { "$ref": "#/x-alt-definitions/Model28" }
           ]
         }
       },
@@ -6290,6 +6193,103 @@
         "year",
         "ledgerAccreditation"
       ]
+    },
+    "createdBy": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["id"]
+    },
+    "opening": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "number" },
+        "available": { "type": "number" },
+        "decemberTotal": { "type": "number" },
+        "decemberAvailable": { "type": "number" }
+      },
+      "required": ["total", "available"]
+    },
+    "closing": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "number" },
+        "available": { "type": "number" },
+        "decemberTotal": { "type": "number" },
+        "decemberAvailable": { "type": "number" }
+      },
+      "required": ["total", "available"]
+    },
+    "balance": {
+      "type": "object",
+      "properties": {
+        "opening": { "$ref": "#/x-alt-definitions/opening" },
+        "closing": { "$ref": "#/x-alt-definitions/closing" }
+      },
+      "required": ["opening", "closing"]
+    },
+    "Model30": { "type": "string", "enum": ["summary-log-submitted"] },
+    "summaryLog": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "creditTotal": { "type": "number" }
+      },
+      "required": ["id", "creditTotal"]
+    },
+    "SummaryLogLedgerEvent": {
+      "type": "object",
+      "properties": {
+        "number": { "type": "integer", "minimum": 1 },
+        "createdAt": { "type": "string", "format": "date" },
+        "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
+        "balance": { "$ref": "#/x-alt-definitions/balance" },
+        "kind": { "$ref": "#/x-alt-definitions/Model30" },
+        "summaryLog": { "$ref": "#/x-alt-definitions/summaryLog" }
+      },
+      "required": [
+        "number",
+        "createdAt",
+        "createdBy",
+        "balance",
+        "kind",
+        "summaryLog"
+      ]
+    },
+    "Model31": {
+      "type": "string",
+      "enum": [
+        "prn-created",
+        "prn-issued",
+        "prn-creation-cancelled",
+        "prn-cancelled-after-issue",
+        "prn-accepted",
+        "prn-rejected"
+      ]
+    },
+    "prn": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "prnNumber": { "type": "string", "nullable": true },
+        "tonnage": { "type": "number" }
+      },
+      "required": ["id", "prnNumber", "tonnage"]
+    },
+    "PrnLedgerEvent": {
+      "type": "object",
+      "properties": {
+        "number": { "type": "integer", "minimum": 1 },
+        "createdAt": { "type": "string", "format": "date" },
+        "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
+        "balance": { "$ref": "#/x-alt-definitions/balance" },
+        "kind": { "$ref": "#/x-alt-definitions/Model31" },
+        "prn": { "$ref": "#/x-alt-definitions/prn" }
+      },
+      "required": ["number", "createdAt", "createdBy", "balance", "kind", "prn"]
     },
     "reprocessor": {
       "type": "object",

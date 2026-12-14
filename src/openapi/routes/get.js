@@ -4,10 +4,7 @@ import { readFileSync } from 'node:fs'
 
 export const OPENAPI_PATH = '/openapi/v1.json'
 
-const document = readFileSync(
-  new URL('../../openapi/v1.json', import.meta.url),
-  'utf8'
-)
+const document = readFileSync(new URL('../v1.json', import.meta.url), 'utf8')
 
 /**
  * The committed OpenAPI document, unauthenticated so the CDP API Hub can read it.

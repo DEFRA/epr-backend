@@ -4,7 +4,7 @@ import { createTestServer } from '#test/create-test-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 /**
- * openapi/v1.json is generated from the routes. This test fails when it is
+ * v1.json is generated from the routes. This test fails when it is
  * stale; `npm run openapi` rewrites it.
  */
 describe('committed OpenAPI document', () => {
@@ -26,7 +26,7 @@ describe('committed OpenAPI document', () => {
     response = await server.inject({ method: 'GET', url: '/openapi.json' })
   })
 
-  it('openapi/v1.json matches the routes', async () => {
+  it('v1.json matches the routes', async () => {
     expect(response.statusCode).toBe(200)
 
     const { servers: _requestHost, ...document } = JSON.parse(response.payload)
@@ -37,6 +37,6 @@ describe('committed OpenAPI document', () => {
 
     const json = await format(JSON.stringify(document), { parser: 'json' })
 
-    await expect(json).toMatchFileSnapshot('../../openapi/v1.json')
+    await expect(json).toMatchFileSnapshot('./v1.json')
   })
 })

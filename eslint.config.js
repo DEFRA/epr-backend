@@ -149,6 +149,7 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence('openapi', 'the OpenAPI module', ['./plugin.js']),
             ...moduleFence('organisations', 'the organisations module', [
               './plugin.js'
             ]),
