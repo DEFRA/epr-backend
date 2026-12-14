@@ -1,12 +1,12 @@
 import { isNil } from '#common/helpers/is-nil.js'
-import { createLaggingStore } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { portAdapter } from '#plugins/port-adapter.js'
 import { ObjectId } from 'mongodb'
 import { validateOverseasSiteInsert } from './validation.js'
 
 /** @import { OverseasSite, FindByPropertiesParams } from './port.js' */
 
-/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /** @typedef {LaggingStore<Map<string, OverseasSite>>} Storage */
 
@@ -127,10 +127,15 @@ const performFindAll = (storage) => async () =>
  * away.
  *
  * @param {Array<OverseasSite & {_id?: import('mongodb').ObjectId}>} [initialData]
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  */
-export function createInMemoryOverseasSitesRepository(initialData = []) {
+export function createInMemoryOverseasSitesRepository(
+  initialData = [],
+  laggingStores = createLaggingStores()
+) {
   /** @type {Storage} */
-  const storage = createLaggingStore(
+  const storage = laggingStores.createStore(
     new Map(
       initialData.map((site) => {
         const id = site._id?.toString() ?? site.id
@@ -154,9 +159,16 @@ export function createInMemoryOverseasSitesRepository(initialData = []) {
  * server registers.
  *
  * @param {OverseasSite[]} [initialSites]
+ * @param {LaggingStores} [laggingStores]
  */
-export function createInMemoryOverseasSitesRepositoryPlugin(initialSites) {
-  const repository = createInMemoryOverseasSitesRepository(initialSites)()
+export function createInMemoryOverseasSitesRepositoryPlugin(
+  initialSites,
+  laggingStores
+) {
+  const repository = createInMemoryOverseasSitesRepository(
+    initialSites,
+    laggingStores
+  )()
 
   return portAdapter({
     provides: 'overseasSitesRepository',

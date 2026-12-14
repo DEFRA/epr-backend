@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { describe, it, expect, vi } from 'vitest'
 import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from './create-test-server.js'
@@ -47,12 +48,32 @@ describe('createTestServer', () => {
     })
   })
 
+  describe('laggingStores', () => {
+    it('makes its own lagging stores when given none', async () => {
+      const server = await createTestServer()
+
+      expect(server.laggingStores.timePassesBetweenRequests).toBeTypeOf(
+        'function'
+      )
+    })
+
+    it('uses the lagging stores it is given', async () => {
+      const laggingStores = createLaggingStores()
+
+      const server = await createTestServer({ laggingStores })
+
+      expect(server.laggingStores).toBe(laggingStores)
+    })
+  })
+
   describe('repository overrides', () => {
     it('uses provided repository override', async () => {
+      const laggingStores = createLaggingStores()
       const organisationAdministrationRepository =
-        createInMemoryOrganisationsRepository()()
+        createInMemoryOrganisationsRepository([], laggingStores)()
       const org = buildOrganisation()
       await organisationAdministrationRepository.insert(org)
+      await laggingStores.settled()
 
       const server = await createTestServer({
         repositories: { organisationAdministrationRepository }

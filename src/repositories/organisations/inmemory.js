@@ -28,11 +28,11 @@ import {
 } from './inmemory.targeted-updates.js'
 import { CURRENT_SCHEMA_VERSION } from '#repositories/organisations/schema/helpers.js'
 import {
-  createLaggingStore,
+  createLaggingStores,
   readSecondaryAtMinimumVersion
 } from '#common/helpers/lagging-store.js'
 
-/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @typedef {LaggingStore<Object[]>} OrganisationStore */
 
 const initializeItems = (items) =>
@@ -167,6 +167,7 @@ const performReplace = (store) => async (id, version, updates) => {
  */
 const findOneAtMinimumVersion = async (store, predicate, minimumVersion) => {
   const found = await readSecondaryAtMinimumVersion(
+    store,
     () => store.secondary().find(predicate) ?? null,
     minimumVersion
   )
@@ -410,10 +411,13 @@ const performFindRegistrationById =
  * readable at once. It deep-clones on store and on read.
  *
  * @param {Organisation[]} [initialOrganisations=[]]
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {OrganisationsRepositoryFactory}
  */
 export const createInMemoryOrganisationsRepository = (
-  initialOrganisations = []
+  initialOrganisations = [],
+  laggingStores = createLaggingStores()
 ) => {
   const storage = initialOrganisations.map(({ id, ...rest }) => ({
     _id: id,
@@ -424,7 +428,7 @@ export const createInMemoryOrganisationsRepository = (
   )
 
   /** @type {OrganisationStore} */
-  const store = createLaggingStore(storage)
+  const store = laggingStores.createStore(storage)
 
   return () => {
     const findById = performFindById(store)
