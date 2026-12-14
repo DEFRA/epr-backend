@@ -10,6 +10,13 @@
         "name": "Authorization",
         "in": "header",
         "description": "Enter your Bearer token in the format: Bearer {token}"
+      },
+      "Basic": { "type": "http", "scheme": "basic" },
+      "UploadCallbackSignature": {
+        "type": "apiKey",
+        "name": "signature",
+        "in": "query",
+        "description": "The signature in the callback URL the service gives CDP Uploader"
       }
     },
     "schemas": {
@@ -2088,20 +2095,58 @@
         },
         "required": ["status", "linkedDefraOrganisation"]
       },
-      "Hidden Model": { "type": "object" },
+      "components": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Model91" }
+      },
       "Model99": {
+        "type": "object",
+        "properties": {
+          "components": { "$ref": "#/components/schemas/components" }
+        }
+      },
+      "pages": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/Model99" }
+      },
+      "definition": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "pages": { "$ref": "#/components/schemas/pages" }
+        }
+      },
+      "Model100": {
+        "type": "object",
+        "properties": {
+          "definition": { "$ref": "#/components/schemas/definition" }
+        }
+      },
+      "main": { "type": "object" },
+      "Model101": {
+        "type": "object",
+        "properties": { "main": { "$ref": "#/components/schemas/main" } }
+      },
+      "FormSubmission": {
+        "type": "object",
+        "properties": {
+          "meta": { "$ref": "#/components/schemas/Model100" },
+          "data": { "$ref": "#/components/schemas/Model101" }
+        }
+      },
+      "Model102": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
       },
-      "Model100": {
+      "Model103": {
         "type": "object",
         "nullable": true,
         "properties": {
           "rejectedAt": { "type": "string", "x-format": { "isoDate": true } }
         }
       },
-      "Model101": {
+      "Model104": {
         "type": "object",
         "nullable": true,
         "properties": {
@@ -2109,7 +2154,7 @@
           "obligationYear": { "type": "integer" }
         }
       },
-      "Model102": {
+      "Model105": {
         "type": "object",
         "properties": { "purged": { "type": "boolean", "enum": [true] } },
         "required": ["purged"]
@@ -2127,23 +2172,23 @@
         },
         "required": ["orsUpload"]
       },
-      "Model103": {
+      "Model106": {
         "type": "object",
         "properties": { "form": { "$ref": "#/components/schemas/form" } },
         "required": ["form"]
       },
-      "Model104": {
+      "Model107": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
       },
-      "Model105": { "type": "string", "enum": ["submitting"] },
-      "Model106": {
+      "Model108": { "type": "string", "enum": ["submitting"] },
+      "Model109": {
         "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model105" } },
+        "properties": { "status": { "$ref": "#/components/schemas/Model108" } },
         "required": ["status"]
       },
-      "Model107": {
+      "Model110": {
         "type": "object",
         "properties": {
           "issuedToOrganisation": {
@@ -2172,7 +2217,7 @@
         },
         "required": ["fileId", "filename", "fileStatus", "s3Bucket", "s3Key"]
       },
-      "Model108": {
+      "Model111": {
         "type": "object",
         "properties": {
           "summaryLogUpload": {
@@ -2181,12 +2226,12 @@
         },
         "required": ["summaryLogUpload"]
       },
-      "Model109": {
+      "Model112": {
         "type": "object",
-        "properties": { "form": { "$ref": "#/components/schemas/Model108" } },
+        "properties": { "form": { "$ref": "#/components/schemas/Model111" } },
         "required": ["form"]
       },
-      "Model110": {
+      "Model113": {
         "type": "string",
         "enum": [
           "draft",
@@ -2199,19 +2244,19 @@
           "discarded"
         ]
       },
-      "Model111": {
+      "Model114": {
         "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model110" } },
+        "properties": { "status": { "$ref": "#/components/schemas/Model113" } },
         "required": ["status"]
       },
-      "Model112": {
+      "Model115": {
         "type": "string",
         "enum": ["in_progress", "ready_to_submit", "submitted"]
       },
-      "Model113": {
+      "Model116": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model112" },
+          "status": { "$ref": "#/components/schemas/Model115" },
           "version": { "type": "integer", "minimum": 1 },
           "submissionDeclaredBy": {
             "type": "string",
@@ -2222,17 +2267,26 @@
         },
         "required": ["status", "version", "submissionDeclaredBy"]
       },
-      "Model114": { "type": "object" },
-      "Model115": {
+      "Model117": { "type": "object" },
+      "updateFragment": { "type": "object" },
+      "OrganisationUpdate": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "number" },
+          "updateFragment": { "$ref": "#/components/schemas/updateFragment" }
+        },
+        "required": ["version", "updateFragment"]
+      },
+      "Model118": {
         "type": "array",
         "nullable": true,
         "x-constraint": {},
         "items": { "$ref": "#/components/schemas/Model3" }
       },
-      "Model116": {
+      "Model119": {
         "type": "object",
         "properties": {
-          "counterpart": { "$ref": "#/components/schemas/Model115" },
+          "counterpart": { "$ref": "#/components/schemas/Model118" },
           "reason": { "type": "string" },
           "organisationNumber": { "type": "string" },
           "registrationNumber": { "type": "string" },
@@ -2242,26 +2296,26 @@
         },
         "required": ["reason"]
       },
-      "Model117": {
+      "Model120": {
         "type": "object",
         "properties": {
           "type": { "type": "string" },
           "id": { "type": "string" },
           "meta": { "$ref": "#/components/schemas/Model91" },
-          "attributes": { "$ref": "#/components/schemas/Model116" }
+          "attributes": { "$ref": "#/components/schemas/Model119" }
         },
         "required": ["type", "id", "attributes"]
       },
-      "Model118": {
+      "Model121": {
         "type": "object",
         "properties": {
           "meta": { "$ref": "#/components/schemas/Model91" },
           "jsonapi": { "$ref": "#/components/schemas/Model91" },
-          "data": { "$ref": "#/components/schemas/Model117" }
+          "data": { "$ref": "#/components/schemas/Model120" }
         },
         "required": ["data"]
       },
-      "Model119": {
+      "Model122": {
         "type": "object",
         "properties": {
           "supportingInformation": { "type": "string", "maxLength": 2000 },
@@ -2278,6 +2332,7 @@
     "/health": {
       "get": {
         "operationId": "getHealth",
+        "security": [],
         "responses": {
           "default": {
             "description": "Successful",
@@ -2685,6 +2740,7 @@
       "get": {
         "operationId": "getV1OrganisationsOrganisationid",
         "tags": ["admin"],
+        "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
           "default": {
             "description": "Successful",
@@ -3304,6 +3360,7 @@
             "required": true
           }
         ],
+        "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
           "default": {
             "description": "Successful",
@@ -3375,7 +3432,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model107" }
+              "schema": { "$ref": "#/components/schemas/Model110" }
             }
           }
         },
@@ -3763,7 +3820,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model118" }
+              "schema": { "$ref": "#/components/schemas/Model121" }
             }
           }
         },
@@ -3993,6 +4050,7 @@
             "required": true
           }
         ],
+        "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
           "default": {
             "description": "Successful",
@@ -4213,7 +4271,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model119" }
+              "schema": { "$ref": "#/components/schemas/Model122" }
             }
           }
         },
@@ -4444,7 +4502,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model119" }
+              "schema": { "$ref": "#/components/schemas/Model122" }
             }
           }
         },
@@ -4639,10 +4697,11 @@
     "/v1/apply/accreditation": {
       "post": {
         "operationId": "postV1ApplyAccreditation",
+        "security": [],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Hidden%20Model" }
+              "schema": { "$ref": "#/components/schemas/FormSubmission" }
             }
           }
         },
@@ -4659,10 +4718,11 @@
     "/v1/apply/organisation": {
       "post": {
         "operationId": "postV1ApplyOrganisation",
+        "security": [],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Hidden Model" }
+              "schema": { "$ref": "#/components/schemas/FormSubmission" }
             }
           }
         },
@@ -4679,10 +4739,11 @@
     "/v1/apply/registration": {
       "post": {
         "operationId": "postV1ApplyRegistration",
+        "security": [],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Hidden Model" }
+              "schema": { "$ref": "#/components/schemas/FormSubmission" }
             }
           }
         },
@@ -4702,7 +4763,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model99" }
+              "schema": { "$ref": "#/components/schemas/Model102" }
             }
           }
         },
@@ -4731,7 +4792,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model100" }
+              "schema": { "$ref": "#/components/schemas/Model103" }
             }
           }
         },
@@ -4760,7 +4821,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model101" }
+              "schema": { "$ref": "#/components/schemas/Model104" }
             }
           }
         },
@@ -4831,7 +4892,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model102" }
+                "schema": { "$ref": "#/components/schemas/Model105" }
               }
             }
           }
@@ -4841,10 +4902,11 @@
     "/v1/overseas-sites/imports/{id}/upload-completed": {
       "post": {
         "operationId": "postV1OverseassitesImportsIdUploadcompleted",
+        "security": [{ "UploadCallbackSignature": [] }],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model103" }
+              "schema": { "$ref": "#/components/schemas/Model106" }
             }
           }
         },
@@ -4884,7 +4946,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model104" }
+              "schema": { "$ref": "#/components/schemas/Model107" }
             }
           }
         },
@@ -4955,7 +5017,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model106" }
+                "schema": { "$ref": "#/components/schemas/Model109" }
               }
             }
           }
@@ -4988,7 +5050,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model104" }
+              "schema": { "$ref": "#/components/schemas/Model107" }
             }
           }
         },
@@ -5031,10 +5093,11 @@
             "required": true
           }
         ],
+        "security": [{ "UploadCallbackSignature": [] }],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model109" }
+              "schema": { "$ref": "#/components/schemas/Model112" }
             }
           }
         },
@@ -5161,7 +5224,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model111" }
+              "schema": { "$ref": "#/components/schemas/Model114" }
             }
           }
         },
@@ -5206,10 +5269,11 @@
             "required": true
           }
         ],
+        "security": [{ "UploadCallbackSignature": [] }],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model109" }
+              "schema": { "$ref": "#/components/schemas/Model112" }
             }
           }
         },
@@ -5325,7 +5389,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model113" }
+              "schema": { "$ref": "#/components/schemas/Model116" }
             }
           }
         },
@@ -5507,7 +5571,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model113" }
+              "schema": { "$ref": "#/components/schemas/Model116" }
             }
           }
         },
@@ -5616,7 +5680,7 @@
             "description": "No Content",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model114" }
+                "schema": { "$ref": "#/components/schemas/Model117" }
               }
             }
           }
@@ -5630,7 +5694,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Hidden Model" }
+              "schema": { "$ref": "#/components/schemas/OrganisationUpdate" }
             }
           }
         },

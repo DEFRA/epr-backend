@@ -40,12 +40,11 @@ describe('committed OpenAPI document', () => {
 
     const { servers: _requestHost, ...document } = JSON.parse(response.payload)
 
-    // hapi-swagger refers to, but never defines, the model it uses for a
-    // payload validated by a function rather than a Joi schema
-    document.components.schemas['Hidden Model'] = { type: 'object' }
-
     const json = await format(JSON.stringify(document), { parser: 'json' })
 
-    await expect(json).toMatchFileSnapshot('./v1.json')
+    await expect(
+      json,
+      'v1.json is stale: run `npm run openapi`'
+    ).toMatchFileSnapshot('./v1.json')
   })
 })

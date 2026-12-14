@@ -19,6 +19,7 @@ import { config } from '#root/config.js'
 import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-auth-plugin.js'
 import { updateStatusBasedOnUpload } from './update-status-based-on-upload.js'
 import { uploadCompletedPayloadSchema } from './year-post.schema.js'
+import { uploadCallbackAuth } from '#openapi/index.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -102,6 +103,7 @@ export const summaryLogsUploadCompletedYear = {
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
     tags: ['api'],
+    plugins: { 'hapi-swagger': { security: uploadCallbackAuth } },
     validate: {
       payload: uploadCompletedPayloadSchema
     }

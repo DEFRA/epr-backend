@@ -1,4 +1,2 @@
 npx lint-staged
-npm run openapi
-git add src/openapi/v1.json
 npm test

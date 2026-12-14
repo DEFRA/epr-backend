@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -11,6 +12,24 @@ import {
   extractReferenceNumber
 } from './extract-answers.js'
 import { logger as globalLogger } from '#common/helpers/logging/logger.js'
+
+/**
+ * The shape of a Defra Forms submission, for the OpenAPI document only: the
+ * apply routes validate it with a function.
+ */
+export const formSubmissionDocumentation = Joi.object({
+  meta: Joi.object({
+    definition: Joi.object({
+      name: Joi.string(),
+      pages: Joi.array().items(
+        Joi.object({ components: Joi.array().items(Joi.object()) }).unknown()
+      )
+    }).unknown()
+  }).unknown(),
+  data: Joi.object({ main: Joi.object().unknown() }).unknown()
+})
+  .unknown()
+  .label('FormSubmission')
 
 export function registrationAndAccreditationPayload(data, _options) {
   if (!data || typeof data !== 'object') {

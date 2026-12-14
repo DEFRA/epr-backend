@@ -2,8 +2,9 @@
 
 This module holds the service's OpenAPI document, `v1.json`, and serves it unauthenticated at `GET /openapi/v1.json` for the [CDP API Hub](https://portal.cdp-int.defra.cloud/documentation/how-to/api-hub.md).
 
-Code outside the module imports from one entry point:
+Code outside the module imports from two entry points:
 
+- **`index.js`** is the public interface: the authentication schemes the document names, and the `security` a route that does not take a Bearer token gives hapi-swagger.
 - **`plugin.js`** holds the plugin that adds the route. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 
 [`src/modules.md`](../modules.md) describes the shape every module takes.

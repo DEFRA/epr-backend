@@ -10,6 +10,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { findAccreditationById } from '../find-accreditation-by-id.js'
 import { STRATEGY_NAME as BASIC_AUTH } from '#plugins/auth/basic-auth-plugin.js'
 import { resolveOverseasSiteDetails } from '../resolve-overseas-site-details.js'
+import { bearerOrBasicAuth } from '#openapi/index.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OverseasSitesRepository } from '#overseas-sites/index.js' */
@@ -32,6 +33,7 @@ export const accreditationOverseasSitesList = {
       scope: [SCOPES.organisationRead, SCOPES.adminRead]
     },
     tags: ['api'],
+    plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } },
     validate: {
       params: Joi.object({
         organisationId: objectId(),

@@ -16,6 +16,7 @@ import { ORS_IMPORT_STATUS } from '#overseas-sites/domain/import-status.js'
 import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-auth-plugin.js'
 
 import { orsUploadCompletedPayloadSchema } from './post-upload-completed.schema.js'
+import { uploadCallbackAuth } from '#openapi/index.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OrsImportsRepository } from '#overseas-sites/imports/repository/port.js' */
@@ -117,6 +118,7 @@ export const orsUploadCompleted = ({ orsBucket }) => ({
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
     tags: ['api'],
+    plugins: { 'hapi-swagger': { security: uploadCallbackAuth } },
     validate: {
       payload: orsUploadCompletedPayloadSchema
     }
