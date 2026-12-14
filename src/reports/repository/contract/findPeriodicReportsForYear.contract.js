@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -57,20 +56,22 @@ const nextYearReport = (overrides = {}) =>
 export const testFindPeriodicReportsForYearBehaviour = (it) => {
   describe('findPeriodicReportsForYear', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: import('../port.js').ReportsRepositoryFactory }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
     it('returns empty array when no reports exist for the year', async () => {
       await repository.createReport(nextYearReport())
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -83,7 +84,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams(TONNAGE_OVERRIDES)
       )
-      await settled()
+      await laggingStores.settled()
 
       const [result] = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -148,7 +149,7 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
         })
       )
       await repository.createReport(nextYearReport())
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -162,16 +163,20 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
     })
 
     it('groups every submission of a period, with submittedAt/submittedBy on the submitted ones', async () => {
-      const submittedId = await createAndSubmitReport(repository, {
-        period: MONTHLY_PERIODS.January
-      })
+      const submittedId = await createAndSubmitReport(
+        repository,
+        laggingStores,
+        {
+          period: MONTHLY_PERIODS.January
+        }
+      )
       const { id: newId } = await repository.createReport(
         buildCreateReportParams({
           period: MONTHLY_PERIODS.January,
           submissionNumber: 2
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       const [result] = await repository.findPeriodicReportsForYear({
         year: DEFAULT_REPORT_YEAR
@@ -203,3 +208,5 @@ export const testFindPeriodicReportsForYearBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

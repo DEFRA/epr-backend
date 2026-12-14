@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -54,14 +53,16 @@ const TONNAGE_OVERRIDES = {
 export const testFindAllPeriodicReportsBehaviour = (it) => {
   describe('findAllPeriodicReports', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: import('../port.js').ReportsRepositoryFactory }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -75,7 +76,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams(TONNAGE_OVERRIDES)
       )
-      await settled()
+      await laggingStores.settled()
 
       const [result] = await repository.findAllPeriodicReports()
 
@@ -137,7 +138,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           registrationNumber: uniqueRegistrationNumber()
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findAllPeriodicReports()
 
@@ -148,10 +149,14 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
     })
 
     it('moves submitted report to previousSubmissions and embeds submittedAt/submittedBy', async () => {
-      const submittedId = await createAndSubmitReport(repository, {
-        period: MONTHLY_PERIODS.January,
-        ...TONNAGE_OVERRIDES
-      })
+      const submittedId = await createAndSubmitReport(
+        repository,
+        laggingStores,
+        {
+          period: MONTHLY_PERIODS.January,
+          ...TONNAGE_OVERRIDES
+        }
+      )
       const { id: newId } = await repository.createReport(
         buildCreateReportParams({
           period: MONTHLY_PERIODS.January,
@@ -159,7 +164,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           ...TONNAGE_OVERRIDES
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       const [result] = await repository.findAllPeriodicReports()
       const slot = result.reports.monthly[MONTHLY_PERIODS.January]
@@ -239,7 +244,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
       await repository.createReport(
         buildCreateReportParams({ period: MONTHLY_PERIODS.February })
       )
-      await settled()
+      await laggingStores.settled()
 
       const [doc] = await repository.findAllPeriodicReports()
 
@@ -261,7 +266,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           period: MONTHLY_PERIODS.January
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findAllPeriodicReports()
 
@@ -279,7 +284,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
     })
 
     it('surfaces resubmissionRequired on the latest submitted report', async () => {
-      await createAndSubmitReport(repository)
+      await createAndSubmitReport(repository, laggingStores)
       await repository.markSubmittedReportsRequiringResubmission({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -293,7 +298,7 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
           }
         ]
       })
-      await settled()
+      await laggingStores.settled()
 
       const [result] = await repository.findAllPeriodicReports()
       const slot = result.reports.monthly[DEFAULT_REPORT_PERIOD]
@@ -307,3 +312,5 @@ export const testFindAllPeriodicReportsBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

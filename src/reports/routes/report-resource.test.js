@@ -1,5 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   DEFAULT_ORG_NUMBER,
@@ -59,7 +59,15 @@ const storedPeriod = {
   dueDate: '2024-02-15'
 }
 
-const newRepository = () => createInMemoryReportsRepository()()
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
+
+const newRepository = () =>
+  createInMemoryReportsRepository(undefined, laggingStores)()
 
 /**
  * Reads the stored report once the test's set-up writes have settled.
@@ -69,7 +77,7 @@ const newRepository = () => createInMemoryReportsRepository()()
  * @param {boolean} [canRequestResubmission]
  */
 const bodyOf = async (repository, reportId, canRequestResubmission = false) => {
-  await settled()
+  await laggingStores.settled()
   return {
     ...(await repository.findReportById(reportId)),
     canRequestResubmission
@@ -247,7 +255,7 @@ describe('toReportResource', () => {
 
     it('says who submitted it and when, without their id or email', async () => {
       const repository = newRepository()
-      const id = await createAndSubmitReport(repository)
+      const id = await createAndSubmitReport(repository, laggingStores)
       const stored = await repository.findReportById(id)
 
       const resource = toReportResource(await bodyOf(repository, id, true), {
@@ -372,7 +380,7 @@ describe('toReportResource', () => {
 
     it('says nothing of an earlier submission once unsubmitted', async () => {
       const repository = newRepository()
-      const id = await createAndSubmitReport(repository)
+      const id = await createAndSubmitReport(repository, laggingStores)
       await repository.updateReportStatus({
         reportId: id,
         version: 3,
@@ -479,7 +487,7 @@ describe('toReportResource', () => {
       'says a resubmission is required by %s, without ids or emails',
       async (_, expected, restated, operatorRequested) => {
         const repository = newRepository()
-        const id = await createAndSubmitReport(repository)
+        const id = await createAndSubmitReport(repository, laggingStores)
         const periodRef = {
           year: DEFAULT_REPORT_YEAR,
           cadence: 'monthly',
@@ -589,7 +597,7 @@ describe('toReportResource', () => {
 describe('reportResourceSchema', () => {
   it('accepts a stored report with every optional part', async () => {
     const repository = newRepository()
-    const id = await createAndSubmitReport(repository, {
+    const id = await createAndSubmitReport(repository, laggingStores, {
       prn: ACCREDITED_PRN,
       supportingInformation: 'Notes'
     })
@@ -725,3 +733,5 @@ describe('reportResourceSchema', () => {
     expect(Object.values(REPORT_STATUS)).not.toContain(PREVIEW_STATUS)
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

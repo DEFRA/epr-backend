@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
 import {
@@ -22,14 +21,16 @@ const buildDeleteParams = (overrides = {}) => ({
 export const testDeleteReportBehaviour = (it) => {
   describe('deleteReport', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: import('../port.js').ReportsRepositoryFactory }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -58,7 +59,7 @@ export const testDeleteReportBehaviour = (it) => {
       )
 
       await repository.deleteReport(buildDeleteParams({ submissionNumber }))
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport({
         organisationNumber: DEFAULT_ORG_NUMBER,
@@ -129,3 +130,5 @@ export const testDeleteReportBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

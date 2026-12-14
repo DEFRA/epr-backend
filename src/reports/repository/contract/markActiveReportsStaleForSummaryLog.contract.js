@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
@@ -24,14 +23,16 @@ const DEFAULT_PARAMS = {
 export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
   describe('markActiveReportsStaleForSummaryLog', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: () => import('#reports/repository/port.js').ReportsRepository }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -40,7 +41,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams()
       )
 
-      await settled()
+      await laggingStores.settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
@@ -69,7 +70,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams({ period: MONTHLY_PERIODS.February })
       )
       await repository.createReport(buildCreateReportParams(NEXT_YEAR_REPORT))
-      await createAndSubmitReport(repository, {
+      await createAndSubmitReport(repository, laggingStores, {
         period: MONTHLY_PERIODS.March
       })
 
@@ -80,7 +81,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         reportsMarkedStale.map((report) => report.reportId).sort()
       ).toEqual([january, february].sort())
 
-      await settled()
+      await laggingStores.settled()
       for (const reportId of [january, february]) {
         const report = await repository.findReportById(reportId)
         expect(report.stale.summaryLogChanged).toEqual({
@@ -115,24 +116,24 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams(NEXT_YEAR_REPORT)
       )
 
-      await settled()
+      await laggingStores.settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
       expect(reportsMarkedStale).toEqual([])
-      await settled()
+      await laggingStores.settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
 
     it('does not touch submitted reports', async () => {
-      const reportId = await createAndSubmitReport(repository)
+      const reportId = await createAndSubmitReport(repository, laggingStores)
 
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
 
       expect(reportsMarkedStale).toEqual([])
-      await settled()
+      await laggingStores.settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
@@ -140,7 +141,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
     it('is idempotent — second call with same summaryLogId returns []', async () => {
       await repository.createReport(buildCreateReportParams())
 
-      await settled()
+      await laggingStores.settled()
       const first =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
@@ -155,7 +156,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         buildCreateReportParams()
       )
 
-      await settled()
+      await laggingStores.settled()
       const first =
         await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
       expect(first).toHaveLength(1)
@@ -166,7 +167,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
         uploadedAt: '2026-06-02T12:00:00.000Z'
       })
       expect(second).toEqual([])
-      await settled()
+      await laggingStores.settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale.summaryLogChanged).toEqual({
@@ -179,7 +180,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       // Default source.summaryLogId is 'sl-1' (see test-data.js buildCreateReportParams)
       await repository.createReport(buildCreateReportParams())
 
-      await settled()
+      await laggingStores.settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForSummaryLog({
           ...DEFAULT_PARAMS,
@@ -193,7 +194,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
-      await settled()
+      await laggingStores.settled()
       await repository.markActiveReportsStaleForPrnCancellation({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -205,7 +206,7 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
       })
 
       await repository.markActiveReportsStaleForSummaryLog(DEFAULT_PARAMS)
-      await settled()
+      await laggingStores.settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale).toMatchObject({
@@ -236,3 +237,5 @@ export const testMarkActiveReportsStaleForSummaryLogBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

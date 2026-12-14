@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   toOrganisationNumber,
   toRegistrationNumber
@@ -24,6 +24,13 @@ import {
   REPROCESSOR_NUMBER
 } from '#organisation-read-model/test-support.js'
 import { config } from '#root/config.js'
+
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -114,12 +121,15 @@ describe('generateReportCompliance', () => {
 
   it('returns an ordered periods list covering both cadences', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -141,12 +151,15 @@ describe('generateReportCompliance', () => {
 
   it('places monthly March before quarterly Q1 in the periods list', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -169,19 +182,22 @@ describe('generateReportCompliance', () => {
 
   it('records submitted date for an accredited (monthly) operator', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
       period: 1
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -207,19 +223,22 @@ describe('generateReportCompliance', () => {
 
   it('records submitted date for a registered-only (quarterly) operator', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.add(registeredOnlyOrg())
     const reg = registrationOf(org)
 
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'quarterly',
       period: 1
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -241,12 +260,15 @@ describe('generateReportCompliance', () => {
 
   it('has null values in submittedDates for applicable but unsubmitted periods', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -268,12 +290,15 @@ describe('generateReportCompliance', () => {
 
   it('produces one entry per registration across multiple orgs', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org1 = orgs.approved()
     const org2 = orgs.approved()
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -301,14 +326,17 @@ describe('generateReportCompliance', () => {
 
   it('excludes test organisations from entries', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     // 999999 is a test organisation (see parse-test-organisations config)
     orgs.approved({ organisationNumber: toOrganisationNumber('999999') })
     const normalOrg = orgs.approved()
     const normalReg = registrationOf(normalOrg)
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -330,19 +358,22 @@ describe('generateReportCompliance', () => {
 
   it('includes submissions from earlier months within the current year', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
       period: 2
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -368,27 +399,30 @@ describe('generateReportCompliance', () => {
 
   it("takes the current year's dates from that year's report, not an earlier year's", async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
     vi.setSystemTime(new Date('2025-02-10T10:00:00.000Z'))
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2025),
       cadence: 'monthly',
       period: 1
     })
     vi.setSystemTime(FIXED_DATE)
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
       period: 1
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -408,20 +442,23 @@ describe('generateReportCompliance', () => {
 
   it("uses the asked year's periods, not the current year's", async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
     vi.setSystemTime(new Date('2027-01-05T10:00:00.000Z'))
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
       period: 12
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -449,7 +486,8 @@ describe('generateReportCompliance', () => {
       // The draft is the current report but carries no submitted date, so
       // reading it naively would blank a period that has in fact been submitted.
       state: 'a resubmission is in progress',
-      seed: (reportsRepo, ids) => seedInFlightResubmission(reportsRepo, ids)
+      seed: (reportsRepo, ids) =>
+        seedInFlightResubmission(reportsRepo, laggingStores, ids)
     },
     {
       // Submission 1 submitted on 17 Apr, then a correction (submission 2) itself
@@ -457,9 +495,9 @@ describe('generateReportCompliance', () => {
       // set is unchanged and the register must still show the original 17 Apr.
       state: 'a resubmission has completed the next day',
       seed: async (reportsRepo, ids) => {
-        await buildSubmittedReport(reportsRepo, ids)
+        await buildSubmittedReport(reportsRepo, laggingStores, ids)
         vi.setSystemTime(new Date('2026-04-18T10:00:00.000Z'))
-        await buildSubmittedReport(reportsRepo, {
+        await buildSubmittedReport(reportsRepo, laggingStores, {
           ...ids,
           submissionNumber: 2
         })
@@ -470,11 +508,15 @@ describe('generateReportCompliance', () => {
       // status reverts to ready_to_submit but the submitted date is retained.
       // Keying on status rather than the retained submittedAt would blank it.
       state: 'a submitted period is unsubmitted for correction',
-      seed: (reportsRepo, ids) => buildUnsubmittedReport(reportsRepo, ids)
+      seed: (reportsRepo, ids) =>
+        buildUnsubmittedReport(reportsRepo, laggingStores, ids)
     }
   ])('shows the original submitted date given $state', async ({ seed }) => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
@@ -486,7 +528,7 @@ describe('generateReportCompliance', () => {
       period: 1
     })
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -512,14 +554,17 @@ describe('generateReportCompliance', () => {
 
   it('bounds monthly obligations to the accreditation validFrom (PAE-1737)', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     // Accredited from mid-February: January is before validFrom, so it is not
     // an obligation and must not appear in submittedDates.
     const org = orgs.approved({ validFrom: '2026-02-15' })
     const reg = registrationOf(org)
 
-    await settled()
+    await laggingStores.settled()
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
       reportsRepo,
@@ -569,7 +614,7 @@ describe('generateReportCompliance', () => {
         await createInMemoryOrganisationReadRepository([
           organisation
         ])().findAll(),
-        createInMemoryReportsRepository()(),
+        createInMemoryReportsRepository(undefined, laggingStores)(),
         toYear(2026)
       )
 
@@ -609,3 +654,5 @@ describe('generateReportCompliance', () => {
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

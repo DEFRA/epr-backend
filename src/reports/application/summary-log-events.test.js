@@ -1,4 +1,4 @@
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
@@ -19,6 +19,13 @@ import {
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
 
 /**
  * @import { SummaryLogUploadedParams, SummaryLogUploadedRepositories } from './summary-log-events.js'
@@ -86,19 +93,22 @@ afterEach(() => {
 
 describe('onSummaryLogUploaded', () => {
   it('marks a single in_progress report as stale', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const repo = reportsRepositoryFactory()
 
     const { id: reportId } = await repo.createReport(buildCreateReportParams())
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
-    await settled()
+    await laggingStores.settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.stale).toEqual({
       summaryLogChanged: {
@@ -109,46 +119,55 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('does not mark stale an in_progress report for a different year', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const { id: reportId } = await reportsRepositoryFactory().createReport(
       buildCreateReportParams(NEXT_YEAR_REPORT)
     )
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
-    await settled()
+    await laggingStores.settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
     expect(mockAuditMarkReportsStale).not.toHaveBeenCalled()
   })
 
   it('does not mark a submitted report as stale', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
 
     const { id: reportId } = await createAndSubmitReport(
       reportsRepositoryFactory()
     )
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
-    await settled()
+    await laggingStores.settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
   })
 
   it('marks all active reports as stale when multiple exist', async () => {
     const MONTHLY_PERIODS = { January: 1, February: 2 }
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const repo = reportsRepositoryFactory()
 
     const { id: id1 } = await repo.createReport(
@@ -165,7 +184,7 @@ describe('onSummaryLogUploaded', () => {
       })
     )
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
@@ -173,7 +192,7 @@ describe('onSummaryLogUploaded', () => {
     })
 
     const repo2 = reportsRepositoryFactory()
-    await settled()
+    await laggingStores.settled()
     const updated1 = await repo2.findReportById(id1)
     const updated2 = await repo2.findReportById(id2)
 
@@ -182,14 +201,17 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('audits stale reports in a single batch call', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const repo = reportsRepositoryFactory()
 
     await repo.createReport(buildCreateReportParams())
 
     const systemLogsRepository = buildSystemLogsRepository()
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
@@ -215,10 +237,13 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('does nothing when there are no active reports', async () => {
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
-      reportsRepository: createInMemoryReportsRepository()(),
+      reportsRepository: createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
@@ -226,12 +251,15 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('flags the latest submitted report requiring resubmission for the given closed periods', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const { id: reportId } = await createAndSubmitReport(
       reportsRepositoryFactory()
     )
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       periodsRequiringResubmission: [closedPeriod],
@@ -239,7 +267,7 @@ describe('onSummaryLogUploaded', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
-    await settled()
+    await laggingStores.settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.resubmissionRequired).toEqual({
       closedPeriodRestated: {
@@ -250,11 +278,14 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('audits the reports flagged requiring resubmission', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     await createAndSubmitReport(reportsRepositoryFactory())
     const systemLogsRepository = buildSystemLogsRepository()
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       periodsRequiringResubmission: [closedPeriod],
@@ -283,19 +314,22 @@ describe('onSummaryLogUploaded', () => {
   })
 
   it('does not flag resubmission when there are no closed periods', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const { id: reportId } = await createAndSubmitReport(
       reportsRepositoryFactory()
     )
 
-    await settled()
+    await laggingStores.settled()
     await onSummaryLogUploaded({
       ...UPLOADED_LOG,
       reportsRepository: reportsRepositoryFactory(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
-    await settled()
+    await laggingStores.settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.resubmissionRequired).toBeUndefined()
     expect(mockAuditMarkReportsRequiringResubmission).not.toHaveBeenCalled()
@@ -321,3 +355,5 @@ async function createAndSubmitReport(repo) {
   })
   return { id }
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

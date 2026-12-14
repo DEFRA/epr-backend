@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   REPORT_STATUS,
@@ -27,15 +26,19 @@ import {
 
 /** @import { ReportsRepositoryFactory } from '../port.js' */
 
-/** @typedef {{ reportsRepository: ReportsRepositoryFactory }} ReportsFixture */
-
 export const testCreateReportBehaviour = (it) => {
   describe('createReport', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      /** @param {ReportsFixture} fixture */ async ({ reportsRepository }) => {
+      /** @param {{ reportsRepository: ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -106,7 +109,7 @@ export const testCreateReportBehaviour = (it) => {
           accreditationNumber: toAccreditationNumber('A26ER5000000001PA')
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       expect(await repository.findReportById(id)).toMatchObject({
         organisationNumber: '500123',
@@ -123,7 +126,7 @@ export const testCreateReportBehaviour = (it) => {
           accreditationNumber: null
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       expect(await repository.findReportById(id)).toMatchObject({
         accreditationNumber: null
@@ -243,3 +246,5 @@ export const testCreateReportBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

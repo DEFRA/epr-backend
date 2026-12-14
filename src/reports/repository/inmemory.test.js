@@ -2,17 +2,22 @@ import { describe, expect, it as base } from 'vitest'
 import { createInMemoryReportsRepository } from './inmemory.js'
 import { testReportsRepositoryContract } from './port.contract.js'
 import { buildCreateReportParams } from './contract/test-data.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 /** @import { ReportsRepositoryFactory } from './port.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const it = /** @type {import('vitest').TestAPI<{
+  laggingStores: LaggingStores,
   reportsRepository: ReportsRepositoryFactory
 }>} */ (
   base.extend({
     // eslint-disable-next-line no-empty-pattern
-    reportsRepository: async ({}, use) => {
-      await use(createInMemoryReportsRepository())
+    laggingStores: async ({}, use) => {
+      await use(createLaggingStores())
+    },
+    reportsRepository: async ({ laggingStores }, use) => {
+      await use(createInMemoryReportsRepository(undefined, laggingStores))
     }
   })
 )
@@ -40,12 +45,13 @@ describe('In-memory reports repository', () => {
     })
 
     it('finds a created report once the write has settled', async ({
-      reportsRepository
+      reportsRepository,
+      laggingStores
     }) => {
       const repository = reportsRepository()
 
       const { id } = await repository.createReport(buildCreateReportParams())
-      await settled()
+      await laggingStores.settled()
 
       await expect(repository.findReportById(id)).resolves.toMatchObject({
         id
@@ -53,11 +59,12 @@ describe('In-memory reports repository', () => {
     })
 
     it('serves the previous version straight after an update', async ({
-      reportsRepository
+      reportsRepository,
+      laggingStores
     }) => {
       const repository = reportsRepository()
       const created = await repository.createReport(buildCreateReportParams())
-      await settled()
+      await laggingStores.settled()
 
       await repository.updateReport({
         reportId: created.id,

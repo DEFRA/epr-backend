@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi } from 'vitest'
 import {
@@ -693,12 +694,16 @@ const run = async ({
   months = JANUARY_TO_JUNE_2026,
   now = NOW
 }) => {
-  const seededReports = createInMemoryReportsRepository()()
+  const laggingStores = createLaggingStores()
+  const seededReports = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   for (const report of reports) {
-    await buildSubmittedReport(seededReports, report)
+    await buildSubmittedReport(seededReports, laggingStores, report)
   }
   for (const report of unsubmittedReports) {
-    await buildUnsubmittedReport(seededReports, report)
+    await buildUnsubmittedReport(seededReports, laggingStores, report)
   }
   /** @type {ReportsRepository} */
   const reportsRepository = {

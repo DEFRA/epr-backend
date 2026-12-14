@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { beforeEach, describe, expect } from 'vitest'
@@ -34,14 +33,16 @@ const expectedResubmission = {
 export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
   describe('markSubmittedReportsRequiringResubmission', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: () => ReportsRepository }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: () => ReportsRepository, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -56,7 +57,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       })
 
     it('flags the latest submitted report for an affected period', async () => {
-      const reportId = await createAndSubmitReport(repository)
+      const reportId = await createAndSubmitReport(repository, laggingStores)
 
       const flagged = await callMark()
 
@@ -71,14 +72,14 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
         resubmissionRequired: expectedResubmission
       })
 
-      await settled()
+      await laggingStores.settled()
       const report = await repository.findReportById(reportId)
       expect(report.resubmissionRequired).toEqual(expectedResubmission)
     })
 
     it('flags the latest submitted report of every affected period', async () => {
-      const january = await createAndSubmitReport(repository)
-      const february = await createAndSubmitReport(repository, {
+      const january = await createAndSubmitReport(repository, laggingStores)
+      const february = await createAndSubmitReport(repository, laggingStores, {
         period: MONTHLY_PERIODS.February
       })
 
@@ -93,7 +94,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
         [january, february].sort()
       )
 
-      await settled()
+      await laggingStores.settled()
       for (const reportId of [january, february]) {
         const report = await repository.findReportById(reportId)
         expect(report.resubmissionRequired).toEqual(expectedResubmission)
@@ -101,25 +102,31 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
     })
 
     it('does not touch submitted reports in periods that were not listed', async () => {
-      await createAndSubmitReport(repository, {
+      await createAndSubmitReport(repository, laggingStores, {
         period: MONTHLY_PERIODS.January
       })
-      const februaryId = await createAndSubmitReport(repository, {
-        period: MONTHLY_PERIODS.February
-      })
+      const februaryId = await createAndSubmitReport(
+        repository,
+        laggingStores,
+        {
+          period: MONTHLY_PERIODS.February
+        }
+      )
 
       const flagged = await callMark()
 
       expect(flagged.map((r) => r.period)).toEqual([MONTHLY_PERIODS.January])
 
-      await settled()
+      await laggingStores.settled()
       const february = await repository.findReportById(februaryId)
       expect(february.resubmissionRequired).toBeUndefined()
     })
 
     it('flags only the latest submission within a period', async () => {
-      await createAndSubmitReport(repository, { submissionNumber: 1 })
-      const latestId = await createAndSubmitReport(repository, {
+      await createAndSubmitReport(repository, laggingStores, {
+        submissionNumber: 1
+      })
+      const latestId = await createAndSubmitReport(repository, laggingStores, {
         submissionNumber: 2
       })
 
@@ -140,14 +147,14 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       const flagged = await callMark()
 
       expect(flagged).toEqual([])
-      await settled()
+      await laggingStores.settled()
 
       const report = await repository.findReportById(activeId)
       expect(report.resubmissionRequired).toBeUndefined()
     })
 
     it('is idempotent - second call with same summaryLogId returns []', async () => {
-      await createAndSubmitReport(repository)
+      await createAndSubmitReport(repository, laggingStores)
 
       const first = await callMark()
       expect(first).toHaveLength(1)
@@ -163,7 +170,7 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
     })
 
     it('returns [] when no periods are given', async () => {
-      await createAndSubmitReport(repository)
+      await createAndSubmitReport(repository, laggingStores)
 
       const flagged = await callMark({ periods: [] })
 
@@ -183,3 +190,5 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

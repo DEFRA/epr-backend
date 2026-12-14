@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
@@ -11,21 +10,25 @@ import {
 
 /** @import { ReportsRepositoryFactory } from '../port.js' */
 
-/** @typedef {{ reportsRepository: ReportsRepositoryFactory }} ReportsFixture */
-
 const BEFORE = '2000-01-01T00:00:00.000Z'
 const AFTER = '2100-01-01T00:00:00.000Z'
 
 export const testHasReportSubmittedSinceBehaviour = (it) => {
   describe('hasReportSubmittedSince', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
     let organisationNumber
     let registrationNumber
     let params
 
     beforeEach(
-      /** @param {ReportsFixture} fixture */ async ({ reportsRepository }) => {
+      /** @param {{ reportsRepository: ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
         organisationNumber = uniqueOrganisationNumber()
         registrationNumber = uniqueRegistrationNumber()
         params = {
@@ -37,7 +40,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
     )
 
     it('returns true when the timestamp is before the submission instant', async () => {
-      const reportId = await createAndSubmitReport(repository, {
+      const reportId = await createAndSubmitReport(repository, laggingStores, {
         organisationNumber,
         registrationNumber
       })
@@ -61,7 +64,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
     })
 
     it('returns false when the timestamp is at or after the submission instant', async () => {
-      const reportId = await createAndSubmitReport(repository, {
+      const reportId = await createAndSubmitReport(repository, laggingStores, {
         organisationNumber,
         registrationNumber
       })
@@ -86,7 +89,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
       await repository.createReport(
         buildCreateReportParams({ organisationNumber, registrationNumber })
       )
-      await settled()
+      await laggingStores.settled()
 
       expect(
         await repository.hasReportSubmittedSince({ ...params, since: BEFORE })
@@ -94,7 +97,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
     })
 
     it('ignores submitted reports belonging to a different registration', async () => {
-      await createAndSubmitReport(repository, {
+      await createAndSubmitReport(repository, laggingStores, {
         organisationNumber,
         registrationNumber: uniqueRegistrationNumber()
       })
@@ -105,7 +108,7 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
     })
 
     it('ignores submitted reports belonging to a different year', async () => {
-      await createAndSubmitReport(repository, {
+      await createAndSubmitReport(repository, laggingStores, {
         ...NEXT_YEAR_REPORT,
         organisationNumber,
         registrationNumber
@@ -127,3 +130,5 @@ export const testHasReportSubmittedSinceBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

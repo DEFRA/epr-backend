@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { buildCreateReportParams } from '#reports/repository/contract/test-data.js'
 
 const AUTHOR = { id: 'user-1', name: 'Jane Smith', position: 'Officer' }
@@ -10,13 +9,20 @@ const AUTHOR = { id: 'user-1', name: 'Jane Smith', position: 'Officer' }
  * until the draft can be read.
  *
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's stores
  * @param {Partial<import('#reports/repository/port.js').CreateReportParams>} [overrides]
  * @returns {Promise<string>} the draft report id
  */
-export async function buildDraftReport(reportsRepository, overrides = {}) {
+export async function buildDraftReport(
+  reportsRepository,
+  laggingStores,
+  overrides = {}
+) {
   const { id } = await reportsRepository.createReport(
     buildCreateReportParams({ changedBy: AUTHOR, ...overrides })
   )
-  await settled()
+  await laggingStores.settled()
   return id
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import {
@@ -38,7 +39,11 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       }
     })
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
     const key = {
       ...reportKeyOf(org, registration),
@@ -46,12 +51,13 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       cadence: /** @type {const} */ ('quarterly'),
       period: 1
     }
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...key,
       ...reportOverrides
     })
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -80,6 +86,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { server, reportsRepository, key, url } =
       await createServerWithSubmittedReport()
     await requestByOperator(reportsRepository, key)
+    await server.laggingStores.settled()
 
     const response = await server.inject({ method: 'GET', url, ...asSupport() })
 
@@ -101,6 +108,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { server, reportsRepository, key, url } =
       await createServerWithSubmittedReport()
     await requestByOperator(reportsRepository, key)
+    await server.laggingStores.settled()
 
     const response = await server.inject({ method: 'GET', url, ...asSupport() })
 
@@ -117,6 +125,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         source: { summaryLogId: null, lastUploadedAt: null }
       })
     await requestByOperator(reportsRepository, key)
+    await server.laggingStores.settled()
 
     const response = await server.inject({ method: 'GET', url, ...asSupport() })
 
@@ -138,6 +147,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       uploadedAt: '2026-11-19T12:26:26.358Z',
       periods: [{ year: YEAR, cadence: 'quarterly', period: 1 }]
     })
+    await server.laggingStores.settled()
 
     const response = await server.inject({ method: 'GET', url, ...asSupport() })
 
@@ -164,6 +174,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const { server, reportsRepository, key, url } =
       await createServerWithSubmittedReport()
     await requestByOperator(reportsRepository, key)
+    await server.laggingStores.settled()
 
     const response = await server.inject({ method: 'GET', url, ...auth })
 

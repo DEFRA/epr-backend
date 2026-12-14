@@ -1,4 +1,4 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -37,7 +37,11 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
       }
     })
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
 
     const createdReport = withReport
@@ -53,8 +57,10 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
           })
         )
       : undefined
+    await laggingStores.settled()
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -82,13 +88,14 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
 
   describe('successful deletion', () => {
     it('returns 204 and removes report from period slot', async () => {
-      const { key, reportsRepository, deleteReport } = await createServer()
+      const { server, key, reportsRepository, deleteReport } =
+        await createServer()
 
       const response = await deleteReport()
 
       expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-      await timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const periodicReport = await reportsRepository.findPeriodicReport({
         ...key,
         year: YEAR
@@ -97,7 +104,8 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
     })
 
     it('returns 204 when report is ready_to_submit', async () => {
-      const { reportsRepository, reportId, deleteReport } = await createServer()
+      const { server, reportsRepository, reportId, deleteReport } =
+        await createServer()
 
       await reportsRepository.updateReportStatus({
         reportId,
@@ -106,6 +114,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
         slot: REPORT_STATUS_SLOT.READY,
         changedBy: { id: 'test', name: 'Test', position: 'Officer' }
       })
+      await server.laggingStores.settled()
 
       const response = await deleteReport()
 
@@ -143,7 +152,8 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
 
   describe('status guard', () => {
     it('returns 409 when most recent report is submitted', async () => {
-      const { reportsRepository, reportId, deleteReport } = await createServer()
+      const { server, reportsRepository, reportId, deleteReport } =
+        await createServer()
 
       await reportsRepository.updateReportStatus({
         reportId,
@@ -161,6 +171,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
         changedBy: { id: 'test', name: 'Test', position: 'Officer' },
         submissionDeclaredBy: 'Test User'
       })
+      await server.laggingStores.settled()
 
       const response = await deleteReport()
 

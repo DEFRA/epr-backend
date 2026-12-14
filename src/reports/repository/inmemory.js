@@ -1,4 +1,4 @@
-import { createLaggingStore } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { conflict } from '#common/helpers/logging/cdp-boom.js'
 import {
   ACTIVE_REPORT_STATUSES,
@@ -30,7 +30,7 @@ import {
 } from './validation.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { LaggingStore } from '#common/helpers/lagging-store.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 
 /**
@@ -604,11 +604,16 @@ const hasReportSubmittedSince = async (reports, params) => {
  * away.
  *
  * @param {Map<string, Object>} [initialReports]
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {ReportsRepositoryFactory}
  */
-export const createInMemoryReportsRepository = (initialReports = new Map()) => {
+export const createInMemoryReportsRepository = (
+  initialReports = new Map(),
+  laggingStores = createLaggingStores()
+) => {
   /** @type {ReportsStore} */
-  const store = createLaggingStore(initialReports)
+  const store = laggingStores.createStore(initialReports)
 
   return () => ({
     createReport: (params) => createReport(store, params),

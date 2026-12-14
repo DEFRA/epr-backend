@@ -1,4 +1,3 @@
-import { settled } from '#common/helpers/lagging-store.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
@@ -27,14 +26,16 @@ const DEFAULT_KEY = {
 export const testFindPeriodicReportBehaviour = (it) => {
   describe('findPeriodicReport', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: import('../port.js').ReportsRepositoryFactory }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -46,7 +47,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different organisation', async () => {
       await repository.createReport(buildCreateReportParams())
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -58,7 +59,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different registration', async () => {
       await repository.createReport(buildCreateReportParams())
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -70,7 +71,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
 
     it('does not return reports belonging to a different year', async () => {
       await repository.createReport(buildCreateReportParams())
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport({
         ...DEFAULT_KEY,
@@ -84,7 +85,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 
@@ -117,7 +118,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
       const { id: r2 } = await repository.createReport(
         buildCreateReportParams({ period: MONTHLY_PERIODS.February })
       )
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 
@@ -157,7 +158,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
     })
 
     it('reflects previousSubmissions when multiple reports are created with different submissionNumbers', async () => {
-      const first = await createAndSubmitReport(repository, {
+      const first = await createAndSubmitReport(repository, laggingStores, {
         period: MONTHLY_PERIODS.January
       })
 
@@ -167,7 +168,7 @@ export const testFindPeriodicReportBehaviour = (it) => {
           submissionNumber: 2
         })
       )
-      await settled()
+      await laggingStores.settled()
 
       const result = await repository.findPeriodicReport(DEFAULT_KEY)
 
@@ -220,3 +221,5 @@ export const testFindPeriodicReportBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

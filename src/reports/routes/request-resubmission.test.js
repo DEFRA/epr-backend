@@ -1,4 +1,4 @@
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -42,7 +42,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   setupAuthContext()
 
   /**
-   * @param {(reportsRepository: ReportsRepository, period: Period) => Promise<unknown>} seed
+   * @param {(reportsRepository: ReportsRepository, period: Period, laggingStores: LaggingStores) => Promise<unknown>} seed
    */
   const createServer = async (seed) => {
     const registration = { registrationNumber: REPROCESSOR_NUMBER }
@@ -52,17 +52,27 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       }
     })
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
 
-    const reportId = await seed(reportsRepository, {
-      ...reportKeyOf(org, registration),
-      year: YEAR,
-      cadence: 'quarterly',
-      period: 1
-    })
+    const reportId = await seed(
+      reportsRepository,
+      {
+        ...reportKeyOf(org, registration),
+        year: YEAR,
+        cadence: 'quarterly',
+        period: 1
+      },
+      laggingStores
+    )
+    await laggingStores.settled()
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -81,8 +91,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   }
 
   const createServerWithSubmittedReport = () =>
-    createServer((reportsRepository, period) =>
-      createAndSubmitReport(reportsRepository, period)
+    createServer((reportsRepository, period, laggingStores) =>
+      createAndSubmitReport(reportsRepository, laggingStores, period)
     )
 
   beforeEach(() => {
@@ -112,7 +122,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await server.inject({ method: 'POST', url, ...asOperator() })
 
-      await timePassesBetweenRequests()
+      await server.laggingStores.timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(
         /** @type {string} */ (reportId)
       )
@@ -150,6 +160,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       const { server, url } = await createServerWithSubmittedReport()
 
       await server.inject({ method: 'POST', url, ...asOperator() })
+      await server.laggingStores.timePassesBetweenRequests()
       const second = await server.inject({
         method: 'POST',
         url,
@@ -214,12 +225,12 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 when a later submission already exists for the period', async () => {
       const { server, url } = await createServer(
-        async (reportsRepository, period) => {
-          await createAndSubmitReport(reportsRepository, {
+        async (reportsRepository, period, laggingStores) => {
+          await createAndSubmitReport(reportsRepository, laggingStores, {
             ...period,
             submissionNumber: 1
           })
-          await createAndSubmitReport(reportsRepository, {
+          await createAndSubmitReport(reportsRepository, laggingStores, {
             ...period,
             submissionNumber: 2
           })
@@ -237,8 +248,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 when a draft above the submission makes it no longer the latest', async () => {
       const { server, url } = await createServer(
-        async (reportsRepository, period) => {
-          await createAndSubmitReport(reportsRepository, {
+        async (reportsRepository, period, laggingStores) => {
+          await createAndSubmitReport(reportsRepository, laggingStores, {
             ...period,
             submissionNumber: 1
           })
@@ -258,3 +269,5 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

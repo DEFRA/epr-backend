@@ -2,7 +2,6 @@ import { createLaggingStores } from '#common/helpers/lagging-store.js'
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { CreateReportParams } from '#reports/repository/port.js' */
 import { toYear } from '#common/helpers/dates/year.js'
-import { settled } from '#common/helpers/lagging-store.js'
 import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 
@@ -187,6 +186,7 @@ const buildTestOrg = (organisationId, registrationId) => {
  *
  * @param {object} options
  * @param {import('#reports/repository/port.js').ReportsRepository} options.reportsRepository
+ * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which the reports repository is in
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
  * @param {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
  * @param {import('#domain/summary-logs/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
@@ -196,6 +196,7 @@ const buildTestOrg = (organisationId, registrationId) => {
  */
 const setupSubmit = async ({
   reportsRepository,
+  laggingStores = createLaggingStores(),
   createdAt,
   data,
   loadsByReportingPeriod,
@@ -207,7 +208,6 @@ const setupSubmit = async ({
   const registrationId = new ObjectId().toString()
   const logger = createMockLogger()
 
-  const laggingStores = createLaggingStores()
   const summaryLogsRepository =
     createInMemorySummaryLogsRepository(laggingStores)(logger)
   const organisation = buildTestOrg(organisationId, registrationId)
@@ -381,24 +381,28 @@ describe('submitSummaryLog reads the summary log at the version it is given', ()
 describe('submitSummaryLog staleness guard (period closure)', () => {
   it('rejects when a report was submitted after the summary log was created', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
       summaryLog: { year },
       reportKey,
       summaryLogsRepository,
-      laggingStores,
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2025-01-01T00:00:00.000Z'
     })
 
     // A periodic report of the log's year closes for this registration after
     // the log was created: its SUBMITTED status.history entry is stamped "now",
     // well after 2025.
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year
     })
@@ -419,7 +423,11 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
 
   it('proceeds when a report for a different year was submitted after the summary log was created', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
@@ -428,10 +436,11 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2025-01-01T00:00:00.000Z'
     })
 
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year: toYear(year - 1)
     })
@@ -445,14 +454,18 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
   })
 
   it('proceeds and writes records when no report has been submitted since creation', async () => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
       summaryLog: { year },
       reportKey,
       submittingVersion
-    } = await setupSubmit({ reportsRepository })
+    } = await setupSubmit({ reportsRepository, laggingStores })
 
     // An open (never-submitted) report of the log's year exists for the
     // registration: the guard reacts only to SUBMITTED closures, so submission
@@ -482,7 +495,11 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
   })
 
   it('ignores a report last submitted before the summary log was created', async () => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     // The log is created far in the future, after any real submission, so the
     // seeded closure predates it and the guard must not fire.
     const {
@@ -493,10 +510,11 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2099-01-01T00:00:00.000Z'
     })
 
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year
     })
@@ -523,17 +541,22 @@ describe('submitSummaryLog resubmission flag source', () => {
   const submitOverJanuaryAndFebruaryReports = async (
     loadsByReportingPeriod
   ) => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const { deps, summaryLogId, submittingVersion, reportKey } =
       await setupSubmit({
         reportsRepository,
+        laggingStores,
         // After any real submission, so the staleness guard does not fire.
         createdAt: '2099-01-01T00:00:00.000Z',
         loadsByReportingPeriod
       })
 
     const submitReportFor = ({ year, period }) =>
-      createAndSubmitReport(reportsRepository, {
+      createAndSubmitReport(reportsRepository, laggingStores, {
         ...reportKey,
         year,
         period
@@ -549,7 +572,7 @@ describe('submitSummaryLog resubmission flag source', () => {
       })
     })
 
-    await settled()
+    await laggingStores.settled()
     const isFlagged = async (/** @type {string} */ reportId) =>
       (await reportsRepository.findReportById(reportId))
         .resubmissionRequired !== undefined
@@ -598,10 +621,15 @@ describe('submitSummaryLog stale flagging', () => {
    * @param {(summaryLog: SummaryLog) => Partial<CreateReportParams>} reportOverrides
    */
   const submitOverActiveReport = async (reportOverrides) => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const { deps, summaryLogId, submittingVersion, summaryLog, reportKey } =
       await setupSubmit({
         reportsRepository,
+        laggingStores,
         createdAt: '2099-01-01T00:00:00.000Z'
       })
     const { id: reportId } = await reportsRepository.createReport(
@@ -616,7 +644,7 @@ describe('submitSummaryLog stale flagging', () => {
       })
     })
 
-    await settled()
+    await laggingStores.settled()
     return {
       report: await reportsRepository.findReportById(reportId),
       summaryLog
@@ -657,7 +685,11 @@ describe('submitSummaryLog stale flagging', () => {
 describe('submitSummaryLog December waste metric', () => {
   it('counts rows that fall in the accreditation-year December', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const decemberData = {
       RECEIVED_LOADS_FOR_REPROCESSING: {
         location: { sheet: 'Received', row: 7, column: 'A' },
@@ -682,6 +714,7 @@ describe('submitSummaryLog December waste metric', () => {
     }
     const { deps, summaryLogId, submittingVersion } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       data: decemberData
     })
 
@@ -894,3 +927,5 @@ describe('submitSummaryLog commits what validation saved', () => {
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
