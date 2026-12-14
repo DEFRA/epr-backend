@@ -120,7 +120,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => invalidArg(broken),
       list: async () => [],
-      remove: async () => ({ removed: false })
+      remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null)
     }))
 
     const response = await server.inject({

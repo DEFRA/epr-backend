@@ -2,11 +2,11 @@ import { http, HttpResponse } from 'msw'
 
 import { createTestServer } from '#test/create-test-server.js'
 import { invalidArg } from '#test/type-helpers.js'
-import { createInMemoryOrsIdCorrectionsRepository } from '../repository/inmemory.js'
+import { createInMemoryOverseasSiteMatchDecisionsRepository } from '../repository/inmemory.js'
 
 /** @import { SetupServer } from 'msw/node' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { OrsIdCorrectionsRepository, OrsIdCorrectionsRepositoryFactory } from '../repository/port.js' */
+/** @import { OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory } from '../repository/port.js' */
 
 /** @type {RegAccredApiConfig} */
 export const regAccredApi = {
@@ -69,7 +69,7 @@ export const appliedResult = {
  * `respond`, and collects each request it receives.
  *
  * @param {SetupServer} mswServer
- * @param {() => Response} [respond]
+ * @param {() => Response | Promise<Response>} [respond]
  */
 export const serveOrsIds = (
   mswServer,
@@ -98,19 +98,19 @@ export const problemResponse = (status, problem) =>
 
 /**
  * A test server that reaches the stand-in registration service, and whose
- * corrections the test can read and write directly.
+ * site records the test can read and write directly.
  *
- * @param {{ factory?: OrsIdCorrectionsRepositoryFactory, config?: { regAccredApi: RegAccredApiConfig } }} [options]
+ * @param {{ factory?: OverseasSiteMatchDecisionsRepositoryFactory, config?: { regAccredApi: RegAccredApiConfig } }} [options]
  */
-export const createServerWithCorrections = async ({
-  factory = createInMemoryOrsIdCorrectionsRepository(),
+export const createServerWithRecords = async ({
+  factory = createInMemoryOverseasSiteMatchDecisionsRepository(),
   config = { regAccredApi }
 } = {}) => {
   const server = await createTestServer({
     config,
-    repositories: { orsIdCorrectionsRepository: factory }
+    repositories: { overseasSiteMatchDecisionsRepository: factory }
   })
-  /** @type {OrsIdCorrectionsRepository} */
+  /** @type {OverseasSiteMatchDecisionsRepository} */
   const repository = factory(invalidArg(null))
   return { server, repository }
 }
@@ -129,3 +129,13 @@ export const correctionDocumentOf = (
   },
   resource = {}
 ) => ({ data: { type, attributes, ...resource } })
+
+/**
+ * The body of a request the stand-in registration service received.
+ *
+ * @param {Request} request
+ */
+export const bodyOf = async (request) =>
+  /** @type {{ requestId: string, pairs: unknown[], reason: string }} */ (
+    await request.json()
+  )

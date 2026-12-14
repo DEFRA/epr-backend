@@ -65,12 +65,12 @@ const isChosenCopyDuplicate = (error) =>
 const DECIDED = { decidedBy: { $exists: true } }
 
 /** The fields that hold a person's decision. */
-const DECISION_FIELDS = {
+const DECISION_FIELDS = /** @type {const} */ ({
   counterpart: '',
   reason: '',
   decidedBy: '',
   decidedAt: ''
-}
+})
 
 /** @param {CounterpartCopy} copy */
 const toCopy = ({ year, applicationReference, siteId }) => ({

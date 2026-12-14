@@ -30,7 +30,6 @@ import {
   organisationReadRepositoryPlugin
 } from '#organisation-read-model/plugin.js'
 import { overseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/plugin.js'
-import { orsIdCorrectionsRepositoryPlugin } from '#ors-id-corrections/plugin.js'
 import { registrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/plugin.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#summary-logs/repository/mongodb.plugin.js'
 import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
@@ -147,7 +146,6 @@ function getProductionPlugins(config) {
     { plugin: dlqAdminPlugin, options: { config } },
     overseasSitesRepositoryPlugin,
     overseasSiteMatchDecisionsRepositoryPlugin,
-    orsIdCorrectionsRepositoryPlugin,
     {
       plugin: organisationReadRepositoryPlugin,
       options: { regAccredApi: regAccredApiOf(config) }

@@ -10,7 +10,7 @@ import {
   buildPendingApplication
 } from './contract/test-data.js'
 
-/** @import { Application, CounterpartCopy, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository } from './port.js' */
+/** @import { Application, CounterpartCopy, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from './port.js' */
 
 /**
  * A registration number no other test uses, so tests can share a store.
@@ -213,7 +213,9 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const decision = uniqueDecision()
       await repository.create(decision)
 
-      const found = await repository.find(decision)
+      const found = /** @type {OverseasSiteMatchDecision | null} */ (
+        await repository.find(decision)
+      )
       found?.counterpart?.pop()
 
       expect(await repository.find(decision)).toEqual(decision)
@@ -285,9 +287,10 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       assert(result.outcome === 'changed')
       result.decision.counterpart?.pop()
 
-      expect((await repository.find(decision))?.counterpart).toEqual(
-        decision.counterpart
+      const found = /** @type {OverseasSiteMatchDecision | null} */ (
+        await repository.find(decision)
       )
+      expect(found?.counterpart).toEqual(decision.counterpart)
     })
 
     it('refuses a change to a copy another decision holds, keeping both', async ({
@@ -406,7 +409,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
 
       const listed = await repository.list()
 
-      /** @param {OverseasSiteMatchDecision} decision */
+      /** @param {OverseasSiteRecord} decision */
       const isOneOfThese = (decision) =>
         decision.registrationNumber.startsWith(registrationNumber)
       expect(listed.filter(isOneOfThese)).toEqual([first, changed, third])
@@ -606,6 +609,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const application = buildPendingApplication()
 
       const record = await repository.recordApplication(key, application)
+      assert(record.application)
       record.application.moves.length = 0
 
       expect(await repository.find(key)).toEqual({ ...key, application })

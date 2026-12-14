@@ -12,24 +12,25 @@ import {
   testWhatReachesTheRoute
 } from '#test/json-api-route-tests.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildPendingCorrection } from '../repository/contract/test-data.js'
+import { buildPendingApplication } from '../repository/contract/test-data.js'
 import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
   appliedResult,
   changes,
   correctionDocumentOf,
-  createServerWithCorrections,
+  createServerWithRecords,
   pairs,
   problemResponse,
   regAccredApi,
   registrationServiceResult,
   serveOrsIds
-} from './route-test-helpers.js'
+} from './ors-id-changes-test-helpers.js'
 
 const key = {
   organisationNumber: toOrganisationNumber(ORGANISATION_NUMBER),
-  registrationNumber: toRegistrationNumber(REGISTRATION_NUMBER)
+  registrationNumber: toRegistrationNumber(REGISTRATION_NUMBER),
+  orsId: '004'
 }
 
 /** @param {object} payload */
@@ -53,7 +54,7 @@ describe('POST /ors-id-correction-previews', () => {
     })
 
     testWhatReachesTheRoute(
-      async () => (await createServerWithCorrections()).server,
+      async () => (await createServerWithRecords()).server,
       previewRequest(document),
       StatusCodes.OK
     )
@@ -63,7 +64,7 @@ describe('POST /ors-id-correction-previews', () => {
     const requests = serveOrsIds(mswServer, () =>
       HttpResponse.json({ ...registrationServiceResult, dryRun: true })
     )
-    const { server, repository } = await createServerWithCorrections()
+    const { server, repository } = await createServerWithRecords()
 
     const response = await server.inject({
       ...previewRequest(document),
@@ -93,16 +94,18 @@ describe('POST /ors-id-correction-previews', () => {
       pairs,
       reason: 'ORS IDs aligned with the regulator-approved overseas site list'
     })
-    expect(await repository.find(key)).toBeNull()
+    expect(await repository.list()).toStrictEqual([])
   })
 
   it('previews a registration whose changes are pending, leaving them as they are', async () => {
     serveOrsIds(mswServer, () =>
       HttpResponse.json({ ...registrationServiceResult, dryRun: true })
     )
-    const { server, repository } = await createServerWithCorrections()
-    const pending = buildPendingCorrection(key)
-    await repository.create(pending)
+    const { server, repository } = await createServerWithRecords()
+    const pending = await repository.recordApplication(
+      key,
+      buildPendingApplication()
+    )
 
     const response = await server.inject({
       ...previewRequest(document),
@@ -115,7 +118,7 @@ describe('POST /ors-id-correction-previews', () => {
 
   it('refuses changes it cannot pair, asking the registration service nothing', async () => {
     const requests = serveOrsIds(mswServer)
-    const { server } = await createServerWithCorrections()
+    const { server } = await createServerWithRecords()
 
     const response = await server.inject({
       ...previewRequest(
@@ -134,7 +137,7 @@ describe('POST /ors-id-correction-previews', () => {
   })
 
   it('answers 503 when the connection to the registration service is not configured', async () => {
-    const { server } = await createServerWithCorrections({
+    const { server } = await createServerWithRecords({
       config: { regAccredApi: { ...regAccredApi, sharedSecret: '' } }
     })
 
@@ -153,7 +156,7 @@ describe('POST /ors-id-correction-previews', () => {
         errors: [{ code: 'ors_id_capacity_exceeded' }]
       })
     )
-    const { server } = await createServerWithCorrections()
+    const { server } = await createServerWithRecords()
 
     const response = await server.inject({
       ...previewRequest(document),
@@ -174,7 +177,7 @@ describe('POST /ors-id-correction-previews', () => {
 
   it('answers 502 when the registration service fails, with no doubt about whether it changed anything', async () => {
     serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
-    const { server } = await createServerWithCorrections()
+    const { server } = await createServerWithRecords()
 
     const response = await server.inject({
       ...previewRequest(document),
@@ -194,7 +197,7 @@ describe('POST /ors-id-correction-previews', () => {
   })
 
   it('refuses a correction sent as a preview', async () => {
-    const { server } = await createServerWithCorrections()
+    const { server } = await createServerWithRecords()
 
     const response = await server.inject({
       ...previewRequest(correctionDocumentOf('orsIdCorrections')),

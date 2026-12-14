@@ -17,7 +17,6 @@ import {
   createInMemoryOverseasSitesRepositoryPlugin
 } from '#overseas-sites/test-support.js'
 import { createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match-decisions/test-support.js'
-import { createInMemoryOrsIdCorrectionsRepositoryPlugin } from '#ors-id-corrections/test-support.js'
 import {
   createInMemoryExternalAccreditationsRepositoryPlugin,
   createInMemoryOrganisationReadRepositoryPlugin
@@ -223,10 +222,6 @@ const repositoryConfigs = [
   {
     name: 'overseasSiteMatchDecisionsRepository',
     createDefault: createInMemoryOverseasSiteMatchDecisionsRepositoryPlugin
-  },
-  {
-    name: 'orsIdCorrectionsRepository',
-    createDefault: createInMemoryOrsIdCorrectionsRepositoryPlugin
   },
   {
     name: 'organisationReadRepository',

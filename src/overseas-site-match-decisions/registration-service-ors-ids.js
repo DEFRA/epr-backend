@@ -10,7 +10,7 @@ import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
 
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
-/** @import { CorrectionRequest, CorrectionResult, Corrector, RegistrationServiceProblem } from './repository/port.js' */
+/** @import { CorrectionRequest, CorrectionResult, DecisionMaker, RegistrationServiceProblem } from './repository/port.js' */
 
 /**
  * One registration's request, and the person it is made for.
@@ -18,7 +18,7 @@ import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
  * @typedef {{
  *   registrationNumber: RegistrationNumber
  *   request: CorrectionRequest
- *   correctedBy: Corrector
+ *   appliedBy: DecisionMaker
  * }} OrsIdCorrectionCall
  */
 
@@ -180,7 +180,7 @@ const toResult = ({ pairs, released, warnings, applications }) => ({
  */
 export const setRegistrationServiceOrsIds = async (
   config,
-  { registrationNumber, request, correctedBy },
+  { registrationNumber, request, appliedBy },
   { dryRun, timeoutMs = REG_ACCRED_REQUEST_TIMEOUT_MS }
 ) => {
   const response = await fetch(
@@ -190,8 +190,8 @@ export const setRegistrationServiceOrsIds = async (
       headers: withTraceId(getTracingHeaderName(), {
         accept: 'application/json',
         'content-type': 'application/json',
-        'x-cdp-user-id': correctedBy.id,
-        'x-cdp-user-name': correctedBy.name ?? correctedBy.email,
+        'x-cdp-user-id': appliedBy.id,
+        'x-cdp-user-name': appliedBy.name ?? appliedBy.email,
         ...signedHeaders(config)
       }),
       body: JSON.stringify(request),

@@ -15,16 +15,35 @@ import {
   RegistrationServiceRefusal,
   setRegistrationServiceOrsIds
 } from '../registration-service-ors-ids.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { refuseInvalidRequest } from './resource.js'
-import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
+import { assertSetsNone } from './write.js'
+import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
 
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
-/** @import { HumanCredentials, MachineCredentials, TypedLogger } from '#common/hapi-types.js' */
+/** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionRequest, CorrectionResult, Corrector, OrsIdChange, OrsIdPair } from '../repository/port.js' */
+/** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdPair } from '../repository/port.js' */
+
+/** @typedef {Omit<DecisionKey, 'orsId'>} RegistrationKey */
 /** @import { OrsIdCorrectionCall } from '../registration-service-ors-ids.js' */
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
+
+/**
+ * The ORS ID one copy has, as the change list read it, and the ORS ID it is to
+ * have. A `null` new ORS ID asks the registration service to give the copy a
+ * new one, which moves it off an ORS ID a 2026 site takes back.
+ *
+ * @typedef {{
+ *   copy: CounterpartCopy
+ *   currentOrsId: string
+ *   newOrsId: string | null
+ * }} OrsIdChange
+ */
 
 /**
  * A change as a client asks for it, which may name a copy with no ORS ID.
@@ -35,7 +54,8 @@ import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
  */
 
 /**
- * The document that corrects a registration, or asks what that would change.
+ * The document that applies a registration's changes, or asks what applying
+ * them would change.
  *
  * @typedef {{
  *   data: {
@@ -51,21 +71,18 @@ import { CORRECTOR_ATTRIBUTES } from './write.schema.js'
  */
 
 /**
- * The person making the correction. The registration service records who
- * made it, so a machine is refused.
+ * The registration that the values from outside name, once they are valid.
  *
- * @param {MachineCredentials | HumanCredentials} credentials
- * @returns {Corrector}
+ * @param {{ organisationNumber: string, registrationNumber: string }} values
+ * @returns {RegistrationKey}
  */
-export const correctorOf = (credentials) => {
-  if ('isMachine' in credentials) {
-    throw jsonApiFailure(StatusCodes.FORBIDDEN, [
-      { code: 'not-a-person', title: 'Only a person can correct ORS IDs' }
-    ])
-  }
-  const { id, email, name } = credentials
-  return { id, email, ...(name === undefined ? {} : { name }) }
-}
+export const registrationKeyOf = ({
+  organisationNumber,
+  registrationNumber
+}) => ({
+  organisationNumber: toOrganisationNumber(organisationNumber),
+  registrationNumber: toRegistrationNumber(registrationNumber)
+})
 
 /** @param {string} type - the type the route takes */
 const typeMismatch = (type) =>
@@ -79,7 +96,7 @@ const typeMismatch = (type) =>
 
 /**
  * Refuses a document whose resource is not of the route's type, that gives
- * the resource an id, or that sets who corrected and when.
+ * the resource an id, or that sets who applied them and when.
  *
  * @param {CorrectionDocument['data']} data
  * @param {string} type
@@ -92,24 +109,12 @@ export const assertIsCorrection = (data, type) => {
     throw jsonApiFailure(StatusCodes.FORBIDDEN, [
       {
         code: 'client-generated-id',
-        title: 'The server gives a correction its id',
+        title: 'A client cannot give the changes an id',
         source: { pointer: '/data/id' }
       }
     ])
   }
-  const set = CORRECTOR_ATTRIBUTES.filter((name) =>
-    Object.hasOwn(data.attributes, name)
-  )
-  if (set.length > 0) {
-    throw jsonApiFailure(
-      StatusCodes.FORBIDDEN,
-      set.map((name) => ({
-        code: 'read-only-attribute',
-        title: 'A client cannot set this attribute',
-        source: { pointer: `/data/attributes/${name}` }
-      }))
-    )
-  }
+  assertSetsNone(data.attributes, APPLIER_ATTRIBUTES)
 }
 
 /** A document that gives its resource a type, whatever else it holds. */
@@ -191,8 +196,9 @@ const namedChangesOf = (changes) => {
 }
 
 /**
- * The pairs that make the changes, in the order of the changes, leaving out a
- * change to the ORS ID a copy already has and a pair already made. A 422 where
+ * The pairs that make the changes, leaving out a change to the ORS ID a copy
+ * already has and a pair already made. They are in order of the ORS IDs they
+ * move, so the same changes in any order make the same request. A 422 where
  * nothing is left to change.
  *
  * @param {OrsIdChange[]} changes
@@ -214,7 +220,9 @@ const pairsOf = (changes) => {
       }
     ])
   }
-  return [...pairs.values()]
+  return [...pairs]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, pair]) => pair)
 }
 
 /** Why every correction is made, for the registration service's audit entry. */
@@ -242,8 +250,12 @@ export const correctionOf = (asked) => {
 /** @param {string[] | undefined} orsIds - the ORS IDs a problem is about */
 const naming = (orsIds) => (orsIds ? ` (${orsIds.join(', ')})` : '')
 
-/** @param {RegistrationServiceRefusal} refusal */
-const refused = ({ title, problems }) =>
+/**
+ * The 422 that says why the registration service refused a request.
+ *
+ * @param {RegistrationServiceRefusal} refusal
+ */
+export const refused = ({ title, problems }) =>
   jsonApiFailure(
     StatusCodes.UNPROCESSABLE_ENTITY,
     problems.map(({ code, detail, orsIds }) => ({
@@ -259,8 +271,8 @@ const MAY_HAVE_CORRECTED =
 
 /**
  * Sends the request to the registration service, or with `dryRun` asks what it
- * would change. Its refusal becomes a 422 that says why, and any other
- * failure a 502.
+ * would change. Its refusal is passed on, and any other failure becomes a
+ * 502.
  *
  * @param {RegAccredApiConfig} regAccredApi
  * @param {OrsIdCorrectionCall} call
@@ -276,7 +288,7 @@ export const askRegistrationService = async (
     return await setRegistrationServiceOrsIds(regAccredApi, call, { dryRun })
   } catch (error) {
     if (error instanceof RegistrationServiceRefusal) {
-      throw refused(error)
+      throw error
     }
     logger.error({
       err: /** @type {Error} */ (error),

@@ -8,22 +8,27 @@ import {
   noQuerySchema,
   validatedByJoi
 } from '#common/helpers/json-api.js'
-import { previewResponseSchema } from './response.schema.js'
-import { PREVIEW_RESOURCE_TYPE, idOf, keyOf, previewsPath } from './resource.js'
+import { RegistrationServiceRefusal } from '../registration-service-ors-ids.js'
 import {
   askRegistrationService,
   assertIsCorrection,
   assertRegistrationServiceConfigured,
   correctionOf,
-  correctorOf,
-  refuseInvalidWrite
-} from './write.js'
-import { correctionDocumentSchema } from './write.schema.js'
+  refuseInvalidWrite,
+  refused,
+  registrationKeyOf
+} from './ors-id-changes.js'
+import {
+  correctionDocumentSchema,
+  previewResponseSchema
+} from './ors-id-changes.schema.js'
+import { PREVIEW_TYPE, previewsPath } from './resource.js'
+import { decisionMakerOf } from './write.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionDocument } from './write.js' */
+/** @import { CorrectionDocument } from './ors-id-changes.js' */
 
 /**
  * The route that asks the registration service what correcting one
@@ -47,7 +52,7 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
         payload: correctionDocumentSchema,
         options: { abortEarly: false }
       },
-      refuseInvalidWrite(PREVIEW_RESOURCE_TYPE)
+      refuseInvalidWrite(PREVIEW_TYPE)
     ),
     response: { status: { 200: previewResponseSchema } }
   },
@@ -58,9 +63,9 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
   handler: async (request, h) => {
     const { payload, auth, logger } = request
     const { data } = payload
-    assertIsCorrection(data, PREVIEW_RESOURCE_TYPE)
-    const key = keyOf(data.attributes)
-    const correctedBy = correctorOf(auth.credentials)
+    assertIsCorrection(data, PREVIEW_TYPE)
+    const key = registrationKeyOf(data.attributes)
+    const appliedBy = decisionMakerOf(auth.credentials)
     assertRegistrationServiceConfigured(regAccredApi)
 
     const { request: preview } = correctionOf(data.attributes.changes)
@@ -69,17 +74,19 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
       {
         registrationNumber: key.registrationNumber,
         request: preview,
-        correctedBy
+        appliedBy
       },
       { dryRun: true, logger }
-    )
+    ).catch((error) => {
+      throw error instanceof RegistrationServiceRefusal ? refused(error) : error
+    })
 
     return jsonApiResponse(
       h,
       {
         data: {
-          type: PREVIEW_RESOURCE_TYPE,
-          id: idOf(key),
+          type: PREVIEW_TYPE,
+          id: `${key.organisationNumber}/${key.registrationNumber}`,
           attributes: { ...key, result }
         }
       },

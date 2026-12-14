@@ -35,7 +35,7 @@ const call = {
     ],
     reason: 'ORS IDs aligned with the regulator-approved overseas site list'
   },
-  correctedBy: { id: 'user-1', email: 'admin@example.com', name: 'An Admin' }
+  appliedBy: { id: 'user-1', email: 'admin@example.com', name: 'An Admin' }
 }
 
 /** A result as RA-867 says the registration service serves it. */
@@ -148,7 +148,7 @@ describe('setRegistrationServiceOrsIds', () => {
 
     await setRegistrationServiceOrsIds(
       config,
-      { ...call, correctedBy: { id: 'user-1', email: 'admin@example.com' } },
+      { ...call, appliedBy: { id: 'user-1', email: 'admin@example.com' } },
       { dryRun: false }
     )
 

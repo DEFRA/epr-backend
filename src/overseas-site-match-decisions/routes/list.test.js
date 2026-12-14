@@ -123,6 +123,7 @@ describe('GET /overseas-site-match-decisions', () => {
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null),
       list: async () => {
         throw new Error('connection to mongodb://secret-host refused')
       }
@@ -153,7 +154,8 @@ describe('GET /overseas-site-match-decisions', () => {
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       list: async () => [invalidArg(broken)],
-      remove: async () => ({ removed: false })
+      remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null)
     }))
 
     const response = await server.inject({
