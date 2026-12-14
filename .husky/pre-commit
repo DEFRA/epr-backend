@@ -1,2 +1,11 @@
-npx lint-staged --hide-all --concurrent false --diff-filter ACMRD
+if ! npx lint-staged --hide-all --concurrent false --diff-filter ACMRD; then
+  # lint-staged gives the reason for a failed restore only in its debug log
+  if ! git diff --quiet -- src/openapi/v1.json; then
+    echo >&2
+    echo 'If lint-staged failed to restore unstaged changes, the cause is your unstaged edit to src/openapi/v1.json, which the regenerated document overlaps.' >&2
+    echo 'Nothing is lost. Discard the edit with `git restore src/openapi/v1.json`, or make the change in the route instead, then commit again.' >&2
+    echo 'Staging the edit does not help, because the hook regenerates the file over it.' >&2
+  fi
+  exit 1
+fi
 npm test
