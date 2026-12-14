@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 
 /** @import { Db, WithId } from 'mongodb' */
-/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
+/** @import { Application, CounterpartCopy, DecisionKey, OrsIdMove, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
 
 export const OVERSEAS_SITE_MATCH_DECISIONS_COLLECTION_NAME =
   'overseas-site-match-decisions'
@@ -52,11 +52,25 @@ const isChosenCopyDuplicate = (error) =>
   error.message.includes(`index: ${CHOSEN_COPY_INDEX.options.name} `)
 
 /**
- * A decision as stored. A stored decision may have no reason, and may hold
- * fields a decision does not, which the conversion leaves out.
+ * A site's record as stored. A site no person decided has no decision fields,
+ * a stored decision may have no reason, and a record may hold fields the
+ * conversion leaves out.
  *
- * @typedef {Omit<OverseasSiteMatchDecision, 'reason'> & { reason?: string }} StoredDecision
+ * @typedef {DecisionKey
+ *   & Partial<Omit<OverseasSiteMatchDecision, keyof DecisionKey>>
+ *   & { application?: Application }} StoredDecision
  */
+
+/** Only a site a person decided has a decision to change or remove. */
+const DECIDED = { decidedBy: { $exists: true } }
+
+/** The fields that hold a person's decision. */
+const DECISION_FIELDS = {
+  counterpart: '',
+  reason: '',
+  decidedBy: '',
+  decidedAt: ''
+}
 
 /** @param {CounterpartCopy} copy */
 const toCopy = ({ year, applicationReference, siteId }) => ({
@@ -65,27 +79,48 @@ const toCopy = ({ year, applicationReference, siteId }) => ({
   siteId
 })
 
+/** @param {OrsIdMove} move */
+const toMove = ({ copy, from, to }) => ({ copy: toCopy(copy), from, to })
+
+/**
+ * @param {Application} application
+ * @returns {Application}
+ */
+const toApplication = (application) => ({
+  ...application,
+  moves: application.moves.map(toMove)
+})
+
 /**
  * @param {WithId<StoredDecision>} document
- * @returns {OverseasSiteMatchDecision}
+ * @returns {OverseasSiteRecord}
  */
-const toDecision = ({
+const toRecord = ({
   organisationNumber,
   registrationNumber,
   orsId,
-  counterpart,
+  counterpart = null,
   reason = '',
   decidedBy,
-  decidedAt
-}) => ({
-  organisationNumber,
-  registrationNumber,
-  orsId,
-  counterpart: counterpart === null ? null : counterpart.map(toCopy),
-  reason,
-  decidedBy,
-  decidedAt
-})
+  decidedAt,
+  application
+}) => {
+  const key = { organisationNumber, registrationNumber, orsId }
+  if (!decidedBy || !decidedAt) {
+    return {
+      ...key,
+      application: toApplication(/** @type {Application} */ (application))
+    }
+  }
+  return {
+    ...key,
+    counterpart: counterpart === null ? null : counterpart.map(toCopy),
+    reason,
+    decidedBy,
+    decidedAt,
+    ...(application ? { application: toApplication(application) } : {})
+  }
+}
 
 /**
  * Creates the collection's unique key index, then returns the repository
@@ -113,7 +148,11 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
   return () => ({
     create: async (decision) => {
       try {
-        await collection.insertOne({ ...decision })
+        await collection.updateOne(
+          { ...keyFilter(decision), decidedBy: { $exists: false } },
+          { $set: { ...decision } },
+          { upsert: true }
+        )
         return { outcome: 'created' }
       } catch (error) {
         if (isChosenCopyDuplicate(error)) {
@@ -129,12 +168,17 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
     change: async (key, change) => {
       try {
         const document = await collection.findOneAndUpdate(
-          keyFilter(key),
+          { ...keyFilter(key), ...DECIDED },
           { $set: change },
           { returnDocument: 'after' }
         )
         return document
-          ? { outcome: 'changed', decision: toDecision(document) }
+          ? {
+              outcome: 'changed',
+              decision: /** @type {OverseasSiteMatchDecision} */ (
+                toRecord(document)
+              )
+            }
           : { outcome: 'no-decision' }
       } catch (error) {
         if (isChosenCopyDuplicate(error)) {
@@ -146,12 +190,23 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
 
     find: async (key) => {
       const document = await collection.findOne(keyFilter(key), FROM_PRIMARY)
-      return document ? toDecision(document) : null
+      return document ? toRecord(document) : null
     },
 
     remove: async (key) => {
-      const result = await collection.deleteOne(keyFilter(key))
-      return { removed: result.deletedCount > 0 }
+      const deleted = await collection.deleteOne({
+        ...keyFilter(key),
+        ...DECIDED,
+        application: { $exists: false }
+      })
+      if (deleted.deletedCount > 0) {
+        return { removed: true }
+      }
+      const updated = await collection.updateOne(
+        { ...keyFilter(key), ...DECIDED },
+        { $unset: DECISION_FIELDS }
+      )
+      return { removed: updated.modifiedCount > 0 }
     },
 
     list: async () => {
@@ -159,7 +214,16 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
         .find({}, FROM_PRIMARY)
         .sort({ registrationNumber: 1, orsId: 1 })
         .toArray()
-      return documents.map(toDecision)
+      return documents.map(toRecord)
+    },
+
+    recordApplication: async (key, application) => {
+      const document = await collection.findOneAndUpdate(
+        keyFilter(key),
+        { $set: { application } },
+        { upsert: true, returnDocument: 'after' }
+      )
+      return toRecord(/** @type {WithId<StoredDecision>} */ (document))
     }
   })
 }
