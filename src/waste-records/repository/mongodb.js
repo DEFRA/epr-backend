@@ -318,18 +318,34 @@ const attemptUpserts = async (collection, operations) => {
 }
 
 /**
+ * Runs the upserts, and runs them once more if the one-state-per-row index
+ * refused any. MongoDB checks unique indexes in the order they were built, and
+ * retries a racing upsert itself only when the identity index its filter names
+ * refused it. If the identity index is ever built after the one-state-per-row
+ * index, that index refuses a racing copy of a state another attempt has just
+ * inserted. Once that insert has committed, the second attempt finds the copy
+ * and adds the summary log to it, so a refusal that survives the second
+ * attempt is a second state for the row.
+ *
+ * @param {Collection} collection
+ * @param {import('mongodb').AnyBulkWriteOperation[]} operations
+ * @returns {Promise<WriteError | undefined>}
+ */
+const upsertWithOneRetry = async (collection, operations) => {
+  const firstRefusal = await attemptUpserts(collection, operations)
+  if (!firstRefusal) {
+    return undefined
+  }
+  return attemptUpserts(collection, operations)
+}
+
+/**
  * Commits a whole submission's row states in two round trips: one `find` for
  * the one-state-per-row check, then one `bulkWrite` of content-addressed
  * upserts. Round-trip cost is independent of the row count, unlike the per-row
  * upsert it replaces.
  *
- * The one-state-per-row index holds the rule whatever the check read. It also
- * refuses a racing copy of a state another attempt has just inserted, because
- * MongoDB retries a racing upsert only when the index that refused it is the
- * identity index its filter names, and it checks unique indexes in the order
- * they were built. Once that insert has committed, a second attempt finds the
- * copy and adds the summary log to it, so a refusal that survives the second
- * attempt is a second state for the row.
+ * The one-state-per-row index holds the rule whatever the check read.
  *
  * @param {Collection} collection
  * @returns {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<void>}
@@ -348,9 +364,7 @@ const performUpsertSummaryLogRowStates =
     const operations = prepared.map(({ candidate, contentHash }) =>
       buildUpsertOperation(candidate, contentHash, summaryLogId)
     )
-    const refused =
-      (await attemptUpserts(collection, operations)) &&
-      (await attemptUpserts(collection, operations))
+    const refused = await upsertWithOneRetry(collection, operations)
     if (refused) {
       throw new SummaryLogRowStateConflictError(
         summaryLogId,
