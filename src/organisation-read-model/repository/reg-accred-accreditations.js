@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { startOfDay } from '#common/helpers/date-formatter.js'
+import { startOfDay, utcCalendarDate } from '#common/helpers/date-formatter.js'
 import { fetchJson } from '#common/helpers/fetch-json.js'
 import { isOneOf } from '#common/helpers/is-one-of.js'
 import {
@@ -10,7 +10,10 @@ import {
 import { isoDateString } from '#common/validation/iso-date-schema.js'
 import { orsIdKey } from '#common/validation/overseas-site-schema.js'
 import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
-import { ACCREDITATION_STATUSES } from '#organisation-read-model/domain/model.js'
+import {
+  ACCREDITATION_STATUSES,
+  statusOn
+} from '#organisation-read-model/domain/model.js'
 
 /** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { AccreditedOverseasSite } from '#organisation-read-model/domain/model.js' */
@@ -196,18 +199,6 @@ const toTimeline = (statusTimeline) =>
     .toSorted((one, other) => one.at.localeCompare(other.at))
 
 /**
- * The status in effect at `now`, or
- * - the first entry when now is before the start of the timeline
- * - the last entry when now is after the end of the timeline
- *
- * @param {ExternalAccreditation['status']['timeline']} timeline - oldest first, never empty
- * @param {Date} now
- * @returns {AccreditationStatus}
- */
-const statusAt = (timeline, now) =>
-  (timeline.findLast(({ at }) => new Date(at) <= now) ?? timeline[0]).status
-
-/**
  * When Reg Accred last recorded a change to the status. Its history is in no
  * particular order, so this is the latest of them.
  *
@@ -323,7 +314,8 @@ const toExternalAccreditation = (summary, now, onDrop) => {
       accreditationNumber: summary.accreditationNumber,
       prnIssuance: { tonnageBand: summary.tonnageBand },
       status: {
-        current: statusAt(timeline, now),
+        // Before the timeline starts, its first status.
+        current: statusOn(timeline, utcCalendarDate(now)) ?? timeline[0].status,
         lastUpdatedAt: lastRecordedAt(summary.statusHistory),
         timeline
       },
