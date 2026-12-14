@@ -34,6 +34,9 @@ const OPENAPI_DOCUMENT = 'src/openapi/v1.json'
  * index, and lint-staged stages only the files that matched a glob, which an
  * unstaged document did not. So this task stages the document in both the
  * temporary index and the index the commit leaves behind.
+ *
+ * This copies what lint-staged's `gitWorkflow.updateIndex` does for the files
+ * it stages, and no test covers it, so re-check it when lint-staged changes.
  */
 const generateOpenApiDocument = {
   title: 'npm run openapi',
