@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { ObjectId } from 'mongodb'
 
 import {
@@ -48,10 +49,12 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   const fileUrl = (logId = summaryLogId) => `${summaryLogs}/${logId}/file`
 
   const createServer = async () => {
+    const laggingStores = createLaggingStores()
     const summaryLogsRepository =
-      createInMemorySummaryLogsRepository()(createMockLogger())
+      createInMemorySummaryLogsRepository(laggingStores)(createMockLogger())
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           buildReadOrganisationWithNumbersOf(organisation)
@@ -63,8 +66,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     return { server, summaryLogsRepository }
   }
 
-  const insertSubmitted = (summaryLogsRepository) =>
-    summaryLogsRepository.insert(
+  const insertSubmitted = async ({ server, summaryLogsRepository }) => {
+    await summaryLogsRepository.insert(
       summaryLogId,
       summaryLogFactory.submitted({
         ...numbers,
@@ -73,6 +76,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         file: { uri: 's3://re-ex-summary-logs/uploads/test-file.xlsx' }
       })
     )
+    await server.laggingStores.settled()
+  }
 
   const makeRequest = (server, logId = summaryLogId) =>
     server.inject({
@@ -88,7 +93,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   describe('when summary log exists and is submitted', () => {
     it('redirects to the download URL', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await insertSubmitted(summaryLogsRepository)
+      await insertSubmitted({ server, summaryLogsRepository })
 
       const response = await makeRequest(server)
 
@@ -99,7 +104,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('records an audit log entry for the download', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await insertSubmitted(summaryLogsRepository)
+      await insertSubmitted({ server, summaryLogsRepository })
 
       await makeRequest(server)
 
@@ -116,7 +121,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('logs the download with structured event data', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await insertSubmitted(summaryLogsRepository)
+      await insertSubmitted({ server, summaryLogsRepository })
 
       await makeRequest(server)
 
@@ -134,7 +139,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('names the download after the registration number', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await insertSubmitted(summaryLogsRepository)
+      await insertSubmitted({ server, summaryLogsRepository })
       const getDownloadUrl = vi.spyOn(summaryLogsRepository, 'getDownloadUrl')
 
       await makeRequest(server)
@@ -163,6 +168,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         toSummaryLogId(summaryLogId),
         summaryLogFactory.preprocessing(numbers)
       )
+      await server.laggingStores.settled()
 
       const response = await makeRequest(server)
 
@@ -208,7 +214,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     it('serves the file to a caller holding both scopes and no admin scope', async () => {
       const { server, summaryLogsRepository } = await createServer()
-      await insertSubmitted(summaryLogsRepository)
+      await insertSubmitted({ server, summaryLogsRepository })
 
       const response = await server.inject({
         method: 'GET',

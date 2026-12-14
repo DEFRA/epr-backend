@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, vi } from 'vitest'
+import { beforeEach, describe, expect } from 'vitest'
 import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { TestAPI } from 'vitest' */
@@ -12,7 +12,10 @@ import { seedOrganisations } from './seed-organisations.js'
  * }} ContractFixtures
  */
 
-/** @param {TestAPI<ContractFixtures>} it */
+/**
+ * @template {{ settled: () => Promise<void> }} R
+ * @param {TestAPI<ContractFixtures & { laggingStores: R }>} it
+ */
 export const testDeleteByOrganisationNumberBehaviour = (it) => {
   describe('deleteByOrganisationNumber', () => {
     /** @type {OrganisationsRepository} */
@@ -32,7 +35,9 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
       }
     )
 
-    it('deletes only the organisation holding the number', async () => {
+    it('deletes only the organisation holding the number', async ({
+      laggingStores
+    }) => {
       const deleted = buildOrganisation()
       const kept = buildOrganisation()
       await seedOrganisations(repository, deleted, kept)
@@ -41,17 +46,18 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(deleted.organisationNumber)
       ).resolves.toBe(1)
 
-      await vi.waitFor(() =>
-        expect(
-          repository.findByOrganisationNumber(deleted.organisationNumber)
-        ).resolves.toBeNull()
-      )
+      await laggingStores.settled()
+      await expect(
+        repository.findByOrganisationNumber(deleted.organisationNumber)
+      ).resolves.toBeNull()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })
     })
 
-    it('deletes nothing when no organisation holds the number', async () => {
+    it('deletes nothing when no organisation holds the number', async ({
+      laggingStores
+    }) => {
       const kept = buildOrganisation()
       const unheld = buildOrganisation()
       await seedOrganisations(repository, kept)
@@ -60,6 +66,7 @@ export const testDeleteByOrganisationNumberBehaviour = (it) => {
         repository.deleteByOrganisationNumber(unheld.organisationNumber)
       ).resolves.toBe(0)
 
+      await laggingStores.settled()
       await expect(
         repository.findByOrganisationNumber(kept.organisationNumber)
       ).resolves.toMatchObject({ id: kept.id })

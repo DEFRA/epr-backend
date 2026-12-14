@@ -39,7 +39,7 @@ import {
   SUMMARY_LOG_META_FIELDS
 } from '#domain/summary-logs/meta-fields.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 vi.mock('sqs-consumer')
 vi.mock('@aws-sdk/client-sqs', () => ({
@@ -122,6 +122,8 @@ describe('createCommandQueueConsumer', () => {
   let onSummaryLogUploaded
   let mockConsumer
   let eventHandlers
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
     eventHandlers = {}
@@ -143,7 +145,9 @@ describe('createCommandQueueConsumer', () => {
 
     logger = createMockLogger()
 
-    summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+    laggingStores = createLaggingStores()
+    summaryLogsRepository =
+      createInMemorySummaryLogsRepository(laggingStores)(logger)
 
     organisationAdministrationRepository = {}
     organisationReadRepository = {
@@ -373,7 +377,7 @@ describe('createCommandQueueConsumer', () => {
         'summary-123',
         summaryLogFactory.validating()
       )
-      await settled()
+      await laggingStores.settled()
 
       await createConsumer()
       const error = new Error('Timeout')
@@ -400,7 +404,7 @@ describe('createCommandQueueConsumer', () => {
         'summary-123',
         summaryLogFactory.submitting()
       )
-      await settled()
+      await laggingStores.settled()
 
       await createConsumer()
       const error = new Error('Timeout')
@@ -453,7 +457,7 @@ describe('createCommandQueueConsumer', () => {
         'summary-123',
         summaryLogFactory.validating()
       )
-      await settled()
+      await laggingStores.settled()
 
       await createConsumer()
       const error = new Error('Timeout')
@@ -484,7 +488,7 @@ describe('createCommandQueueConsumer', () => {
         'summary-123',
         summaryLogFactory.validating()
       )
-      await settled()
+      await laggingStores.settled()
 
       await createConsumer()
       const error = new Error('Timeout')
@@ -848,7 +852,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -906,7 +910,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validated()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -936,7 +940,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
           // The in-memory repo only throws Boom; an infra-level update failure
           // has no in-memory twin, so a throwing override exercises the catch.
           const updateError = new Error('Database error')
@@ -993,7 +997,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -1023,7 +1027,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -1052,7 +1056,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -1113,7 +1117,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validating()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',
@@ -1220,7 +1224,7 @@ describe('createCommandQueueConsumer', () => {
             'log-123',
             summaryLogFactory.validated()
           )
-          await settled()
+          await laggingStores.settled()
 
           const message = {
             MessageId: 'msg-123',

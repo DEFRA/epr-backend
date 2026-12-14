@@ -7,6 +7,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -35,14 +36,16 @@ describe('PUT /v1/organisations/{id}', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -55,6 +58,7 @@ describe('PUT /v1/organisations/{id}', () => {
     const fixture = buildOrganisation()
     const organisationId = fixture.id
     await organisationAdministrationRepository.insert(fixture)
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -136,6 +140,7 @@ describe('PUT /v1/organisations/{id}', () => {
       expect(updateResponse.statusCode).toBe(StatusCodes.OK)
       const updatedOrgResponseBody = JSON.parse(updateResponse.payload)
 
+      await server.laggingStores.timePassesBetweenRequests()
       const systemLogsResponse = await server.inject({
         method: 'GET',
         url: `/v1/system-logs/search?organisationNumber=${initialOrg.orgId}`,
@@ -511,14 +516,21 @@ describe('PUT /v1/organisations/{id}', () => {
 
   describe('unexpected repository errors', () => {
     it('returns 500 when the repository throws a non-Boom error', async () => {
-      const instance = createInMemoryOrganisationsRepository([])()
+      const laggingStores = createLaggingStores()
+      const instance = createInMemoryOrganisationsRepository(
+        [],
+        laggingStores
+      )()
       const fixture = buildOrganisation()
       await instance.insert(fixture)
+      await laggingStores.settled()
 
       const testServer = await createTestServer({
+        laggingStores,
         repositories: {
           organisationAdministrationRepository: instance,
-          systemLogsRepository: createInMemorySystemLogsRepository()
+          systemLogsRepository:
+            createInMemorySystemLogsRepository(laggingStores)
         }
       })
 
@@ -559,6 +571,7 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   const createOrgWithExporter = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -571,29 +584,34 @@ describe('PUT /v1/organisations/{id} overseas sites validation', () => {
   }
 
   beforeEach(async () => {
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
-    const overseasSitesRepoFactory = createInMemoryOverseasSitesRepository([
-      {
-        id: knownSiteId,
-        name: 'Test Reprocessing Site',
-        address: {
-          line1: '123 Rue de Test',
-          townOrCity: 'Paris'
-        },
-        country: 'France',
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    ])
+    const overseasSitesRepoFactory = createInMemoryOverseasSitesRepository(
+      [
+        {
+          id: knownSiteId,
+          name: 'Test Reprocessing Site',
+          address: {
+            line1: '123 Rue de Test',
+            townOrCity: 'Paris'
+          },
+          country: 'France',
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
+      ],
+      laggingStores
+    )
     overseasSitesRepository = overseasSitesRepoFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository(),
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores),
         overseasSitesRepository: overseasSitesRepoFactory
       }
     })
@@ -826,14 +844,16 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -845,6 +865,7 @@ describe('PUT /v1/organisations/{id} status change guard', () => {
   const createOrganisation = async () => {
     const fixture = buildOrganisation()
     await organisationAdministrationRepository.insert(fixture)
+    await server.laggingStores.settled()
 
     const fetchResponse = await server.inject({
       method: 'GET',
@@ -1059,6 +1080,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     registrationHistory = CREATED_ONLY,
     accreditationHistory = CREATED_ONLY
   } = {}) => {
+    const laggingStores = createLaggingStores()
     const fixture = /** @type {Organisation} */ (
       /** @type {unknown} */ (
         buildOrganisation({
@@ -1084,10 +1106,11 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository:
-          createInMemoryOrganisationsRepository([fixture]),
-        systemLogsRepository: createInMemorySystemLogsRepository()
+          createInMemoryOrganisationsRepository([fixture], laggingStores),
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
 
@@ -1115,10 +1138,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('suspended')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('suspended')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.updatedAt)
+      updated.accreditations[0].statusHistory.map((entry) => entry.updatedAt)
     ).toEqual([CREATED_AT, APPROVED_AT, CORRECTED_AT])
   })
 
@@ -1143,10 +1166,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.registrations[0].status).toBe('cancelled')
+    const updated = JSON.parse(response.payload)
+    expect(updated.registrations[0].status).toBe('cancelled')
     expect(
-      reloaded.registrations[0].statusHistory.map((entry) => entry.updatedAt)
+      updated.registrations[0].statusHistory.map((entry) => entry.updatedAt)
     ).toEqual([CREATED_AT, APPROVED_AT, CORRECTED_AT])
   })
 
@@ -1170,6 +1193,7 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
     )
     expect(response.statusCode).toBe(StatusCodes.OK)
 
+    await server.laggingStores.timePassesBetweenRequests()
     const systemLogsResponse = await server.inject({
       method: 'GET',
       url: `/v1/system-logs/search?organisationNumber=${org.orgId}`,
@@ -1206,10 +1230,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('cancelled')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('cancelled')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.status)
+      updated.accreditations[0].statusHistory.map((entry) => entry.status)
     ).toEqual(['created', 'approved', 'cancelled'])
   })
 
@@ -1238,8 +1262,8 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.registrations[0].status).toBe('rejected')
+    const updated = JSON.parse(response.payload)
+    expect(updated.registrations[0].status).toBe('rejected')
   })
 
   it('accepts adjacent entries with the same status — a repeat is not a transition', async () => {
@@ -1265,10 +1289,10 @@ describe('PUT /v1/organisations/{id} status history guard', () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    const reloaded = await getOrganisation(server, org.id)
-    expect(reloaded.accreditations[0].status).toBe('approved')
+    const updated = JSON.parse(response.payload)
+    expect(updated.accreditations[0].status).toBe('approved')
     expect(
-      reloaded.accreditations[0].statusHistory.map((entry) => entry.status)
+      updated.accreditations[0].statusHistory.map((entry) => entry.status)
     ).toEqual(['created', 'approved', 'approved'])
   })
 

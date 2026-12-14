@@ -8,7 +8,7 @@ import {
 } from '#domain/summary-logs/status.js'
 import Boom from '@hapi/boom'
 import {
-  createLaggingStore,
+  createLaggingStores,
   readSecondaryAtMinimumVersion
 } from '#common/helpers/lagging-store.js'
 import { parseSummaryLogUri } from './parse-uri.js'
@@ -124,6 +124,7 @@ const findById = (store) => {
   async function findSummaryLogById(id, minimumVersion) {
     const validatedId = validateId(id)
     return readSecondaryAtMinimumVersion(
+      store,
       () => toVersion(validatedId, store.secondary().get(validatedId)),
       minimumVersion
     )
@@ -146,7 +147,7 @@ const findByFileId =
  * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
- * @import { LaggingStore } from '#common/helpers/lagging-store.js'
+ * @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js'
  *
  * @typedef {{ version: number, summaryLog: StoredSummaryLog }} StoredVersion
  * @typedef {Map<SummaryLogId, StoredVersion>} SummaryLogStore
@@ -401,11 +402,15 @@ const transitionToSubmittingExclusive = (store) => async (logId) => {
  * Create an in-memory summary logs repository, whose reads lag every write as
  * reads from a MongoDB secondary do.
  *
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {import('./port.js').SummaryLogsRepositoryFactory}
  */
-export const createInMemorySummaryLogsRepository = () => {
+export const createInMemorySummaryLogsRepository = (
+  laggingStores = createLaggingStores()
+) => {
   /** @type {LaggingStore<SummaryLogStore>} */
-  const store = createLaggingStore(new Map())
+  const store = laggingStores.createStore(new Map())
 
   return (logger) => ({
     insert: insert(store),
