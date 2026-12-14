@@ -1,9 +1,14 @@
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
+import {
+  REPORT_STATUS,
+  REPORT_STATUS_SLOT
+} from '#reports/domain/report-status.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { beforeEach, describe, expect } from 'vitest'
 import {
   buildCreateReportParams,
   createAndSubmitReport,
+  DEFAULT_CHANGED_BY,
   DEFAULT_ORG_NUMBER,
   DEFAULT_REG_NUMBER,
   DEFAULT_REPORT_YEAR
@@ -150,6 +155,25 @@ export const testMarkSubmittedReportsRequiringResubmissionBehaviour = (it) => {
       await laggingStores.settled()
 
       const report = await repository.findReportById(activeId)
+      expect(report.resubmissionRequired).toBeUndefined()
+    })
+
+    it('does not flag a report unsubmitted after the reads last caught up', async () => {
+      const reportId = await createAndSubmitReport(repository, laggingStores)
+      await repository.updateReportStatus({
+        reportId,
+        version: 3,
+        status: REPORT_STATUS.READY_TO_SUBMIT,
+        slot: REPORT_STATUS_SLOT.UNSUBMITTED,
+        changedBy: DEFAULT_CHANGED_BY
+      })
+
+      const flagged = await callMark()
+
+      expect(flagged).toEqual([])
+      await laggingStores.settled()
+
+      const report = await repository.findReportById(reportId)
       expect(report.resubmissionRequired).toBeUndefined()
     })
 

@@ -59,41 +59,34 @@ const flagReport = async (
       [`${field}.${idempotencyKeyField}`]: { $ne: idempotencyKeyValue }
     },
     { $set: { [field]: value }, $inc: { version: 1 } },
-    {
-      returnDocument: 'after',
-      projection: {
-        _id: 0,
-        id: 1,
-        accreditationNumber: 1,
-        year: 1,
-        cadence: 1,
-        period: 1,
-        submissionNumber: 1
-      }
-    }
+    { returnDocument: 'after', projection: { _id: 0 } }
   )
 
   return doc && toFlaggedReport(doc)
 }
 
 /**
- * Flags every report that `selectFilter` matches, one conditional write at a
- * time, and returns the reports those writes flagged. Each write returns the
- * report it flagged, so the result never depends on a read that could lag
- * behind the writes. `selectFilter` must stop matching a report once it
- * carries any marker at `field`, so that each report is flagged at most once
- * and this returns.
+ * Flags every report that `selectFilter` matches and that carries no marker at
+ * `field` yet, one conditional write at a time, and returns the reports those
+ * writes flagged. Each write returns the report it flagged, so the result
+ * never depends on a read that could lag behind the writes. A report this
+ * flags carries a marker at `field` from then on, so no later write matches
+ * it, and this returns once no unmarked report is left.
  *
  * @param {Db} db
  * @param {FlagParams} params
  * @returns {Promise<FlaggedReport[]>}
  */
 const flagReportsByIdempotencyKey = async (db, params) => {
+  const unmarked = {
+    ...params,
+    selectFilter: { ...params.selectFilter, [params.field]: { $exists: false } }
+  }
   const flagged = []
-  let report = await flagReport(db, params)
+  let report = await flagReport(db, unmarked)
   while (report) {
     flagged.push(report)
-    report = await flagReport(db, params) // NOSONAR(javascript:S9382) each write must land before the next can pick a different report
+    report = await flagReport(db, unmarked) // NOSONAR(javascript:S9382) each write must land before the next can pick a different report
   }
   return flagged
 }
@@ -128,8 +121,7 @@ export const performMarkActiveReportsStaleForSummaryLog = async (
       registrationNumber,
       year,
       'status.currentStatus': { $in: [...ACTIVE_REPORT_STATUSES] },
-      'source.summaryLogId': { $ne: summaryLogId },
-      'stale.summaryLogChanged': { $exists: false }
+      'source.summaryLogId': { $ne: summaryLogId }
     },
     idempotencyKeyField: 'summaryLogId',
     idempotencyKeyValue: summaryLogId,
@@ -173,8 +165,7 @@ export const performMarkActiveReportsStaleForPrnCancellation = async (
   const flagged = await flagReportsByIdempotencyKey(db, {
     selectFilter: {
       ...slot,
-      'status.currentStatus': { $in: [...ACTIVE_REPORT_STATUSES] },
-      'stale.prnCancelled': { $exists: false }
+      'status.currentStatus': { $in: [...ACTIVE_REPORT_STATUSES] }
     },
     idempotencyKeyField: 'prnId',
     idempotencyKeyValue: prnId,
@@ -245,7 +236,10 @@ export const performMarkSubmittedReportsRequiringResubmission = async (
   const writes = await Promise.all(
     flaggedIds.map((id) =>
       flagReport(db, {
-        selectFilter: { id },
+        selectFilter: {
+          id,
+          'status.currentStatus': REPORT_STATUS.SUBMITTED
+        },
         idempotencyKeyField: 'summaryLogId',
         idempotencyKeyValue: summaryLogId,
         field: 'resubmissionRequired.closedPeriodRestated',

@@ -485,6 +485,7 @@ const markSubmittedReportsRequiringResubmission = async (
     store,
     (report) =>
       latestIds.has(report.id) &&
+      report.status.currentStatus === REPORT_STATUS.SUBMITTED &&
       report.resubmissionRequired?.closedPeriodRestated?.summaryLogId !==
         summaryLogId,
     (report) => ({

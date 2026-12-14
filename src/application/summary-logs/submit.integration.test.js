@@ -185,8 +185,8 @@ const buildTestOrg = (organisationId, registrationId) => {
  * SUBMITTING summary log, and returns everything needed to invoke and assert.
  *
  * @param {object} options
- * @param {import('#reports/repository/port.js').ReportsRepository} options.reportsRepository
- * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which the reports repository is in
+ * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs and reports repositories
+ * @param {import('#reports/repository/port.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
  * @param {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
  * @param {import('#domain/summary-logs/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
@@ -195,8 +195,11 @@ const buildTestOrg = (organisationId, registrationId) => {
  * @param {boolean} [options.accreditationHeldExternally] - hold the accreditation outside epr-backend, with no database id, as one from 2027 is
  */
 const setupSubmit = async ({
-  reportsRepository,
   laggingStores = createLaggingStores(),
+  reportsRepository = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )(),
   createdAt,
   data,
   loadsByReportingPeriod,
@@ -345,7 +348,6 @@ describe('submitSummaryLog reads the summary log at the version it is given', ()
   it('finds a summary log moved to submitting before the store has caught up', async () => {
     const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
       await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()(),
         createdAt: '2099-01-01T00:00:00.000Z'
       })
     const lagging = await summaryLogsRepository.findById(summaryLogId)
@@ -362,7 +364,6 @@ describe('submitSummaryLog reads the summary log at the version it is given', ()
   it('returns the summary log as a read at its version finds it', async () => {
     const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
       await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()(),
         createdAt: '2099-01-01T00:00:00.000Z'
       })
 
@@ -597,9 +598,7 @@ describe('submitSummaryLog resubmission flag source', () => {
 describe('submitSummaryLog stale flagging', () => {
   it('marks reports stale only once the summary log is submitted, so a report built in between reads it', async () => {
     const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
-      await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()()
-      })
+      await setupSubmit({})
     const update = vi.spyOn(summaryLogsRepository, 'update')
 
     await submitSummaryLog(summaryLogId, submittingVersion, deps)
@@ -745,7 +744,6 @@ describe('submitSummaryLog row-state numbers', () => {
         organisation,
         reportKey
       } = await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()(),
         accreditationId,
         accreditationNumber
       })
@@ -779,7 +777,6 @@ describe('submitSummaryLog for an accreditation held outside epr-backend', () =>
   const submitAndRead = async (accreditationHeldExternally) => {
     const { deps, summaryLogId, submittingVersion, summaryLog, reportKey } =
       await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()(),
         accreditationHeldExternally
       })
 
@@ -837,9 +834,7 @@ describe('submitSummaryLog for an accreditation held outside epr-backend', () =>
 describe('submitSummaryLog commits what validation saved', () => {
   it('supersedes a log validated before its commit was saved, committing nothing', async () => {
     const { deps, summaryLog, reportKey, summaryLogsRepository } =
-      await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()()
-      })
+      await setupSubmit({})
     const validatedBeforeRelease = toSummaryLogId(
       `before-${summaryLog.file.id}`
     )
@@ -871,9 +866,7 @@ describe('submitSummaryLog commits what validation saved', () => {
       summaryLog,
       submittingVersion,
       organisationReadRepository
-    } = await setupSubmit({
-      reportsRepository: createInMemoryReportsRepository()()
-    })
+    } = await setupSubmit({})
     const { findByOrganisationNumber } = organisationReadRepository
     vi.spyOn(
       organisationReadRepository,
@@ -907,7 +900,6 @@ describe('submitSummaryLog commits what validation saved', () => {
   it("stamps a registered-only submission's event with the submitter's name", async () => {
     const { deps, summaryLogId, submittingVersion, summaryLog } =
       await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()(),
         accreditationId: null,
         accreditationNumber: null
       })
