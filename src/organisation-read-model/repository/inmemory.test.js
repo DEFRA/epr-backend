@@ -11,6 +11,7 @@ import {
   buildReadOrganisation,
   buildReadReprocessorRegistration
 } from './read-model-test-data.js'
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   SEED_ACCREDITATION_YEAR,
@@ -54,18 +55,25 @@ const toReadOverseasSites = (sites) =>
   )
 
 /**
- * An exporter's seeded overseas sites as its accreditation lists them:
- * approved from their `approvedOn`, or pending without one.
+ * An exporter's seeded overseas sites as its accreditation lists them, by
+ * name and country: approved from their `approvedOn`, or pending without one.
  *
  * @param {OverseasSiteSeed[]} sites
  */
 const toReadAccreditedSites = (sites) =>
   Object.fromEntries(
-    sites.map(({ siteNumber, approvedOn }) => [
+    sites.map(({ siteNumber, name, approvedOn }) => [
       siteNumber,
-      approvedOn
-        ? { status: /** @type {const} */ ('approved'), approvedOn }
-        : { status: /** @type {const} */ ('pending') }
+      {
+        name,
+        country: SEEDED_SITE_ADDRESS.country,
+        ...(approvedOn
+          ? {
+              status: /** @type {const} */ ('approved'),
+              approvedOn: calendarDate(approvedOn)
+            }
+          : { status: /** @type {const} */ ('pending') })
+      }
     ])
   )
 

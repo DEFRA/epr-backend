@@ -5,6 +5,7 @@ import {
   EWC_CODES,
   RECYCLABLE_PROPORTION_METHODS,
   WASTE_DESCRIPTIONS,
+  WASTE_DESCRIPTIONS_2027,
   BASEL_CODES,
   EXPORT_CONTROLS,
   createRowIdSchema,
@@ -20,18 +21,21 @@ import {
   isAnswered,
   isDateNoLaterThan,
   YES_NO_VALUES,
-  ANSWERED_LATER_ON_LINKED_ROW
+  ANSWERED_LATER_ON_LINKED_ROW,
+  CHARACTER_LIMIT,
+  characterLimitSchemas
 } from '../shared/index.js'
 import {
   RECEIVED_LOADS_FIELDS as FIELDS,
   RECEIVED_LOADS_FIELDS_2027,
-  ROW_ID_MINIMUMS
+  ROW_ID_MINIMUMS,
+  SUPPLIER_FIELDS
 } from './fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { isFutureOverseasReceipt } from '#domain/summary-logs/future-dates.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 import {
   NET_WEIGHT_MESSAGES,
   validateNetWeight
@@ -79,6 +83,19 @@ const isOutsideItsAccreditations = (
     (isLiveOn(data[FIELDS.DATE_OF_EXPORT], accreditation) ||
       isLiveOn(data[FIELDS.DATE_OF_EXPORT], previousYearAccreditation))
   )
+
+/**
+ * The overseas sites of the accreditation the load was exported under: the
+ * previous year's when its export date is live under that one.
+ *
+ * @param {Record<string, any>} data
+ * @param {ClassificationContext} context
+ */
+const overseasSitesExportedUnder = (data, context) =>
+  context.previousYearAccreditation &&
+  isLiveOn(data[FIELDS.DATE_OF_EXPORT], context.previousYearAccreditation)
+    ? context.previousYearOverseasSites
+    : context.overseasSites
 
 const RECEIPT_COLUMNS = Object.freeze([
   FIELDS.DATE_RECEIVED_FOR_EXPORT,
@@ -145,12 +162,7 @@ const VALIDATED_SUPPLEMENTARY_FIELDS = [
  * WAS_THE_WASTE_STOPPED are read by classifyForWasteBalance below.
  */
 const NON_VALIDATED_SUPPLEMENTARY_FIELDS = [
-  FIELDS.SUPPLIER_NAME,
-  FIELDS.SUPPLIER_ADDRESS,
-  FIELDS.SUPPLIER_POSTCODE,
-  FIELDS.SUPPLIER_EMAIL,
-  FIELDS.SUPPLIER_PHONE_NUMBER,
-  FIELDS.ACTIVITIES_CARRIED_OUT_BY_SUPPLIER,
+  ...SUPPLIER_FIELDS,
   FIELDS.WAS_THE_WASTE_REFUSED,
   FIELDS.WAS_THE_WASTE_STOPPED,
   FIELDS.YOUR_REFERENCE,
@@ -188,6 +200,28 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
     processingType: PROCESSING_TYPES.EXPORTER,
     rowIdField: FIELDS.ROW_ID
   }),
+
+  /** Headings of the 2026 template (V5.1). */
+  identifyingColumns: Object.freeze([
+    { field: FIELDS.ROW_ID, heading: 'Row ID' },
+    {
+      field: FIELDS.DATE_RECEIVED_FOR_EXPORT,
+      heading: 'Date received for export'
+    },
+    {
+      field: FIELDS.TONNAGE_RECEIVED_FOR_EXPORT,
+      heading:
+        'Tonnage of UK packaging waste received for export (Automatically calculated)'
+    },
+    { field: FIELDS.DATE_OF_EXPORT, heading: 'Date of export' },
+    {
+      field: FIELDS.CONTAINER_NUMBER,
+      heading:
+        'Container or trailer number, or IMO vessel number if bulk shipment'
+    },
+    { field: FIELDS.OSR_ID, heading: "Approved overseas reprocessor's ID" },
+    { field: FIELDS.YOUR_REFERENCE, heading: 'Your reference' }
+  ]),
 
   requiredHeaders: [
     ...WASTE_BALANCE_FIELDS,
@@ -283,7 +317,6 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
     /** @type {Record<string, any>} */ data,
     /** @type {ClassificationContext} */ context
   ) => {
-    const { overseasSites } = context
     const missingResult = checkRequiredFields(
       data,
       WASTE_BALANCE_CONTENT_FIELDS,
@@ -323,6 +356,7 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
       }
     }
 
+    const overseasSites = overseasSitesExportedUnder(data, context)
     if (overseasSites !== ORS_VALIDATION_DISABLED) {
       const ors = overseasSites[toThreeDigitId(data[FIELDS.OSR_ID])]
       // VAL015: OSR_ID is not one of the registration's overseas sites.
@@ -365,20 +399,20 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
   }
 }
 
-/** @import {PreviousYearRowCompletionAt} from '#domain/summary-logs/linked-row.js' */
+/** @import {CompleteConditionMet} from '#domain/summary-logs/linked-row.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
 /**
  * @param {Record<string, unknown>} row
  * @param {Year} year
- * @returns {readonly PreviousYearRowCompletionAt[]}
+ * @returns {readonly CompleteConditionMet<ReceivedLoadsField>[]}
  */
-const receivedLoadCompletionsOf = (row, year) => [
+const completeConditionsMetBy = (row, year) => [
   ...(isDateNoLaterThan(row[FIELDS.DATE_RECEIVED_BY_OSR], year)
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-          field: FIELDS.DATE_RECEIVED_BY_OSR
+          condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+          reportedOn: FIELDS.DATE_RECEIVED_BY_OSR
         }
       ]
     : []),
@@ -390,29 +424,12 @@ const receivedLoadCompletionsOf = (row, year) => [
     isAnswered(row[FIELDS.WAS_THE_WASTE_STOPPED]))
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-          field: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+          condition: COMPLETE_CONDITION.REPATRIATED,
+          reportedOn: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
         }
       ]
     : [])
 ]
-
-/**
- * @param {Record<string, unknown>} row
- * @returns {readonly ReceivedLoadsField[]}
- */
-const receivedLoadMissingFieldsOf = (row) => {
-  const isTonnageExported = isAnswered(
-    row[FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED]
-  )
-  const isExported = isAnswered(row[FIELDS.DATE_OF_EXPORT])
-  return [
-    ...RECEIPT_COLUMNS,
-    ...(isTonnageExported ? [FIELDS.DATE_OF_EXPORT] : []),
-    ...(isTonnageExported || isExported ? [FIELDS.BASEL_EXPORT_CODE] : []),
-    ...(isExported ? [FIELDS.OSR_ID] : [])
-  ].filter((field) => !isAnswered(row[field]))
-}
 
 const CALCULATED_COLUMNS = Object.freeze([
   FIELDS.NET_WEIGHT,
@@ -423,9 +440,10 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
   ...RECEIVED_LOADS_FOR_EXPORT,
   linking: {
     previousYearRowIdField: RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID,
-    // The whole export group, not only the date of export: a load received
-    // for export in one year can be exported in the next.
+    previousYearTable: RECEIVED_LOADS_FOR_EXPORT,
     suppliableOnLinkedRow: [
+      // The whole export group, not only the date of export: a load received
+      // for export in one year can be exported in the next.
       FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
       FIELDS.DATE_OF_EXPORT,
       FIELDS.BASEL_EXPORT_CODE,
@@ -446,19 +464,53 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       FIELDS.OSR_COUNTRY,
       FIELDS.TONNAGE_RECEIVED_BY_OSR,
       FIELDS.BILL_OF_LANDING_REFERENCE_NUMBER,
-      FIELDS.CUSTOMS_DECLARATION_NUMBER
+      FIELDS.CUSTOMS_DECLARATION_NUMBER,
+      FIELDS.YOUR_REFERENCE,
+      FIELDS.WEIGHBRIDGE_TICKET,
+      FIELDS.WASTE_TRANSFER_NOTE,
+      FIELDS.LOADING_SITE_NAME,
+      FIELDS.LOADING_SITE_ADDRESS,
+      FIELDS.LOADING_SITE_POSTCODE,
+      FIELDS.LOADING_SITE_EMAIL,
+      FIELDS.LOADING_SITE_PHONE_NUMBER,
+      FIELDS.CARRIER_NAME,
+      FIELDS.CBD,
+      FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER,
+      // A receipt column, but the 2026 template has no column for it
+      RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID
     ],
     mayDifferBeforeCorrectionDeadline: CALCULATED_COLUMNS,
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
+    dateOfExportField: FIELDS.DATE_OF_EXPORT,
     prefilledOnLinkedRow: {
       [FIELDS.WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE]: YES_NO_VALUES.NO
+    },
+    exported: {
+      tonnageField: FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+      dateField: FIELDS.DATE_OF_EXPORT
     },
     receivedOverseas: {
       dateField: FIELDS.DATE_RECEIVED_BY_OSR,
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
     },
-    completionsOf: receivedLoadCompletionsOf,
-    missingFieldsOf: receivedLoadMissingFieldsOf
+    completeConditionsMetBy,
+    requiredOnPreviousYearRow: [
+      { require: RECEIPT_COLUMNS },
+      {
+        whenAnyOf: [FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED],
+        require: [FIELDS.DATE_OF_EXPORT, FIELDS.BASEL_EXPORT_CODE]
+      },
+      {
+        whenAnyOf: [FIELDS.DATE_OF_EXPORT],
+        require: [
+          FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+          FIELDS.BASEL_EXPORT_CODE,
+          FIELDS.OSR_ID
+        ]
+      }
+    ],
+    // Reported by the receipt date, which a linked row takes from the previous year
+    belongsOnPreviousYearRow: SUPPLIER_FIELDS
   },
   requiredHeaders: [
     ...RECEIVED_LOADS_FOR_EXPORT.requiredHeaders,
@@ -470,6 +522,28 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     ).optional(),
     [RECEIVED_LOADS_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
     [RECEIVED_LOADS_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
-    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema()
+    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema(),
+    [FIELDS.DESCRIPTION_WASTE]: createEnumFieldSchema(
+      WASTE_DESCRIPTIONS_2027,
+      MESSAGES.MUST_BE_VALID_WASTE_DESCRIPTION
+    ),
+    ...characterLimitSchemas(
+      {
+        [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
+        [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.YOUR_REFERENCE]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.WEIGHBRIDGE_TICKET]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.WASTE_TRANSFER_NOTE]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER]:
+          CHARACTER_LIMIT.VEHICLE_REGISTRATION,
+        [FIELDS.BILL_OF_LANDING_REFERENCE_NUMBER]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.CUSTOMS_DECLARATION_NUMBER]:
+          CHARACTER_LIMIT.CUSTOMS_DECLARATION_NUMBER
+      },
+      {
+        [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
+        [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
+      }
+    )
   })
 }

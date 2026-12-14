@@ -1,13 +1,13 @@
 import { describe, beforeEach, expect } from 'vitest'
 
-import { anotherOrganisationNumber } from '#waste-records/repository/test-data.js'
+import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
 import { LEDGER_EVENT_KIND } from '../ledger-schema.js'
 import {
   buildLedgerId,
   buildPrnCreatedEvent,
   buildPrnCancelledAfterIssueEvent
-} from '../ledger-test-data.js'
+} from '../ledger-test-helpers.js'
 
 export const testFindEventsByPrnIdAfterBehaviour = (it) => {
   describe('findEventsByPrnIdAfter', () => {

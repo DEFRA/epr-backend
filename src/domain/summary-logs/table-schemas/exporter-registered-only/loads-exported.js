@@ -15,16 +15,17 @@ import {
   DROPDOWN_PLACEHOLDER,
   MESSAGES,
   BASEL_CODES,
-  isAnswered,
   isDateNoLaterThan,
   isNo,
   isYes,
-  ANSWERED_LATER_ON_LINKED_ROW
+  ANSWERED_LATER_ON_LINKED_ROW,
+  CHARACTER_LIMIT,
+  characterLimitSchemas
 } from '../shared/index.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 const ALL_FIELDS = Object.values(FIELDS)
 
 /**
@@ -43,6 +44,23 @@ export const LOADS_EXPORTED = {
     processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
     rowIdField: FIELDS.ROW_ID
   }),
+
+  /** Headings of the 2026 template (V2.1). */
+  identifyingColumns: Object.freeze([
+    { field: FIELDS.ROW_ID, heading: 'Row ID' },
+    {
+      field: FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+      heading:
+        'Tonnage of UK packaging waste exported (Recyclable proportion only)'
+    },
+    { field: FIELDS.DATE_OF_EXPORT, heading: 'Date of export' },
+    { field: FIELDS.OSR_ID, heading: "Registered overseas reprocessor's ID" },
+    {
+      field: FIELDS.CONTAINER_NUMBER,
+      heading:
+        'Container or trailer number, or IMO vessel number if bulk shipment'
+    }
+  ]),
 
   /**
    * VAL008: All columns that must be present in the uploaded file
@@ -83,7 +101,7 @@ export const LOADS_EXPORTED = {
     .prefs({ abortEarly: false })
 }
 
-/** @import {PreviousYearRowCompletionAt} from '#domain/summary-logs/linked-row.js' */
+/** @import {CompleteConditionMet} from '#domain/summary-logs/linked-row.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {LoadsExportedField} from './fields.js' */
 
@@ -94,16 +112,16 @@ export const LOADS_EXPORTED = {
  *
  * @param {Record<string, unknown>} row
  * @param {Year} year
- * @returns {readonly PreviousYearRowCompletionAt[]}
+ * @returns {readonly CompleteConditionMet<LoadsExportedField | typeof LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID>[]}
  */
-const loadExportedCompletionsOf = (row, year) => {
+const completeConditionsMetBy = (row, year) => {
   const refused = row[FIELDS.WAS_THE_WASTE_REFUSED]
   const stopped = row[FIELDS.WAS_THE_WASTE_STOPPED]
   if (isNo(refused) && isNo(stopped)) {
     return [
       {
-        completion: PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR,
-        field: LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID
+        condition: COMPLETE_CONDITION.RECEIVED_BY_OSR,
+        reportedOn: LOADS_EXPORTED_FIELDS_2027.PREVIOUS_YEAR_ROW_ID
       }
     ]
   }
@@ -114,8 +132,8 @@ const loadExportedCompletionsOf = (row, year) => {
     )
     ? [
         {
-          completion: PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED,
-          field: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+          condition: COMPLETE_CONDITION.REPATRIATED,
+          reportedOn: FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
         }
       ]
     : []
@@ -127,20 +145,6 @@ const EXPORT_DETAIL_COLUMNS = Object.freeze([
   FIELDS.OSR_ID
 ])
 
-const EXPORT_COLUMNS = Object.freeze([
-  ...EXPORT_DETAIL_COLUMNS,
-  FIELDS.BASEL_EXPORT_CODE
-])
-
-/**
- * @param {Record<string, unknown>} row
- * @returns {readonly LoadsExportedField[]}
- */
-const loadExportedMissingFieldsOf = (row) =>
-  EXPORT_DETAIL_COLUMNS.some((field) => isAnswered(row[field]))
-    ? EXPORT_COLUMNS.filter((field) => !isAnswered(row[field]))
-    : []
-
 export const LOADS_EXPORTED_2027 = {
   ...LOADS_EXPORTED,
   linking: {
@@ -148,13 +152,28 @@ export const LOADS_EXPORTED_2027 = {
     suppliableOnLinkedRow: [
       FIELDS.WAS_THE_WASTE_REFUSED,
       FIELDS.WAS_THE_WASTE_STOPPED,
-      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
+      FIELDS.OSR_NAME,
+      FIELDS.OSR_COUNTRY,
+      FIELDS.CUSTOMS_CODES,
+      FIELDS.CONTAINER_NUMBER,
+      // The 2026 template has no column for these, so only the linked row can give them
+      LOADS_EXPORTED_FIELDS_2027.EXIT_PORT,
+      LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
+    dateOfExportField: FIELDS.DATE_OF_EXPORT,
+    previousYearTable: LOADS_EXPORTED,
     prefilledOnLinkedRow: {},
-    completionsOf: loadExportedCompletionsOf,
-    missingFieldsOf: loadExportedMissingFieldsOf
+    completeConditionsMetBy,
+    requiredOnPreviousYearRow: [
+      {
+        whenAnyOf: EXPORT_DETAIL_COLUMNS,
+        require: [...EXPORT_DETAIL_COLUMNS, FIELDS.BASEL_EXPORT_CODE]
+      }
+    ],
+    belongsOnPreviousYearRow: []
   },
   requiredHeaders: [
     ...LOADS_EXPORTED.requiredHeaders,
@@ -165,6 +184,16 @@ export const LOADS_EXPORTED_2027 = {
       ROW_ID_MINIMUMS.LOADS_EXPORTED
     ).optional(),
     [LOADS_EXPORTED_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
-    [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema()
+    [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
+    ...characterLimitSchemas(
+      {
+        [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
+        [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE
+      },
+      {
+        [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
+        [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
+      }
+    )
   })
 }

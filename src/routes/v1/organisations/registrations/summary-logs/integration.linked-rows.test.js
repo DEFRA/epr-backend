@@ -1,20 +1,25 @@
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
+import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
+import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { MATERIAL } from '#domain/organisations/model.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import { aggregateWasteBalanceTable } from '#market-insights/application/waste-balance-table.js'
 import { asOperator } from '#test/inject-auth.js'
 import { DATABASE_NAME, it as mongoIt } from '#vite/fixtures/mongo-client.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
-import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
-import { createTonnageQuery } from '#waste-records/repository/tonnage-query.mongodb.js'
+import {
+  createMongoSummaryLogRowStatesRepository,
+  createMongoTonnageQuery
+} from '#waste-records/test-support.js'
 
 import {
   accredited2026Log,
@@ -40,7 +45,7 @@ import {
 } from './integration-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
-const YEAR = toYear(2027)
+const CURRENT_YEAR = toYear(2027)
 
 const EXPORTED_IN_DECEMBER_2026 = {
   ...EXPORTED_IN_JANUARY_2027,
@@ -119,7 +124,7 @@ const monthlyReport = async (env, year, month) => {
  */
 const tonnageMonitoring = (db, env, year) =>
   aggregateTonnageByMaterial(
-    createTonnageQuery(db),
+    createMongoTonnageQuery(db).findRegistrationTonnages,
     env.ledgerRepository,
     env.organisationReadRepository,
     year
@@ -190,7 +195,7 @@ describe('2027 rows linked to a 2026 row', () => {
       allowFutureDates()
       return setupWasteBalanceIntegrationEnvironment({
         processingType: 'exporter',
-        year: YEAR,
+        year: CURRENT_YEAR,
         previousYearAccreditationNumber: PREVIOUS_YEAR_ACCREDITATION_NUMBER,
         ...repositories
       })
@@ -200,7 +205,12 @@ describe('2027 rows linked to a 2026 row', () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
-      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
 
       expect(await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')).toEqual(
         expect.objectContaining({
@@ -231,17 +241,63 @@ describe('2027 rows linked to a 2026 row', () => {
       expect((await getWasteBalance(env)).amount).toBe(100)
     })
 
+    it('accepts a 2026 reference over the 2027 character limit that the linked row takes from the 2026 row', async () => {
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ yourReference: 'PO-2026-000123456789-A' })
+      )
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ yourReference: null })])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+    })
+
+    it('rejects a container number over the 2027 character limit that the linked row supplies', async () => {
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+      const containerNumber = 'MSKU-1234567-2027-0001'
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ containerNumber })])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toContainEqual(
+        expect.objectContaining({
+          code: 'VALUE_OUT_OF_RANGE',
+          location: expect.objectContaining({ header: 'CONTAINER_NUMBER' }),
+          actual: containerNumber
+        })
+      )
+    })
+
     it('reports a load received in December 2026 in that month and its January 2027 export in January 2027', async () => {
       afterJanuary2027()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
-      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
 
       expect(await monthlyReport(env, PREVIOUS_YEAR, 12)).toEqual({
         received: 850,
         exported: 0
       })
-      expect(await monthlyReport(env, YEAR, 1)).toEqual({
+      expect(await monthlyReport(env, CURRENT_YEAR, 1)).toEqual({
         received: 0,
         exported: 100
       })
@@ -259,7 +315,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
@@ -278,7 +334,8 @@ describe('2027 rows linked to a 2026 row', () => {
       expect((await getWasteBalance(previousYearOf(env))).amount).toBe(0)
     })
 
-    it('does not credit a load exported in December 2026 and refused on a linked 2027 row', async () => {
+    it('does not credit a load exported in December 2026 and refused on a linked 2027 row, uploaded once 2026 has closed', async () => {
+      afterThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -293,7 +350,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -329,7 +386,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
@@ -359,7 +416,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
@@ -382,7 +439,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           { rowId: 1001, exportDate: '2026-12-28', exportTonnage: 100 }
@@ -404,7 +461,7 @@ describe('2027 rows linked to a 2026 row', () => {
         )
         await submitted(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
         )
@@ -414,7 +471,7 @@ describe('2027 rows linked to a 2026 row', () => {
       it('the waste records export, as counting towards 2027 and not 2026', async () => {
         const env = await submittedAcrossTheYearEnd()
 
-        expect(await exportedBalanceCells(env, YEAR)).toEqual([
+        expect(await exportedBalanceCells(env, CURRENT_YEAR)).toEqual([
           ['1001', 'true', '25', '']
         ])
         expect(await exportedBalanceCells(env, PREVIOUS_YEAR)).toEqual([
@@ -485,7 +542,7 @@ describe('2027 rows linked to a 2026 row', () => {
           received: 850,
           exported: 25
         })
-        expect(await monthlyReport(env, YEAR, 1)).toEqual({
+        expect(await monthlyReport(env, CURRENT_YEAR, 1)).toEqual({
           received: 0,
           exported: 0
         })
@@ -505,7 +562,7 @@ describe('2027 rows linked to a 2026 row', () => {
             tonnage: 25
           })
           expect(report2026.total).toBe(25)
-          expect((await tonnageMonitoring(db, env, YEAR)).total).toBe(0)
+          expect((await tonnageMonitoring(db, env, CURRENT_YEAR)).total).toBe(0)
         }
       )
     })
@@ -528,7 +585,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow(RECEIVED_OVERSEAS_IN_2027)])
       )
@@ -551,7 +608,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow({ containerNumber: null })])
       )
@@ -568,7 +625,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -602,7 +659,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({ dateReceived: '2027-01-02', grossWeight: 600 })
@@ -637,7 +694,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({ ...EXPORTED_IN_DECEMBER_2026, exportTonnage: 25 })
@@ -647,7 +704,59 @@ describe('2027 rows linked to a 2026 row', () => {
       expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     })
 
-    it('accepts a linked row that records a 2026 load as refused in 2027', async () => {
+    describe('metrics', () => {
+      it('records the linked rows of a 2027 upload, and no rejection when they pass', async () => {
+        const recordLinkedRows = vi.spyOn(summaryLogMetrics, 'recordLinkedRows')
+        const recordRejectedLinkedRows = vi.spyOn(
+          summaryLogMetrics,
+          'recordRejectedLinkedRows'
+        )
+        const env = await setup()
+        await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+        await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([linkedRow(), { rowId: 1002 }])
+        )
+
+        expect(recordLinkedRows).toHaveBeenCalledExactlyOnceWith(
+          { processingType: PROCESSING_TYPES.EXPORTER },
+          1
+        )
+        expect(recordRejectedLinkedRows).not.toHaveBeenCalled()
+      })
+
+      it('records a linked row rejected for giving different values once under that error code', async () => {
+        beforeThe2026CorrectionDeadline()
+        const recordRejectedLinkedRows = vi.spyOn(
+          summaryLogMetrics,
+          'recordRejectedLinkedRows'
+        )
+        const env = await setup()
+        await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+        await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([
+            linkedRow({ dateReceived: '2027-01-02', grossWeight: 600 })
+          ])
+        )
+
+        expect(recordRejectedLinkedRows).toHaveBeenCalledExactlyOnceWith(
+          {
+            processingType: PROCESSING_TYPES.EXPORTER,
+            errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_VALUE_DIFFERS
+          },
+          1
+        )
+      })
+    })
+
+    it('rejects a linked row that records a load exported in December 2026 as refused, on that cell, while 2026 can still be corrected', async () => {
       beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
@@ -659,7 +768,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -670,7 +779,23 @@ describe('2027 rows linked to a 2026 row', () => {
         ])
       )
 
-      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED',
+          actual: 'Yes',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          affectedReport: { year: 2026, cadence: 'monthly', period: 12 },
+          location: expect.objectContaining({
+            header: 'WAS_THE_WASTE_REFUSED',
+            rowId: '1001'
+          })
+        })
+      ])
+      expect(
+        await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      ).toBeUndefined()
     })
 
     it('rejects a 2026 refused load given as not refused on the linked row, on that cell, while 2026 can still be corrected', async () => {
@@ -685,7 +810,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -730,7 +855,7 @@ describe('2027 rows linked to a 2026 row', () => {
         )
         return upload(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           accredited2027Log([
             linkedRow({
@@ -807,7 +932,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow({ exportDate: '2026-12-28' })])
       )
@@ -846,7 +971,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
         const validated = await upload(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           accredited2027Log([linkedRow({ exportDate: '2026-12-28' })])
         )
@@ -867,7 +992,12 @@ describe('2027 rows linked to a 2026 row', () => {
         })
       )
 
-      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
 
       const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
       expect(row?.data).toEqual(
@@ -904,7 +1034,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow({ exportTonnage: 3.7 })])
       )
@@ -922,7 +1052,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           { rowId: 1001, previousYearRowId: 1999, exportTonnage: 100 }
@@ -955,7 +1085,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow(),
@@ -981,7 +1111,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow(), linkedRow({ rowId: 1002 })])
       )
@@ -1012,11 +1142,16 @@ describe('2027 rows linked to a 2026 row', () => {
     it('rejects a new row linking a 2026 row a submitted 2027 row already links, even placed above it', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
-      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027-resubmitted',
         accredited2027Log([linkedRow({ rowId: 1002 }), linkedRow()])
       )
@@ -1047,7 +1182,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -1092,7 +1227,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({
@@ -1130,7 +1265,7 @@ describe('2027 rows linked to a 2026 row', () => {
         )
         const validated = await upload(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           accredited2027Log([linkedRow()])
         )
@@ -1172,6 +1307,136 @@ describe('2027 rows linked to a 2026 row', () => {
       })
     })
 
+    describe('supplier details the 2027 row gives where the 2026 row has none', () => {
+      /**
+       * @param {string} uploadedAt
+       * @param {Record<string, string | null>} previousYearSupplier
+       * @param {Record<string, string>} supplier
+       */
+      const uploadLinkedOn = async (
+        uploadedAt,
+        previousYearSupplier,
+        supplier
+      ) => {
+        uploadOn(uploadedAt)
+        const env = await setup()
+        await submitted(
+          env,
+          PREVIOUS_YEAR,
+          'log-2026',
+          accredited2026Log(previousYearSupplier)
+        )
+        const validated = await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([linkedRow(supplier)])
+        )
+        return { env, validated }
+      }
+
+      /**
+       * @param {string} header
+       * @param {string} actual
+       */
+      const missingDataOn = (header, actual) => ({
+        code: 'PREVIOUS_YEAR_LINK',
+        errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+        actual,
+        expected: 2026,
+        previousYearRowId: '1500',
+        deadline: '2027-02-27',
+        location: expect.objectContaining({
+          sheet: 'Exported (sections 1, 2 and 3)',
+          table: 'RECEIVED_LOADS_FOR_EXPORT',
+          row: 8,
+          rowId: '1001',
+          header
+        })
+      })
+
+      it.each([
+        { key: 'supplierName', header: 'SUPPLIER_NAME', value: 'Supplier Co' },
+        {
+          key: 'supplierAddress',
+          header: 'SUPPLIER_ADDRESS',
+          value: '1 Supplier Street'
+        },
+        {
+          key: 'supplierPostcode',
+          header: 'SUPPLIER_POSTCODE',
+          value: 'SU1 2PP'
+        },
+        {
+          key: 'supplierEmail',
+          header: 'SUPPLIER_EMAIL',
+          value: 'supplier@example.com'
+        },
+        {
+          key: 'supplierPhone',
+          header: 'SUPPLIER_PHONE_NUMBER',
+          value: '0123456789'
+        },
+        {
+          key: 'activitiesCarriedOutBySupplier',
+          header: 'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER',
+          value: 'Baling'
+        }
+      ])(
+        'rejects $header until 27 February 2027, with nothing stored',
+        async ({ key, header, value }) => {
+          const { env, validated } = await uploadLinkedOn(
+            '2027-02-27T23:59:59.000Z',
+            { [key]: null },
+            { [key]: value }
+          )
+
+          expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+          expect(validated.validation.failures).toStrictEqual([
+            missingDataOn(header, value)
+          ])
+          expect(
+            await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+          ).toBeUndefined()
+        }
+      )
+
+      it('rejects each supplier detail the 2027 row gives on its own cell', async () => {
+        const { validated } = await uploadLinkedOn(
+          '2027-02-27T23:59:59.000Z',
+          { supplierName: null, supplierPostcode: null },
+          { supplierName: 'Supplier Co', supplierPostcode: 'SU1 2PP' }
+        )
+
+        expect(validated.validation.failures).toStrictEqual([
+          missingDataOn('SUPPLIER_NAME', 'Supplier Co'),
+          missingDataOn('SUPPLIER_POSTCODE', 'SU1 2PP')
+        ])
+      })
+
+      it('accepts a supplier name the 2027 row gives from 28 February 2027, keeping the 2026 blank', async () => {
+        uploadOn('2027-02-28T00:00:00.000Z')
+        const env = await setup()
+        await submitted(
+          env,
+          PREVIOUS_YEAR,
+          'log-2026',
+          accredited2026Log({ supplierName: null })
+        )
+
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          accredited2027Log([linkedRow({ supplierName: 'Supplier Co' })])
+        )
+
+        expect(
+          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
+        ).toEqual(expect.objectContaining({ SUPPLIER_NAME: null }))
+      })
+    })
+
     it('rejects a link to a 2026 load exported with no overseas reprocessor, on its OSR ID, even when the 2027 row gives one', async () => {
       const env = await setup()
       await submitted(
@@ -1183,7 +1448,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           linkedRow({ exportTonnage: null, exportDate: null, osrId: 100 })
@@ -1204,13 +1469,59 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
     })
 
+    it('rejects a link to a 2026 load with a tonnage exported but no date, on its date of export, when the 2027 row gives the date', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setup()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026Log({ exportTonnage: 25 })
+      )
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(
+        validated.validation.failures.map(
+          ({ errorCode, previousYearRowId, deadline, location }) => ({
+            errorCode,
+            previousYearRowId,
+            deadline,
+            header: location.header
+          })
+        )
+      ).toStrictEqual([
+        {
+          errorCode: 'PREVIOUS_YEAR_ROW_EXPORTED_WITHOUT_DATE',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          header: 'DATE_OF_EXPORT'
+        },
+        {
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          previousYearRowId: '1500',
+          deadline: '2027-02-27',
+          header: 'BASEL_EXPORT_CODE'
+        }
+      ])
+      expect(
+        await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      ).toBeUndefined()
+    })
+
     it('rejects a row that names a 2026 row but has no row ID', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([linkedRow({ rowId: null })])
       )
@@ -1230,7 +1541,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           { rowId: 1001, previousYearRowId: 1999, tonnageReceived: 850.01 }
@@ -1252,7 +1563,12 @@ describe('2027 rows linked to a 2026 row', () => {
         accredited2026Log({ prnIssued: 'Yes' })
       )
 
-      await submitted(env, YEAR, 'log-2027', accredited2027Log([linkedRow()]))
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow()])
+      )
 
       expect(
         (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))
@@ -1264,6 +1580,107 @@ describe('2027 rows linked to a 2026 row', () => {
         })
       )
       expect((await getWasteBalance(env)).amount).toBe(0)
+    })
+
+    describe('a weighbridge ticket the 2027 row gives', () => {
+      /**
+       * @param {string | null} previousYearWeighbridgeTicket
+       */
+      const setupWith2026WeighbridgeTicket = async (
+        previousYearWeighbridgeTicket
+      ) => {
+        const env = await setup()
+        await submitted(
+          env,
+          PREVIOUS_YEAR,
+          'log-2026',
+          accredited2026Log({
+            weighbridgeTicket: previousYearWeighbridgeTicket
+          })
+        )
+        return env
+      }
+
+      const linkedWithWeighbridgeTicket = accredited2027Log([
+        linkedRow({ weighbridgeTicket: 'WB2027' })
+      ])
+
+      it('keeps a weighbridge ticket the 2027 row gives where the 2026 row has none', async () => {
+        beforeThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket(null)
+
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+        expect(row?.data.WEIGHBRIDGE_TICKET).toBe('WB2027')
+        expect(row?.link?.suppliedFields).toContain('WEIGHBRIDGE_TICKET')
+      })
+
+      it('rejects a weighbridge ticket the 2027 row gives differently from the 2026 row, until 27 February 2027', async () => {
+        beforeThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket('WB123')
+
+        const validated = await upload(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+        expect(validated.validation.failures).toStrictEqual([
+          expect.objectContaining({
+            errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS',
+            actual: 'WB2027',
+            expected: 2026,
+            previousYearRowId: '1500',
+            deadline: '2027-02-27',
+            location: expect.objectContaining({
+              rowId: '1001',
+              header: 'WEIGHBRIDGE_TICKET'
+            })
+          })
+        ])
+      })
+
+      it('uses a weighbridge ticket the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
+        afterThe2026CorrectionDeadline()
+        const env = await setupWith2026WeighbridgeTicket('WB123')
+
+        await submitted(
+          env,
+          CURRENT_YEAR,
+          'log-2027',
+          linkedWithWeighbridgeTicket
+        )
+
+        expect(
+          (await storedRow(env, ledgerIdOf(env), 'log-2027', '1001'))?.data
+            .WEIGHBRIDGE_TICKET
+        ).toBe('WB2027')
+      })
+    })
+
+    it('keeps a DWT supply ID the 2027 row gives, which the 2026 template has no column for', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setup()
+      await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        accredited2027Log([linkedRow({ dwtSupplyId: 'DWT-2026-00054321' })])
+      )
+
+      const row = await storedRow(env, ledgerIdOf(env), 'log-2027', '1001')
+      expect(row?.data.DWT_SUPPLY_ID).toBe('DWT-2026-00054321')
+      expect(row?.link?.suppliedFields).toContain('DWT_SUPPLY_ID')
     })
   })
 
@@ -1302,12 +1719,12 @@ describe('2027 rows linked to a 2026 row', () => {
       allowFutureDates()
       const env = await setupWasteBalanceIntegrationEnvironment({
         processingType: 'exporter',
-        year: YEAR
+        year: CURRENT_YEAR
       })
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         accredited2027Log([
           { rowId: 1001, exportDate: '2026-12-28', exportTonnage: 100 }
@@ -1328,12 +1745,13 @@ describe('2027 rows linked to a 2026 row', () => {
   })
 
   describe('a registered-only exporter', () => {
-    it('fills in the export from the 2026 row and keeps the supplied refusal', async () => {
+    it('fills in the export from the 2026 row and keeps the supplied refusal, once 2026 has closed', async () => {
+      uploadOn('2027-03-21T00:00:00.000Z')
       const env = await setupRegisteredOnlyWith2026Row()
 
       await submitted(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         registeredOnly2027Log({
           ROW_ID: 2001,
@@ -1363,9 +1781,82 @@ describe('2027 rows linked to a 2026 row', () => {
         expect.objectContaining({
           year: PREVIOUS_YEAR,
           rowId: '2001',
-          suppliedFields: ['WAS_THE_WASTE_REFUSED']
+          suppliedFields: expect.arrayContaining(['WAS_THE_WASTE_REFUSED'])
         })
       )
+    })
+
+    it('rejects a stop the 2027 row gives for a load exported in December 2026, on that cell, until 20 March 2027', async () => {
+      uploadOn('2027-03-20T23:59:59.000Z')
+      const env = await setupRegisteredOnlyWith2026Row()
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({
+          ROW_ID: 2002,
+          TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: null,
+          DATE_OF_EXPORT: null,
+          OSR_ID: null,
+          WAS_THE_WASTE_STOPPED: 'Yes'
+        })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_REFUSED_OR_STOPPED',
+          actual: 'Yes',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          affectedReport: { year: 2026, cadence: 'quarterly', period: 4 },
+          location: expect.objectContaining({
+            header: 'WAS_THE_WASTE_STOPPED',
+            rowId: '2002'
+          })
+        })
+      ])
+    })
+
+    it('reports a load exported in December 2026 once, in Q4 2026, when a 2027 row links to it', async () => {
+      uploadOn('2027-02-15T10:00:00.000Z')
+      const env = await setupRegisteredOnlyWith2026Row({
+        TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
+        DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z'
+      })
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log(
+          {},
+          {
+            ROW_ID: 2003,
+            PREVIOUS_YEAR_ROW_ID: null,
+            TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 4,
+            DATE_OF_EXPORT: '2027-01-05T00:00:00.000Z'
+          }
+        )
+      )
+
+      /**
+       * @param {import('#common/helpers/dates/year.js').Year} year
+       * @param {number} quarter
+       */
+      const quarterlyExported = async (year, quarter) => {
+        const response = await env.server.inject({
+          method: 'GET',
+          url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/reports/${year}/quarterly/${quarter}/submissions/1`,
+          ...asOperator()
+        })
+        expect(response.statusCode).toBe(StatusCodes.OK)
+        return JSON.parse(response.payload).exportActivity.totalTonnageExported
+      }
+
+      vi.setSystemTime(new Date('2027-04-15T10:00:00.000Z'))
+      expect(await quarterlyExported(PREVIOUS_YEAR, 4)).toBe(9.5)
+      expect(await quarterlyExported(CURRENT_YEAR, 1)).toBe(4)
     })
 
     it('rejects an export value the 2027 row gives differently from the 2026 row, while 2026 can still be corrected', async () => {
@@ -1374,7 +1865,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         registeredOnly2027Log({ CONTAINER_NUMBER: 'CONT-2027' })
       )
@@ -1395,12 +1886,118 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
     })
 
+    it('keeps an overseas reprocessor name the 2027 row gives where the 2026 row has none', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({ OSR_NAME: null })
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ OSR_NAME: 'Overseas Reprocessor B' })
+      )
+
+      const row = await storedRow(
+        env,
+        ledgerIdOf({ ...env, accreditationNumber: null }),
+        'log-2027',
+        '2002'
+      )
+      expect(row?.data.OSR_NAME).toBe('Overseas Reprocessor B')
+      expect(row?.link?.suppliedFields).toContain('OSR_NAME')
+    })
+
+    it('keeps an exit port and DWT export ID the 2027 row gives, which the 2026 template has no columns for', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row()
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({
+          EXIT_PORT: 'Dover',
+          DWT_EXPORT_ID: 'DWT-2026-00012345'
+        })
+      )
+
+      const row = await storedRow(
+        env,
+        ledgerIdOf({ ...env, accreditationNumber: null }),
+        'log-2027',
+        '2002'
+      )
+      expect(row?.data).toEqual(
+        expect.objectContaining({
+          EXIT_PORT: 'Dover',
+          DWT_EXPORT_ID: 'DWT-2026-00012345'
+        })
+      )
+      expect(row?.link?.suppliedFields).toEqual(
+        expect.arrayContaining(['EXIT_PORT', 'DWT_EXPORT_ID'])
+      )
+    })
+
+    it('uses an overseas reprocessor name the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
+      uploadOn('2027-03-21T00:00:00.000Z')
+      const env = await setupRegisteredOnlyWith2026Row({
+        OSR_NAME: 'Overseas Reprocessor A'
+      })
+
+      await submitted(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ OSR_NAME: 'Overseas Reprocessor B' })
+      )
+
+      expect(
+        (
+          await storedRow(
+            env,
+            ledgerIdOf({ ...env, accreditationNumber: null }),
+            'log-2027',
+            '2002'
+          )
+        )?.data.OSR_NAME
+      ).toBe('Overseas Reprocessor B')
+    })
+
+    it('rejects a Basel export code the 2027 row gives for a 2026 export with none, on that cell, until 20 March 2027', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({
+        BASEL_EXPORT_CODE: null
+      })
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ BASEL_EXPORT_CODE: 'B3020' })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          actual: 'B3020',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          location: expect.objectContaining({
+            table: 'LOADS_EXPORTED',
+            rowId: '2002',
+            header: 'BASEL_EXPORT_CODE'
+          })
+        })
+      ])
+    })
+
     it('rejects a row whose previous-year row ID names no 2026 row', async () => {
       const env = await setupRegisteredOnlyWith2026Row()
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         registeredOnly2027Log({
           PREVIOUS_YEAR_ROW_ID: 2999,
@@ -1427,7 +2024,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
       const validated = await upload(
         env,
-        YEAR,
+        CURRENT_YEAR,
         'log-2027',
         registeredOnly2027Log({}, { ROW_ID: 2003 })
       )
@@ -1473,7 +2070,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
         const validated = await upload(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           registeredOnly2027Log()
         )
@@ -1506,7 +2103,7 @@ describe('2027 rows linked to a 2026 row', () => {
         const env = await setupRegisteredOnlyWith2026Row({ OSR_ID: null })
         const validated = await upload(
           env,
-          YEAR,
+          CURRENT_YEAR,
           'log-2027',
           registeredOnly2027Log()
         )
@@ -1523,7 +2120,7 @@ describe('2027 rows linked to a 2026 row', () => {
           {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
-            actual: null,
+            actual: 100,
             expected: 2026,
             previousYearRowId: '2001',
             deadline: '2027-03-20',
@@ -1549,6 +2146,40 @@ describe('2027 rows linked to a 2026 row', () => {
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
       })
+    })
+
+    it('rejects a link to a 2026 load with a tonnage exported but no date as missing data, even when the 2027 row gives the date it cannot supply', async () => {
+      beforeThe2026CorrectionDeadline()
+      const env = await setupRegisteredOnlyWith2026Row({ DATE_OF_EXPORT: null })
+
+      const validated = await upload(
+        env,
+        CURRENT_YEAR,
+        'log-2027',
+        registeredOnly2027Log({ DATE_OF_EXPORT: '2027-01-05T00:00:00.000Z' })
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
+      expect(validated.validation.failures).toStrictEqual([
+        expect.objectContaining({
+          errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
+          previousYearRowId: '2001',
+          deadline: '2027-03-20',
+          location: expect.objectContaining({
+            table: 'LOADS_EXPORTED',
+            rowId: '2002',
+            header: 'DATE_OF_EXPORT'
+          })
+        })
+      ])
+      expect(
+        await storedRow(
+          env,
+          ledgerIdOf({ ...env, accreditationNumber: null }),
+          'log-2027',
+          '2002'
+        )
+      ).toBeUndefined()
     })
   })
 })

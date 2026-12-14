@@ -6,7 +6,7 @@ import { LedgerSlotConflictError } from '../repository/ledger-port.js'
 import {
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
-} from '../repository/ledger-test-data.js'
+} from '../repository/ledger-test-helpers.js'
 import {
   createPrn as decideCreatePrn,
   issuePrn as decideIssuePrn,
@@ -17,7 +17,7 @@ import {
   PRN_COMMAND_STATUS,
   PRN_COMMAND_REJECTION
 } from '../domain/commands.js'
-import { DEFAULT_LEDGER_ID } from '#waste-records/repository/test-data.js'
+import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { createWasteBalanceService } from './waste-balance-service.js'
 

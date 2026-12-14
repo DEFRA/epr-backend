@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toYear } from '#common/helpers/dates/year.js'
 import { generateComplianceReportingPeriods } from './compliance-reporting-periods.js'
 
 describe('generateComplianceReportingPeriods', () => {
@@ -10,16 +11,41 @@ describe('generateComplianceReportingPeriods', () => {
     vi.useRealTimers()
   })
 
+  it('returns every period of a past year', () => {
+    vi.setSystemTime(new Date('2027-01-05T00:00:00Z'))
+
+    expect(
+      generateComplianceReportingPeriods(toYear(2026)).map(({ key }) => key)
+    ).toEqual([
+      '2026:monthly:1',
+      '2026:monthly:2',
+      '2026:monthly:3',
+      '2026:quarterly:1',
+      '2026:monthly:4',
+      '2026:monthly:5',
+      '2026:monthly:6',
+      '2026:quarterly:2',
+      '2026:monthly:7',
+      '2026:monthly:8',
+      '2026:monthly:9',
+      '2026:quarterly:3',
+      '2026:monthly:10',
+      '2026:monthly:11',
+      '2026:monthly:12',
+      '2026:quarterly:4'
+    ])
+  })
+
   it('returns [] when no period has ended yet', () => {
     vi.setSystemTime(new Date('2026-01-15T00:00:00Z'))
 
-    expect(generateComplianceReportingPeriods()).toEqual([])
+    expect(generateComplianceReportingPeriods(toYear(2026))).toEqual([])
   })
 
   it('returns Jan only when January has just ended', () => {
     vi.setSystemTime(new Date('2026-02-01T00:00:00Z'))
 
-    expect(generateComplianceReportingPeriods()).toEqual([
+    expect(generateComplianceReportingPeriods(toYear(2026))).toEqual([
       {
         key: '2026:monthly:1',
         cadence: 'monthly',
@@ -36,7 +62,7 @@ describe('generateComplianceReportingPeriods', () => {
   it('returns monthly periods followed by Q1 when now is mid-April', () => {
     vi.setSystemTime(new Date('2025-04-15T00:00:00Z'))
 
-    expect(generateComplianceReportingPeriods()).toEqual([
+    expect(generateComplianceReportingPeriods(toYear(2025))).toEqual([
       {
         key: '2025:monthly:1',
         cadence: 'monthly',
@@ -83,7 +109,7 @@ describe('generateComplianceReportingPeriods', () => {
   it('returns ended periods through Q2 when now is mid-July', () => {
     vi.setSystemTime(new Date('2025-07-15T00:00:00Z'))
 
-    expect(generateComplianceReportingPeriods()).toEqual([
+    expect(generateComplianceReportingPeriods(toYear(2025))).toEqual([
       {
         key: '2025:monthly:1',
         cadence: 'monthly',

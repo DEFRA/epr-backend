@@ -1,14 +1,17 @@
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { summaryLogFactory } from '#repositories/summary-logs/contract/test-data.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory
+} from '#summary-logs/test-support.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 /**
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 /**
@@ -67,4 +70,5 @@ export const submitSummaryLog = async (
       submittedAt
     })
   )
+  await settled()
 }

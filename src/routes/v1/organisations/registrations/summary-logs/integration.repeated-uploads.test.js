@@ -5,15 +5,15 @@ import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
 import { createReportsService } from '#reports/application/report-service.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'

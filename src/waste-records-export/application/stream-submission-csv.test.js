@@ -9,7 +9,7 @@ import {
   buildSubmissionHeaderRow
 } from '../domain/csv-columns.js'
 import { encodeRow } from './stream-csv-export.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -18,9 +18,9 @@ import {
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import { DEFAULT_YEAR } from '#waste-records/test-support.js'
 
-/** @import { SummaryLogRowState } from '#waste-records/repository/schema.js' */
+/** @import { SummaryLogRowState } from '#waste-records/index.js' */
 /** @import { SubmissionCsvInput } from './stream-submission-csv.js' */
 
 const collect = async (iterable) => {

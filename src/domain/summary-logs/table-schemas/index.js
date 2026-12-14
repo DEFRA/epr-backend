@@ -8,30 +8,35 @@ import { REPROCESSOR_OUTPUT_TEMPLATES } from './reprocessor-output/index.js'
 import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-only/index.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
-/** @import {PreviousYearRowCompletionAt} from '../linked-row.js' */
+/** @import {CompleteConditionMet, RequiredOnPreviousYearRow} from '../linked-row.js' */
 /** @import {ProcessingType} from '../meta-fields.js' */
 
 /** @import {ClassifyForWasteBalance} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @typedef {import('joi').ObjectSchema} JoiObjectSchema */
-/** @import {WasteRecordType} from '#domain/waste-records/model.js' */
+/** @import {WasteRecordType} from '#waste-records/index.js' */
 /**
  * How a table's rows link to the previous year's (ADR-0060).
  *
  * @typedef {Object} YearLinking
  * @property {string} previousYearRowIdField - Field naming the previous year's row a row is linked to
+ * @property {LinkedTable} previousYearTable - The previous year's table whose rows a row links to
  * @property {readonly string[]} suppliableOnLinkedRow - The columns a linked row may supply; it takes every other column from the previous year's row
  * @property {readonly string[]} mayDifferBeforeCorrectionDeadline - The columns a linked row may give differently from the previous year's row while that year can still be corrected
- * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline
+ * @property {readonly string[]} answeredLaterOnLinkedRow - Yes/No columns whose previous year "No" means not yet, so a linked row may answer them before that year's correction deadline, unless the previous year's row has a date of export (`dateOfExportField`)
  * @property {Readonly<Record<string, string>>} prefilledOnLinkedRow - The value the template fills in for a column; a linked row that keeps it has left the column blank
+ * @property {string} [dateOfExportField] - The date of export, on a table that records refused and stopped loads; once the previous year's row has one, a refusal or stop belongs on that row until that year's correction deadline passes
+ * @property {{ tonnageField: string, dateField: string }} [exported] - The tonnage exported and date of export, on a table whose linked row may supply them; a previous year's row with a tonnage but no date may have been exported in the later year
  * @property {{ dateField: string, refusedField: string }} [receivedOverseas] - The overseas site's received date and refused answer, on a table that records them; a load the previous year's row has as refused cannot be received on a linked row
- * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly PreviousYearRowCompletionAt[]} completionsOf - How the previous year's row shows its load finished, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
- * @property {(previousYearRow: Record<string, unknown>) => readonly string[]} missingFieldsOf - The columns the previous year's row should have by now but leaves blank, in template order; no row can link to it until they are filled in or the correction deadline passes
+ * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly CompleteConditionMet[]} completeConditionsMetBy - The complete conditions the previous year's row meets, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {readonly RequiredOnPreviousYearRow[]} requiredOnPreviousYearRow - The columns the previous year's row should have by now; no row can link to it while one is blank, until the correction deadline passes
+ * @property {readonly string[]} belongsOnPreviousYearRow - Columns reported in the previous year, so a linked row cannot give one the previous year's row left blank until that year's correction deadline passes
  */
 
 /**
  * @typedef {Object} TableSchema
  * @property {string} rowIdField - Field name containing the row identifier
  * @property {YearLinking} [linking] - Present on a table that links years (ADR-0060)
+ * @property {readonly IdentifyingColumn[]} [identifyingColumns] - On a table a later year links to: the columns that let an operator recognise a row, in template order, with the template's headings
  * @property {WasteRecordType} wasteRecordType - The waste record type this table maps to (e.g. 'received', 'exported')
  * @property {string} sheetName - The spreadsheet sheet name for this table (e.g. 'Received', 'Exported')
  * @property {(rowData: Record<string, any>, rowIndex?: number) => {wasteRecordType: WasteRecordType, rowId: string, data: Record<string, any>}} rowTransformer - Function to transform a parsed row into waste record metadata
@@ -39,6 +44,14 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {Record<string, readonly string[]>} unfilledValues - Per-field values that indicate "unfilled" (e.g. dropdown placeholders)
  * @property {JoiObjectSchema} validationSchema - Joi schema for VAL010 (in-sheet validation of filled fields)
  * @property {ClassifyForWasteBalance | null} [classifyForWasteBalance] - Classifies a row for waste balance. Absent or null declares the table as by-design non-contributing: its rows are reported under nonBalanceAffecting with the TEMPLATE_SECTION_DOES_NOT_CONTRIBUTE_TO_WASTE_BALANCE exclusion reason, not as a data problem
+ */
+
+/** @typedef {{ field: string, heading: string }} IdentifyingColumn */
+
+/**
+ * @typedef {Pick<TableSchema, 'rowIdField' | 'wasteRecordType' | 'unfilledValues' | 'validationSchema'> & {
+ *   identifyingColumns: readonly IdentifyingColumn[]
+ * }} LinkedTable
  */
 
 /** @typedef {Record<string, TableSchema>} TableSchemas - A template's table schemas by table name */

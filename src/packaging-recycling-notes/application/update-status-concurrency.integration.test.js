@@ -8,7 +8,7 @@ import {
   PRN_ACTOR,
   StatusConflictError
 } from '#packaging-recycling-notes/domain/model.js'
-import { createPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
+import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -25,7 +25,7 @@ import {
   ensureLedgerCollection,
   WASTE_BALANCE_EVENTS_COLLECTION_NAME
 } from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { createMockLogger } from '#test/mock-logger.js'
@@ -119,17 +119,17 @@ const databaseHoldingProjectionWrite = (database, release) => {
   /**
    * @param {import('mongodb').Collection} collection
    */
-  const collectionHoldingReplace = (collection) => {
-    const findOneAndReplace = collection.findOneAndReplace.bind(collection)
+  const collectionHoldingWrite = (collection) => {
+    const findOneAndUpdate = collection.findOneAndUpdate.bind(collection)
     return new Proxy(collection, {
       get: (target, property) =>
-        property === 'findOneAndReplace'
+        property === 'findOneAndUpdate'
           ? async (
-              /** @type {Parameters<typeof findOneAndReplace>} */ ...args
+              /** @type {Parameters<typeof findOneAndUpdate>} */ ...args
             ) => {
               reached.settle()
               await release
-              return findOneAndReplace(...args)
+              return findOneAndUpdate(...args)
             }
           : passThrough(target, property)
     })
@@ -140,7 +140,7 @@ const databaseHoldingProjectionWrite = (database, release) => {
       property === 'collection'
         ? (/** @type {string} */ name) =>
             name === PRNS_COLLECTION
-              ? collectionHoldingReplace(target.collection(name))
+              ? collectionHoldingWrite(target.collection(name))
               : target.collection(name)
         : passThrough(target, property)
   })
@@ -165,7 +165,7 @@ describe('PRN status concurrency against real MongoDB', () => {
       .deleteMany({})
     await ensureLedgerCollection(database)
 
-    prnRepositoryFactory = await createPackagingRecyclingNotesRepository(
+    prnRepositoryFactory = await createMongoPackagingRecyclingNotesRepository(
       database,
       []
     )
@@ -226,7 +226,10 @@ describe('PRN status concurrency against real MongoDB', () => {
       database,
       release.promise
     )
-    const heldFactory = await createPackagingRecyclingNotesRepository(view, [])
+    const heldFactory = await createMongoPackagingRecyclingNotesRepository(
+      view,
+      []
+    )
 
     // The first cancellation commits its ledger event and is held before it can
     // write the document that projects it.

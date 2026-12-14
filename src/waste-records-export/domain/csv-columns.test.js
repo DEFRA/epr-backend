@@ -11,7 +11,7 @@ import {
   buildSubmissionHeaderRow,
   buildSubmissionDataRow
 } from './csv-columns.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import {
@@ -164,6 +164,7 @@ describe('csv-columns', () => {
       org: { name: 'Acme Ltd' },
       registrationNumber: toRegistrationNumber('REG-001'),
       registration: reprocessorFixture,
+      orsDetailsMap: new Map(),
       accreditationNumber: toAccreditationNumber('ACC-001'),
       data: dataFixture,
       wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
@@ -331,7 +332,16 @@ describe('csv-columns', () => {
       const countryIdx = METADATA_COLUMNS.indexOf(OSR_COUNTRY_REVISED)
       const nameIdx = METADATA_COLUMNS.indexOf(OSR_NAME_REVISED)
 
-      const exporterInput = { ...baseInput, registration: exporterFixture }
+      const exporterInput = {
+        ...baseInput,
+        registration: exporterFixture,
+        orsDetailsMap: new Map([
+          [
+            '001',
+            { siteName: 'Acme Recycling', country: 'Germany', validFrom: null }
+          ]
+        ])
+      }
 
       it('populates OSR_COUNTRY_REVISED and OSR_NAME_REVISED from the site matched by OSR_ID', () => {
         const row = buildDataRow({
@@ -357,7 +367,7 @@ describe('csv-columns', () => {
         expect(row[nameIdx]).toBe('')
       })
 
-      it('leaves both derived columns blank when OSR_ID names no site of the registration', () => {
+      it('leaves both derived columns blank when OSR_ID names no overseas site', () => {
         const row = buildDataRow({
           ...exporterInput,
           data: { ...dataFixture, OSR_ID: '999' }
@@ -366,7 +376,7 @@ describe('csv-columns', () => {
         expect(row[nameIdx]).toBe('')
       })
 
-      it('leaves both derived columns blank for a reprocessor registration', () => {
+      it('leaves both derived columns blank for a reprocessor registration, which has no overseas sites', () => {
         const row = buildDataRow({
           ...baseInput,
           data: { ...dataFixture, OSR_ID: '001' }

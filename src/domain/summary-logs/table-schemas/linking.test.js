@@ -1,3 +1,5 @@
+import { columnsMissingOnPreviousYearRow } from '../linked-row.js'
+
 import { everyTemplateTable } from './index.js'
 
 /**
@@ -29,7 +31,19 @@ const EXPECTED = {
       'OSR_COUNTRY',
       'TONNAGE_RECEIVED_BY_OSR',
       'BILL_OF_LANDING_REFERENCE_NUMBER',
-      'CUSTOMS_DECLARATION_NUMBER'
+      'CUSTOMS_DECLARATION_NUMBER',
+      'YOUR_REFERENCE',
+      'WEIGHBRIDGE_TICKET',
+      'WASTE_TRANSFER_NOTE',
+      'LOADING_SITE_NAME',
+      'LOADING_SITE_ADDRESS',
+      'LOADING_SITE_POSTCODE',
+      'LOADING_SITE_EMAIL',
+      'LOADING_SITE_PHONE_NUMBER',
+      'CARRIER_NAME',
+      'CBD',
+      'CARRIER_VEHICLE_REGISTRATION_NUMBER',
+      'DWT_SUPPLY_ID'
     ],
     inherited: [
       'DATE_RECEIVED_FOR_EXPORT',
@@ -50,19 +64,7 @@ const EXPECTED = {
       'SUPPLIER_POSTCODE',
       'SUPPLIER_EMAIL',
       'SUPPLIER_PHONE_NUMBER',
-      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER',
-      'YOUR_REFERENCE',
-      'WEIGHBRIDGE_TICKET',
-      'WASTE_TRANSFER_NOTE',
-      'LOADING_SITE_NAME',
-      'LOADING_SITE_ADDRESS',
-      'LOADING_SITE_POSTCODE',
-      'LOADING_SITE_EMAIL',
-      'LOADING_SITE_PHONE_NUMBER',
-      'CARRIER_NAME',
-      'CBD',
-      'CARRIER_VEHICLE_REGISTRATION_NUMBER',
-      'DWT_SUPPLY_ID'
+      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
     ],
     mayDifferBeforeCorrectionDeadline: [
       'NET_WEIGHT',
@@ -72,19 +74,21 @@ const EXPECTED = {
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED'
     ],
-    prefilledOnLinkedRow: { WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No' }
+    prefilledOnLinkedRow: { WERE_PRN_OR_PERN_ISSUED_ON_THIS_WASTE: 'No' },
+    belongsOnPreviousYearRow: [
+      'SUPPLIER_NAME',
+      'SUPPLIER_ADDRESS',
+      'SUPPLIER_POSTCODE',
+      'SUPPLIER_EMAIL',
+      'SUPPLIER_PHONE_NUMBER',
+      'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
+    ]
   },
   'EXPORTER_REGISTERED_ONLY 2027 LOADS_EXPORTED': {
     suppliable: [
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED',
-      'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
-    ],
-    inherited: [
-      'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
-      'DATE_OF_EXPORT',
-      'OSR_ID',
-      'BASEL_EXPORT_CODE',
+      'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED',
       'OSR_NAME',
       'OSR_COUNTRY',
       'CUSTOMS_CODES',
@@ -92,12 +96,19 @@ const EXPECTED = {
       'EXIT_PORT',
       'DWT_EXPORT_ID'
     ],
+    inherited: [
+      'TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED',
+      'DATE_OF_EXPORT',
+      'OSR_ID',
+      'BASEL_EXPORT_CODE'
+    ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: [
       'WAS_THE_WASTE_REFUSED',
       'WAS_THE_WASTE_STOPPED'
     ],
-    prefilledOnLinkedRow: {}
+    prefilledOnLinkedRow: {},
+    belongsOnPreviousYearRow: []
   }
 }
 
@@ -125,7 +136,7 @@ describe('tables that link years', () => {
   describe.each(linkingTables)(
     '$table',
     ({ table, rowIdField, linking, requiredHeaders }) => {
-      it('lets a linked row supply only the export and overseas columns', () => {
+      it('lets a linked row supply only the columns decided for it', () => {
         expect([...linking.suppliableOnLinkedRow].sort()).toEqual(
           [...EXPECTED[table].suppliable].sort()
         )
@@ -161,6 +172,33 @@ describe('tables that link years', () => {
           ].sort(),
           prefilledOnLinkedRow: EXPECTED[table].prefilledOnLinkedRow
         })
+      })
+
+      it('keeps only the decided columns as belonging on the previous year row', () => {
+        expect(linking.belongsOnPreviousYearRow).toStrictEqual(
+          EXPECTED[table].belongsOnPreviousYearRow
+        )
+      })
+
+      it('never reports a column missing from the previous year row twice', () => {
+        const previousYearRows = [
+          {},
+          ...requiredHeaders.map((header) => ({ [header]: 'Filled' }))
+        ]
+        const missingOnSomeRow = new Set(
+          previousYearRows.flatMap((row) =>
+            columnsMissingOnPreviousYearRow(
+              row,
+              linking.requiredOnPreviousYearRow
+            )
+          )
+        )
+
+        expect(
+          linking.belongsOnPreviousYearRow.filter((column) =>
+            missingOnSomeRow.has(column)
+          )
+        ).toStrictEqual([])
       })
     }
   )

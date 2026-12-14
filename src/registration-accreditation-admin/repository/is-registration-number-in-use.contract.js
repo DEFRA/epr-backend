@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect } from 'vitest'
+import { seedOrganisations } from '#repositories/organisations/contract/seed-organisations.js'
 import { buildRegistration } from '#repositories/organisations/contract/test-data.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
@@ -28,7 +29,7 @@ export const testIsRegistrationNumberInUseBehaviour = (it) => {
 
     it('is false when no registration holds the number', async () => {
       const org = buildOrganisation()
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.isRegistrationNumberInUse(
         toRegistrationNumber('REG000000')
@@ -43,7 +44,7 @@ export const testIsRegistrationNumberInUseBehaviour = (it) => {
       })
       const org = buildOrganisation({ registrations: [registration] })
       const otherOrg = buildOrganisation()
-      await Promise.all([org, otherOrg].map((o) => repository.insert(o)))
+      await seedOrganisations(repository, org, otherOrg)
 
       const result = await repository.isRegistrationNumberInUse(
         toRegistrationNumber('REG777777')
@@ -56,7 +57,7 @@ export const testIsRegistrationNumberInUseBehaviour = (it) => {
       const first = buildRegistration()
       const second = buildRegistration({ registrationNumber: 'REG888888' })
       const org = buildOrganisation({ registrations: [first, second] })
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.isRegistrationNumberInUse(
         toRegistrationNumber('REG888888')

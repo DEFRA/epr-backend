@@ -12,7 +12,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 
 /** @import { HapiRequest } from '#common/hapi-types.js' */
-/** @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
 export const summaryLogsGet = {
   method: 'GET',

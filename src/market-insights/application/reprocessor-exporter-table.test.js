@@ -17,9 +17,11 @@ import {
   buildReadReprocessorRegistration,
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport,
+  seedInFlightResubmission
+} from '#reports/test-support.js'
 import { partialMock } from '#test/type-helpers.js'
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
 import { noMeasures } from '#market-insights/domain/reprocessor-exporter-figures.js'

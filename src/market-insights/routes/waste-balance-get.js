@@ -32,7 +32,7 @@ export const marketInsightsWasteBalanceGet = {
    * @param {HapiRequest & {
    *   params: { year: Year, cadence: 'monthly', period: number },
    *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
-   *   summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository,
+   *   summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
    *   reportsRepository: import('#reports/repository/port.js').ReportsRepository
    * }} request

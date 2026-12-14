@@ -8,6 +8,7 @@ import { secureContext } from '@defra/hapi-secure-context'
 import { requestLogger } from '#common/helpers/logging/request-logger.js'
 import { pulse } from '#common/helpers/pulse.js'
 import { requestTracing } from '#common/helpers/request-tracing.js'
+import { incompleteLoadsRoutesPlugin } from '#incomplete-loads/plugin.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
 import { overseasSiteMatchDecisionsRoutesPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { authFailureLogger } from '#plugins/auth-failure-logger.js'
@@ -18,7 +19,14 @@ import { uploadCallbackAuthPlugin } from '#plugins/auth/upload-callback-auth-plu
 import { boomErrorLogger } from '#plugins/boom-error-logger.js'
 import { cacheControl } from '#plugins/cache-control.js'
 import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter.js'
+import { overseasSitesRoutesPlugin } from '#overseas-sites/plugin.js'
 import { router } from '#plugins/router.js'
+import {
+  applyRoutesPlugin,
+  formsSubmissionDataRoutesPlugin
+} from '#forms-submission-data/plugin.js'
+import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
+import { organisationReadModelDevRoutesPlugin } from '#organisation-read-model/plugin.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
 import { systemLogsRoutesPlugin } from '#system-logs/plugin.js'
 import { wasteRecordsExport } from '#waste-records-export/plugin.js'
@@ -56,16 +64,43 @@ function getSwaggerPlugins() {
  *
  * @param {ReturnType<typeof import('#root/config.js').getConfig>} config
  */
-export const moduleRoutePlugins = (config) => [
-  {
-    plugin: organisationsRoutesPlugin,
-    options: { devEndpoints: config.get('featureFlags.devEndpoints') }
-  },
-  overseasSiteMatchDecisionsRoutesPlugin,
-  registrationAccreditationAdminRoutesPlugin,
-  systemLogsRoutesPlugin,
-  wasteRecordsExport
-]
+export const moduleRoutePlugins = (config) => {
+  const devEndpoints = config.get('featureFlags.devEndpoints')
+
+  return [
+    {
+      plugin: formsSubmissionDataRoutesPlugin,
+      options: { devEndpoints }
+    },
+    {
+      plugin: organisationsRoutesPlugin,
+      options: { devEndpoints }
+    },
+    {
+      plugin: organisationReadModelDevRoutesPlugin,
+      options: { devEndpoints }
+    },
+    incompleteLoadsRoutesPlugin,
+    overseasSiteMatchDecisionsRoutesPlugin,
+    {
+      plugin: overseasSitesRoutesPlugin,
+      options: {
+        orsBucket: config.get('cdpUploader.orsBucket'),
+        regAccredApi: config.get('regAccredApi')
+      }
+    },
+    registrationAccreditationAdminRoutesPlugin,
+    {
+      plugin: packagingRecyclingNotesRoutesPlugin,
+      options: {
+        adminCancellation: config.get('featureFlags.prnAdminCancellation'),
+        decemberWaste: config.get('decemberWaste')
+      }
+    },
+    systemLogsRoutesPlugin,
+    wasteRecordsExport
+  ]
+}
 
 /**
  * The plugins every server registers, around the infrastructure plugins that
@@ -111,6 +146,7 @@ export function serverPlugins(config, infrastructure, { modules = true } = {}) {
     ...plugins,
     ...infrastructure,
     { plugin: router, options: { config } },
+    applyRoutesPlugin,
     ...(modules ? moduleRoutePlugins(config) : [])
   ]
 }

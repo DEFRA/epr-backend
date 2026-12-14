@@ -12,6 +12,7 @@ import {
   prepareOrgUpdate,
   versionConflict
 } from './test-data.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 /** @import { OrganisationsRepository, OrganisationsRepositoryFactory } from '../port.js' */
@@ -39,7 +40,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
     /** Inserts an organisation and approves it, leaving it at version 2. */
     const insertApprovedOrg = async () => {
       const org = buildOrganisation()
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
       await repository.replace(
         org.id,
         1,
@@ -89,6 +90,18 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
           ORGANISATION_STATUS.APPROVED,
           ORGANISATION_STATUS.ACTIVE
         ])
+      })
+
+      it('returns the version it wrote', async () => {
+        const approved = await insertApprovedOrg()
+
+        const written = await repository.linkDefraOrganisation(
+          approved.organisationNumber,
+          2,
+          aLink()
+        )
+
+        expect(written).toBe(3)
       })
 
       it('changes nothing else on the organisation', async () => {
@@ -141,7 +154,7 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
 
       it('rejects an organisation that cannot become active', async () => {
         const org = buildOrganisation()
-        await repository.insert(org)
+        await seedOrganisations(repository, org)
 
         await expect(
           repository.linkDefraOrganisation(org.organisationNumber, 1, aLink())
@@ -209,6 +222,22 @@ export const testLinkDefraOrganisationBehaviour = (it) => {
         expect(unlinked.linkedDefraOrganisation).toBeUndefined()
         expect(unlinked.status).toBe(ORGANISATION_STATUS.ACTIVE)
         expect(unlinked.statusHistory).toHaveLength(3)
+      })
+
+      it('returns the version it wrote', async () => {
+        const approved = await insertApprovedOrg()
+        await repository.linkDefraOrganisation(
+          approved.organisationNumber,
+          2,
+          aLink()
+        )
+
+        const written = await repository.unlinkDefraOrganisation(
+          approved.organisationNumber,
+          3
+        )
+
+        expect(written).toBe(4)
       })
 
       it('makes the organisation linkable again', async () => {

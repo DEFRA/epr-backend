@@ -8,10 +8,12 @@ import {
   TONNAGE_BAND
 } from '#domain/organisations/model.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { servedOrganisations } from '#organisation-read-model/test-support.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport
+} from '#reports/test-support.js'
 import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
+import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import { buildOutstandingReturnsTable } from '#market-insights/application/outstanding-returns.js'
 import { readMarketInsightsFigures } from '#market-insights/application/read-figures.js'
 import { addOutstandingReturns } from './outstanding-returns-tab.js'

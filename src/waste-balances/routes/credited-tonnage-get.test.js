@@ -13,15 +13,17 @@ import {
   buildReadReprocessorRegistration
 } from '#organisation-read-model/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
-import { buildSummaryLogRowStateEntry } from '#waste-records/repository/test-data.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  buildSummaryLogRowStateEntry
+} from '#waste-records/test-support.js'
+import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { creditedTonnageGetPath } from './credited-tonnage-get.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'

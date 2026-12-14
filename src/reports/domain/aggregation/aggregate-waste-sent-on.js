@@ -9,7 +9,7 @@ import {
   groupAndSum,
   isTonnageGreaterThanZero
 } from './helpers.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /**
  * @import { ReportableWasteRecordState } from './aggregate-report-detail.js'
@@ -40,18 +40,19 @@ function sumByFacilityType(validEntries) {
 }
 
 /**
+ * Whether a row adds to the report's waste sent on once it is in the period.
+ *
+ * @param {ReportableWasteRecordState} record
+ */
+export const countsTowardsWasteSentOn = ({ wasteRecordType, data }) =>
+  wasteRecordType === WASTE_RECORD_TYPE.SENT_ON &&
+  isTonnageGreaterThanZero(toNumber(data.TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON))
+
+/**
  * @param {ReportableWasteRecordState[]} wasteSentOnRecords
  */
 export function aggregateWasteSentOn(wasteSentOnRecords) {
-  const validEntries = wasteSentOnRecords.filter(
-    ({ wasteRecordType, data }) => {
-      const tonnage = toNumber(data.TONNAGE_OF_UK_PACKAGING_WASTE_SENT_ON)
-      return (
-        wasteRecordType === WASTE_RECORD_TYPE.SENT_ON &&
-        isTonnageGreaterThanZero(tonnage)
-      )
-    }
-  )
+  const validEntries = wasteSentOnRecords.filter(countsTowardsWasteSentOn)
 
   const { toReprocessorDecimal, toExporterDecimal, toAnotherSiteDecimal } =
     sumByFacilityType(validEntries)

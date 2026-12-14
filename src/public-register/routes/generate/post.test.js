@@ -1,4 +1,5 @@
-import { vi, beforeEach, describe, it, expect } from 'vitest'
+import { vi, beforeEach, describe, it, expect, onTestFinished } from 'vitest'
+import { config } from '#root/config.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { StatusCodes } from 'http-status-codes'
@@ -8,7 +9,8 @@ import {
   createInMemoryOrganisationReadRepository,
   buildReadApprovedOrganisation
 } from '#organisation-read-model/test-support.js'
-import { currentUtcYear } from '#common/helpers/dates/year.js'
+import { currentUtcYear, nextYear } from '#common/helpers/dates/year.js'
+import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { createInMemoryPublicRegisterRepository } from '#public-register/repository/inmemory.js'
 import { publicRegisterGeneratePath } from '#public-register/routes/generate/post.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
@@ -22,6 +24,12 @@ vi.mock('#public-register/auditing.js', () => ({
 }))
 
 const { validToken, readOnlyMaintainerToken } = entraIdMockAuthTokens
+
+/** @param {number | string} year */
+const generateUrlFor = (year) =>
+  publicRegisterGeneratePath.replace('{year}', String(year))
+
+const generateUrl = generateUrlFor(currentUtcYear())
 
 describe(`POST ${publicRegisterGeneratePath}`, () => {
   setupAuthContext()
@@ -47,7 +55,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     const makeRequest = async () => {
       return server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${validToken}`
         }
@@ -77,14 +85,50 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
       expect(context.url).toBe(result.downloadUrl)
       expect(context.expiresAt).toBe(result.expiresAt)
       expect(context.generatedAt).toBe(result.generatedAt)
+      expect(context.year).toBe(currentUtcYear())
     })
 
     it('returns 201 for a read-only service maintainer', async () => {
       const response = await server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${readOnlyMaintainerToken}`
+        }
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CREATED)
+    })
+  })
+
+  describe('year validation', () => {
+    it.each([
+      { name: 'not a year', url: generateUrlFor('latest') },
+      {
+        name: 'after the latest open year',
+        url: generateUrlFor(latestOpenYear() + 1)
+      }
+    ])('returns 422 when the year is $name', async ({ url }) => {
+      const response = await server.inject({
+        method: 'POST',
+        url,
+        headers: {
+          Authorization: `Bearer ${validToken}`
+        }
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    })
+
+    it('returns 201 for next year when the environment opens it early', async () => {
+      config.set('openNextYear', true)
+      onTestFinished(() => config.reset('openNextYear'))
+
+      const response = await server.inject({
+        method: 'POST',
+        url: generateUrlFor(nextYear(currentUtcYear())),
+        headers: {
+          Authorization: `Bearer ${validToken}`
         }
       })
 
@@ -110,7 +154,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
 
       const response = await server.inject({
         method: 'POST',
-        url: publicRegisterGeneratePath,
+        url: generateUrl,
         headers: {
           Authorization: `Bearer ${validToken}`
         }
@@ -128,7 +172,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     makeRequest: async () => {
       return {
         method: 'POST',
-        url: publicRegisterGeneratePath
+        url: generateUrl
       }
     }
   })
@@ -138,7 +182,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     makeRequest: async () => {
       return {
         method: 'POST',
-        url: publicRegisterGeneratePath
+        url: generateUrl
       }
     },
     successStatus: StatusCodes.CREATED

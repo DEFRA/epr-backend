@@ -1,3 +1,4 @@
+import { seedOverseasSites } from './seed-overseas-sites.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite } from './test-data.js'
 
@@ -22,7 +23,8 @@ export const testFindBehaviour = (it) => {
     })
 
     it('returns the site when found', async () => {
-      const created = await repository.create(
+      const [created] = await seedOverseasSites(
+        repository,
         buildOverseasSite({ name: 'Find Me' })
       )
 
@@ -53,8 +55,11 @@ export const testFindBehaviour = (it) => {
     })
 
     it('returns all sites', async () => {
-      await repository.create(buildOverseasSite({ name: 'Site A' }))
-      await repository.create(buildOverseasSite({ name: 'Site B' }))
+      await seedOverseasSites(
+        repository,
+        buildOverseasSite({ name: 'Site A' }),
+        buildOverseasSite({ name: 'Site B' })
+      )
 
       const result = await repository.findAll()
 

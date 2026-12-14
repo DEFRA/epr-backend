@@ -6,6 +6,7 @@ import {
 } from '#domain/organisations/model.js'
 import { beforeEach, describe, expect } from 'vitest'
 import { prepareOrgUpdate, getValidDateRange } from './test-data.js'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -34,7 +35,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transitions from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await repository.insert(orgData)
+          await seedOrganisations(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             registrations: [
@@ -85,7 +86,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           organisation = buildOrganisation()
 
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           // Link registrations to accreditations and approve both
           const approvedReg1 = {
@@ -334,7 +335,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
           // accreditation
           const orgData = buildOrganisation()
           await repository.insert(orgData)
-          const inserted = await repository.findById(orgData.id)
+          const inserted = await repository.findById(orgData.id, 1)
 
           const approvedReg = {
             ...inserted.registrations[0],
@@ -436,7 +437,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
       describe('transition from CREATED', () => {
         it('rejects transition from CREATED to SUSPENDED', async () => {
           const orgData = buildOrganisation()
-          await repository.insert(orgData)
+          await seedOrganisations(repository, orgData)
 
           const updatePayload = prepareOrgUpdate(orgData, {
             accreditations: [
@@ -481,7 +482,7 @@ export const testRegAccStatusTransitionBehaviour = (it) => {
         beforeEach(async () => {
           organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           // Approve registration and accreditation
           const approvedRegistration = {

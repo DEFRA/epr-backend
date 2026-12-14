@@ -5,8 +5,10 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
-  jsonApiResponse
-} from './json-api.js'
+  jsonApiResponse,
+  noQuerySchema,
+  validatedByJoi
+} from '#common/helpers/json-api.js'
 import { decisionResponseSchema } from './response.schema.js'
 import {
   addressOf,
@@ -15,7 +17,6 @@ import {
   idOf,
   keyOf,
   noDecision,
-  noQuerySchema,
   toResource
 } from './resource.js'
 import {
@@ -30,6 +31,7 @@ import {
   changeDocumentSchema
 } from './write.schema.js'
 
+/** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
@@ -68,13 +70,16 @@ export const overseasSiteMatchDecisionPatch = {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
     payload: { allow: JSON_API_MEDIA_TYPE },
-    validate: {
-      params: decisionKeySchema,
-      query: noQuerySchema,
-      payload: changeDocumentSchema,
-      options: { abortEarly: false },
-      failAction: refuseInvalidWrite
-    },
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      {
+        params: decisionKeySchema,
+        query: noQuerySchema,
+        payload: changeDocumentSchema,
+        options: { abortEarly: false }
+      },
+      refuseInvalidWrite
+    ),
     response: { status: { 200: decisionResponseSchema } }
   },
   /**

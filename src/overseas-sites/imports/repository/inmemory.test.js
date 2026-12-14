@@ -1,10 +1,28 @@
+import Hapi from '@hapi/hapi'
 import { describe, it, expect, beforeEach } from 'vitest'
+
+/** @import { ServerApp } from '#common/hapi-types.js' */
+/** @import { OrsImportsRepository } from './port.js' */
 
 import {
   createInMemoryOrsImportsRepository,
   createInMemoryOrsImportsRepositoryPlugin
 } from './inmemory.js'
 import { ORS_IMPORT_STATUS } from '../../domain/import-status.js'
+import {
+  settled,
+  timePassesBetweenRequests
+} from '#common/helpers/lagging-store.js'
+
+/**
+ * Creates the import a test needs and waits until it can be read.
+ * @param {OrsImportsRepository} repository
+ * @param {Parameters<OrsImportsRepository['create']>[0]} importDoc
+ */
+const seedImport = async (repository, importDoc) => {
+  await repository.create(importDoc)
+  await settled()
+}
 
 describe('In-memory ORS imports repository', () => {
   let repository
@@ -52,7 +70,7 @@ describe('In-memory ORS imports repository', () => {
 
   describe('findById', () => {
     it('returns the import document', async () => {
-      await repository.create({
+      await seedImport(repository, {
         _id: 'import-1',
         status: ORS_IMPORT_STATUS.PREPROCESSING,
         files: []
@@ -76,6 +94,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await timePassesBetweenRequests()
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
     })
@@ -93,6 +112,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(true)
+      await timePassesBetweenRequests()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.PROCESSING)
       expect(after.updatedAt).toBeDefined()
@@ -106,6 +126,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
+      await timePassesBetweenRequests()
 
       const after = await repository.findById('import-1')
       expect(after.expiresAt).toBeNull()
@@ -124,6 +145,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await timePassesBetweenRequests()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
     })
@@ -141,6 +163,7 @@ describe('In-memory ORS imports repository', () => {
       )
 
       expect(result).toBe(false)
+      await timePassesBetweenRequests()
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.FAILED)
     })
@@ -153,6 +176,7 @@ describe('In-memory ORS imports repository', () => {
       })
 
       await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+      await timePassesBetweenRequests()
 
       const after = await repository.findById('import-1')
       expect(after.status).toBe(ORS_IMPORT_STATUS.COMPLETED)
@@ -179,6 +203,7 @@ describe('In-memory ORS imports repository', () => {
       }
 
       await repository.recordFileResult('import-1', 1, result)
+      await timePassesBetweenRequests()
 
       const doc = await repository.findById('import-1')
       expect(doc.files[0].result).toBeUndefined()
@@ -187,6 +212,7 @@ describe('In-memory ORS imports repository', () => {
 
     it('does nothing when recording result for nonexistent import', async () => {
       await repository.recordFileResult('nonexistent', 0, { status: 'success' })
+      await timePassesBetweenRequests()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
@@ -207,6 +233,7 @@ describe('In-memory ORS imports repository', () => {
       ]
 
       await repository.addFiles('import-1', files)
+      await timePassesBetweenRequests()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -224,6 +251,7 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('import-1', [
         { fileId: 'f2', fileName: 'b.xlsx', s3Uri: 's3://bucket/f2' }
       ])
+      await timePassesBetweenRequests()
 
       const doc = await repository.findById('import-1')
       expect(doc.files).toHaveLength(2)
@@ -234,31 +262,74 @@ describe('In-memory ORS imports repository', () => {
       await repository.addFiles('nonexistent', [
         { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
       ])
+      await timePassesBetweenRequests()
 
       const found = await repository.findById('nonexistent')
       expect(found).toBeNull()
     })
   })
 
-  describe('createInMemoryOrsImportsRepositoryPlugin', () => {
-    it('creates a plugin with the correct name', () => {
-      const plugin = createInMemoryOrsImportsRepositoryPlugin()
-
-      expect(plugin.name).toBe('orsImportsRepository')
-      expect(plugin.register).toBeTypeOf('function')
+  describe('reads lag writes', () => {
+    const preprocessing = () => ({
+      _id: 'import-1',
+      status: ORS_IMPORT_STATUS.PREPROCESSING,
+      files: []
     })
 
-    it('registers repository on server', () => {
-      const plugin = createInMemoryOrsImportsRepositoryPlugin()
+    it('does not find a created import straight away', async () => {
+      await repository.create(preprocessing())
 
-      const mockServer = {
-        app: {},
-        ext: vi.fn()
-      }
+      expect(await repository.findById('import-1')).toBeNull()
+    })
 
-      plugin.register(mockServer)
+    it('serves the previous status straight after an update', async () => {
+      await seedImport(repository, preprocessing())
 
-      expect(mockServer.app.orsImportsRepository).toBeDefined()
+      await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+
+      const found = await repository.findById('import-1')
+      expect(found.status).toBe(ORS_IMPORT_STATUS.PREPROCESSING)
+    })
+
+    it('serves the previous files straight after adding some', async () => {
+      await seedImport(repository, preprocessing())
+
+      await repository.addFiles('import-1', [
+        { fileId: 'f1', fileName: 'a.xlsx', s3Uri: 's3://bucket/f1' }
+      ])
+
+      const found = await repository.findById('import-1')
+      expect(found.files).toEqual([])
+    })
+
+    it('updates an import the lagging reads cannot see yet', async () => {
+      await repository.create(preprocessing())
+
+      expect(
+        await repository.updateStatus('import-1', ORS_IMPORT_STATUS.PROCESSING)
+      ).toBe(true)
+    })
+
+    it('refuses to move an import on from a terminal status the lagging reads cannot see yet', async () => {
+      await seedImport(repository, preprocessing())
+      await repository.updateStatus('import-1', ORS_IMPORT_STATUS.COMPLETED)
+
+      expect(
+        await repository.updateStatus('import-1', ORS_IMPORT_STATUS.FAILED)
+      ).toBe(false)
+    })
+  })
+
+  describe('createInMemoryOrsImportsRepositoryPlugin', () => {
+    it('provides the repository on the server', async () => {
+      const server = Hapi.server()
+      await server.register(createInMemoryOrsImportsRepositoryPlugin())
+
+      await server.initialize()
+
+      expect(
+        /** @type {ServerApp} */ (server.app).orsImportsRepository.findById
+      ).toBeTypeOf('function')
     })
   })
 })

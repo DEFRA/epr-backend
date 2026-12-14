@@ -6,6 +6,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -92,6 +93,7 @@ describe('auditSummaryLogSubmit', () => {
       ...numbers
     })
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),
@@ -137,6 +139,7 @@ describe('auditing a summary log under an accreditation with no database id', ()
       ...numbers
     })
 
+    await timePassesBetweenRequests()
     const { systemLogs } = await systemLogsRepository.find({
       organisationNumber: numbers.organisationNumber,
       limit: 10
@@ -218,6 +221,7 @@ describe('auditSummaryLogDownload', () => {
       ...numbers
     })
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),

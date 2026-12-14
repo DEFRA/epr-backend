@@ -1,10 +1,14 @@
 import {
+  countsAgainstRow,
   createValidationIssues,
+  errorCodeOf,
+  isFatalIssue,
   issueToErrorObject
 } from './validation-issues.js'
 import {
-  VALIDATION_SEVERITY,
-  VALIDATION_CATEGORY
+  VALIDATION_CATEGORY,
+  VALIDATION_CODE,
+  VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 
 /** @import {ValidationIssue} from './validation-issues.js' */
@@ -1239,5 +1243,50 @@ describe('Validation Issues', () => {
       expect(result2.getAllIssues()).toHaveLength(1)
       expect(result1.getAllIssues()).toHaveLength(2)
     })
+  })
+})
+
+describe('isFatalIssue', () => {
+  it.each([
+    { severity: VALIDATION_SEVERITY.FATAL, expected: true },
+    { severity: VALIDATION_SEVERITY.ERROR, expected: false },
+    { severity: VALIDATION_SEVERITY.WARNING, expected: false }
+  ])('is $expected for a $severity issue', ({ severity, expected }) => {
+    expect(isFatalIssue({ severity })).toBe(expected)
+  })
+})
+
+describe('countsAgainstRow', () => {
+  it.each([
+    { severity: VALIDATION_SEVERITY.FATAL, expected: true },
+    { severity: VALIDATION_SEVERITY.ERROR, expected: true },
+    { severity: VALIDATION_SEVERITY.WARNING, expected: false }
+  ])('is $expected for a $severity issue', ({ severity, expected }) => {
+    expect(countsAgainstRow({ severity })).toBe(expected)
+  })
+})
+
+describe('errorCodeOf', () => {
+  it('names the rule when the issue has an error code', () => {
+    expect(
+      errorCodeOf({
+        severity: VALIDATION_SEVERITY.FATAL,
+        category: VALIDATION_CATEGORY.TECHNICAL,
+        message: 'Tonnage does not match',
+        code: VALIDATION_CODE.CALCULATED_VALUE_MISMATCH,
+        context: { errorCode: VALIDATION_CODE.TONNAGE_CALCULATION_MISMATCH }
+      })
+    ).toBe(VALIDATION_CODE.TONNAGE_CALCULATION_MISMATCH)
+  })
+
+  it('falls back to the code when the issue has no error code', () => {
+    expect(
+      errorCodeOf({
+        severity: VALIDATION_SEVERITY.FATAL,
+        category: VALIDATION_CATEGORY.TECHNICAL,
+        message: 'Missing header',
+        code: VALIDATION_CODE.HEADER_REQUIRED
+      })
+    ).toBe(VALIDATION_CODE.HEADER_REQUIRED)
   })
 })

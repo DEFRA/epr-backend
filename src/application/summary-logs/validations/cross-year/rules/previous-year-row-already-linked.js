@@ -1,18 +1,18 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 
 import {
-  enteredValueOf,
+  valueEnteredOnLinkedRow,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
-/** @import {LinkedRowCheck} from './index.js' */
+/** @import {LinkedRowRule} from './index.js' */
 
-/** @type {LinkedRowCheck} */
+/** @type {LinkedRowRule} */
 export const previousYearRowAlreadyLinked = (linkedRow) => {
-  const { alreadyLinkedRow, issueLocation, linking } = linkedRow
+  const { rowHoldingTheLink, issueLocation, linking } = linkedRow
   if (
-    alreadyLinkedRow === undefined ||
-    alreadyLinkedRow.rowNumber === issueLocation.rowNumber
+    rowHoldingTheLink === undefined ||
+    rowHoldingTheLink.rowNumber === issueLocation.rowNumber
   ) {
     return []
   }
@@ -22,8 +22,8 @@ export const previousYearRowAlreadyLinked = (linkedRow) => {
       errorCode: VALIDATION_CODE.PREVIOUS_YEAR_ROW_ALREADY_LINKED,
       field,
       linkedRow,
-      enteredValue: enteredValueOf(linkedRow, field),
-      alreadyLinkedRowId: alreadyLinkedRow.rowId
+      enteredValue: valueEnteredOnLinkedRow(linkedRow, field),
+      alreadyLinkedRowId: rowHoldingTheLink.rowId
     })
   ]
 }

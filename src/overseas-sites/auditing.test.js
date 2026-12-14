@@ -6,6 +6,7 @@ import {
 } from './auditing.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -71,6 +72,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
+      await timePassesBetweenRequests()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,
@@ -104,6 +106,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
+      await timePassesBetweenRequests()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,
@@ -136,6 +139,7 @@ describe('overseas sites auditing', () => {
         })
       )
 
+      await timePassesBetweenRequests()
       const storedLog = await findStoredLog()
       expect(storedLog).toEqual({
         createdAt: now,

@@ -10,10 +10,13 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
+import {
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
+} from '#waste-balances/test-support.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import {
   createInMemoryOrganisationReadRepository,
   accreditationsByYear,
@@ -26,10 +29,11 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { resolveMaterial } from '#domain/organisations/registration-utils.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import {
+  createInMemoryReportsRepository,
+  buildSubmittedReport,
+  buildUnsubmittedReport
+} from '#reports/test-support.js'
 import {
   EXPORTER_AND_REPROCESSOR,
   MERGED_ROWS,
@@ -55,7 +59,7 @@ import {
 /** @import { OperatorCounts } from '#market-insights/application/operator-counts.js' */
 /** @import { PublishedWasteBalanceFigures } from '#market-insights/domain/waste-balance-figures.js' */
 /** @import { Organisation as ServedOrganisation, Registration, Status } from '#organisation-read-model/index.js' */
-/** @import { OverseasSite } from '#overseas-sites/repository/port.js' */
+/** @import { OverseasSite } from '#overseas-sites/index.js' */
 /** @import { CreateReportParams, ReportsRepository } from '#reports/repository/port.js' */
 /** @import { AggregateWasteBalanceTable, EveryRow, WasteBalanceTable } from './waste-balance-table.js' */
 /** @import { WasteBalanceRowType } from '#market-insights/domain/waste-balance-figures.js' */
@@ -302,12 +306,16 @@ const makeOperator = ({
                   overseasSites: Object.fromEntries(
                     siteNumbers.map((number) => [
                       number,
-                      siteApproved
-                        ? {
-                            status: 'approved',
-                            approvedOn: calendarDate(ACCREDITED_FROM)
-                          }
-                        : { status: 'pending' }
+                      {
+                        name: 'Site 1',
+                        country: 'Netherlands',
+                        ...(siteApproved
+                          ? {
+                              status: /** @type {const} */ ('approved'),
+                              approvedOn: calendarDate(ACCREDITED_FROM)
+                            }
+                          : { status: /** @type {const} */ ('pending') })
+                      }
                     ])
                   )
                 })

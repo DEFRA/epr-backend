@@ -7,8 +7,9 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
 import { createWasteBalanceService } from './waste-balance-service.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
-import { DEFAULT_LEDGER_ID } from '#waste-records/repository/test-data.js'
+import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 vi.mock('@defra/cdp-auditing', () => ({
   audit: vi.fn()
@@ -120,6 +121,7 @@ describe('performUpdateViaLedger', () => {
 
       const latest = await ledgerRepository.findLatestInLedger(ledgerId)
 
+      await timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(1)
       const [entry] = systemLogs
@@ -141,6 +143,7 @@ describe('performUpdateViaLedger', () => {
     it("lists the entry in its organisation's system log", async () => {
       await submit('log-A', 100)
 
+      await timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({
         organisationNumber,
         limit: 10
@@ -162,6 +165,7 @@ describe('performUpdateViaLedger', () => {
       expect(latest.number).toBe(1)
       expect(latest.payload.creditTotal).toBe(100)
 
+      await timePassesBetweenRequests()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(0)
     })

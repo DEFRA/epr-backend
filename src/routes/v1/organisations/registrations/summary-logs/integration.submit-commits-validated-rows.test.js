@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
@@ -7,9 +8,8 @@ import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
-import { waitForVersion } from '#repositories/summary-logs/contract/test-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 
 import {
   asOperator,
@@ -129,7 +129,11 @@ describe('Submitting commits what validation saved', () => {
           env.year
         ]
       if (accreditation && 'overseasSites' in accreditation) {
-        accreditation.overseasSites[200].approvedOn = '2026-01-01'
+        accreditation.overseasSites[200] = {
+          ...accreditation.overseasSites[200],
+          status: 'approved',
+          approvedOn: calendarDate('2026-01-01')
+        }
       }
       return organisation
     })
@@ -155,8 +159,7 @@ describe('Submitting commits what validation saved', () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-    const { summaryLog } = await waitForVersion(
-      env.summaryLogsRepository,
+    const { summaryLog } = await env.summaryLogsRepository.findById(
       summaryLogId,
       (validated?.version ?? 0) + 2
     )

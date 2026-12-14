@@ -120,7 +120,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -145,7 +146,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     // EXPECTED_PERIODS has Mar 2026 (index 14) before Q1 2026 (index 15)
@@ -178,7 +180,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -214,7 +217,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -239,7 +243,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -264,7 +269,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -297,7 +303,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -329,7 +336,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -373,7 +381,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(
@@ -385,6 +394,35 @@ describe('generateReportCompliance', () => {
         ['2026:monthly:3', null]
       ])
     )
+  })
+
+  it("uses the asked year's periods, not the current year's", async () => {
+    const orgs = servedOrganisations()
+    const reportsRepo = createInMemoryReportsRepository()()
+
+    const org = orgs.approved()
+    const reg = registrationOf(org)
+
+    vi.setSystemTime(new Date('2027-01-05T10:00:00.000Z'))
+    await buildSubmittedReport(reportsRepo, {
+      ...reportKeyOf(org, reg),
+      year: toYear(2026),
+      cadence: 'monthly',
+      period: 12
+    })
+
+    const result = await generateReportCompliance(
+      await orgs.repository().findAll(),
+      reportsRepo,
+      toYear(2026)
+    )
+
+    expect(result.periods.map(({ key }) => key)).toContain('2026:monthly:12')
+    expect(
+      result.entries
+        .get(registrationKey(reportKeyOf(org, reg)))
+        ?.submittedDates.get('2026:monthly:12')
+    ).toBe('2027-01-05')
   })
 
   // The register date is the original submission date, stable across every
@@ -439,7 +477,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     expect(result).toEqual({
@@ -470,7 +509,8 @@ describe('generateReportCompliance', () => {
 
     const result = await generateReportCompliance(
       await orgs.repository().findAll(),
-      reportsRepo
+      reportsRepo,
+      toYear(2026)
     )
 
     // Jan absent, only Feb and Mar remain as obligations.
@@ -516,7 +556,8 @@ describe('generateReportCompliance', () => {
         await createInMemoryOrganisationReadRepository([
           organisation
         ])().findAll(),
-        createInMemoryReportsRepository()()
+        createInMemoryReportsRepository()(),
+        toYear(2026)
       )
 
     /** @param {import('#organisation-read-model/index.js').Organisation} organisation */

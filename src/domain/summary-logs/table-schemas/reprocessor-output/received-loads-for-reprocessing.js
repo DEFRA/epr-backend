@@ -1,6 +1,8 @@
 import Joi from 'joi'
 import {
   DROPDOWN_PLACEHOLDER,
+  RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
+  characterLimitSchemas,
   createDateFieldSchema,
   createFreeTextFieldSchema
 } from '../shared/index.js'
@@ -8,8 +10,8 @@ import {
   RECEIVED_LOADS_FIELDS as FIELDS,
   RECEIVED_LOADS_FIELDS_2027
 } from './fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 /**
  * All fields - all optional for REPROCESSOR_OUTPUT
@@ -93,6 +95,9 @@ export const RECEIVED_LOADS_FOR_REPROCESSING_2027 = {
     ...Object.values(RECEIVED_LOADS_FIELDS_2027)
   ],
   validationSchema: RECEIVED_LOADS_FOR_REPROCESSING.validationSchema.keys({
-    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema()
+    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema(),
+    ...characterLimitSchemas(
+      RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027
+    )
   })
 }

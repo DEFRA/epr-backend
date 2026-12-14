@@ -13,12 +13,35 @@ import {
  */
 
 /**
- * What classifying a row reads of its accreditation: null when there is none.
+ * What classifying a row reads of the previous year's accreditation. A load
+ * exported under it is checked against its overseas sites, so the two come
+ * together.
+ *
+ * The keys are absent for a template that does not link years, so the hash of
+ * its summary log's context is unchanged (ADR-0058, ADR-0060). A null
+ * `previousYearAccreditation` means the template links years and there is no
+ * previous-year accreditation.
+ * @typedef {{
+ *   previousYearAccreditation?: null,
+ *   previousYearOverseasSites?: undefined
+ * } | {
+ *   previousYearAccreditation: AccreditationValidity,
+ *   previousYearOverseasSites: OverseasSitesContext
+ * }} PreviousYearClassificationContext
+ */
+
+/**
+ * What classifying a row reads of its own year's accreditation: null when there
+ * is none.
  * @typedef {{
  *   accreditation: AccreditationValidity | null,
- *   overseasSites: OverseasSitesContext,
- *   previousYearAccreditation?: AccreditationValidity | null
- * }} ClassificationContext
+ *   overseasSites: OverseasSitesContext
+ * }} CurrentYearClassificationContext
+ */
+
+/**
+ * What classifying a row reads of its accreditations.
+ * @typedef {CurrentYearClassificationContext & PreviousYearClassificationContext} ClassificationContext
  */
 
 /**
@@ -150,10 +173,11 @@ export const coerceRowData = (
  */
 
 /**
- * @typedef {{ summaryLogYear?: undefined, filledIn?: undefined } | (SummaryLogValidationOptions & { filledIn?: true })} RowValidationOptions
+ * @typedef {{ summaryLogYear?: undefined, filledIn?: undefined, suppliedFields?: undefined } | (SummaryLogValidationOptions & { filledIn?: true, suppliedFields?: readonly string[] })} RowValidationOptions
  * The Joi context a row is validated in. Without a summary log, as when
  * exporting stored rows, dates are not checked against its year. `filledIn`
- * marks a row filled in from a previous-year row (ADR-0060).
+ * marks a row filled in from a previous-year row (ADR-0060), and
+ * `suppliedFields` the columns that row supplies itself.
  */
 
 /**
@@ -268,7 +292,7 @@ const mapWasteBalanceResult = (wasteBalanceResult) => {
  * @param {Record<string, readonly string[]>} tableSchema.unfilledValues - Per-field unfilled values
  * @param {import('joi').ObjectSchema} tableSchema.validationSchema - Joi schema for VAL010
  * @param {ClassifyForWasteBalance | null} [tableSchema.classifyForWasteBalance] - Waste balance classifier
- * @param {SummaryLogValidationOptions & { filledIn?: true }} options
+ * @param {SummaryLogValidationOptions & { filledIn?: true, suppliedFields?: readonly string[] }} options
  * @returns {{ outcome: RowOutcome, issues: RowClassificationIssue[], data: Record<string, any> }}
  */
 export const classifyRow = (row, tableSchema, options) => {

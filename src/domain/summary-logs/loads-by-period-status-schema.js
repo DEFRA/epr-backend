@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-schema.js'
+import { wasteRecordTypeSchema } from '#waste-records/index.js'
 import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
 
 /**

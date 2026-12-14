@@ -10,6 +10,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 /**
  * @import { Report } from '#reports/repository/port.js'
@@ -122,6 +123,7 @@ describe('auditReportStatusTransition', () => {
   it('records system log', async () => {
     await auditReportStatusTransition(createMockRequest(), params)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -184,6 +186,7 @@ describe('auditReportStatusTransition', () => {
       })
     )
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual({
       category: 'waste-reporting',
@@ -228,6 +231,7 @@ describe('auditReportDelete', () => {
   it('records system log', async () => {
     await auditReportDelete(createMockRequest(), params)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -283,6 +287,7 @@ describe('auditReportDelete', () => {
       })
     )
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog.event).toEqual({
       category: 'waste-reporting',
@@ -453,6 +458,7 @@ describe('auditReportCreate', () => {
   it('records system log', async () => {
     await auditReportCreate(createMockRequest(), params)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),
@@ -502,6 +508,7 @@ describe('auditReportRequestResubmission', () => {
   it('records system log', async () => {
     await auditReportRequestResubmission(createMockRequest(), params)
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-06-01T12:00:00.000Z'),

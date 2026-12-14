@@ -12,6 +12,8 @@ vi.mock(import('@defra/hapi-tracing'), () => ({
 
 const TEST_TIMEOUT = 30000
 
+const VERSION = 3
+
 /**
  * @param {{ Messages?: Array<{ Body?: string }> }} response
  * @returns {unknown}
@@ -59,7 +61,7 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId(`validate-test-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         // Verify message was sent by receiving it from the queue
         const { QueueUrl: queueUrl } = await sqsClient.send(
@@ -78,7 +80,8 @@ describe('SQS command executor integration', () => {
         const message = parseSingleMessageBody(response)
         expect(message).toEqual({
           command: 'validate',
-          summaryLogId
+          summaryLogId,
+          version: VERSION
         })
       }
     )
@@ -94,7 +97,7 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId('log-test-123')
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         expect(logger.info).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -132,7 +135,11 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId(`submit-user-test-${Date.now()}`)
-        await executor.summaryLogsWorker.submit(summaryLogId, mockRequest)
+        await executor.summaryLogsWorker.submit(
+          summaryLogId,
+          VERSION,
+          mockRequest
+        )
 
         const { QueueUrl: queueUrl } = await sqsClient.send(
           new GetQueueUrlCommand({ QueueName: sqsClient.queueName })
@@ -151,6 +158,7 @@ describe('SQS command executor integration', () => {
         expect(message).toEqual({
           command: 'submit',
           summaryLogId,
+          version: VERSION,
           user: {
             id: 'user-123',
             email: 'test@example.com',
@@ -185,6 +193,7 @@ describe('SQS command executor integration', () => {
         await expect(
           executor.summaryLogsWorker.submit(
             toSummaryLogId(`submit-machine-${Date.now()}`),
+            VERSION,
             machineRequest
           )
         ).rejects.toThrow(
@@ -204,7 +213,11 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId('submit-log-456')
-        await executor.summaryLogsWorker.submit(summaryLogId, mockRequest)
+        await executor.summaryLogsWorker.submit(
+          summaryLogId,
+          VERSION,
+          mockRequest
+        )
 
         expect(logger.info).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -342,7 +355,7 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId(`trace-test-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         const { QueueUrl: queueUrl } = await sqsClient.send(
           new GetQueueUrlCommand({ QueueName: sqsClient.queueName })
@@ -361,6 +374,7 @@ describe('SQS command executor integration', () => {
         expect(message).toEqual({
           command: 'validate',
           summaryLogId,
+          version: VERSION,
           context: { traceId: 'trace-abc-123' }
         })
 
@@ -381,7 +395,7 @@ describe('SQS command executor integration', () => {
         })
 
         const summaryLogId = toSummaryLogId(`no-trace-test-${Date.now()}`)
-        await executor.summaryLogsWorker.validate(summaryLogId)
+        await executor.summaryLogsWorker.validate(summaryLogId, VERSION)
 
         const { QueueUrl: queueUrl } = await sqsClient.send(
           new GetQueueUrlCommand({ QueueName: sqsClient.queueName })
@@ -399,7 +413,8 @@ describe('SQS command executor integration', () => {
         const message = parseSingleMessageBody(response)
         expect(message).toEqual({
           command: 'validate',
-          summaryLogId
+          summaryLogId,
+          version: VERSION
         })
         expect(message).not.toHaveProperty('context')
       }

@@ -8,6 +8,7 @@ import {
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { findAccreditationById } from './find-accreditation-by-id.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -37,6 +38,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     const result = await findAccreditationById(
       repository,
@@ -60,6 +62,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     const nonExistentOrgId = new ObjectId().toString()
 
@@ -79,6 +82,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     const nonExistentAccreditationId = new ObjectId().toString()
 
@@ -97,6 +101,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     const nonExistentAccreditationId = new ObjectId().toString()
 
@@ -126,6 +131,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     // Request a version that will never exist
     await expect(
@@ -146,6 +152,7 @@ describe('findAccreditationById', () => {
     })
 
     await repository.insert(org)
+    await settled()
 
     // Update to create version 2
     const orgAfterInsert = await repository.findById(org.id)

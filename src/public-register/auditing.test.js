@@ -1,6 +1,8 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
+import { toYear } from '#common/helpers/dates/year.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -11,6 +13,7 @@ vi.mock('@defra/cdp-auditing', () => ({
 const { auditPublicRegisterGenerate } = await import('./auditing.js')
 
 describe('auditPublicRegisterGenerate', () => {
+  const year = toYear(2025)
   const url = 'https://example.com/public-register.csv'
   const generatedAt = '2025-12-22T10:00:00.000Z'
   const expiresAt = '2025-12-22T11:00:00.000Z'
@@ -52,6 +55,7 @@ describe('auditPublicRegisterGenerate', () => {
     const request = createMockRequest()
 
     await auditPublicRegisterGenerate(request, {
+      year,
       url,
       generatedAt,
       expiresAt
@@ -64,6 +68,7 @@ describe('auditPublicRegisterGenerate', () => {
         action: 'generate'
       },
       context: {
+        year,
         url,
         generatedAt,
         expiresAt
@@ -80,11 +85,13 @@ describe('auditPublicRegisterGenerate', () => {
     const request = createMockRequest()
 
     await auditPublicRegisterGenerate(request, {
+      year,
       url,
       generatedAt,
       expiresAt
     })
 
+    await timePassesBetweenRequests()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),
@@ -99,6 +106,7 @@ describe('auditPublicRegisterGenerate', () => {
         action: 'generate'
       },
       context: {
+        year,
         url,
         generatedAt,
         expiresAt

@@ -306,4 +306,40 @@ describe('In-memory organisations repository', () => {
       expect(storedOrg.registrations[0]).not.toHaveProperty('status')
     })
   })
+
+  describe('In-memory specific: reads lag writes', () => {
+    let repository
+
+    beforeEach(() => {
+      const factory = createInMemoryOrganisationsRepository([])
+      repository = factory()
+    })
+
+    /** @param {number} ms */
+    const blockEventLoopFor = (ms) => {
+      const until = performance.now() + ms
+      while (performance.now() < until) {
+        // hold the thread, as a slow synchronous task would
+      }
+    }
+
+    it('does not see an insert straight away when read with no minimum version', async () => {
+      const organisation = buildOrganisation()
+      await repository.insert(organisation)
+
+      await expect(repository.findById(organisation.id)).rejects.toMatchObject({
+        output: { statusCode: 404 }
+      })
+    })
+
+    it('reads an insert at its version even when the event loop is blocked longer than the budget', async () => {
+      const organisation = buildOrganisation()
+      await repository.insert(organisation)
+
+      const reading = repository.findById(organisation.id, 1)
+      blockEventLoopFor(50)
+
+      await expect(reading).resolves.toMatchObject({ id: organisation.id })
+    })
+  })
 })

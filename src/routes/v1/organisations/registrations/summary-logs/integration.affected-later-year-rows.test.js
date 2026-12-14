@@ -1,12 +1,17 @@
+import assert from 'node:assert/strict'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
+import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import {
+  WASTE_RECORD_TYPE,
+  summaryLogRowStatesForLedger
+} from '#waste-records/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
 
 import {
   accredited2026Log,
@@ -94,7 +99,7 @@ const the2027State = async (env) => ({
 /**
  * Fails every 2027 row-state read until restored.
  *
- * @param {{ summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository }} env
+ * @param {{ summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository }} env
  */
 const failing2027RowStateReads = (env) => {
   const repository = env.summaryLogRowStatesRepository
@@ -187,6 +192,51 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       )
 
       expect(validated.affectedLaterYearRows).toEqual(affected(YEAR, []))
+    })
+
+    it('records the 2027 rows a corrected 2026 upload affects, and no linked rows for 2026', async () => {
+      const env = await with2027RowLinkedTo1500()
+      const recordAffectedLaterYearRows = vi.spyOn(
+        summaryLogMetrics,
+        'recordAffectedLaterYearRows'
+      )
+      const recordLinkedRows = vi.spyOn(summaryLogMetrics, 'recordLinkedRows')
+
+      await upload(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026-corrected',
+        accredited2026LogOf([
+          { rowId: PREVIOUS_YEAR_ROW_ID, ...CORRECTED },
+          { rowId: 1501 }
+        ])
+      )
+
+      expect(recordAffectedLaterYearRows).toHaveBeenCalledExactlyOnceWith(
+        { processingType: PROCESSING_TYPES.EXPORTER },
+        1
+      )
+      expect(recordLinkedRows).not.toHaveBeenCalled()
+    })
+
+    it('records no affected 2027 rows when the correction leaves the linked 2026 row as it was', async () => {
+      const env = await with2027RowLinkedTo1500()
+      const recordAffectedLaterYearRows = vi.spyOn(
+        summaryLogMetrics,
+        'recordAffectedLaterYearRows'
+      )
+
+      await upload(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026-corrected',
+        accredited2026LogOf([
+          { rowId: PREVIOUS_YEAR_ROW_ID },
+          { rowId: 1501, ...CORRECTED }
+        ])
+      )
+
+      expect(recordAffectedLaterYearRows).not.toHaveBeenCalled()
     })
 
     it('lists nothing when no 2027 log has been submitted', async () => {
@@ -296,13 +346,12 @@ describe('2027 rows a corrected 2026 summary log affects', () => {
       const afterFailure = await env.summaryLogsRepository.findById(
         toSummaryLogId('log-2026-corrected')
       )
-      expect(afterFailure?.summaryLog.status).toBe(
-        SUMMARY_LOG_STATUS.VALIDATING
-      )
+      assert(afterFailure)
+      expect(afterFailure.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
       failing.mockRestore()
       // As the queue would on redelivery.
-      await env.validateSummaryLog(toSummaryLogId('log-2026-corrected'))
+      await env.redeliverValidation(toSummaryLogId('log-2026-corrected'))
       await pollForValidation(env.server, 'log-2026-corrected')
 
       const response = await env.server.inject({

@@ -1,4 +1,5 @@
 import { describe, beforeEach, expect } from 'vitest'
+import { seedOrganisations } from './seed-organisations.js'
 
 /** @import { OrganisationBuilders } from './test-data.js' */
 
@@ -35,7 +36,7 @@ export const testFindAllIdsBehaviour = (it) => {
       const org2 = buildOrganisation()
       const org3 = buildOrganisation()
 
-      await Promise.all([org1, org2, org3].map((org) => repository.insert(org)))
+      await seedOrganisations(repository, org1, org2, org3)
 
       const result = await repository.findAllIds()
 
@@ -60,7 +61,7 @@ export const testFindAllIdsBehaviour = (it) => {
         accreditations: undefined
       })
 
-      await repository.insert(org)
+      await seedOrganisations(repository, org)
 
       const result = await repository.findAllIds()
 

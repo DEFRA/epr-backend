@@ -6,7 +6,7 @@ import {
 } from '#common/helpers/rounded-tonnage.js'
 import { groupAndSum } from './helpers.js'
 import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { isDateInRange } from './filter-records-by-date.js'
 import { isOrsApprovedAtDate } from '#overseas-sites/index.js'
 import { OPERATOR_CATEGORY } from '../operator-category.js'
@@ -40,19 +40,30 @@ import { OPERATOR_CATEGORY } from '../operator-category.js'
 const ORS_ID_DIGITS = 3
 const ZERO = '0'
 
-const zeroPadOrsId = (orsId) => String(orsId).padStart(ORS_ID_DIGITS, ZERO)
+export const zeroPadOrsId = (orsId) =>
+  String(orsId).padStart(ORS_ID_DIGITS, ZERO)
+
+/**
+ * Whether a row is an export, which the export and repatriation figures count
+ * once it is in the period.
+ *
+ * @param {Pick<ReportableWasteRecordState, 'wasteRecordType'>} record
+ */
+export const countsTowardsWasteExported = ({ wasteRecordType }) =>
+  wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
 
 /**
  * @typedef {{ record: ExportedWasteRecordState, orsId: string, details: OrsDetails | undefined }} OrsEntry
  */
 
 /**
- * A site the ORS import resolved to a name, so its details can be reported.
+ * A site the registration or the accreditation holds, so its details can be
+ * reported.
  *
  * @param {OrsEntry} entry
- * @returns {entry is OrsEntry & { details: OrsDetails & { siteName: string } }}
+ * @returns {entry is OrsEntry & { details: OrsDetails }}
  */
-const isResolvedSite = (entry) => Boolean(entry.details?.siteName)
+const isKnownSite = (entry) => entry.details !== undefined
 
 /**
  * @template {{ tonnageDecimal: RoundedTonnage }} G
@@ -96,7 +107,7 @@ const generateOverseasSiteSummaries = (
 
   const overseasSites = summariseTonnage(
     groupAndSum(
-      entries.filter(isResolvedSite),
+      entries.filter(isKnownSite),
       (entry) => `${entry.orsId}:${isApproved(entry)}`,
       (entry) => ({
         orsId: entry.orsId,
@@ -110,7 +121,7 @@ const generateOverseasSiteSummaries = (
 
   const unapprovedOverseasSites = summariseTonnage(
     groupAndSum(
-      entries.filter((entry) => !isResolvedSite(entry)),
+      entries.filter((entry) => !isKnownSite(entry)),
       (entry) => entry.orsId,
       (entry) => ({ orsId: entry.orsId }),
       getTonnage
@@ -129,9 +140,7 @@ const generateOverseasSiteSummaries = (
 function getTonnageRepatriated(repatriatedRecords) {
   return toNumber(
     repatriatedRecords
-      .filter(
-        ({ wasteRecordType }) => wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
-      )
+      .filter(countsTowardsWasteExported)
       .reduce(
         (sum, { data }) =>
           addTonnage(
@@ -244,7 +253,7 @@ export function aggregateWasteExported({
   operatorCategory
 }) {
   const exportedRecords = wasteExportedRecords.filter(
-    ({ wasteRecordType }) => wasteRecordType === WASTE_RECORD_TYPE.EXPORTED
+    countsTowardsWasteExported
   )
 
   const totalTonnageExportedDecimal = exportedRecords.reduce(

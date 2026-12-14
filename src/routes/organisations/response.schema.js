@@ -6,6 +6,7 @@ import {
 } from '#domain/organisations/model.js'
 import { materialSchema } from '#common/validation/material-schema.js'
 import { openYearSchema } from '#common/validation/year-schema.js'
+import { tonnageBandSchema } from '#common/validation/tonnage-band-schema.js'
 import { isoDateString } from '#common/validation/iso-date-schema.js'
 import { isoDateTimeString } from '#common/validation/iso-date-time-schema.js'
 import {
@@ -98,6 +99,9 @@ const accreditationCommon = {
       .description(
         'Whether PRNs and PERNs can still be raised and issued for the year: until the end of 31 January after it.'
       )
+  }).required(),
+  prnIssuance: Joi.object({
+    tonnageBand: tonnageBandSchema.required()
   }).required(),
   status: statusSchema(ACCREDITATION_STATUSES)
 }

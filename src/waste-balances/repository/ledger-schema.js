@@ -4,7 +4,7 @@ import Joi from 'joi'
 import { yearSchema } from '#common/validation/year-schema.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { RequiredNumbers } from '#domain/organisations/numbers.js' */
+/** @import { AccreditationNumber, RequiredNumbers } from '#domain/organisations/numbers.js' */
 
 export const LEDGER_EVENT_KIND = Object.freeze({
   SUMMARY_LOG_SUBMITTED: 'summary-log-submitted',
@@ -217,6 +217,24 @@ export const pickLedgerId = (source) =>
   /** @type {WasteBalanceLedgerId} */ (
     Object.fromEntries(LEDGER_ID_FIELDS.map((field) => [field, source[field]]))
   )
+
+/**
+ * The ledger a registration's path resolves to for a year: the
+ * accreditation's, or the registered-only one when the path names none.
+ *
+ * @param {Pick<WasteBalanceLedgerId, 'organisationNumber' | 'registrationNumber' | 'year'>} path
+ * @param {{ accreditationNumber: AccreditationNumber } | null | undefined} accreditation
+ * @returns {WasteBalanceLedgerId}
+ */
+export const ledgerIdAtPath = (
+  { organisationNumber, registrationNumber, year },
+  accreditation
+) => ({
+  organisationNumber,
+  registrationNumber,
+  accreditationNumber: accreditation?.accreditationNumber ?? null,
+  year
+})
 
 /**
  * @param {WasteBalanceLedgerId} a

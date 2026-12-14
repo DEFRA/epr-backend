@@ -1,5 +1,7 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
+/** @import { ExporterAccreditation } from '#organisation-read-model/index.js' */
 import { buildCreditedTonnageReport } from './credited-tonnage-report.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
@@ -8,13 +10,13 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { DEFAULT_YEAR } from '#waste-records/repository/test-data.js'
+import { DEFAULT_YEAR } from '#waste-records/test-support.js'
 
 /**
  * @import {TypedLogger} from '#common/hapi-types.js'
  * @import {OrganisationReadRepository} from '#organisation-read-model/index.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
- * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
+ * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'
  */
 
 // The test environment configures 999999 as a test organisation
@@ -41,7 +43,7 @@ const APPROVED_ON = '2026-01-01'
  *   status?: string,
  *   year?: number,
  *   approvedOn?: string,
- *   overseasSites?: Record<string, { status: string, approvedOn?: string }>
+ *   overseasSites?: ExporterAccreditation['overseasSites']
  * }} options
  */
 const makeAccreditation = ({
@@ -115,7 +117,7 @@ const STAMPED_EXCLUDED = {
  *
  * @param {string} date
  * @param {number} tonnage
- * @param {import('#waste-records/repository/schema.js').RowClassification} [stamped]
+ * @param {import('#waste-records/index.js').RowClassification} [stamped]
  */
 const receivedRow = (date, tonnage, stamped = STAMPED_EXCLUDED) => ({
   rowId: `row-${date}-${tonnage}`,
@@ -145,7 +147,7 @@ const receivedRow = (date, tonnage, stamped = STAMPED_EXCLUDED) => ({
  *
  * @param {string} dateReceivedByOsr
  * @param {number} tonnage
- * @param {import('#waste-records/repository/schema.js').RowClassification} [stamped]
+ * @param {import('#waste-records/index.js').RowClassification} [stamped]
  */
 const exportedRow = (
   dateReceivedByOsr,
@@ -678,7 +680,12 @@ describe('buildCreditedTonnageReport', () => {
         orgId: 500001,
         wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
         overseasSites: {
-          '099': { status: 'approved', approvedOn: '2026-01-01' }
+          '099': {
+            name: 'Site 099',
+            country: 'Germany',
+            status: 'approved',
+            approvedOn: calendarDate('2026-01-01')
+          }
         }
       })
 
@@ -704,7 +711,9 @@ describe('buildCreditedTonnageReport', () => {
       makeAccreditation({
         orgId: 500001,
         wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
-        overseasSites: { '099': { status: 'pending' } }
+        overseasSites: {
+          '099': { name: 'Site 099', country: 'Germany', status: 'pending' }
+        }
       })
 
     const { report } = run({

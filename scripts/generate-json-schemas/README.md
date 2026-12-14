@@ -62,7 +62,7 @@ Example (generating a schema for a hypothetical summary logs repository):
 ```js
 // scripts/schema/summary-logs.js
 import parse from 'joi-to-json'
-import { summaryLogSchema } from '#repositories/summary-logs/schema.js'
+import { summaryLogSchema } from '#summary-logs/repository/schema.js'
 
 export const getSummaryLogsJSONSchema = () => {
   return parse(summaryLogSchema, 'json-draft-2019-09')

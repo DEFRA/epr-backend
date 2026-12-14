@@ -5,6 +5,7 @@ import { loadsSchema } from '#domain/summary-logs/loads-schema.js'
 import { LEDGER_ACCREDITATION_KIND } from '#domain/organisations/model.js'
 import { loadsByReportingPeriodSchema } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import { affectedLaterYearRowsSchema } from '#domain/summary-logs/affected-later-year-rows-schema.js'
+import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
 
 const countSchema = Joi.number().integer().min(0).required()
 
@@ -20,6 +21,7 @@ const validationIssueSchema = Joi.object({
   deadline: Joi.string().isoDate().optional(),
   previousYearRowId: Joi.string().optional(),
   alreadyLinkedRowId: Joi.string().optional(),
+  affectedReport: periodRefSchema.optional(),
   location: Joi.object({
     field: Joi.string().optional(),
     sheet: Joi.string().optional(),

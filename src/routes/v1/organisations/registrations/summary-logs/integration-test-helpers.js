@@ -1,3 +1,4 @@
+import { calendarDate } from '#common/helpers/date-formatter.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -22,16 +23,27 @@ import {
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemorySummaryLogsRepository } from '#repositories/summary-logs/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
+import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/test-support.js'
+import {
+  createInMemoryReportsRepository,
+  reportKeyOf
+} from '#reports/test-support.js'
+import {
+  createReportForPeriod,
+  createReportsService
+} from '#reports/application/report-service.js'
+import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
+import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
+import {
+  REPORT_STATUS,
+  REPORT_STATUS_SLOT
+} from '#reports/domain/report-status.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { reportKeyOf } from '#reports/repository/contract/test-data.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
 import { createTestServer } from '#test/create-test-server.js'
@@ -46,7 +58,7 @@ import {
   withStandingThrough
 } from '#organisation-read-model/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { partialMock } from '#test/type-helpers.js'
+import { assertPresent, partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
 import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
@@ -74,6 +86,9 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 export { asOperator } from '#test/inject-auth.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
+/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
 /**
  * The environment's ledger id.
@@ -869,6 +884,61 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
   )
 }
 
+const REPORT_CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
+
+/**
+ * Creates the report for a period from the submitted summary logs and submits
+ * it, closing the period. A monthly period reports under the accreditation
+ * for its year; a quarterly one is registered-only.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {{ year: Year, cadence: 'monthly' | 'quarterly', period: number }} period
+ */
+export const submitReport = async (env, { year, cadence, period }) => {
+  const organisation =
+    await env.organisationReadRepository.findByOrganisationNumber(
+      env.reportKey.organisationNumber
+    )
+  assertPresent(organisation)
+  const registration =
+    organisation.registrations[env.reportKey.registrationNumber]
+  const accreditation =
+    cadence === 'monthly' ? registration.accreditations[year] : null
+
+  const report = await createReportForPeriod({
+    reportsRepository: env.reportsRepository,
+    summaryLogsRepository: env.summaryLogsRepository,
+    summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
+    packagingRecyclingNotesRepository: env.packagingRecyclingNotesRepository,
+    numbers: env.reportKey,
+    reportRegistration: { registration, accreditation },
+    year,
+    cadenceAccreditation: cadenceAccreditationFor(
+      cadence,
+      accreditation?.accreditationNumber ?? null
+    ),
+    period,
+    submissionNumber: 1,
+    requiredPeriods: generateAllPeriodsForYear(cadence, year),
+    changedBy: REPORT_CHANGED_BY
+  })
+  await env.reportsRepository.updateReportStatus({
+    reportId: report.id,
+    version: report.version,
+    status: REPORT_STATUS.READY_TO_SUBMIT,
+    slot: REPORT_STATUS_SLOT.READY,
+    changedBy: REPORT_CHANGED_BY
+  })
+  await env.reportsRepository.updateReportStatus({
+    reportId: report.id,
+    version: report.version + 1,
+    status: REPORT_STATUS.SUBMITTED,
+    slot: REPORT_STATUS_SLOT.SUBMITTED,
+    changedBy: REPORT_CHANGED_BY,
+    submissionDeclaredBy: 'Test User'
+  })
+}
+
 export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
   toAccreditationNumber('ACC-122')
 
@@ -1178,7 +1248,7 @@ export const createTestInfrastructure = async (
  *   year?: Year,
  *   config?: NonNullable<Parameters<typeof createTestServer>[0]>['config'],
  *   ledgerRepository?: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
- *   summaryLogRowStatesRepository?: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository
+ *   summaryLogRowStatesRepository?: import('#waste-records/index.js').SummaryLogRowStatesRepository
  * }} WasteBalanceEnvironmentOptions
  */
 
@@ -1263,14 +1333,26 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   const packagingRecyclingNotesRepository =
     packagingRecyclingNotesRepositoryFactory(mockLogger)
 
-  const validateSummaryLog = createSummaryLogsValidator({
+  const summaryLogsWorker = createTestSubmitterWorker({
+    logger: mockLogger,
     summaryLogsRepository,
     organisationReadRepository,
-    summaryLogRowStatesRepository,
     ledgerRepository,
+    wasteBalanceService,
     reportsService: createReportsService(reportsRepository),
-    summaryLogExtractor: dynamicExtractor,
-    logger: mockLogger
+    onSummaryLogUploaded: createOnSummaryLogUploaded({
+      reportsRepository,
+      systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
+    }),
+    validateSummaryLog: createSummaryLogsValidator({
+      summaryLogsRepository,
+      organisationReadRepository,
+      summaryLogRowStatesRepository,
+      ledgerRepository,
+      reportsService: createReportsService(reportsRepository),
+      summaryLogExtractor: dynamicExtractor,
+      logger: mockLogger
+    })
   })
 
   const server = await createTestServer({
@@ -1288,21 +1370,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
         organisationAdministrationRepository,
       organisationReadRepository: () => organisationReadRepository
     },
-    workers: {
-      summaryLogsWorker: createTestSubmitterWorker({
-        logger: mockLogger,
-        summaryLogsRepository,
-        organisationReadRepository,
-        ledgerRepository,
-        wasteBalanceService,
-        reportsService: createReportsService(reportsRepository),
-        onSummaryLogUploaded: createOnSummaryLogUploaded({
-          reportsRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
-        }),
-        validateSummaryLog
-      })
-    }
+    workers: { summaryLogsWorker }
   })
 
   return {
@@ -1326,7 +1394,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
     summaryLogRowStatesRepository,
     systemLogsForBalanceAudit,
     reportsRepository,
-    validateSummaryLog,
+    redeliverValidation: summaryLogsWorker.redeliverValidation,
     logger: mockLogger
   }
 }
@@ -1339,26 +1407,44 @@ const TEST_SYNC_USER = {
 }
 
 /**
- * @param {Omit<Parameters<typeof submitSummaryLog>[1], 'user' | 'onSummaryLogUploaded'> & {
- *   validateSummaryLog: (summaryLogId: import('#domain/summary-logs/ids.js').SummaryLogId) => Promise<void>,
- *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[1]['onSummaryLogUploaded']
+ * A summary logs worker that runs each command in process, as the queue
+ * consumer would. It keeps the version each validation was queued at, so a
+ * test can redeliver that validation as the queue would.
+ *
+ * @param {Omit<Parameters<typeof submitSummaryLog>[2], 'user' | 'onSummaryLogUploaded'> & {
+ *   validateSummaryLog: ReturnType<typeof createSummaryLogsValidator>,
+ *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[2]['onSummaryLogUploaded']
  * }} deps
+ * @returns {SummaryLogsCommandExecutor & {
+ *   redeliverValidation: (summaryLogId: SummaryLogId) => Promise<SummaryLogVersion>
+ * }}
  */
 export const createTestSubmitterWorker = ({
   validateSummaryLog,
   onSummaryLogUploaded = async () => {},
   ...submitDeps
-}) => ({
-  validate: validateSummaryLog,
-  submit: async (summaryLogId) => {
-    await new Promise((resolve) => setImmediate(resolve))
-    await submitSummaryLog(summaryLogId, {
-      ...submitDeps,
-      user: TEST_SYNC_USER,
-      onSummaryLogUploaded
-    })
+}) => {
+  /** @type {Map<SummaryLogId, number>} */
+  const queuedVersions = new Map()
+  return {
+    validate: async (summaryLogId, version) => {
+      queuedVersions.set(summaryLogId, version)
+      await validateSummaryLog(summaryLogId, version)
+    },
+    redeliverValidation: (summaryLogId) => {
+      const version = queuedVersions.get(summaryLogId)
+      assert(version, `No validation was queued for ${summaryLogId}`)
+      return validateSummaryLog(summaryLogId, version)
+    },
+    submit: async (summaryLogId, version) => {
+      await submitSummaryLog(summaryLogId, version, {
+        ...submitDeps,
+        user: TEST_SYNC_USER,
+        onSummaryLogUploaded
+      })
+    }
   }
-})
+}
 
 /**
  * A registration the organisation read model serves under the test keys, so
@@ -1590,10 +1676,17 @@ const buildComplexTestReadOrg = ({
                 buildReadExporterAccreditation({
                   ...accreditation,
                   overseasSites: {
-                    100: { status: 'approved', approvedOn: VALID_FROM },
-                    200: {
+                    100: {
+                      name: 'Site 100',
+                      country: 'Germany',
                       status: 'approved',
-                      approvedOn: UNAPPROVED_VALID_FROM
+                      approvedOn: calendarDate(VALID_FROM)
+                    },
+                    200: {
+                      name: 'Site 200',
+                      country: 'Germany',
+                      status: 'approved',
+                      approvedOn: calendarDate(UNAPPROVED_VALID_FROM)
                     }
                   }
                 })

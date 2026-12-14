@@ -1,3 +1,4 @@
+import { seedOverseasSites } from './seed-overseas-sites.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite } from './test-data.js'
 
@@ -22,13 +23,12 @@ export const testFindByIdsBehaviour = (it) => {
     })
 
     it('returns matching sites for given ids', async () => {
-      const siteA = await repository.create(
-        buildOverseasSite({ name: 'Site A' })
+      const [siteA, siteB] = await seedOverseasSites(
+        repository,
+        buildOverseasSite({ name: 'Site A' }),
+        buildOverseasSite({ name: 'Site B' }),
+        buildOverseasSite({ name: 'Site C' })
       )
-      const siteB = await repository.create(
-        buildOverseasSite({ name: 'Site B' })
-      )
-      await repository.create(buildOverseasSite({ name: 'Site C' }))
 
       const result = await repository.findByIds([siteA.id, siteB.id])
 
@@ -39,7 +39,8 @@ export const testFindByIdsBehaviour = (it) => {
     })
 
     it('skips ids that do not exist', async () => {
-      const site = await repository.create(
+      const [site] = await seedOverseasSites(
+        repository,
         buildOverseasSite({ name: 'Only One' })
       )
 
@@ -62,7 +63,8 @@ export const testFindByIdsBehaviour = (it) => {
     })
 
     it('treats a malformed id as a miss', async () => {
-      const site = await repository.create(
+      const [site] = await seedOverseasSites(
+        repository,
         buildOverseasSite({ name: 'Only One' })
       )
 

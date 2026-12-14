@@ -6,11 +6,12 @@ import {
 
 /**
  * @import {SystemLogsRepository} from '#system-logs/index.js'
+ * @import {Year} from '#common/helpers/dates/year.js'
  */
 
 /**
  * @param {import('#common/hapi-types.js').HapiRequest & {systemLogsRepository: SystemLogsRepository}} request
- * @param {{url: string, generatedAt:String, expiresAt: string}} context
+ * @param {{year: Year, url: string, generatedAt: string, expiresAt: string}} context
  */
 async function auditPublicRegisterGenerate(request, context) {
   const user = extractUserDetails(request)

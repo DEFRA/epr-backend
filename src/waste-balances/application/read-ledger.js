@@ -1,5 +1,7 @@
-import { ISSUED_PRN_STATUSES } from '#packaging-recycling-notes/domain/model.js'
-import { LEDGER_EVENT_KIND_TO_PRN_STATUS } from '#packaging-recycling-notes/domain/prn-transition.js'
+import {
+  ISSUED_PRN_STATUSES,
+  LEDGER_EVENT_KIND_TO_PRN_STATUS
+} from '#packaging-recycling-notes/index.js'
 
 /**
  * @import { LedgerEvent, LedgerBalanceSnapshot, LedgerEventKind, LedgerUserSummary, PrnPayload, SummaryLogSubmittedPayload, WasteBalanceLedgerId } from '../repository/ledger-schema.js'
@@ -91,7 +93,7 @@ import { LEDGER_EVENT_KIND_TO_PRN_STATUS } from '#packaging-recycling-notes/doma
  * notes are not among them, so a ledger states null for every event of one.
  *
  * @typedef {Object} LedgerNoteReader
- * @property {(params: import('#packaging-recycling-notes/repository/port.js').FindByIdsParams) => Promise<Array<{ id: string, prnNumber?: string | null }>>} findByIds
+ * @property {(params: import('#packaging-recycling-notes/index.js').FindByIdsParams) => Promise<Array<{ id: string, prnNumber?: string | null }>>} findByIds
  */
 
 /**

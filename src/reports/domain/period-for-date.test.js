@@ -86,12 +86,21 @@ describe('periodForDate', () => {
 })
 
 describe('reportedPeriodForDate', () => {
-  it('gives the period the report counts a date in', () => {
-    expect(reportedPeriodForDate('2025-02-10', CADENCE.monthly)).toEqual({
-      year: 2025,
-      period: 2
-    })
-  })
+  it.each([
+    { date: '2026-09-30', cadence: CADENCE.monthly, period: 9 },
+    { date: '2026-10-01', cadence: CADENCE.monthly, period: 10 },
+    { date: '2026-09-30', cadence: CADENCE.quarterly, period: 3 },
+    { date: '2026-10-01', cadence: CADENCE.quarterly, period: 4 }
+  ])(
+    'gives the $cadence period the report counts $date in',
+    ({ date, cadence, period }) => {
+      expect(reportedPeriodForDate(date, cadence)).toStrictEqual({
+        year: 2026,
+        cadence,
+        period
+      })
+    }
+  )
 
   it.each([
     null,

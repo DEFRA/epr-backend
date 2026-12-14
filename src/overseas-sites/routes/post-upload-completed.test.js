@@ -8,6 +8,7 @@ import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import { orsUploadCompletedPath } from './post-upload-completed.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 
 const importId = 'import-123'
 const fileId = 'file-456'
@@ -118,6 +119,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       payload: createPayload()
     })
 
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.files).toHaveLength(1)
     expect(doc.files[0]).toEqual({
@@ -140,6 +142,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       payload: createMultipleFilesPayload()
     })
 
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.files).toHaveLength(2)
     expect(doc.files[0].fileId).toBe('file-1')
@@ -209,6 +212,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       })
     })
 
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.FAILED)
   })
@@ -241,6 +245,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       }
     })
 
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.FAILED)
   })
@@ -282,6 +287,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
       }
     })
 
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc.status).toBe(ORS_IMPORT_STATUS.PREPROCESSING)
     expect(orsImportsWorker.importOverseasSites).toHaveBeenCalledWith(
@@ -337,6 +343,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+        await timePassesBetweenRequests()
         const doc = await orsImportsRepository.findById(importId)
         expect(doc).toMatchObject({
           status: ORS_IMPORT_STATUS.FAILED,
@@ -367,6 +374,7 @@ describe(`${orsUploadCompletedPath} route`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED)
+    await timePassesBetweenRequests()
     const doc = await orsImportsRepository.findById(importId)
     expect(doc).toMatchObject({
       status: ORS_IMPORT_STATUS.PREPROCESSING,

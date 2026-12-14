@@ -56,6 +56,18 @@ export const testReplaceUsersBehaviour = (it) => {
         expect(users).toEqual([aUser])
       })
 
+      it('returns the version it wrote', async () => {
+        const org = await insertOrg()
+
+        const written = await repository.replaceUsers(
+          org.organisationNumber,
+          1,
+          [aUser]
+        )
+
+        expect(written).toBe(2)
+      })
+
       it('changes nothing else on the organisation', async () => {
         const org = await insertOrg()
 

@@ -130,6 +130,33 @@ describe('processOrsImport', () => {
     )
   })
 
+  it('shares the sites it has imported across every file of the import', async () => {
+    orsImportsRepository.findById.mockResolvedValue({
+      _id: 'import-123',
+      status: ORS_IMPORT_STATUS.PREPROCESSING,
+      files: [
+        { fileId: 'f1', fileName: 'sites1.xlsx', s3Uri: 's3://bucket/f1' },
+        { fileId: 'f2', fileName: 'sites2.xlsx', s3Uri: 's3://bucket/f2' }
+      ]
+    })
+    uploadsRepository.findByLocation.mockResolvedValue(Buffer.from('file'))
+    vi.mocked(processImportFile).mockResolvedValue({
+      status: ORS_FILE_RESULT_STATUS.SUCCESS,
+      sitesCreated: 1,
+      mappingsUpdated: 1,
+      registrationNumber: REGISTRATION_NUMBER,
+      errors: []
+    })
+
+    await processOrsImport('import-123', deps())
+
+    const [first, second] = vi
+      .mocked(processImportFile)
+      .mock.calls.map(([, , importedSiteIds]) => importedSiteIds)
+    expect(first).toBeInstanceOf(Map)
+    expect(second).toBe(first)
+  })
+
   it('records status transition metrics throughout processing', async () => {
     const importDoc = {
       _id: 'import-123',
@@ -548,13 +575,17 @@ describe('processOrsImport', () => {
 
     await processOrsImport('import-123', deps())
 
-    expect(processImportFile).toHaveBeenCalledWith(Buffer.from('data'), {
-      overseasSitesRepository,
-      organisationAdministrationRepository,
-      systemLogsRepository,
-      logger,
-      user
-    })
+    expect(processImportFile).toHaveBeenCalledWith(
+      Buffer.from('data'),
+      {
+        overseasSitesRepository,
+        organisationAdministrationRepository,
+        systemLogsRepository,
+        logger,
+        user
+      },
+      expect.any(Map)
+    )
   })
 
   it('does not record final status metric when terminal update was blocked by another worker', async () => {

@@ -12,6 +12,7 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemoryRegistrationAccreditationAdminRepository } from './inmemory.js'
+import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -49,6 +50,7 @@ describe('the admin repository names records by their numbers', () => {
         accreditations: [accreditation]
       })
     )
+    await settled()
     repository =
       createInMemoryRegistrationAccreditationAdminRepository(organisations)()
   })

@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { processImportFile } from './process-import-file.js'
 import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
 import { SpreadsheetValidationError } from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 
 vi.mock('../parsers/ors-spreadsheet-parser.js')
 
@@ -123,7 +125,7 @@ describe('processImportFile', () => {
       true
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result).toEqual({
       status: ORS_FILE_RESULT_STATUS.SUCCESS,
@@ -178,7 +180,7 @@ describe('processImportFile', () => {
       ]
     })
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.FAILURE)
     expect(result.sitesCreated).toBe(0)
@@ -197,7 +199,7 @@ describe('processImportFile', () => {
 
     vi.mocked(parse).mockRejectedValue(new Error('ExcelJS internal error'))
 
-    await expect(processImportFile(buffer, deps())).rejects.toThrow(
+    await expect(processImportFile(buffer, deps(), new Map())).rejects.toThrow(
       'ExcelJS internal error'
     )
   })
@@ -210,7 +212,7 @@ describe('processImportFile', () => {
     )
     vi.mocked(parse).mockRejectedValue(validationError)
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.FAILURE)
     expect(result.sitesCreated).toBe(0)
@@ -263,7 +265,7 @@ describe('processImportFile', () => {
       null
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.FAILURE)
     expect(result.errors).toEqual([
@@ -320,7 +322,7 @@ describe('processImportFile', () => {
       }
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.FAILURE)
     expect(result.errors).toEqual([
@@ -382,7 +384,7 @@ describe('processImportFile', () => {
       true
     )
 
-    await processImportFile(buffer, deps())
+    await processImportFile(buffer, deps(), new Map())
 
     const createArg = overseasSitesRepository.create.mock.calls[0][0]
     expect(createArg.validFrom).toBeInstanceOf(Date)
@@ -439,7 +441,7 @@ describe('processImportFile', () => {
       false
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.FAILURE)
     expect(result.errors[0].message).toContain('version conflict')
@@ -514,7 +516,7 @@ describe('processImportFile', () => {
       true
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.SUCCESS)
     expect(result.sitesCreated).toBe(1)
@@ -581,7 +583,7 @@ describe('processImportFile', () => {
       true
     )
 
-    await processImportFile(buffer, deps())
+    await processImportFile(buffer, deps(), new Map())
 
     expect(systemLogsRepository.insert).toHaveBeenCalledWith({
       createdAt: expect.any(Date),
@@ -636,7 +638,7 @@ describe('processImportFile', () => {
       null
     )
 
-    await processImportFile(buffer, deps())
+    await processImportFile(buffer, deps(), new Map())
 
     expect(systemLogsRepository.insert).not.toHaveBeenCalled()
   })
@@ -691,7 +693,7 @@ describe('processImportFile', () => {
       false
     )
 
-    await processImportFile(buffer, deps())
+    await processImportFile(buffer, deps(), new Map())
 
     expect(systemLogsRepository.insert).not.toHaveBeenCalled()
   })
@@ -749,7 +751,7 @@ describe('processImportFile', () => {
       new Error('MongoDB connection lost')
     )
 
-    const result = await processImportFile(buffer, deps())
+    const result = await processImportFile(buffer, deps(), new Map())
 
     expect(result.status).toBe(ORS_FILE_RESULT_STATUS.SUCCESS)
     expect(logger.warn).toHaveBeenCalledWith(
@@ -811,9 +813,109 @@ describe('processImportFile', () => {
       true
     )
 
-    await processImportFile(buffer, deps())
+    await processImportFile(buffer, deps(), new Map())
 
     const createArg = overseasSitesRepository.create.mock.calls[0][0]
     expect(createArg.validFrom).toBeNull()
+  })
+
+  describe('while the overseas sites repository lags its writes', () => {
+    const METADATA = {
+      organisationNumber: '500001',
+      registrationNumber: 'EPR/AB1234CD/R1',
+      packagingWasteCategory: 'Plastic',
+      accreditationNumber: null
+    }
+
+    /**
+     * @param {string} orsId
+     * @param {number} rowNumber
+     */
+    const berlinSite = (orsId, rowNumber) => ({
+      orsId,
+      country: 'Germany',
+      name: 'Test Site A',
+      address: {
+        line1: '123 Berlin St',
+        line2: null,
+        townOrCity: 'Berlin',
+        stateOrRegion: null,
+        postcode: '10115'
+      },
+      coordinates: null,
+      validFrom: '2025-01-01',
+      rowNumber
+    })
+
+    beforeEach(() => {
+      overseasSitesRepository = createInMemoryOverseasSitesRepository()()
+      organisationAdministrationRepository.findByOrganisationNumber.mockResolvedValue(
+        {
+          id: 'org-mongo-id-123',
+          organisationNumber: '500001',
+          version: 5,
+          registrations: [
+            {
+              id: 'reg-id-abc',
+              registrationNumber: 'EPR/AB1234CD/R1',
+              wasteProcessingType: 'exporter',
+              overseasSites: {}
+            }
+          ]
+        }
+      )
+      organisationAdministrationRepository.replaceRegistrationOverseasSites.mockResolvedValue(
+        true
+      )
+    })
+
+    it('creates one site for two rows that describe it', async () => {
+      vi.mocked(parse).mockResolvedValue({
+        metadata: METADATA,
+        sites: [berlinSite('001', 10), berlinSite('002', 11)],
+        errors: []
+      })
+
+      const result = await processImportFile(
+        Buffer.from('fake-spreadsheet'),
+        deps(),
+        new Map()
+      )
+      await timePassesBetweenRequests()
+
+      const sites = await overseasSitesRepository.findAll()
+      expect(sites).toHaveLength(1)
+      expect(result.sitesCreated).toBe(1)
+      expect(
+        organisationAdministrationRepository.replaceRegistrationOverseasSites
+      ).toHaveBeenCalledWith('org-mongo-id-123', 5, 'reg-id-abc', {
+        '001': { overseasSiteId: sites[0].id },
+        '002': { overseasSiteId: sites[0].id }
+      })
+    })
+
+    it('creates one site for a site that two files of one import list', async () => {
+      vi.mocked(parse).mockResolvedValue({
+        metadata: METADATA,
+        sites: [berlinSite('001', 10)],
+        errors: []
+      })
+      const importedSiteIds = new Map()
+
+      await processImportFile(
+        Buffer.from('first-spreadsheet'),
+        deps(),
+        importedSiteIds
+      )
+      const second = await processImportFile(
+        Buffer.from('second-spreadsheet'),
+        deps(),
+        importedSiteIds
+      )
+      await timePassesBetweenRequests()
+
+      expect(await overseasSitesRepository.findAll()).toHaveLength(1)
+      expect(second.sitesCreated).toBe(0)
+    })
   })
 })

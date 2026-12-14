@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { yearSchema } from '#common/validation/year-schema.js'
-import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-schema.js'
+import { wasteRecordTypeSchema } from '#waste-records/index.js'
 
 /**
  * Shared Joi schema for the later-year rows a previous-year upload affects
@@ -10,7 +10,7 @@ import { wasteRecordTypeSchema } from '#domain/waste-records/waste-record-type-s
  * Used by both repository (storage validation) and route (response validation).
  */
 
-/** @import {WasteRecordType} from '#domain/waste-records/model.js' */
+/** @import {WasteRecordType} from '#waste-records/index.js' */
 
 /**
  * A later-year row that links a row this upload adjusts. A link never crosses

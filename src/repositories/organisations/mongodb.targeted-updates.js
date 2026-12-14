@@ -1,4 +1,5 @@
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
+import { writeAtVersion } from '#common/helpers/write-at-version.js'
 import {
   mapDocumentWithCurrentStatuses,
   organisationNumberNotFound,
@@ -9,6 +10,7 @@ import {
 import { validateUsers } from './schema/index.js'
 
 /** @import { Collection } from 'mongodb' */
+/** @import { VersionedUpdate } from '#common/helpers/write-at-version.js' */
 /** @import { Organisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
@@ -53,15 +55,15 @@ const findAtVersion = async (collection, organisationNumber, version) => {
 }
 
 /**
- * Applies a targeted update to the organisation at `version`, and bumps the
- * version. Throws 404 when the organisation does not exist and 409 when it is
- * at another version.
+ * Applies a targeted update to the organisation at `version`, and returns the
+ * version written. Throws 404 when the organisation does not exist and 409
+ * when it is at another version.
  *
  * @param {Collection} collection
  * @param {OrganisationNumber} organisationNumber
  * @param {number} version
- * @param {object} update - a MongoDB update document
- * @returns {Promise<void>}
+ * @param {VersionedUpdate} update
+ * @returns {Promise<number>}
  */
 const updateAtVersion = async (
   collection,
@@ -69,13 +71,17 @@ const updateAtVersion = async (
   version,
   update
 ) => {
-  const result = await collection.updateOne(
-    { orgId: storedOrgId(organisationNumber), version },
-    { ...update, $inc: { version: 1 } }
-  )
-  if (result.matchedCount === 0) {
-    await throwMissing(collection, organisationNumber, version)
+  const written = await writeAtVersion(collection, {
+    filter: { orgId: storedOrgId(organisationNumber) },
+    version,
+    update,
+    options: { projection: { version: 1 } },
+    conflict: (currentVersion) => versionConflict(version, currentVersion)
+  })
+  if (!written) {
+    throw organisationNumberNotFound(organisationNumber)
   }
+  return written.version
 }
 
 /** @param {Collection} collection */
@@ -88,7 +94,7 @@ export const performLinkDefraOrganisation =
       version
     )
     const link = prepareLink(existing, linkedDefraOrganisation)
-    await updateAtVersion(collection, organisationNumber, version, {
+    return updateAtVersion(collection, organisationNumber, version, {
       $set: { linkedDefraOrganisation: link.linkedDefraOrganisation },
       ...(link.statusHistoryEntry && {
         $push: { statusHistory: link.statusHistoryEntry }
@@ -98,16 +104,14 @@ export const performLinkDefraOrganisation =
 
 /** @param {Collection} collection */
 export const performUnlinkDefraOrganisation =
-  (collection) => async (organisationNumber, version) => {
-    await updateAtVersion(collection, organisationNumber, version, {
+  (collection) => async (organisationNumber, version) =>
+    updateAtVersion(collection, organisationNumber, version, {
       $unset: { linkedDefraOrganisation: '' }
     })
-  }
 
 /** @param {Collection} collection */
 export const performReplaceUsers =
-  (collection) => async (organisationNumber, version, users) => {
-    await updateAtVersion(collection, organisationNumber, version, {
+  (collection) => async (organisationNumber, version, users) =>
+    updateAtVersion(collection, organisationNumber, version, {
       $set: { users: validateUsers(users) }
     })
-  }

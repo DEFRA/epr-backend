@@ -34,15 +34,15 @@ import {
   buildDraftPrn,
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
-import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
+import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import {
   buildLedgerEvent,
   buildPrnCreatedEvent,
   buildPrnCreationCancelledEvent,
-  buildPrnIssuedEvent
-} from '#waste-balances/repository/ledger-test-data.js'
+  buildPrnIssuedEvent,
+  createInMemoryLedgerRepository
+} from '#waste-balances/test-support.js'
 import { body } from '#routes/organisations/organisation-view-test-helpers.js'
 
 /**

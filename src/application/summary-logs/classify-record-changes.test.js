@@ -2,13 +2,12 @@ import { describe, it, expect } from 'vitest'
 
 import { classifyRecordChanges } from './classify-record-changes.js'
 import { RECORD_CHANGE } from './record-change.js'
-import { projectSummaryLogRowState } from '#waste-records/application/project-summary-log-row-state.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
+import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { buildRowStateLink } from '#waste-records/repository/test-data.js'
+import { buildRowStateLink } from '#waste-records/test-support.js'
 
 const overseasSites = /** @type {any} */ (new Map())
 
@@ -36,8 +35,8 @@ const link = buildRowStateLink()
 /**
  * A submitted row state as the read model projects it — the write-path
  * projection minus the storage-only id fields.
- * @param {import('#domain/waste-records/model.js').WasteRecord} record
- * @returns {import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState}
+ * @param {import('#waste-records/index.js').WasteRecord} record
+ * @returns {import('#waste-records/index.js').WasteRecordState}
  */
 const submittedStateOf = (record) => {
   const { rowId, wasteRecordType, processingType, data, link, classification } =

@@ -1,8 +1,5 @@
 import { logger } from '#common/helpers/logging/logger.js'
-import { createFormDataMigrator } from '#formsubmission/migration/migration-orchestrator.js'
-import { createS3Client } from '#common/helpers/s3/s3-client.js'
-import { createFormsFileUploadsRepository } from '#adapters/repositories/forms-submissions/forms-file-uploads.js'
-import { config } from '../config.js'
+import { createFormDataMigrator } from '#forms-submission-data/plugin.js'
 
 /** @import { StartedServer } from '#common/hapi-types.js' */
 
@@ -17,11 +14,13 @@ export const runFormsDataMigration = async (server) => {
 
     const {
       formSubmissionsRepository,
+      formsFileUploadsRepository,
       organisationAdministrationRepository,
       systemLogsRepository
     } = server.app
     const missing = Object.entries({
       formSubmissionsRepository,
+      formsFileUploadsRepository,
       organisationAdministrationRepository,
       systemLogsRepository
     })
@@ -39,15 +38,6 @@ export const runFormsDataMigration = async (server) => {
       return
     }
     try {
-      const s3Client = createS3Client({
-        region: config.get('awsRegion'),
-        endpoint: config.get('s3Endpoint'),
-        forcePathStyle: config.get('isDevelopment')
-      })
-      const formsFileUploadsRepository = createFormsFileUploadsRepository({
-        s3Client
-      })
-
       const formsDataMigration = createFormDataMigrator(
         formSubmissionsRepository,
         organisationAdministrationRepository,

@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import { WRITE_ID } from '#common/helpers/write-at-version.js'
 import {
   normaliseOrganisationFromDb,
   parseStoredOrgId,
@@ -30,6 +31,7 @@ import { collateUsers } from './collate-users.js'
 import { getCurrentStatus } from './status.js'
 
 /** @import { ObjectId, WithId } from 'mongodb' */
+/** @import { WriteStamp } from '#common/helpers/write-at-version.js' */
 /** @import { StoredLinkedDefraOrganisation, Organisation, StoredOrganisationStatus } from '#domain/organisations/model.js' */
 /** @import { StatusTransitionAsserter } from '#domain/organisations/status.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
@@ -214,10 +216,10 @@ export const duplicateKeyConflict = ({
  */
 export const mapDocumentWithCurrentStatuses = (org) => {
   const normalised =
-    /** @type {WithId<Omit<Organisation, 'id' | 'organisationNumber'> & { orgId: number }>} */ (
+    /** @type {WithId<Omit<Organisation, 'id' | 'organisationNumber'> & { orgId: number } & WriteStamp>} */ (
       normaliseOrganisationFromDb(org)
     )
-  const { _id, orgId, ...rest } = normalised
+  const { _id, orgId, [WRITE_ID]: _stamp, ...rest } = normalised
 
   rest.status = /** @type {StoredOrganisationStatus} */ (getCurrentStatus(rest))
 

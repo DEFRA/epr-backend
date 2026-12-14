@@ -25,7 +25,7 @@ import {
 /** @typedef {import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository} OrganisationAdministrationRepository */
 /** @typedef {import('#repositories/organisations/administration-port.js').OrganisationReplacement} OrganisationReplacement */
 /** @typedef {import('#system-logs/index.js').SystemLogsRepository} SystemLogsRepository */
-/** @typedef {import('#overseas-sites/repository/port.js').OverseasSitesRepository} OverseasSitesRepository */
+/** @typedef {import('#overseas-sites/index.js').OverseasSitesRepository} OverseasSitesRepository */
 
 /**
  * @typedef {{version: number, updateFragment: Partial<Organisation>}} PutByIdPayload
@@ -376,10 +376,10 @@ export const makePutOrganisationHandler =
       updates.registrations
     )
 
-    await organisationAdministrationRepository.replace(id, version, updates)
-    const updated = await organisationAdministrationRepository.findById(
+    const updated = await organisationAdministrationRepository.replace(
       id,
-      version + 1
+      version,
+      updates
     )
     if (!devSeeding) {
       await auditOrganisationUpdate(request, id, initial, updated)

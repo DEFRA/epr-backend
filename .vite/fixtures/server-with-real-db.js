@@ -5,10 +5,11 @@ import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
-import { createPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
-import { createOrganisationReadRepository } from '#organisation-read-model/test-support.js'
-import { createOverseasSitesRepository } from '#overseas-sites/repository/mongodb.js'
+import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/test-support.js'
+import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
+import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createRegistrationAccreditationAdminRepository } from '#registration-accreditation-admin/test-support.js'
+import { createMongoTonnageQuery } from '#waste-records/test-support.js'
 
 /**
  * @import { TestAPI } from 'vitest'
@@ -26,11 +27,11 @@ import { createRegistrationAccreditationAdminRepository } from '#registration-ac
 /**
  * A real Hapi server whose `request.db`, `request.ledgerRepository`,
  * `request.organisationAdministrationRepository`, `request.organisationReadRepository`,
- * `request.packagingRecyclingNotesRepository` and
- * `request.registrationAccreditationAdminRepository` are all backed by one in-memory
- * Mongo, so reporting routes can be exercised end-to-end through
- * `server.inject`. Seed and assert against the same
- * db via `server.db`.
+ * `request.packagingRecyclingNotesRepository`,
+ * `request.registrationAccreditationAdminRepository` and `request.tonnageQuery`
+ * are all backed by one in-memory Mongo, so reporting routes can be exercised
+ * end-to-end through `server.inject`. Seed and assert against the same db via
+ * `server.db`.
  *
  * This suits the read-model reporting routes (tonnage-monitoring, prn-tonnage,
  * waste-balance-availability): their heavy aggregation pipelines are best
@@ -53,15 +54,14 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
             await createOrganisationsRepository(mongoDb)
           )()
           const packagingRecyclingNotesRepository =
-            await createPackagingRecyclingNotesRepository(mongoDb, [])
-          const organisationReadRepository = createOrganisationReadRepository(
-            mongoDb
-          )({
-            overseasSitesRepository: (
-              await createOverseasSitesRepository(mongoDb)
-            )(),
-            logger: { warn: () => {} }
-          })
+            await createMongoPackagingRecyclingNotesRepository(mongoDb, [])
+          const organisationReadRepository =
+            createMongoOrganisationReadRepository(mongoDb)({
+              overseasSitesRepository: (
+                await createMongoOverseasSitesRepository(mongoDb)
+              )(),
+              logger: { warn: () => {} }
+            })
           const server = await createTestServer({
             db: mongoDb,
             repositories: {
@@ -70,7 +70,8 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
               organisationReadRepository,
               packagingRecyclingNotesRepository,
               registrationAccreditationAdminRepository:
-                createRegistrationAccreditationAdminRepository(mongoDb)()
+                createRegistrationAccreditationAdminRepository(mongoDb)(),
+              tonnageQuery: createMongoTonnageQuery(mongoDb)
             }
           })
 

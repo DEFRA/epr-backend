@@ -1,27 +1,30 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { PREVIOUS_YEAR_ROW_COMPLETION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 
 import {
-  enteredValueOf,
+  valueEnteredOnLinkedRow,
   toPreviousYearLinkIssue
 } from '../previous-year-link-issue.js'
 
-/** @import {LinkedRowCheck} from './index.js' */
+/** @import {ValidationCode} from '#common/enums/validation.js' */
+/** @import {CompleteCondition} from '#domain/summary-logs/linked-row.js' */
+/** @import {LinkedRowRule} from './index.js' */
 
-const COMPLETION_ERROR_CODES = Object.freeze({
-  [PREVIOUS_YEAR_ROW_COMPLETION.RECEIVED_BY_OSR]:
+/** @type {Readonly<Record<CompleteCondition, ValidationCode>>} */
+const ERROR_CODE_BY_CONDITION = Object.freeze({
+  [COMPLETE_CONDITION.RECEIVED_BY_OSR]:
     VALIDATION_CODE.PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR,
-  [PREVIOUS_YEAR_ROW_COMPLETION.REPATRIATED]:
+  [COMPLETE_CONDITION.REPATRIATED]:
     VALIDATION_CODE.PREVIOUS_YEAR_ROW_REPATRIATED
 })
 
-/** @type {LinkedRowCheck} */
+/** @type {LinkedRowRule} */
 export const previousYearRowComplete = (linkedRow) =>
-  linkedRow.completions.map(({ completion, field }) =>
+  linkedRow.completeConditionsMet.map(({ condition, reportedOn }) =>
     toPreviousYearLinkIssue({
-      enteredValue: enteredValueOf(linkedRow, field),
-      errorCode: COMPLETION_ERROR_CODES[completion],
-      field,
+      enteredValue: valueEnteredOnLinkedRow(linkedRow, reportedOn),
+      errorCode: ERROR_CODE_BY_CONDITION[condition],
+      field: reportedOn,
       linkedRow
     })
   )

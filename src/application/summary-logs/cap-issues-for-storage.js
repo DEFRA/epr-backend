@@ -1,4 +1,4 @@
-import { VALIDATION_SEVERITY } from '#common/enums/index.js'
+import { isFatalIssue } from '#common/validation/validation-issues.js'
 import { MAX_VALIDATION_ISSUES } from './validate-issue-logging.js'
 
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
@@ -38,12 +38,8 @@ export const capIssuesForStorage = (allIssues) => {
   if (allIssues.length <= MAX_VALIDATION_ISSUES) {
     cappedIssues = allIssues
   } else {
-    const fatal = allIssues.filter(
-      (issue) => issue.severity === VALIDATION_SEVERITY.FATAL
-    )
-    const nonFatal = allIssues.filter(
-      (issue) => issue.severity !== VALIDATION_SEVERITY.FATAL
-    )
+    const fatal = allIssues.filter(isFatalIssue)
+    const nonFatal = allIssues.filter((issue) => !isFatalIssue(issue))
     const cappedFatal = fatal.slice(0, MAX_VALIDATION_ISSUES)
     const nonFatalSlots = Math.max(
       0,

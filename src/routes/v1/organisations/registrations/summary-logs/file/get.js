@@ -9,7 +9,7 @@ import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
 /** @import { HapiRequest, HapiResponseToolkit, HapiResponseObject } from '#common/hapi-types.js' */
 /** @import { RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
-/** @import { DownloadUrlResult, SummaryLogsRepository } from '#repositories/summary-logs/port.js' */
+/** @import { DownloadUrlResult, SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
 const downloadAuth = {
   auth: {

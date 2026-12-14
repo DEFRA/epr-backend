@@ -14,6 +14,7 @@ import {
 } from './contract/test-data.js'
 import { toStoredOrganisation } from './helpers.js'
 import { createOrganisationsRepository } from './mongodb.js'
+import { config } from '#root/config.js'
 import { testOrganisationsRepositoryContract } from './port.contract.js'
 import { createMockDb } from '#test/mock-db.js'
 import { createMongoError } from '#test/mongo-error.js'
@@ -38,7 +39,10 @@ const it = /** @type {import('vitest').TestAPI<MongoFixtures>} */ (
 
     organisationsRepository: async ({ mongoClient }, use) => {
       const database = mongoClient.db(DATABASE_NAME)
-      const factory = await createOrganisationsRepository(database)
+      const factory = await createOrganisationsRepository(
+        database,
+        config.get('mongo.eventualConsistency')
+      )
       await use(factory)
     }
   })
@@ -143,7 +147,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        replaceOne: async () => {
+        findOneAndUpdate: async () => {
           throw createMongoError(leakyErrmsg, {
             code: 11000,
             keyPattern: { orgId: 1 }
@@ -192,7 +196,7 @@ describe('MongoDB organisations repository', () => {
       const dbMock = createMockDb({
         createIndex: async () => {},
         findOne: async () => existingDoc,
-        replaceOne: async () => {
+        findOneAndUpdate: async () => {
           throw createMongoError('E11000 duplicate key error', { code: 11000 })
         }
       })
@@ -213,6 +217,38 @@ describe('MongoDB organisations repository', () => {
             message: expect.stringContaining('unknown')
           }
         }
+      })
+    })
+
+    it('answers not found from replace when the organisation is deleted after it is read', async () => {
+      const existingOrg = buildOrganisation()
+      const existingDoc = {
+        ...toStoredOrganisation(existingOrg),
+        _id: ObjectId.createFromHexString(existingOrg.id),
+        version: 1,
+        schemaVersion: 1,
+        users: []
+      }
+      const dbMock = createMockDb({
+        createIndex: async () => {},
+        findOne: async () => existingDoc,
+        findOneAndUpdate: async () => null
+      })
+
+      const factory = await createOrganisationsRepository(dbMock)
+      const repository = factory()
+
+      await expect(
+        repository.replace(
+          existingOrg.id,
+          1,
+          prepareOrgUpdate(existingOrg, {
+            wasteProcessingTypes: ['reprocessor']
+          })
+        )
+      ).rejects.toMatchObject({
+        isBoom: true,
+        output: { statusCode: 404 }
       })
     })
   })

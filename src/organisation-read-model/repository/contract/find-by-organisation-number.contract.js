@@ -226,7 +226,7 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
   })
 
   describe('findByOrganisationNumber for an exporter with overseas sites', () => {
-    it("serves each overseas site by its number, and its accreditation's view of whether each is approved", async ({
+    it("serves each overseas site by its number, and its accreditation's view of whether each is approved, by its name and country", async ({
       organisationReadRepositoryServing
     }) => {
       const registrationNumber = nextSeedRegistrationNumber()
@@ -273,10 +273,16 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
         registration.accreditations[SEED_ACCREDITATION_YEAR].overseasSites
       ).toEqual({
         '001': {
+          name: 'Berlin Reprocessor',
+          country: 'Germany',
           status: 'approved',
           approvedOn: `${SEED_ACCREDITATION_YEAR}-03-01`
         },
-        '002': { status: 'pending' }
+        '002': {
+          name: 'Hamburg Reprocessor',
+          country: 'Germany',
+          status: 'pending'
+        }
       })
     })
   })

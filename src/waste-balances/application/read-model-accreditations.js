@@ -10,7 +10,7 @@ import {
   firstApprovedAt
 } from '#organisation-read-model/index.js'
 
-/** @import { ClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import { CurrentYearClassificationContext, PreviousYearClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import { ClassificationContextFor } from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import { ExporterAccreditation, Organisation as ReadModelOrganisation, Registration as ReadModelRegistration, ReprocessorAccreditation } from '#organisation-read-model/index.js' */
 /** @import { AccreditationValidity } from '#domain/organisations/accreditation.js' */
@@ -121,6 +121,22 @@ export const overseasSitesOf = (accreditation) =>
   )
 
 /**
+ * What classifying a row under a template that links years reads of the
+ * accreditation for the year before: its validity, and its overseas sites
+ * when there is one.
+ *
+ * @param {ReadModelAccreditation | null} accreditation
+ * @returns {PreviousYearClassificationContext}
+ */
+export const previousYearClassificationContextOf = (accreditation) =>
+  accreditation === null
+    ? { previousYearAccreditation: null }
+    : {
+        previousYearAccreditation: validityOf(accreditation),
+        previousYearOverseasSites: overseasSitesOf(accreditation)
+      }
+
+/**
  * The registration's accreditation for the year before `year`, or null.
  *
  * @param {Pick<ReadModelRegistration, 'accreditations'>} registration
@@ -144,14 +160,12 @@ export const ledgerClassificationContextOf = ({
   accreditation
 }) => {
   const currentYear = classificationContextOf({ accreditation })
-  const lastYears = previousYearAccreditationOf(
-    registration,
-    accreditation.year
+  const lastYears = previousYearClassificationContextOf(
+    previousYearAccreditationOf(registration, accreditation.year)
   )
-  const previousYearAccreditation = lastYears && validityOf(lastYears)
   return (tableSchemas) =>
     linksYears(tableSchemas)
-      ? { tableSchemas, ...currentYear, previousYearAccreditation }
+      ? { tableSchemas, ...currentYear, ...lastYears }
       : { tableSchemas, ...currentYear }
 }
 
@@ -161,7 +175,7 @@ export const ledgerClassificationContextOf = ({
  * are checked.
  *
  * @param {{ accreditation: ReadModelAccreditation | null }} summaryLogAccreditation
- * @returns {ClassificationContext}
+ * @returns {CurrentYearClassificationContext}
  */
 export const classificationContextOf = ({ accreditation }) =>
   accreditation === null

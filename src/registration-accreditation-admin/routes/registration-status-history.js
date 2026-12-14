@@ -132,10 +132,10 @@ export const registrationStatusHistory = {
       )
     }
 
-    await organisationAdministrationRepository.replace(id, version, updates)
-    const updated = await organisationAdministrationRepository.findById(
+    const updated = await organisationAdministrationRepository.replace(
       id,
-      version + 1
+      version,
+      updates
     )
     await auditOrganisationUpdate(request, id, initial, updated, {
       registrationNumber:

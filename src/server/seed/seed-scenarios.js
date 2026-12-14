@@ -30,7 +30,6 @@ import {
   prepareOrgUpdate,
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
-import { waitForVersion } from '#common/helpers/polling/wait-for-version.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -196,8 +195,7 @@ async function buildApprovedOrgForSeed(
     ...overrides
   })
 
-  const INITIAL_VERSION = 1
-  await organisationAdministrationRepository.insert(org)
+  const insertedVersion = await organisationAdministrationRepository.insert(org)
 
   const dateRange = getValidDateRange()
   const approvedTesterEmail = getApprovedTesterEmail()
@@ -220,20 +218,14 @@ async function buildApprovedOrgForSeed(
     dateRange
   )
 
-  await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
-    INITIAL_VERSION,
+    insertedVersion,
     prepareOrgUpdate(org, {
       status: ORGANISATION_STATUS.APPROVED,
       registrations: approvedRegistrations,
       accreditations: approvedAccreditations
     })
-  )
-
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    INITIAL_VERSION + 1
   )
 }
 
@@ -268,11 +260,9 @@ async function buildActiveOrgForSeed(
     linkedAt: new Date().toISOString()
   }
 
-  const currentVersion = org.version
-
-  await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
-    currentVersion,
+    org.version,
     prepareOrgUpdate(org, {
       status: ORGANISATION_STATUS.ACTIVE,
       linkedDefraOrganisation: linkedDefraOrg,
@@ -284,12 +274,6 @@ async function buildActiveOrgForSeed(
         }
       ]
     })
-  )
-
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    currentVersion + 1
   )
 }
 
@@ -331,20 +315,12 @@ async function buildActiveOrgWithSuspendedAccreditation(
       : acc
   )
 
-  const currentVersion = org.version
-
-  await organisationAdministrationRepository.replace(
+  return organisationAdministrationRepository.replace(
     org.id,
-    currentVersion,
+    org.version,
     prepareOrgUpdate(org, {
       accreditations: updatedAccreditations
     })
-  )
-
-  return waitForVersion(
-    organisationAdministrationRepository,
-    org.id,
-    currentVersion + 1
   )
 }
 

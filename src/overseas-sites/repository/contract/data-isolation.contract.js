@@ -1,3 +1,5 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { seedOverseasSites } from './seed-overseas-sites.js'
 import { describe, beforeEach, expect } from 'vitest'
 import { buildOverseasSite } from './test-data.js'
 
@@ -16,7 +18,7 @@ export const testDataIsolation = (it) => {
     )
 
     it('returns cloned data from findById that cannot mutate storage', async () => {
-      const created = await repository.create(buildOverseasSite())
+      const [created] = await seedOverseasSites(repository, buildOverseasSite())
 
       const retrieved = await repository.findById(created.id)
       retrieved.address.line1 = 'mutated'
@@ -30,6 +32,7 @@ export const testDataIsolation = (it) => {
       const originalLine1 = created.address.line1
 
       created.address.line1 = 'mutated'
+      await timePassesBetweenRequests()
 
       const retrieved = await repository.findById(created.id)
       expect(retrieved.address.line1).toBe(originalLine1)

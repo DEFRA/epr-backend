@@ -13,20 +13,20 @@ import {
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSummaryLogRowStateEntry } from '#waste-records/repository/test-data.js'
-import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
+import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
+import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
   buildAwaitingAcceptancePrn,
-  underAccreditation
-} from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.plugin.js'
+  underAccreditation,
+  createInMemoryPackagingRecyclingNotesRepository
+} from '#packaging-recycling-notes/test-support.js'
 import {
   fetchOrGenerateReportForPeriod,
   createReportForPeriod,
   fetchReportBySubmissionNumber,
   createReportsService
 } from './report-service.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -48,9 +48,9 @@ const ACCREDITATION_NUMBER = toAccreditationNumber('A24ER5000000001PL')
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { RegistrationKey } from '#reports/repository/port.js'
- * @import { SummaryLogsRepository } from '#repositories/summary-logs/port.js'
+ * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogStores } from '#vite/helpers/submit-summary-log.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 const SUMMARY_LOG_ID = 'sl-1'

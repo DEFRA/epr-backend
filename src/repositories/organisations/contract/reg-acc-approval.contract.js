@@ -43,7 +43,7 @@ export const testRegAccApprovalValidation = (it) => {
       it('rejects when approved accreditation has no linked approved registration', async () => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         const accreditationToUpdate = {
           ...inserted.accreditations[0],
@@ -76,7 +76,7 @@ export const testRegAccApprovalValidation = (it) => {
       it('accepts when approved accreditation has linked approved registration', async () => {
         const organisation = buildOrganisation()
         await repository.insert(organisation)
-        const inserted = await repository.findById(organisation.id)
+        const inserted = await repository.findById(organisation.id, 1)
 
         const accreditationToUpdate = {
           ...inserted.accreditations[0],
@@ -182,7 +182,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validUpdates = {
             accreditations: inserted.accreditations.map((acc) => ({
@@ -271,7 +271,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validUpdates = {
             accreditations: inserted.accreditations.map((acc) => {
@@ -336,7 +336,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const invalidUpdates = {
             accreditations: inserted.accreditations.map((acc) => ({
@@ -417,7 +417,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const invalidUpdates = {
             accreditations: inserted.accreditations.map((acc) => {
@@ -492,7 +492,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const invalidUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -560,7 +560,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -604,7 +604,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -649,7 +649,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const invalidUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -698,7 +698,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -750,7 +750,7 @@ export const testRegAccApprovalValidation = (it) => {
           }
 
           await repository.insert(orgData)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const invalidUpdates = {
             registrations: inserted.registrations.map((reg) => ({
@@ -780,7 +780,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration status changes to approved without reprocessingType', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -805,7 +805,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to approved without reprocessingType', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -833,7 +833,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration status changes to approved without registrationNumber', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -858,7 +858,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when registration status changes to approved with registrationNumber', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -895,7 +895,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration status changes to suspended (not an allowed registration status)', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -923,7 +923,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to approved without accreditationNumber', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -949,7 +949,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when accreditation status changes to approved with accreditationNumber and approved registration', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -992,7 +992,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to suspended without accreditationNumber', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1019,7 +1019,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when accreditation status is not approved or suspended without accreditationNumber', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1053,7 +1053,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration status changes to approved without validFrom', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1079,7 +1079,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when registration status changes to approved with validFrom', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validFrom = VALID_FROM
 
@@ -1118,7 +1118,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration has invalid validFrom date format', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1144,7 +1144,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration validFrom is a non-date string', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1170,7 +1170,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration validFrom is an empty string', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1196,7 +1196,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration validFrom is a number', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1222,7 +1222,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when registration validFrom is a partial date', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const registrationToUpdate = {
             ...inserted.registrations[0],
@@ -1248,7 +1248,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when registration status is not approved without validFrom', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const { accreditationId: _accId2, ...regBase } =
             inserted.registrations[0]
@@ -1281,7 +1281,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to approved without validFrom', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1307,7 +1307,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to approved without validTo', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1333,7 +1333,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when accreditation status changes to approved with validFrom and validTo', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const validFrom = VALID_FROM
           const validTo = VALID_TO
@@ -1380,7 +1380,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation has invalid validFrom date format', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1417,7 +1417,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to suspended without validFrom', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1443,7 +1443,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('rejects update when accreditation status changes to suspended without validTo', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],
@@ -1469,7 +1469,7 @@ export const testRegAccApprovalValidation = (it) => {
         it('allows update when accreditation status is not approved or suspended without validFrom and validTo', async () => {
           const organisation = buildOrganisation()
           await repository.insert(organisation)
-          const inserted = await repository.findById(organisation.id)
+          const inserted = await repository.findById(organisation.id, 1)
 
           const accreditationToUpdate = {
             ...inserted.accreditations[0],

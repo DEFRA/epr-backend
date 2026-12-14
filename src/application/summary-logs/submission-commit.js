@@ -11,7 +11,7 @@ import { hashClassificationContext } from './classification-context-hash.js'
 import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
 /**
- * @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js'
+ * @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js'
  * @import {SummaryLogCommit} from '#domain/summary-logs/commit.js'
  * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
  * @import {SummaryLogSubmittedTotals} from '#waste-balances/repository/ledger-schema.js'

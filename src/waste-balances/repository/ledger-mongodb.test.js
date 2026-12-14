@@ -9,7 +9,7 @@ import {
 } from './ledger-mongodb.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { LedgerSlotConflictError } from './ledger-port.js'
-import { buildLedgerEvent } from './ledger-test-data.js'
+import { buildLedgerEvent } from './ledger-test-helpers.js'
 import { testLedgerRepositoryContract } from './ledger-port.contract.js'
 
 const DATABASE_NAME = 'epr-backend'

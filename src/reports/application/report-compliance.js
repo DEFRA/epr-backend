@@ -82,15 +82,17 @@ export function groupByRegistration(allPeriodicReports) {
  *
  * @param {Organisation[]} organisations
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {Year} year
  * @param {Date} [now]
  * @returns {Promise<ReportComplianceData>}
  */
 export async function generateReportCompliance(
   organisations,
   reportsRepository,
+  year,
   now = new Date()
 ) {
-  const periods = generateComplianceReportingPeriods()
+  const periods = generateComplianceReportingPeriods(year, now)
   const years = [...new Set(periods.map((p) => p.year))]
 
   const allPeriodicReports = await reportsRepository.findAllPeriodicReports()

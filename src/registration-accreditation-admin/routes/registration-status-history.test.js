@@ -1,3 +1,4 @@
+import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
 import {
   buildAccreditation,
   buildRegistration,
@@ -783,6 +784,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(grantResponse.statusCode).toBe(StatusCodes.OK)
 
+      await timePassesBetweenRequests()
       // findRegistrationById is the join point that hydrates a registration
       // with its linked accreditation (repositories/organisations/inmemory.js);
       // granting never sets accreditationId, so it stays absent.

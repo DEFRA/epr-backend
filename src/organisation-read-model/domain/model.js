@@ -78,10 +78,10 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
  *   overseasSites: Record<string, AccreditedOverseasSite>
  * }} ExporterAccreditation
  *
- * @typedef {
+ * @typedef {{ country?: string, name?: string } & (
  *   | { status: 'pending' }
  *   | { approvedOn: CalendarDate, status: 'approved' }
- * } AccreditedOverseasSite
+ * )} AccreditedOverseasSite
  *
  * @typedef {{ country?: string, region?: string } & (
  *   | {
@@ -122,6 +122,26 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
  */
 
 /**
+ * An accreditation as its source serves it: an exporter's with the overseas
+ * sites approved on it, unless the source served no list of them.
+ *
+ * @typedef {AccreditationCommon & {
+ *   overseasSites?: Record<string, AccreditedOverseasSite>
+ * }} ServedAccreditation
+ */
+
+/**
+ * A registration's accreditation for a year, held outside the REEX database,
+ * in the read model's shape, with the registration and year it is for.
+ *
+ * @typedef {ServedAccreditation & {
+ *   organisationNumber: OrganisationNumber
+ *   registrationNumber: RegistrationNumber
+ *   year: Year
+ * }} ExternalAccreditation
+ */
+
+/**
  * Every status change, oldest first, each `at` the ISO 8601 datetime it takes
  * effect. Nothing requires two changes to happen at different times, so
  * changes that share a time keep the order they were recorded in.
@@ -157,6 +177,9 @@ export const ORGANISATION_STATUSES = Object.freeze([
 /** @type {readonly RegistrationStatus[]} */
 export const REGISTRATION_STATUSES = Object.freeze(['approved', 'cancelled'])
 
+/** The only year Reg Accred holds accreditations for. */
+export const REG_ACCRED_ACCREDITATION_YEAR = /** @type {Year} */ (2027)
+
 /** @type {readonly AccreditationStatus[]} */
 export const ACCREDITATION_STATUSES = Object.freeze([
   'approved',
@@ -189,6 +212,17 @@ export const STANDING = Object.freeze({
 export const HELD_ACCREDITATION_STATUSES = new Set(['approved', 'suspended'])
 
 /**
+ * The last change on or before `date`.
+ *
+ * @template {string} S
+ * @param {StatusTimeline<S>} timeline
+ * @param {CalendarDate} date - ISO 8601 date
+ * @returns {StatusTimeline<S>[number] | undefined}
+ */
+export const changeOn = (timeline, date) =>
+  timeline.findLast(({ at }) => calendarDate(at).localeCompare(date) <= 0)
+
+/**
  * The status at the end of the latest day on or before `date`.
  *
  * @template {string} S
@@ -196,6 +230,4 @@ export const HELD_ACCREDITATION_STATUSES = new Set(['approved', 'suspended'])
  * @param {CalendarDate} date - ISO 8601 date
  * @returns {S | undefined}
  */
-export const statusOn = (timeline, date) =>
-  timeline.findLast(({ at }) => calendarDate(at).localeCompare(date) <= 0)
-    ?.status
+export const statusOn = (timeline, date) => changeOn(timeline, date)?.status
