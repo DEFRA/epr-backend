@@ -5,14 +5,18 @@ import { buildOverseasSite } from './test-data.js'
 export const testFindByIdsBehaviour = (it) => {
   describe('findByIds', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository }} */ {
-          overseasSitesRepository
+        /** @type {{ overseasSitesRepository: import('../port.js').OverseasSitesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          overseasSitesRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = overseasSitesRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -25,6 +29,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('returns matching sites for given ids', async () => {
       const [siteA, siteB] = await seedOverseasSites(
         repository,
+        laggingStores,
         buildOverseasSite({ name: 'Site A' }),
         buildOverseasSite({ name: 'Site B' }),
         buildOverseasSite({ name: 'Site C' })
@@ -41,6 +46,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('skips ids that do not exist', async () => {
       const [site] = await seedOverseasSites(
         repository,
+        laggingStores,
         buildOverseasSite({ name: 'Only One' })
       )
 
@@ -65,6 +71,7 @@ export const testFindByIdsBehaviour = (it) => {
     it('treats a malformed id as a miss', async () => {
       const [site] = await seedOverseasSites(
         repository,
+        laggingStores,
         buildOverseasSite({ name: 'Only One' })
       )
 

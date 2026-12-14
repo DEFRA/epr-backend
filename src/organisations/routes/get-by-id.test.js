@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import {
@@ -29,10 +30,15 @@ describe('GET /v1/organisations/{id}', () => {
   let organisationAdministrationRepository
 
   beforeEach(async () => {
-    organisationsRepositoryFactory = createInMemoryOrganisationsRepository([])
+    const laggingStores = createLaggingStores()
+    organisationsRepositoryFactory = createInMemoryOrganisationsRepository(
+      [],
+      laggingStores
+    )
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory
       }
@@ -46,6 +52,7 @@ describe('GET /v1/organisations/{id}', () => {
 
       await organisationAdministrationRepository.insert(org1)
       await organisationAdministrationRepository.insert(org2)
+      await server.laggingStores.settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -67,6 +74,7 @@ describe('GET /v1/organisations/{id}', () => {
 
       await organisationAdministrationRepository.insert(org1)
       await organisationAdministrationRepository.insert(org2)
+      await server.laggingStores.settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -83,6 +91,7 @@ describe('GET /v1/organisations/{id}', () => {
     it('includes Cache-Control header in successful response', async () => {
       const org = buildOrganisation()
       await organisationAdministrationRepository.insert(org)
+      await server.laggingStores.settled()
 
       const response = await server.inject({
         method: 'GET',
@@ -192,6 +201,7 @@ describe('GET /v1/organisations/{id}', () => {
     makeRequest: async () => {
       const org1 = buildOrganisation()
       await organisationAdministrationRepository.insert(org1)
+      await server.laggingStores.settled()
       return {
         method: 'GET',
         url: `/v1/organisations/${org1.id}`
@@ -231,10 +241,12 @@ describe('GET /v1/organisations/{id}', () => {
       let basicAuthRepository
 
       beforeEach(async () => {
-        const factory = createInMemoryOrganisationsRepository([])
+        const laggingStores = createLaggingStores()
+        const factory = createInMemoryOrganisationsRepository([], laggingStores)
         basicAuthRepository = factory()
 
         basicAuthServer = await createTestServer({
+          laggingStores,
           config: {
             basicAuth: {
               username: 'basic-auth-user',
@@ -248,6 +260,7 @@ describe('GET /v1/organisations/{id}', () => {
       it('returns 200 with valid Basic Auth credentials', async () => {
         const org = buildOrganisation()
         await basicAuthRepository.insert(org)
+        await basicAuthServer.laggingStores.settled()
 
         const response = await basicAuthServer.inject({
           method: 'GET',
@@ -261,6 +274,7 @@ describe('GET /v1/organisations/{id}', () => {
       it('returns 401 with wrong Basic Auth credentials', async () => {
         const org = buildOrganisation()
         await basicAuthRepository.insert(org)
+        await basicAuthServer.laggingStores.settled()
 
         const response = await basicAuthServer.inject({
           method: 'GET',
