@@ -45,16 +45,19 @@ const reason = Joi.when('counterpart', {
 const readOnly = (/** @type {readonly string[]} */ names) =>
   Object.fromEntries(names.map((name) => [name, Joi.any()]))
 
-/** The attributes the server sets when it records who decided and when. */
-export const DECISION_MAKER_ATTRIBUTES = ['decidedBy', 'decidedAt']
+/**
+ * The attributes the server sets: who decided and when, and what applying the
+ * registration's changes did.
+ */
+export const SERVER_SET_ATTRIBUTES = ['decidedBy', 'decidedAt', 'application']
 
 /**
- * The attributes a change cannot set: those that name the site, and who
- * decided and when.
+ * The attributes a change cannot set: those that name the site, and those the
+ * server sets.
  */
 export const UNCHANGEABLE_ATTRIBUTES = [
   ...Object.keys(decisionKey),
-  ...DECISION_MAKER_ATTRIBUTES
+  ...SERVER_SET_ATTRIBUTES
 ]
 
 /** Members JSON:API lets any request document carry, which the server ignores. */
@@ -71,7 +74,7 @@ export const createDocumentSchema = Joi.object({
       ...decisionKey,
       counterpart: counterpart.required(),
       reason: reason.default(''),
-      ...readOnly(DECISION_MAKER_ATTRIBUTES)
+      ...readOnly(SERVER_SET_ATTRIBUTES)
     }).required()
   }).required()
 })
