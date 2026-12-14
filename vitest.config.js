@@ -46,9 +46,7 @@ export default defineConfig({
         'src/common/hapi-types.js',
         'src/config.js',
         'src/domain/**/model.js',
-        'src/summary-logs/domain/**/model.js',
         'src/domain/**/port.js',
-        'src/summary-logs/domain/**/port.js',
         'src/index.js',
         'src/repositories/**/port.js',
         'src/test/**'
