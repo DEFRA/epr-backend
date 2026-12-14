@@ -16,6 +16,7 @@ import {
   ensureSummaryLogRowStatesCollection,
   SUMMARY_LOG_ROW_STATES_COLLECTION_NAME
 } from './mongodb.js'
+import { SummaryLogRowStateConflictError } from './port.js'
 import { testSummaryLogRowStatesRepositoryContract } from './port.contract.js'
 import { buildSummaryLogRowStateEntry, DEFAULT_LEDGER_ID } from './test-data.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
@@ -148,6 +149,26 @@ describe('ensureSummaryLogRowStatesCollection', () => {
         (idx) => idx.name === 'summary_log_row_state_identity_by_year'
       )?.unique
     ).toBe(true)
+  })
+
+  it('creates a unique index that holds one state per row in a summary log', async (/** @type {*} */ {
+    summaryLogRowStatesCollection
+  }) => {
+    const indexes = await summaryLogRowStatesCollection.indexes()
+    const index = indexes.find(
+      (idx) => idx.name === 'one_state_per_row_per_summary_log'
+    )
+
+    expect(index?.key).toStrictEqual({
+      organisationNumber: 1,
+      registrationNumber: 1,
+      accreditationNumber: 1,
+      year: 1,
+      wasteRecordType: 1,
+      rowId: 1,
+      summaryLogIds: 1
+    })
+    expect(index?.unique).toBe(true)
   })
 
   it('drops the identity index without the year, so identical rows of two years are both stored', async (/** @type {*} */ {
@@ -340,6 +361,84 @@ describe('summary-log row states repository - mongodb implementation', () => {
       expect(committed[0].rowId).toBe('row-1')
     })
 
+    // MongoDB checks unique indexes in the order they were built, and retries
+    // a racing upsert only when the index that refused it is the one its
+    // filter names. Building the one-state-per-row index first makes it refuse
+    // the racing copies of an identical state, as it would if the identity
+    // index were ever rebuilt.
+    it('accepts concurrent redeliveries of one state when the one-state-per-row index refuses them first', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const database = mongoClient.db('one-state-per-row-index-built-first')
+      await database.dropDatabase()
+      await database
+        .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
+        .createIndex(
+          {
+            organisationNumber: 1,
+            registrationNumber: 1,
+            accreditationNumber: 1,
+            year: 1,
+            wasteRecordType: 1,
+            rowId: 1,
+            summaryLogIds: 1
+          },
+          { name: 'one_state_per_row_per_summary_log', unique: true }
+        )
+      const repository = (
+        await createMongoSummaryLogRowStatesRepository(database)
+      )()
+      const rowIds = Array.from({ length: 10 }, (_, round) => `row-${round}`)
+
+      for (const rowId of rowIds) {
+        await Promise.all(
+          Array.from({ length: CONCURRENT_WRITERS }, () =>
+            repository.upsertSummaryLogRowStates(
+              DEFAULT_LEDGER_ID,
+              [buildSummaryLogRowStateEntry({ rowId })],
+              toSummaryLogFileId('log-1')
+            )
+          )
+        )
+      }
+
+      const held = await database
+        .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
+        .find({ summaryLogIds: 'log-1' })
+        .toArray()
+      expect(held.map(({ rowId }) => rowId).sort()).toEqual(rowIds.sort())
+    })
+
+    it('keeps one state for a row when concurrent writes give it different states under one summary log', async (/** @type {*} */ {
+      summaryLogRowStatesRepository,
+      summaryLogRowStatesCollection
+    }) => {
+      const repository = summaryLogRowStatesRepository()
+
+      const outcomes = await Promise.allSettled(
+        Array.from({ length: CONCURRENT_WRITERS }, (_, i) =>
+          repository.upsertSummaryLogRowStates(
+            DEFAULT_LEDGER_ID,
+            [buildSummaryLogRowStateEntry({ data: { tonnage: i + 1 } })],
+            toSummaryLogFileId('log-1')
+          )
+        )
+      )
+
+      const refusals = outcomes.filter(({ status }) => status === 'rejected')
+      expect(refusals).toHaveLength(CONCURRENT_WRITERS - 1)
+      for (const refusal of refusals) {
+        expect(
+          /** @type {PromiseRejectedResult} */ (refusal).reason
+        ).toBeInstanceOf(SummaryLogRowStateConflictError)
+      }
+      expect(
+        await summaryLogRowStatesCollection.countDocuments({
+          summaryLogIds: 'log-1'
+        })
+      ).toBe(1)
+    })
+
     it('rethrows a failed write that is not a summary-log-row-state collision', async () => {
       const upstream = new Error('connection lost')
       const stubCollection = {
@@ -363,6 +462,76 @@ describe('summary-log row states repository - mongodb implementation', () => {
         )
       ).rejects.toBe(upstream)
     })
+  })
+})
+
+describe('one state per row in a summary log, held by the database', () => {
+  /**
+   * A database whose row-state reads miss every write, as a lagging
+   * secondary can, while its writes land as usual.
+   *
+   * @param {import('mongodb').Db} database
+   */
+  const withReadsThatMissEveryWrite = (database) => {
+    const collection = database.collection(
+      SUMMARY_LOG_ROW_STATES_COLLECTION_NAME
+    )
+    const lagging = new Proxy(collection, {
+      get: (target, property) =>
+        property === 'find'
+          ? () => ({ toArray: () => Promise.resolve([]) })
+          : Reflect.get(target, property, target)
+    })
+    return /** @type {import('mongodb').Db} */ (
+      /** @type {unknown} */ ({ collection: () => lagging })
+    )
+  }
+
+  it('refuses a second state for a row even when the check before the write misses the first', async (/** @type {*} */ {
+    mongoClient,
+    summaryLogRowStatesRepository,
+    summaryLogRowStatesCollection
+  }) => {
+    await summaryLogRowStatesRepository().upsertSummaryLogRowStates(
+      DEFAULT_LEDGER_ID,
+      [
+        buildSummaryLogRowStateEntry({ rowId: 'row-1' }),
+        buildSummaryLogRowStateEntry({ rowId: 'row-2' })
+      ],
+      toSummaryLogFileId('log-1')
+    )
+    const lagging = (
+      await createMongoSummaryLogRowStatesRepository(
+        withReadsThatMissEveryWrite(mongoClient.db(DATABASE_NAME))
+      )
+    )()
+
+    await expect(
+      lagging.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [
+          buildSummaryLogRowStateEntry({ rowId: 'row-1' }),
+          buildSummaryLogRowStateEntry({
+            rowId: 'row-2',
+            data: { supplierName: 'Acme', tonnage: 20 }
+          })
+        ],
+        toSummaryLogFileId('log-1')
+      )
+    ).rejects.toThrow(
+      new SummaryLogRowStateConflictError(toSummaryLogFileId('log-1'), {
+        wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+        rowId: 'row-2'
+      })
+    )
+
+    const held = await summaryLogRowStatesCollection
+      .find({ summaryLogIds: 'log-1' })
+      .toArray()
+    expect(held.map(({ rowId, data }) => [rowId, data.tonnage])).toEqual([
+      ['row-1', 10],
+      ['row-2', 10]
+    ])
   })
 })
 
