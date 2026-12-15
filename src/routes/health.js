@@ -1,5 +1,5 @@
 import Joi from 'joi'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/validated-response.js'
 import { noAuth } from '#openapi/index.js'
 
 const healthResponseSchema = Joi.object({
@@ -13,7 +13,7 @@ const health = {
     auth: false,
     tags: ['api'],
     plugins: { 'hapi-swagger': { security: noAuth } },
-    response: loggedResponse(healthResponseSchema)
+    response: validatedResponse(healthResponseSchema)
   },
   handler: (_request, h) => h.response({ message: 'success' })
 }
