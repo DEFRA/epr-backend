@@ -1,7 +1,6 @@
 import Hapi from '@hapi/hapi'
 import Joi from 'joi'
 
-import { LOGGING_EVENT_ACTIONS } from '#common/enums/event.js'
 import { boomErrorLogger } from '#plugins/boom-error-logger.js'
 
 import { validatedResponse } from './validated-response.js'
@@ -57,7 +56,7 @@ describe('validatedResponse', () => {
       expect.objectContaining({
         message: 'Response schema violation on GET /things/{id}',
         event: expect.objectContaining({
-          action: LOGGING_EVENT_ACTIONS.RESPONSE_SCHEMA_VIOLATION,
+          action: 'response_schema_violation',
           reason: 'name:number.base secret:number.base'
         })
       })
