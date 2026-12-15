@@ -8,6 +8,8 @@ import {
 } from '#domain/organisations/numbers.js'
 import { STRATEGY_NAME as BASIC_AUTH } from '#plugins/auth/basic-auth-plugin.js'
 import { bearerOrBasicAuth } from '#openapi/index.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { adminOrganisationSchema } from './response.schema.js'
 
 /** @typedef {import('#repositories/organisations/administration-port.js').OrganisationAdministrationRepository} OrganisationAdministrationRepository */
 
@@ -49,7 +51,8 @@ export const organisationsGetById = {
       scope: [SCOPES.organisationRead, SCOPES.adminRead]
     },
     tags: ['api', 'admin'],
-    plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } }
+    plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } },
+    response: loggedResponse(adminOrganisationSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
