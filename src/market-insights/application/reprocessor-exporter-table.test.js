@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi } from 'vitest'
@@ -196,12 +197,16 @@ const run = async ({
   months = JANUARY_TO_MARCH_2026,
   regulator
 }) => {
-  const seededReports = createInMemoryReportsRepository()()
+  const laggingStores = createLaggingStores()
+  const seededReports = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   for (const report of reports) {
-    await buildSubmittedReport(seededReports, report)
+    await buildSubmittedReport(seededReports, laggingStores, report)
   }
   for (const report of inFlightResubmissions) {
-    await seedInFlightResubmission(seededReports, report)
+    await seedInFlightResubmission(seededReports, laggingStores, report)
   }
   /** @type {import('#reports/repository/port.js').ReportsRepository} */
   const reportsRepository = {

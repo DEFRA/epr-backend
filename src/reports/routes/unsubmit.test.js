@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -43,7 +44,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   setupAuthContext()
 
   /**
-   * @param {(reportsRepository: ReportsRepository, period: Period) => Promise<unknown>} seed
+   * @param {(reportsRepository: ReportsRepository, period: Period, laggingStores: LaggingStores) => Promise<unknown>} seed
    */
   const createServer = async (seed) => {
     const registration = { registrationNumber: REPROCESSOR_NUMBER }
@@ -53,17 +54,27 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       }
     })
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
 
-    const reportId = await seed(reportsRepository, {
-      ...reportKeyOf(org, registration),
-      year: YEAR,
-      cadence: 'quarterly',
-      period: 1
-    })
+    const reportId = await seed(
+      reportsRepository,
+      {
+        ...reportKeyOf(org, registration),
+        year: YEAR,
+        cadence: 'quarterly',
+        period: 1
+      },
+      laggingStores
+    )
+    await laggingStores.settled()
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -84,19 +95,20 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   }
 
   const createServerWithSubmittedReport = () =>
-    createServer((reportsRepository, period) =>
-      createAndSubmitReport(reportsRepository, period)
+    createServer((reportsRepository, period, laggingStores) =>
+      createAndSubmitReport(reportsRepository, laggingStores, period)
     )
 
   // Submission 1 has been superseded by a later submitted resubmission
   // (submission 2, the current one). Reproduces the PAE-1657 finding.
   const createServerWithTwoSubmittedSubmissions = () =>
-    createServer(async (reportsRepository, period) => {
+    createServer(async (reportsRepository, period, laggingStores) => {
       const supersededReportId = await createAndSubmitReport(
         reportsRepository,
+        laggingStores,
         { ...period, submissionNumber: 1 }
       )
-      await createAndSubmitReport(reportsRepository, {
+      await createAndSubmitReport(reportsRepository, laggingStores, {
         ...period,
         submissionNumber: 2
       })
@@ -133,6 +145,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await server.laggingStores.timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(reportId)
       expect(updated.status.currentStatus).toBe('ready_to_submit')
       expect(updated.status[REPORT_STATUS_SLOT.CREATED]).toBeDefined()
@@ -157,6 +170,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await server.laggingStores.timePassesBetweenRequests()
       const updated = await reportsRepository.findReportById(reportId)
 
       const lastEntry =
@@ -282,8 +296,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 when report is marked as requiring resubmission', async () => {
       const { server, urlFor } = await createServer(
-        async (reportsRepository, period) => {
-          await createAndSubmitReport(reportsRepository, period)
+        async (reportsRepository, period, laggingStores) => {
+          await createAndSubmitReport(reportsRepository, laggingStores, period)
           await reportsRepository.markSubmittedReportRequiringResubmissionByOperator(
             {
               organisationNumber: period.organisationNumber,
@@ -332,6 +346,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         ...asServiceMaintainer()
       })
 
+      await server.laggingStores.timePassesBetweenRequests()
       const report = await reportsRepository.findReportById(reportId)
       expect(report.status.currentStatus).toBe('submitted')
     })
@@ -352,8 +367,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       // Submission 1 is the latest *submitted* one, but a later draft exists:
       // only the absolute latest submission may be unsubmitted.
       const { server, urlFor } = await createServer(
-        async (reportsRepository, period) => {
-          await createAndSubmitReport(reportsRepository, {
+        async (reportsRepository, period, laggingStores) => {
+          await createAndSubmitReport(reportsRepository, laggingStores, {
             ...period,
             submissionNumber: 1
           })
@@ -373,3 +388,5 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
