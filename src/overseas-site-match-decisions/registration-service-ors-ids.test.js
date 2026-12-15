@@ -143,7 +143,7 @@ describe('setRegistrationServiceOrsIds', () => {
     expect(requests[0].headers.get('x-cdp-user-name')).toBe('An Admin')
   })
 
-  it('names the person by their email where they have no name', async () => {
+  it('names the person by their email where they have no name, and signs for it', async () => {
     const requests = serveOrsIds(() => HttpResponse.json(result))
 
     await setRegistrationServiceOrsIds(
@@ -152,10 +152,14 @@ describe('setRegistrationServiceOrsIds', () => {
       { dryRun: false }
     )
 
-    expect(requests[0].headers.get('x-cdp-user-name')).toBe('admin@example.com')
+    const { headers } = requests[0]
+    expect(headers.get('x-cdp-user-name')).toBe('admin@example.com')
+    expect(headers.get('x-cdp-auth-signature')).toBe(
+      expectedSignature(headers, config.sharedSecret)
+    )
   })
 
-  it('signs the request as the registration service checks it', async () => {
+  it('signs the request for the person, as the registration service checks it', async () => {
     const requests = serveOrsIds(() => HttpResponse.json(result))
 
     await setRegistrationServiceOrsIds(config, call, { dryRun: false })

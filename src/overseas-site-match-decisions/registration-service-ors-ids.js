@@ -190,9 +190,9 @@ export const setRegistrationServiceOrsIds = async (
       headers: withTraceId(getTracingHeaderName(), {
         accept: 'application/json',
         'content-type': 'application/json',
-        'x-cdp-user-id': appliedBy.id,
-        'x-cdp-user-name': appliedBy.name ?? appliedBy.email,
-        ...signedHeaders(config)
+        ...signedHeaders(config, {
+          user: { id: appliedBy.id, name: appliedBy.name ?? appliedBy.email }
+        })
       }),
       body: JSON.stringify(request),
       signal: AbortSignal.timeout(timeoutMs)

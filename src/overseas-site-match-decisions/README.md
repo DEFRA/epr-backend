@@ -48,7 +48,7 @@ An apply answers 200 with the records it has just written, by ORS ID, each with 
 
 ## The registration service's endpoint
 
-`registration-service-ors-ids.js` calls the endpoint RA-867 describes. It is the one source file that changes when that endpoint changes, along with its tests and the stand-in the route tests serve. It names the person in the `x-cdp-user-id` and `x-cdp-user-name` headers. A problem of `concurrent_change` is not a refusal, because the registration service asks for the request to be sent again.
+`registration-service-ors-ids.js` calls the endpoint RA-867 describes. It is the one source file that changes when that endpoint changes, along with its tests and the stand-in the route tests serve. It names the person in the `x-cdp-user-id` and `x-cdp-user-name` headers, which the request's signature covers. A problem of `concurrent_change` is not a refusal, because the registration service asks for the request to be sent again.
 
 ## Shape
 
