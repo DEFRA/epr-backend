@@ -70,6 +70,8 @@ export const buildRowStateLink = (overrides = {}) => ({
   ...overrides
 })
 
+export const CONCURRENT_WRITERS = 20
+
 export const DEFAULT_YEAR = utcYearOf('2026-01-01')
 
 /**

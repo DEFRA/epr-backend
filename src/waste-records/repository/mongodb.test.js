@@ -19,14 +19,16 @@ import {
 } from './mongodb.js'
 import { SummaryLogRowStateConflictError } from './port.js'
 import { testSummaryLogRowStatesRepositoryContract } from './port.contract.js'
-import { buildSummaryLogRowStateEntry, DEFAULT_LEDGER_ID } from './test-data.js'
+import {
+  buildSummaryLogRowStateEntry,
+  CONCURRENT_WRITERS,
+  DEFAULT_LEDGER_ID
+} from './test-data.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 const DATABASE_NAME = 'epr-backend'
-
-const CONCURRENT_WRITERS = 20
 
 const it = mongoIt.extend({
   mongoClient: async (/** @type {*} */ { db }, use) => {
@@ -152,26 +154,6 @@ describe('ensureSummaryLogRowStatesCollection', () => {
         (idx) => idx.name === 'summary_log_row_state_identity_by_year'
       )?.unique
     ).toBe(true)
-  })
-
-  it('creates a unique index that holds one state per row in a summary log', async (/** @type {*} */ {
-    summaryLogRowStatesCollection
-  }) => {
-    const indexes = await summaryLogRowStatesCollection.indexes()
-    const index = indexes.find(
-      (idx) => idx.name === 'one_state_per_row_per_summary_log'
-    )
-
-    expect(index?.key).toStrictEqual({
-      organisationNumber: 1,
-      registrationNumber: 1,
-      accreditationNumber: 1,
-      year: 1,
-      wasteRecordType: 1,
-      rowId: 1,
-      summaryLogIds: 1
-    })
-    expect(index?.unique).toBe(true)
   })
 
   it('drops the identity index without the year, so identical rows of two years are both stored', async (/** @type {*} */ {
@@ -396,36 +378,6 @@ describe('summary-log row states repository - mongodb implementation', () => {
         .find({ summaryLogIds: 'log-1' })
         .toArray()
       expect(held.map(({ rowId }) => rowId).sort()).toEqual(rowIds.sort())
-    })
-
-    it('keeps one state for a row when concurrent writes give it different states under one summary log', async (/** @type {*} */ {
-      summaryLogRowStatesRepository,
-      summaryLogRowStatesCollection
-    }) => {
-      const repository = summaryLogRowStatesRepository()
-
-      const outcomes = await Promise.allSettled(
-        Array.from({ length: CONCURRENT_WRITERS }, (_, i) =>
-          repository.upsertSummaryLogRowStates(
-            DEFAULT_LEDGER_ID,
-            [buildSummaryLogRowStateEntry({ data: { tonnage: i + 1 } })],
-            toSummaryLogFileId('log-1')
-          )
-        )
-      )
-
-      const refusals = outcomes.filter(
-        (outcome) => outcome.status === 'rejected'
-      )
-      expect(refusals).toHaveLength(CONCURRENT_WRITERS - 1)
-      for (const refusal of refusals) {
-        expect(refusal.reason).toBeInstanceOf(SummaryLogRowStateConflictError)
-      }
-      expect(
-        await summaryLogRowStatesCollection.countDocuments({
-          summaryLogIds: 'log-1'
-        })
-      ).toBe(1)
     })
 
     it('rethrows a failed write that is not a summary-log-row-state collision', async () => {
