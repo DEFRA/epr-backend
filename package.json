@@ -60,6 +60,7 @@
     "postversion": "git add package.json package-lock.json && git commit -m $npm_package_version",
     "benchmark:file": "node benchmarks/parse-file.js",
     "openapi": "TZ=UTC vitest run src/openapi/document.test.js -u",
+    "openapi:check": "TZ=UTC vitest run src/openapi/document.test.js --update=none",
     "test": "TZ=UTC vitest run --coverage",
     "test:watch": "TZ=UTC vitest --coverage",
     "server:watch": "nodemon --inspect=${INSPECTOR_HOST:-127.0.0.1} --ext js,json --legacy-watch --polling-interval 1000 ./src",
