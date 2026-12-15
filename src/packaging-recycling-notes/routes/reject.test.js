@@ -330,7 +330,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/reject`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-    await server.laggingStores.timePassesBetweenRequests()
+    await server.laggingStores.settled()
     const updatedReport = await reportsRepository.findReportById(reportId)
     expect(updatedReport.stale).toEqual({
       prnCancelled: {

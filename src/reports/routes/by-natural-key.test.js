@@ -222,7 +222,7 @@ describe('report routes by natural key', () => {
         for (const key of NEVER_SERVED) {
           expect(body).not.toHaveProperty(key)
         }
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const report = await fetchReportBySubmissionNumber(
           reportsRepository,
           numbersOf(registration),
@@ -386,7 +386,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.supportingInformation).toBe('Updated by number')
         const body = JSON.parse(response.payload)
@@ -411,7 +411,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         expect(JSON.parse(response.payload)).toMatchObject({
@@ -502,7 +502,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         await expect(
           reportsRepository.findReportById(seeded.inProgress)
         ).rejects.toThrow()
@@ -516,7 +516,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         const body = JSON.parse(response.payload)
@@ -535,7 +535,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.resubmissionRequired).toBeDefined()
         const body = JSON.parse(response.payload)
@@ -637,7 +637,7 @@ describe('report routes by natural key', () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.CREATED)
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       const report = await fetchReportBySubmissionNumber(
         reportsRepository,
         numbersOf(accreditedRegistration),

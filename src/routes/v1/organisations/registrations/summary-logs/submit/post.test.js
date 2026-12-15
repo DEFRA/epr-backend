@@ -317,7 +317,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       `Summary log must be validated before submission. Current status: ${SUMMARY_LOG_STATUS.VALIDATING}`
     )
 
-    await server.laggingStores.timePassesBetweenRequests()
+    await server.laggingStores.settled()
     const stored = await summaryLogsRepository.findById(summaryLogId)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
   })
@@ -397,7 +397,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       'Another submission is in progress. Please try again.'
     )
 
-    await server.laggingStores.timePassesBetweenRequests()
+    await server.laggingStores.settled()
     const stored = await summaryLogsRepository.findById(summaryLogId)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
 

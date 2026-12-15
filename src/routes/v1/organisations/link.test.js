@@ -297,7 +297,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           'Organisation is not in a linkable state'
         )
 
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const unchanged = await organisationAdministrationRepository.findById(
           org.id
         )
