@@ -104,7 +104,7 @@ describe('findCharacterLimitBreaches', () => {
     })
   })
 
-  it('groups the rows over a limit by column, keeping the longest, in column order', async () => {
+  it('groups the rows over a limit by column, keeping the longest', async () => {
     await submit(buildLedgerId(), 1, 'log-1', [
       exportedLoad('row-1', {
         YOUR_REFERENCE: 'R'.repeat(22),
@@ -115,16 +115,21 @@ describe('findCharacterLimitBreaches', () => {
 
     const { breaches } = await find()
 
-    expect(
-      breaches.map(({ field, longest, rowCount }) => ({
-        field,
-        longest,
-        rowCount
-      }))
-    ).toStrictEqual([
-      { field: 'CONTAINER_NUMBER', longest: 21, rowCount: 1 },
-      { field: 'YOUR_REFERENCE', longest: 31, rowCount: 2 }
-    ])
+    expect(breaches).toHaveLength(2)
+    expect(breaches).toStrictEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: 'CONTAINER_NUMBER',
+          longest: 21,
+          rowCount: 1
+        }),
+        expect.objectContaining({
+          field: 'YOUR_REFERENCE',
+          longest: 31,
+          rowCount: 2
+        })
+      ])
+    )
   })
 
   it("reads only each ledger's latest submission", async () => {

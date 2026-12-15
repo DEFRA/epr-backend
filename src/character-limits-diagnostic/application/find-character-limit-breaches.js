@@ -62,17 +62,6 @@ const overLimitColumnsOf = ({ processingType, wasteRecordType, data }) => {
 }
 
 /**
- * @param {CharacterLimitBreach} breach
- * @returns {string}
- */
-const sortKeyOf = ({
-  organisationNumber,
-  registrationNumber,
-  tableName,
-  field
-}) => [organisationNumber, registrationNumber, tableName, field].join('\u0000')
-
-/**
  * Every 2026 value, in each ledger's latest submitted summary log, longer than
  * its column allows in the 2027 template, grouped by ledger, table and column.
  *
@@ -121,8 +110,6 @@ export const findCharacterLimitBreaches = async ({
   return {
     ledgers: latest.length,
     rows,
-    breaches: [...breaches.values()].sort((a, b) =>
-      sortKeyOf(a).localeCompare(sortKeyOf(b))
-    )
+    breaches: [...breaches.values()]
   }
 }
