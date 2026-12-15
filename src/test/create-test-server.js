@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 
 import { mockSqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/mock.plugin.js'
 import { mockDlqAdminPlugin } from '#plugins/dlq-admin.mock.plugin.js'
+import { LOGGING_EVENT_ACTIONS } from '#common/enums/event.js'
 import { failAction } from '#common/helpers/fail-action.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { registerDependency } from '#plugins/register-dependency.js'
@@ -308,6 +309,18 @@ function createHapiServer(config) {
 }
 
 /**
+ * Turns a response schema violation into a 500, so a route test whose
+ * response breaks its schema fails.
+ *
+ * @param {{ event?: { action?: string, reason?: string } }} [log]
+ */
+const failOnResponseSchemaViolation = (log) => {
+  if (log?.event?.action === LOGGING_EVENT_ACTIONS.RESPONSE_SCHEMA_VIOLATION) {
+    throw new Error(`Response schema violation: ${log.event.reason}`)
+  }
+}
+
+/**
  * Attaches logger mocks to the test server for assertion in tests.
  * Spies both the singleton `server.logger` (eagerly, so onRequest-time logs
  * from earlier-registered extensions are captured) and per-request
@@ -317,7 +330,9 @@ function createHapiServer(config) {
 function attachLoggerMocks(testServer) {
   testServer.loggerMocks = {
     info: /** @type {Mock<LogMethod>} */ (vi.fn()),
-    error: /** @type {Mock<LogMethod>} */ (vi.fn()),
+    error: /** @type {Mock<LogMethod>} */ (
+      vi.fn(failOnResponseSchemaViolation)
+    ),
     warn: /** @type {Mock<LogMethod>} */ (vi.fn())
   }
 
