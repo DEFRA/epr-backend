@@ -311,3 +311,33 @@ export const negotiateJsonApi = ({ headers }, h) => {
   }
   return h.continue
 }
+
+/**
+ * The JSON Pointer to a value in the request document.
+ *
+ * @param {(string | number)[]} path
+ */
+const pointerTo = (path) =>
+  path
+    .map(
+      (token) => `/${String(token).replaceAll('~', '~0').replaceAll('/', '~1')}`
+    )
+    .join('')
+
+/**
+ * Refuses a request document that its schema refused, with an error for each
+ * value at fault.
+ *
+ * @param {ValidationError} failure
+ */
+export const refuseInvalidDocument = (failure) => {
+  throw jsonApiFailure(
+    StatusCodes.BAD_REQUEST,
+    failure.details.map(({ message, path }) => ({
+      code: 'invalid-value',
+      title: 'A value in the document is not valid',
+      detail: message,
+      source: { pointer: pointerTo(path) }
+    }))
+  )
+}

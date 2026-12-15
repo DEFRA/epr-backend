@@ -4,7 +4,7 @@
 /** @import { PeriodicReport, WasteSentSummary } from '#reports/repository/port.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { ReportableRegistration } from '#reports/application/reportable-registrations.js' */
-/** @import { AccreditationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
+/** @import { AccreditationNumber, OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
@@ -55,6 +55,7 @@ import { reportableRegistrations } from '#reports/application/reportable-registr
  * @typedef {Object} SubmissionBaseFields
  * @property {import('#domain/organisations/model.js').RegulatorDisplay} regulator
  * @property {string} organisationName
+ * @property {OrganisationNumber} organisationNumber
  * @property {string} submitterPhone
  * @property {string} approvedPersonsPhone
  * @property {string} submitterEmail
@@ -176,6 +177,7 @@ function buildRow(
   return {
     regulator: REGULATOR_DISPLAY[registration.submittedToRegulator.code],
     organisationName: organisation.name,
+    organisationNumber: organisation.organisationNumber,
     // A stored registration's submitter always has a phone.
     submitterPhone: /** @type {string} */ (
       registration.submitterContactDetails.phone
