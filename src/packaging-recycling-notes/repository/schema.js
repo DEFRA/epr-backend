@@ -2,12 +2,14 @@ import Joi from 'joi'
 
 import {
   MATERIAL,
-  GLASS_RECYCLING_PROCESS
+  GLASS_RECYCLING_PROCESS,
+  REGULATOR
 } from '#domain/organisations/model.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 
 const materialValues = Object.values(MATERIAL)
 const glassProcessValues = Object.values(GLASS_RECYCLING_PROCESS)
+const regulatorValues = Object.values(REGULATOR)
 
 const statusValues = Object.values(PRN_STATUS)
 
@@ -44,7 +46,7 @@ const accreditationSchema = Joi.object({
     .valid(...materialValues)
     .required(),
   submittedToRegulator: Joi.string()
-    .valid('ea', 'nrw', 'sepa', 'niea')
+    .valid(...regulatorValues)
     .required(),
   glassRecyclingProcess: Joi.when('material', {
     is: MATERIAL.GLASS,
