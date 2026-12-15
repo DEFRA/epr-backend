@@ -606,6 +606,33 @@ describe('POST /ors-id-corrections', () => {
       })
     })
 
+    it('sends it again while an older request is pending on another site', async () => {
+      const requests = serveOrsIds(mswServer)
+      const { server, repository } = await createServerWithRecords()
+      const older = {
+        ...pendingSentEarlier,
+        requestId: '5d9e8f70-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+        moves: [{ copy: changeTo006.copy, from: '003', to: '001' }],
+        appliedAt: new Date('2026-12-08T16:00:00.000Z')
+      }
+      await repository.recordApplication(siteKey('001'), older)
+      await storePendingSentEarlier(repository)
+
+      await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(await bodyOf(requests[0])).toStrictEqual({
+        requestId: pendingSentEarlier.requestId,
+        pairs,
+        reason: REASON
+      })
+      expect(
+        (await repository.find(siteKey('001')))?.application
+      ).toStrictEqual(older)
+    })
+
     it('passes on a refusal of the request sent again, and keeps it pending, in case the first sending was applied', async () => {
       serveOrsIds(mswServer, refusal)
       const { server, repository } = await createServerWithRecords()

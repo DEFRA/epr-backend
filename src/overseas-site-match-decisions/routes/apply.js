@@ -90,27 +90,27 @@ const areSameMoves = (a, b) =>
   a.length === b.length && inTextOrder(a).join() === inTextOrder(b).join()
 
 /**
- * The registration's pending applications, when they hold the request that
- * sent exactly these changes.
+ * A pending application of the request that sent exactly these changes, when
+ * the registration has one.
  *
  * @param {OverseasSiteRecord[]} records - the registration's records
  * @param {OrsIdChange[]} changes
  */
 const pendingSendingOf = (records, changes) => {
-  const pending = records.flatMap(({ application }) =>
-    application?.status === 'pending' ? [application] : []
+  const asked = changes.map(moveOf)
+  const pendingByRequest = Map.groupBy(
+    records.flatMap(({ application }) =>
+      application?.status === 'pending' ? [application] : []
+    ),
+    ({ requestId }) => requestId
   )
-  const [first] = pending
-  const sentTogether = pending.filter(
-    ({ requestId }) => requestId === first?.requestId
-  )
-  return first &&
+  const sentBefore = [...pendingByRequest.values()].find((applications) =>
     areSameMoves(
-      sentTogether.flatMap(({ moves }) => moves),
-      changes.map(moveOf)
+      applications.flatMap(({ moves }) => moves),
+      asked
     )
-    ? first
-    : null
+  )
+  return sentBefore?.[0] ?? null
 }
 
 /**
