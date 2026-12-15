@@ -10,15 +10,31 @@ import { createHmac, randomBytes } from 'node:crypto'
  */
 
 /**
- * The CDP v3 HMAC headers Reg Accred authenticates callers with.
+ * The person a request to Reg Accred is made for.
+ *
+ * @typedef {{ id: string, name: string }} RegAccredUser
+ */
+
+/**
+ * The header value that carries the text as UTF-8, which is how Reg Accred
+ * reads it. `fetch` sends each character of a header as one byte.
+ *
+ * @param {string} text
+ */
+const utf8HeaderValue = (text) => Buffer.from(text, 'utf8').toString('latin1')
+
+/**
+ * The CDP v3 HMAC headers Reg Accred authenticates callers with, naming the
+ * user where the request is made for one.
  *
  * @param {Pick<RegAccredApiConfig, 'clientId' | 'sharedSecret'>} config
- * @param {{ now?: () => Date, newNonce?: () => string }} [sources]
+ * @param {{ user?: RegAccredUser, now?: () => Date, newNonce?: () => string }} [options]
  * @returns {Record<string, string>}
  */
 export const signedHeaders = (
   { clientId, sharedSecret },
   {
+    user,
     now = () => new Date(),
     newNonce = () => randomBytes(16).toString('base64')
   } = {}
@@ -28,12 +44,23 @@ export const signedHeaders = (
     .toISOString()
     .replace(/\.\d{3}Z$/, 'Z')
   const nonce = newNonce()
-  const payload = ['v3', clientId, '', '', timestamp, nonce].join('\n')
+  const payload = [
+    'v3',
+    clientId,
+    user?.id ?? '',
+    user?.name ?? '',
+    timestamp,
+    nonce
+  ].join('\n')
   const signature = createHmac('sha256', sharedSecret)
     .update(payload)
     .digest('base64')
 
   return {
+    ...(user && {
+      'x-cdp-user-id': utf8HeaderValue(user.id),
+      'x-cdp-user-name': utf8HeaderValue(user.name)
+    }),
     'x-cdp-client-id': clientId,
     'x-cdp-auth-timestamp': timestamp,
     'x-cdp-auth-nonce': nonce,

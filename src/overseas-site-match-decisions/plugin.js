@@ -7,6 +7,8 @@ import {
   respondWithJsonApiErrors
 } from '#common/helpers/json-api.js'
 import { overseasSiteMatchDecisionsList } from './routes/list.js'
+import { orsIdCorrectionPost } from './routes/apply.js'
+import { orsIdCorrectionPreviewPost } from './routes/preview.js'
 import { overseasSiteMatchDecisionPatch } from './routes/patch.js'
 import { overseasSiteMatchDecisionPost } from './routes/post.js'
 
@@ -25,8 +27,11 @@ export const overseasSiteMatchDecisionsRepositoryPlugin = portAdapter({
 export const overseasSiteMatchDecisionsRoutesPlugin = {
   name: 'overseas-site-match-decisions-routes',
   dependencies: ['overseasSiteMatchDecisionsRepository'],
-  /** @param {import('#common/hapi-types.js').HapiServer} server */
-  register: (server) => {
+  /**
+   * @param {import('#common/hapi-types.js').HapiServer} server
+   * @param {{ regAccredApi: import('#common/helpers/reg-accred-api.js').RegAccredApiConfig }} options
+   */
+  register: (server, { regAccredApi }) => {
     server.ext('onPreAuth', negotiateJsonApi, { sandbox: 'plugin' })
     server.ext('onPreResponse', respondWithJsonApiErrors, {
       sandbox: 'plugin'
@@ -36,7 +41,9 @@ export const overseasSiteMatchDecisionsRoutesPlugin = {
       overseasSiteMatchDecisionPost,
       overseasSiteMatchDecisionGet,
       overseasSiteMatchDecisionPatch,
-      overseasSiteMatchDecisionDelete
+      overseasSiteMatchDecisionDelete,
+      orsIdCorrectionPost({ regAccredApi }),
+      orsIdCorrectionPreviewPost({ regAccredApi })
     ])
   }
 }

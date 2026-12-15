@@ -7,10 +7,10 @@ import { invalidArg } from '#test/type-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
-  createServerWithDecisions,
   jsonApiBodyOf,
   testWhatReachesTheRoute
-} from './route-test-helpers.js'
+} from '#test/json-api-route-tests.js'
+import { createServerWithDecisions } from './route-test-helpers.js'
 
 const request = { method: 'GET', url: '/overseas-site-match-decisions' }
 
@@ -123,6 +123,7 @@ describe('GET /overseas-site-match-decisions', () => {
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null),
       list: async () => {
         throw new Error('connection to mongodb://secret-host refused')
       }
@@ -153,7 +154,8 @@ describe('GET /overseas-site-match-decisions', () => {
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => null,
       list: async () => [invalidArg(broken)],
-      remove: async () => ({ removed: false })
+      remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null)
     }))
 
     const response = await server.inject({

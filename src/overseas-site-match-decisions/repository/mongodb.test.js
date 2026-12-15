@@ -140,7 +140,7 @@ describe('MongoDB overseas site match decisions repository', () => {
     const createRepository =
       await createMongoOverseasSiteMatchDecisionsRepository(
         createMockDb({
-          insertOne: async () => {
+          updateOne: async () => {
             throw new Error('The connection was lost')
           }
         })
