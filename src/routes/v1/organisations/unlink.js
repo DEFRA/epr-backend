@@ -4,6 +4,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { auditOrganisationUnlinking } from '#root/auditing/organisation-linking.js'
 import { organisationLinkingMetrics } from '#common/helpers/metrics/organisation-linking.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { ResolvedRecords, ResolvedRequest } from '#routes/organisations/at-natural-keys.js' */
 
@@ -16,7 +17,12 @@ export const organisationsUnlink = {
     auth: {
       scope: [SCOPES.adminWrite]
     },
-    tags: ['api', 'admin']
+    tags: ['api', 'admin'],
+    plugins: {
+      'hapi-swagger': {
+        responses: noContentResponse
+      }
+    }
   },
 
   /**

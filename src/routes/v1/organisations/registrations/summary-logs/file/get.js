@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -15,7 +16,17 @@ const downloadAuth = {
   auth: {
     scope: [`+${SCOPES.summaryLogRead}`, `+${SCOPES.organisationRead}`]
   },
-  tags: ['api']
+  tags: ['api'],
+  plugins: {
+    'hapi-swagger': {
+      responses: {
+        [StatusCodes.MOVED_TEMPORARILY]: {
+          description:
+            'Temporary redirect to a signed URL for the uploaded spreadsheet'
+        }
+      }
+    }
+  }
 }
 
 /**
