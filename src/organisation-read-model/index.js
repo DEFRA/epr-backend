@@ -21,6 +21,12 @@ export { organisationYears } from './domain/organisation-years.js'
 export { standingByYear } from './domain/registration-standing.js'
 export { registrationStatusWindows } from './domain/registration-status-windows.js'
 export { approvedYears, firstApprovedAt } from './domain/status-timeline.js'
+export {
+  accreditationIdentifier,
+  accreditationRelationshipSchema,
+  registrationIdentifier,
+  registrationRelationshipSchema
+} from './routes/resource-identifiers.js'
 export { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditations/collection.js'
 export {
   servesOrganisationOn,

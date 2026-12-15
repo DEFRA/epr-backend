@@ -13,28 +13,26 @@ const LAST_ACCREDITED_CORRECTION_DAY = 27
 const LAST_REGISTERED_ONLY_CORRECTION_DAY = 20
 
 /**
- * @typedef {{ registeredOnly: boolean }} CorrectionDeadlineFor
- */
-
-/**
  * The last day summary logs for `year` are accepted.
  *
  * @param {Year} year
- * @param {CorrectionDeadlineFor} registration
+ * @param {boolean} registeredOnly
  * @returns {CalendarDate}
  */
-export const lastCorrectionDay = (year, { registeredOnly }) =>
+export const lastCorrectionDay = (year, registeredOnly) =>
   registeredOnly
     ? formatDateISO(nextYear(year), MARCH, LAST_REGISTERED_ONLY_CORRECTION_DAY)
     : formatDateISO(nextYear(year), FEBRUARY, LAST_ACCREDITED_CORRECTION_DAY)
 
 /**
- * Whether summary logs for `year` can still be corrected at `at`. Both deadlines
- * fall in GMT, so the UTC day is the UK day.
+ * Whether summary logs for `year` can still be corrected at `correctedAt`.
+ * Both deadlines fall in GMT, so the UTC day is the UK day.
  *
  * @param {Year} year
- * @param {CorrectionDeadlineFor} registration
- * @param {Date} at
+ * @param {boolean} registeredOnly
+ * @param {Date} correctedAt
  */
-export const isStillCorrectable = (year, registration, at) =>
-  utcCalendarDate(at).localeCompare(lastCorrectionDay(year, registration)) <= 0
+export const isStillCorrectable = (year, registeredOnly, correctedAt) =>
+  utcCalendarDate(correctedAt).localeCompare(
+    lastCorrectionDay(year, registeredOnly)
+  ) <= 0

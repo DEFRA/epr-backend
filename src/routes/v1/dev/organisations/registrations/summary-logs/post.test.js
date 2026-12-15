@@ -220,6 +220,54 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     expect(insert).not.toHaveBeenCalled()
   })
 
+  describe('around the correction deadline', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** @param {string} requestedAt */
+    const requestOn = (requestedAt) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(requestedAt))
+    }
+
+    it('seeds an accredited 2026 log on its last correction day', async () => {
+      const env = await createEnvironment()
+      requestOn('2027-02-27T23:59:59.999Z')
+
+      const response = await submit(
+        env,
+        payloadWithReceived([{ rowId: '1001', tonnageReceived: 100 }])
+      )
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+    })
+
+    it('refuses to seed an accredited 2026 log the day after its last correction day with 409 summary-log-uploads-closed, storing nothing', async () => {
+      const env = await createEnvironment()
+      const insert = vi.spyOn(env.summaryLogsRepository, 'insert')
+      requestOn('2027-02-28T00:00:00.000Z')
+
+      const response = await submit(
+        env,
+        payloadWithReceived([{ rowId: '1001', tonnageReceived: 100 }])
+      )
+
+      expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+      expect(JSON.parse(response.payload)).toEqual({
+        errors: [
+          {
+            status: '409',
+            code: 'summary-log-uploads-closed',
+            title: 'Summary log uploads for this year have closed',
+            meta: { reason: 'deadlinePassed', period: { to: '2027-02-27' } }
+          }
+        ]
+      })
+      expect(insert).not.toHaveBeenCalled()
+    })
+  })
+
   it('answers not found when the read model has no such registration', async () => {
     const env = await createEnvironment()
     vi.spyOn(

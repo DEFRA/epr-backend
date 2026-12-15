@@ -121,6 +121,7 @@ export const hasUnsupportedParameter = (contentType) => {
  *   title: string
  *   detail?: string
  *   source?: { pointer: string } | { parameter: string }
+ *   meta?: Record<string, unknown>
  * }} JsonApiError
  */
 
@@ -139,7 +140,8 @@ export const jsonApiErrorsSchema = Joi.object({
         source: Joi.alternatives(
           Joi.object({ pointer: Joi.string().required() }),
           Joi.object({ parameter: Joi.string().required() })
-        )
+        ),
+        meta: Joi.object()
       })
     )
     .required()
@@ -227,6 +229,21 @@ export const unsupportedQuery = (failure) =>
   )
 
 /**
+ * Refuses a request with a query parameter, or whose path does not name what
+ * `title` says it should.
+ *
+ * @param {string} title
+ * @returns {Refusal}
+ */
+export const invalidRequestRefusal = (title) => (_request, _h, failure) => {
+  throw failedPartOf(failure) === 'query'
+    ? unsupportedQuery(failure)
+    : jsonApiFailure(StatusCodes.BAD_REQUEST, [
+        { code: 'invalid-path', title, detail: failure.message }
+      ])
+}
+
+/**
  * The errors a failure describes, or one built from its status, whose code is
  * the status's reason phrase, such as `not-found`. Boom gives a server error
  * a message that says nothing of its cause.
@@ -283,6 +300,20 @@ const asJsonApiErrors = (h, failure) => {
 export const respondWithJsonApiErrors = (request, h) => {
   const { response } = request
   return Boom.isBoom(response) ? asJsonApiErrors(h, response) : h.continue
+}
+
+/**
+ * Turns only the failures that carry JSON:API errors into an error document,
+ * for a route whose other failures keep their Boom bodies.
+ *
+ * @param {import('#common/hapi-types.js').HapiRequest} request
+ * @param {HapiResponseToolkit} h
+ */
+export const respondWithJsonApiFailures = (request, h) => {
+  const { response } = request
+  return Boom.isBoom(response) && response.data?.errors
+    ? asJsonApiErrors(h, response)
+    : h.continue
 }
 
 /**

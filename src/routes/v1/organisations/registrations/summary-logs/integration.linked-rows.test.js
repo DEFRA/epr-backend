@@ -40,6 +40,7 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   submitAndWait,
   submitted,
+  submittedWhileOpen,
   uploadAndValidate,
   uploadOn
 } from './integration-test-helpers.js'
@@ -337,7 +338,7 @@ describe('2027 rows linked to a 2026 row', () => {
     it('does not credit a load exported in December 2026 and refused on a linked 2027 row, uploaded once 2026 has closed', async () => {
       afterThe2026CorrectionDeadline()
       const env = await setup()
-      await submitted(
+      await submittedWhileOpen(
         env,
         PREVIOUS_YEAR,
         'log-2026',
@@ -844,7 +845,7 @@ describe('2027 rows linked to a 2026 row', () => {
         previousYearAnswers = { wasteRefused: 'Yes' }
       ) => {
         const env = await setup()
-        await submitted(
+        await submittedWhileOpen(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1257,7 +1258,7 @@ describe('2027 rows linked to a 2026 row', () => {
       const uploadLinkedOn = async (uploadedAt) => {
         uploadOn(uploadedAt)
         const env = await setup()
-        await submitted(
+        await submittedWhileOpen(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1320,7 +1321,7 @@ describe('2027 rows linked to a 2026 row', () => {
       ) => {
         uploadOn(uploadedAt)
         const env = await setup()
-        await submitted(
+        await submittedWhileOpen(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1417,7 +1418,7 @@ describe('2027 rows linked to a 2026 row', () => {
       it('accepts a supplier name the 2027 row gives from 28 February 2027, keeping the 2026 blank', async () => {
         uploadOn('2027-02-28T00:00:00.000Z')
         const env = await setup()
-        await submitted(
+        await submittedWhileOpen(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1590,7 +1591,7 @@ describe('2027 rows linked to a 2026 row', () => {
         previousYearWeighbridgeTicket
       ) => {
         const env = await setup()
-        await submitted(
+        await submittedWhileOpen(
           env,
           PREVIOUS_YEAR,
           'log-2026',

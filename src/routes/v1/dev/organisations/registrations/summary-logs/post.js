@@ -9,6 +9,7 @@ import {
 import { extractUser } from '#adapters/sqs-command-executor/sqs-command-executor.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import {
   calculateExpiresAt,
   NO_PRIOR_SUBMISSION,
@@ -23,6 +24,7 @@ import { checkSummaryLogUploadEligibility } from '#summary-logs/domain/upload-el
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { toSummaryLogResponse } from '#routes/v1/organisations/registrations/summary-logs/summary-log-response.js'
+import { assertSummaryLogUploadsOpen } from '#routes/v1/organisations/registrations/summary-logs/upload-window/uploads-closed.js'
 import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
 import { buildSummaryLogHandlerDeps } from '#server/queue-consumer/summary-log-handler-deps.js'
 import {
@@ -128,7 +130,8 @@ const naming = (error, summaryLogId) => {
 /**
  * The numbers a summary log for the year is stored with: the registration's,
  * and its accreditation's for the year as the organisation read model holds
- * it. Refuses a year the upload route would refuse.
+ * it. Refuses a year the upload route would refuse, including one whose
+ * uploads have closed.
  *
  * @param {SubmitRequest} request
  * @param {OrganisationNumber} organisationNumber
@@ -163,12 +166,10 @@ const numbersForYear = async (
   if (!eligibility.eligible) {
     throw Boom.badData(eligibility.reason)
   }
-  return {
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber:
-      accreditationForYear(registration, year)?.accreditationNumber ?? null
-  }
+  const accreditationNumber =
+    accreditationForYear(registration, year)?.accreditationNumber ?? null
+  assertSummaryLogUploadsOpen({ year, accreditationNumber })
+  return { organisationNumber, registrationNumber, accreditationNumber }
 }
 
 /**
@@ -284,6 +285,7 @@ export const devSummaryLogsSubmit = {
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
     tags: ['api'],
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     payload: { maxBytes: MAX_PAYLOAD_BYTES },
     validate: {
       params: summaryLogContentParamsSchema,

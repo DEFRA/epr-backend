@@ -1,6 +1,6 @@
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import {AccreditationNumber, OrganisationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
-/** @import {SummaryLog} from '#summary-logs/domain/model.js' */
+/** @import {SummaryLog, SummaryLogAccreditation, UploadedRegisteredOnly} from '#summary-logs/domain/model.js' */
 
 /**
  * The numbers a summary log stores beside the ids it holds. The accreditation
@@ -54,3 +54,13 @@ export const summaryLogKeyOf = (summaryLog) => {
     ...(year !== undefined && { year })
   }
 }
+
+/**
+ * Whether a summary log was uploaded at the registered-only address, which
+ * stores it with no accreditation number.
+ *
+ * @param {SummaryLogAccreditation} summaryLog
+ * @returns {summaryLog is UploadedRegisteredOnly}
+ */
+export const isUploadedRegisteredOnly = (summaryLog) =>
+  summaryLog.accreditationNumber === null
