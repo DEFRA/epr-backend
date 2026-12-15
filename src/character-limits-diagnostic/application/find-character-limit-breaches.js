@@ -2,12 +2,12 @@ import { utcYearOf } from '#common/helpers/dates/year.js'
 import {
   findSchemaByWasteRecordType,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
-import { filterToFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/index.js'
+import { filterToFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 
-/** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
-/** @import { TableSchema } from '#domain/summary-logs/table-schemas/index.js' */
+/** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
+/** @import { TableSchema } from '#summary-logs/domain/table-schemas/index.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { SubmittedRowState, SummaryLogRowStatesRepository } from '#waste-records/index.js' */

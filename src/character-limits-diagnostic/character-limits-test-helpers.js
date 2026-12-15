@@ -1,5 +1,5 @@
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
