@@ -5,6 +5,7 @@ import {
 } from '#forms-submission-data/apply/payload.js'
 import { registrationFactory } from '#forms-submission-data/apply/collections/factories/index.js'
 import { noAuth } from '#openapi/index.js'
+import { storedWithNoContentResponse } from '#common/helpers/documented-responses.js'
 
 const registrationPath = '/v1/apply/registration'
 
@@ -21,6 +22,7 @@ const registration = {
     plugins: {
       'hapi-swagger': {
         security: noAuth,
+        responses: storedWithNoContentResponse,
         validate: { payload: formSubmissionDocumentation }
       }
     },
