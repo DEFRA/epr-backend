@@ -55,5 +55,6 @@ export const logResponseViolation = (request, h, err) => {
  */
 export const loggedResponse = (schema, status = StatusCodes.OK) => ({
   status: { [status]: schema },
+  options: { abortEarly: false },
   failAction: logResponseViolation
 })
