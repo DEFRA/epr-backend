@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
@@ -293,7 +294,11 @@ describe(`GET ${marketInsightsNationReprocessorExporterFiguresPath}`, () => {
     const organisationAdministrationRepository =
       createInMemoryOrganisationsRepository()()
     const served = servedOrganisations()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     for (const { regulator, issuedTonnage } of NATIONS) {
       const operator = await insertAccreditedOperator(
         organisationAdministrationRepository,
@@ -302,10 +307,12 @@ describe(`GET ${marketInsightsNationReprocessorExporterFiguresPath}`, () => {
       served.add(operator.servedOrganisation)
       await buildSubmittedReport(
         reportsRepository,
+        laggingStores,
         januaryPrns(operator, issuedTonnage)
       )
     }
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: served.repository(),
         reportsRepository

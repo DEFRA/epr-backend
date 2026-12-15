@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect } from 'vitest'
@@ -121,15 +122,27 @@ const count = async ({
   drafts = [],
   unsubmissions = []
 }) => {
-  const reportsRepository = createInMemoryReportsRepository()()
+  const laggingStores = createLaggingStores()
+  const reportsRepository = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   for (const ref of submissions) {
-    await buildSubmittedReport(reportsRepository, reportParams(ref))
+    await buildSubmittedReport(
+      reportsRepository,
+      laggingStores,
+      reportParams(ref)
+    )
   }
   for (const ref of drafts) {
-    await buildDraftReport(reportsRepository, reportParams(ref))
+    await buildDraftReport(reportsRepository, laggingStores, reportParams(ref))
   }
   for (const ref of unsubmissions) {
-    await buildUnsubmittedReport(reportsRepository, reportParams(ref))
+    await buildUnsubmittedReport(
+      reportsRepository,
+      laggingStores,
+      reportParams(ref)
+    )
   }
   return countOutstandingReturns({
     organisations: operators,

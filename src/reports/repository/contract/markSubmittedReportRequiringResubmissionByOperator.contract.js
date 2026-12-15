@@ -31,51 +31,46 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
 ) => {
   describe('markSubmittedReportRequiringResubmissionByOperator', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: () => ReportsRepository }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: () => ReportsRepository, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
-    it('flags the submitted report and returns the result', async () => {
-      const reportId = await createAndSubmitReport(repository)
+    it('flags the submitted report and returns it as written', async () => {
+      const reportId = await createAndSubmitReport(repository, laggingStores)
+      const submitted = await repository.findReportById(reportId)
 
       const result =
         await repository.markSubmittedReportRequiringResubmissionByOperator(
           DEFAULT_PARAMS
         )
 
-      expect(result).toEqual({
-        reportId,
-        accreditationNumber: buildCreateReportParams().accreditationNumber,
-        year: DEFAULT_REPORT_YEAR,
-        cadence: 'monthly',
-        period: DEFAULT_REPORT_PERIOD,
-        submissionNumber: 1,
+      const flagged = {
+        ...submitted,
+        version: submitted.version + 1,
         resubmissionRequired: {
           operatorRequested: {
             requestedAt: REQUESTED_AT,
             requestedBy: DEFAULT_CHANGED_BY
           }
         }
-      })
+      }
+      expect(result).toEqual(flagged)
+      await laggingStores.settled()
 
-      const report = await repository.findReportById(reportId)
-      expect(report.resubmissionRequired).toEqual({
-        operatorRequested: {
-          requestedAt: REQUESTED_AT,
-          requestedBy: DEFAULT_CHANGED_BY
-        }
-      })
+      expect(await repository.findReportById(reportId)).toEqual(flagged)
     })
 
     it('returns null on a second call — already flagged', async () => {
-      await createAndSubmitReport(repository)
+      await createAndSubmitReport(repository, laggingStores)
 
       const first =
         await repository.markSubmittedReportRequiringResubmissionByOperator(
@@ -93,6 +88,7 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
     it('returns null when the report is not submitted', async () => {
       await repository.createReport(buildCreateReportParams())
 
+      await laggingStores.settled()
       const result =
         await repository.markSubmittedReportRequiringResubmissionByOperator(
           DEFAULT_PARAMS
@@ -111,7 +107,7 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
     })
 
     it('does not clobber an existing resubmissionRequired.closedPeriodRestated flag', async () => {
-      const reportId = await createAndSubmitReport(repository)
+      const reportId = await createAndSubmitReport(repository, laggingStores)
       await repository.markSubmittedReportsRequiringResubmission({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -125,10 +121,12 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
           }
         ]
       })
+      await laggingStores.settled()
 
       await repository.markSubmittedReportRequiringResubmissionByOperator(
         DEFAULT_PARAMS
       )
+      await laggingStores.settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.resubmissionRequired).toEqual({
@@ -159,3 +157,5 @@ export const testMarkSubmittedReportRequiringResubmissionByOperatorBehaviour = (
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
