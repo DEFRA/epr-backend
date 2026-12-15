@@ -201,6 +201,12 @@ const namedChangesOf = (changes) => {
  * move, so the same changes in any order make the same request. A 422 where
  * nothing is left to change.
  *
+ * The registration service applies a pair to every copy that holds its `from`,
+ * but no pair reaches a copy whose change was left out. The admin UI sends only
+ * changes that give a copy a different ORS ID, the registration service refuses
+ * a `from` that two sites hold in one year, and there are no 2026 applications
+ * for a pair to reach in another year.
+ *
  * @param {OrsIdChange[]} changes
  * @returns {OrsIdPair[]}
  */
