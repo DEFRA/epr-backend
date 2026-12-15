@@ -412,6 +412,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     await created.post()
     const existing = await storedQuarterlyReport(created)
+    await created.server.laggingStores.timePassesBetweenRequests()
     const response = await created.post()
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
@@ -602,6 +603,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await created.post()
       const existingId = (await storedQuarterlyReport(created))?.id
+      await created.server.laggingStores.timePassesBetweenRequests()
 
       await created.post()
 
@@ -675,6 +677,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await created.post()
       const existingId = (await storedQuarterlyReport(created))?.id
+      await created.server.laggingStores.timePassesBetweenRequests()
       const response = await created.post()
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
