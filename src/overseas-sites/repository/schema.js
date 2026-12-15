@@ -1,6 +1,7 @@
 import Joi from 'joi'
 
-const addressSchema = Joi.object({
+/** An overseas site's address. */
+export const addressSchema = Joi.object({
   line1: Joi.string().required(),
   line2: Joi.string().allow(null).optional(),
   townOrCity: Joi.string().required(),

@@ -405,6 +405,78 @@
         "properties": { "scopes": { "$ref": "#/components/schemas/scopes" } },
         "required": ["scopes"]
       },
+      "AdminOverseasSiteRow": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "integer" },
+          "registrationNumber": { "type": "string" },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "orsId": { "type": "string" },
+          "packagingWasteCategory": { "type": "string" },
+          "destinationCountry": { "type": "string" },
+          "overseasReprocessorName": { "type": "string" },
+          "addressLine1": { "type": "string" },
+          "addressLine2": { "type": "string", "nullable": true },
+          "cityOrTown": { "type": "string" },
+          "stateProvinceOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": {
+            "type": "string",
+            "nullable": true,
+            "x-format": { "isoDate": true }
+          }
+        },
+        "required": [
+          "orgId",
+          "registrationNumber",
+          "accreditationNumber",
+          "orsId",
+          "packagingWasteCategory",
+          "destinationCountry",
+          "overseasReprocessorName",
+          "addressLine1",
+          "addressLine2",
+          "cityOrTown",
+          "stateProvinceOrRegion",
+          "postcode",
+          "coordinates",
+          "validFrom"
+        ]
+      },
+      "AdminOverseasSiteRows": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminOverseasSiteRow" }
+      },
+      "AdminOverseasSitesPagination": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalItems": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "hasNextPage": { "type": "boolean" },
+          "hasPreviousPage": { "type": "boolean" }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages",
+          "hasNextPage",
+          "hasPreviousPage"
+        ]
+      },
+      "AdminOverseasSitesList": {
+        "type": "object",
+        "properties": {
+          "rows": { "$ref": "#/components/schemas/AdminOverseasSiteRows" },
+          "pagination": {
+            "$ref": "#/components/schemas/AdminOverseasSitesPagination"
+          }
+        },
+        "required": ["rows", "pagination"]
+      },
       "RawFormSubmissionData": { "type": "object" },
       "StoredOrganisationFormSubmission": {
         "type": "object",
@@ -803,6 +875,64 @@
         },
         "required": ["amount", "availableAmount"]
       },
+      "RegistrationServiceOverseasSite": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "integer" },
+          "registrationNumber": { "type": "string" },
+          "packagingWasteCategory": { "type": "string" },
+          "year": { "type": "integer" },
+          "applicationReference": { "type": "string", "nullable": true },
+          "applicationStatus": { "type": "string" },
+          "applicationCreatedAt": { "type": "string", "nullable": true },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "siteId": { "type": "integer" },
+          "orsId": { "type": "string", "nullable": true },
+          "selected": { "type": "boolean" },
+          "overseasReprocessorName": { "type": "string" },
+          "formattedAddress": { "type": "string", "nullable": true },
+          "destinationCountry": { "type": "string", "nullable": true },
+          "addressLine1": { "type": "string", "nullable": true },
+          "addressLine2": { "type": "string", "nullable": true },
+          "cityOrTown": { "type": "string", "nullable": true },
+          "coordinates": { "type": "string", "nullable": true }
+        },
+        "required": [
+          "orgId",
+          "registrationNumber",
+          "packagingWasteCategory",
+          "year",
+          "applicationReference",
+          "applicationStatus",
+          "applicationCreatedAt",
+          "accreditationNumber",
+          "siteId",
+          "orsId",
+          "selected",
+          "overseasReprocessorName",
+          "formattedAddress",
+          "destinationCountry",
+          "addressLine1",
+          "addressLine2",
+          "cityOrTown",
+          "coordinates"
+        ]
+      },
+      "RegistrationServiceOverseasSiteRows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RegistrationServiceOverseasSite"
+        }
+      },
+      "RegistrationServiceOverseasSites": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "$ref": "#/components/schemas/RegistrationServiceOverseasSiteRows"
+          }
+        },
+        "required": ["rows"]
+      },
       "meta": {
         "type": "object",
         "properties": {
@@ -960,6 +1090,28 @@
           }
         },
         "required": ["generatedAt", "reportSubmissions"]
+      },
+      "OrsImportFileResult": { "type": "object" },
+      "OrsImportFile": {
+        "type": "object",
+        "properties": {
+          "fileId": { "type": "string" },
+          "fileName": { "type": "string" },
+          "result": { "$ref": "#/components/schemas/OrsImportFileResult" }
+        },
+        "required": ["fileId", "fileName", "result"]
+      },
+      "OrsImportFiles": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/OrsImportFile" }
+      },
+      "OrsImportStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string" },
+          "files": { "$ref": "#/components/schemas/OrsImportFiles" }
+        },
+        "required": ["status", "files"]
       },
       "Model30": {
         "type": "string",
@@ -1920,6 +2072,30 @@
         },
         "required": ["summaryLogUploads", "generatedAt"]
       },
+      "RegistrationOverseasSiteAddress": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "line1": { "type": "string" },
+          "line2": { "type": "string", "nullable": true },
+          "townOrCity": { "type": "string" },
+          "stateOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true }
+        },
+        "required": ["line1", "townOrCity"]
+      },
+      "registrationOrsId": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "address": {
+            "$ref": "#/components/schemas/RegistrationOverseasSiteAddress"
+          },
+          "coordinates": { "type": "string", "nullable": true }
+        },
+        "required": ["name", "country", "address", "coordinates"]
+      },
       "Model71": {
         "type": "string",
         "enum": [
@@ -2283,6 +2459,19 @@
         },
         "required": ["mode", "windowOpen"]
       },
+      "accreditationOrsId": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "address": {
+            "$ref": "#/components/schemas/RegistrationOverseasSiteAddress"
+          },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": { "type": "string", "format": "date", "nullable": true }
+        },
+        "required": ["name", "country", "address", "coordinates", "validFrom"]
+      },
       "summaryLog": {
         "type": "object",
         "properties": {
@@ -2406,6 +2595,38 @@
         },
         "required": ["name", "address", "country"]
       },
+      "OverseasSiteAddress": {
+        "type": "object",
+        "properties": {
+          "line1": { "type": "string" },
+          "line2": { "type": "string", "nullable": true },
+          "townOrCity": { "type": "string" },
+          "stateOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true }
+        },
+        "required": ["line1", "townOrCity"]
+      },
+      "OverseasSite": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "country": { "type": "string" },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": { "type": "string", "format": "date", "nullable": true },
+          "createdAt": { "type": "string", "format": "date" },
+          "updatedAt": { "type": "string", "format": "date" },
+          "id": { "type": "string" },
+          "address": { "$ref": "#/components/schemas/OverseasSiteAddress" }
+        },
+        "required": [
+          "name",
+          "country",
+          "createdAt",
+          "updatedAt",
+          "id",
+          "address"
+        ]
+      },
       "Model97": {
         "type": "string",
         "enum": ["created", "approved", "active", "rejected"]
@@ -2472,6 +2693,17 @@
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
+      },
+      "OrsImportCreated": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "uploadId": { "type": "string" },
+          "status": { "type": "string" },
+          "uploadUrl": { "type": "string" },
+          "statusUrl": { "type": "string" }
+        },
+        "required": ["id", "uploadId", "status", "uploadUrl", "statusUrl"]
       },
       "Model103": {
         "type": "object",
@@ -3023,10 +3255,14 @@
           }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverseasSitesList"
+                }
+              }
             }
           }
         }
@@ -3223,10 +3459,14 @@
       "get": {
         "operationId": "getV1AdminRegistrationserviceOverseassites",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationServiceOverseasSites"
+                }
+              }
             }
           }
         }
@@ -3288,10 +3528,12 @@
       "get": {
         "operationId": "getV1OverseassitesImportsId",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrsImportStatus" }
+              }
             }
           }
         }
@@ -3714,10 +3956,19 @@
         ],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registrationOrsId": {
+                      "$ref": "#/components/schemas/registrationOrsId"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -4385,10 +4636,19 @@
         ],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accreditationOrsId": {
+                      "$ref": "#/components/schemas/accreditationOrsId"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -4961,10 +5221,12 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OverseasSite" }
+              }
             }
           }
         }
@@ -5068,10 +5330,12 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrsImportCreated" }
+              }
             }
           }
         }
