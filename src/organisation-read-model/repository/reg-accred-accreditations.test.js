@@ -1,7 +1,7 @@
 import { tracing } from '@defra/hapi-tracing'
 import Hapi from '@hapi/hapi'
 import { delay, http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
 import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
@@ -31,17 +31,17 @@ const validItem = {
   accreditationYear: 2027,
   material: 'Paper',
   wasteProcessingType: 'reprocessor',
-  latestStatus: {
-    status: 'approved',
-    effectiveFromDate: '2027-01-01',
-    effectiveToDate: null,
-    recordedAt: '2026-11-19T09:48:05.144Z'
-  },
-  statusTimeline: [
+  statusHistory: [
     {
       status: 'approved',
       effectiveFromDate: '2027-01-01',
-      effectiveToDate: null
+      recordedAt: '2026-11-19T09:48:05.144Z'
+    }
+  ],
+  statusTimeline: [
+    {
+      status: 'approved',
+      effectiveFromDate: '2027-01-01'
     }
   ],
   tonnageBand: 'up_to_5000'
@@ -67,8 +67,7 @@ const accreditedSite = ({
   statusTimeline = [
     {
       status: 'approved',
-      effectiveFromDate: '2027-01-01',
-      effectiveToDate: null
+      effectiveFromDate: '2027-01-01'
     }
   ]
 }) => ({
@@ -80,17 +79,10 @@ const accreditedSite = ({
   operationCodes: ['R3'],
   isEu: true,
   isOecd: true,
-  latestStatus: {
-    status: 'approved',
-    effectiveFromDate: '2027-01-01',
-    effectiveToDate: null,
-    recordedAt: '2026-11-19T09:48:05.144Z'
-  },
   statusHistory: [
     {
       status: 'approved',
       effectiveFromDate: '2027-01-01',
-      effectiveToDate: null,
       recordedAt: '2026-11-19T09:48:05.144Z'
     }
   ],
@@ -158,17 +150,17 @@ const servePagedAccreditations = (total) => {
             accreditationYear: 2027,
             material: 'Paper',
             wasteProcessingType: 'reprocessor',
-            latestStatus: {
-              status: 'approved',
-              effectiveFromDate: '2027-01-01',
-              effectiveToDate: null,
-              recordedAt: '2026-11-19T09:48:05.144Z'
-            },
-            statusTimeline: [
+            statusHistory: [
               {
                 status: 'approved',
                 effectiveFromDate: '2027-01-01',
-                effectiveToDate: null
+                recordedAt: '2026-11-19T09:48:05.144Z'
+              }
+            ],
+            statusTimeline: [
+              {
+                status: 'approved',
+                effectiveFromDate: '2027-01-01'
               }
             ],
             tonnageBand: 'up_to_500'
@@ -204,17 +196,17 @@ describe('createRegAccredAccreditationsLoader', () => {
         accreditationYear: 2027,
         material: 'Paper',
         wasteProcessingType: 'exporter',
-        latestStatus: {
-          status: 'approved',
-          effectiveFromDate: '2027-01-01',
-          effectiveToDate: null,
-          recordedAt: '2026-11-19T09:48:05.144Z'
-        },
-        statusTimeline: [
+        statusHistory: [
           {
             status: 'approved',
             effectiveFromDate: '2027-01-01',
-            effectiveToDate: null
+            recordedAt: '2026-11-19T09:48:05.144Z'
+          }
+        ],
+        statusTimeline: [
+          {
+            status: 'approved',
+            effectiveFromDate: '2027-01-01'
           }
         ],
         tonnageBand: 'up_to_5000'
@@ -243,25 +235,18 @@ describe('createRegAccredAccreditationsLoader', () => {
     serveAccreditations([
       {
         ...validItem,
-        latestStatus: {
-          status: 'approved',
-          recordedAt: '2026-11-19T09:48:05.144Z'
-        },
         statusTimeline: [
           {
             status: 'approved',
-            effectiveFromDate: '2027-04-01',
-            effectiveToDate: null
+            effectiveFromDate: '2027-04-01'
           },
           {
             status: 'approved',
-            effectiveFromDate: '2027-01-01',
-            effectiveToDate: '2027-02-28'
+            effectiveFromDate: '2027-01-01'
           },
           {
             status: 'suspended',
-            effectiveFromDate: '2027-03-01',
-            effectiveToDate: '2027-03-31'
+            effectiveFromDate: '2027-03-01'
           }
         ]
       }
@@ -289,7 +274,7 @@ describe('createRegAccredAccreditationsLoader', () => {
     'serves $recordedAt, when the latest status was recorded, as last updated at $lastUpdatedAt',
     async ({ recordedAt, lastUpdatedAt }) => {
       serveAccreditations([
-        { ...validItem, latestStatus: { status: 'approved', recordedAt } }
+        { ...validItem, statusHistory: [{ status: 'approved', recordedAt }] }
       ])
 
       const [accreditation] = await loadFor('990001')
@@ -297,6 +282,99 @@ describe('createRegAccredAccreditationsLoader', () => {
       expect(accreditation.status.lastUpdatedAt).toBe(lastUpdatedAt)
     }
   )
+
+  it('serves the latest change in the status history as last updated, whatever order it is served in', async () => {
+    serveAccreditations([
+      {
+        ...validItem,
+        statusHistory: [
+          { status: 'approved', recordedAt: '2026-11-19T09:48:05.144Z' },
+          { status: 'suspended', recordedAt: '2027-02-20T14:00:00.000Z' },
+          { status: 'created', recordedAt: '2026-10-01T08:00:00.000Z' }
+        ]
+      }
+    ])
+
+    const [accreditation] = await loadFor('990001')
+
+    expect(accreditation.status.lastUpdatedAt).toBe('2027-02-20T14:00:00.000Z')
+  })
+
+  it('ignores a change to a status the read model does not know when serving last updated', async () => {
+    serveAccreditations([
+      {
+        ...validItem,
+        statusHistory: [
+          { status: 'approved', recordedAt: '2026-11-19T09:48:05.144Z' },
+          { status: 'withdrawn', recordedAt: '2027-02-20T14:00:00.000Z' },
+          { recordedAt: '2027-03-01T14:00:00.000Z' }
+        ]
+      }
+    ])
+
+    const [accreditation] = await loadFor('990001')
+
+    expect(accreditation.status.lastUpdatedAt).toBe('2026-11-19T09:48:05.144Z')
+  })
+
+  describe('the current status', () => {
+    const timelineItem = {
+      ...validItem,
+      statusTimeline: [
+        {
+          status: 'approved',
+          effectiveFromDate: '2027-04-01'
+        },
+        {
+          status: 'suspended',
+          effectiveFromDate: '2027-03-01'
+        },
+        {
+          status: 'approved',
+          effectiveFromDate: '2027-01-01'
+        }
+      ]
+    }
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it.for([
+      {
+        today: '2026-12-11',
+        current: 'approved',
+        when: 'before the timeline starts, is its first status'
+      },
+      {
+        today: '2027-02-28',
+        current: 'approved',
+        when: 'is the status in effect'
+      },
+      {
+        today: '2027-03-01',
+        current: 'suspended',
+        when: 'is the status taking effect that day'
+      },
+      {
+        today: '2027-03-15',
+        current: 'suspended',
+        when: 'is the status in effect later on'
+      },
+      {
+        today: '2027-07-01',
+        current: 'approved',
+        when: 'after the timeline ends, is its last status'
+      }
+    ])('on $today $when', async ({ today, current }) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(today) })
+      serveAccreditations([timelineItem])
+
+      const [accreditation] = await loadFor('990001')
+
+      expect(accreditation.status.current).toBe(current)
+    })
+  })
 
   it('trims and upper-cases the registration and accreditation numbers', async () => {
     serveAccreditations([
@@ -317,15 +395,6 @@ describe('createRegAccredAccreditationsLoader', () => {
 
   it.for([
     {
-      field: 'latestStatus.status',
-      item: {
-        latestStatus: {
-          status: 'withdrawn',
-          recordedAt: '2026-11-19T09:48:05.144Z'
-        }
-      }
-    },
-    {
       field: 'statusTimeline[1].status',
       item: {
         statusTimeline: [
@@ -343,9 +412,23 @@ describe('createRegAccredAccreditationsLoader', () => {
       }
     },
     { field: 'statusTimeline', item: { statusTimeline: undefined } },
+    { field: 'statusTimeline', item: { statusTimeline: [] } },
+    { field: 'statusHistory', item: { statusHistory: undefined } },
+    { field: 'statusHistory', item: { statusHistory: [] } },
     {
-      field: 'latestStatus.recordedAt',
-      item: { latestStatus: { status: 'approved', recordedAt: 'yesterday' } }
+      field: 'statusHistory',
+      item: {
+        statusHistory: [
+          { status: 'created', recordedAt: '2026-10-01T08:00:00.000Z' },
+          { status: 'withdrawn', recordedAt: '2026-11-19T09:48:05.144Z' }
+        ]
+      }
+    },
+    {
+      field: 'statusHistory[0].recordedAt',
+      item: {
+        statusHistory: [{ status: 'approved', recordedAt: 'yesterday' }]
+      }
     },
     { field: 'tonnageBand', item: { tonnageBand: 'up_to_a_lot' } },
     { field: 'registrationNumber', item: { registrationNumber: null } },
