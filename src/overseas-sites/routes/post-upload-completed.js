@@ -17,6 +17,7 @@ import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-
 
 import { orsUploadCompletedPayloadSchema } from './post-upload-completed.schema.js'
 import { uploadCallbackAuth } from '#openapi/index.js'
+import { acceptedWithNoBodyResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OrsImportsRepository } from '#overseas-sites/imports/repository/port.js' */
@@ -113,9 +114,7 @@ const orsUploadCompletedOptions = {
   plugins: {
     'hapi-swagger': {
       security: uploadCallbackAuth,
-      responses: {
-        [StatusCodes.ACCEPTED]: { description: 'Accepted, with no body' }
-      }
+      responses: acceptedWithNoBodyResponse
     }
   },
   validate: {
