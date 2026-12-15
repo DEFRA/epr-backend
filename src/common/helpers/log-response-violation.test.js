@@ -39,7 +39,7 @@ describe('loggedResponse', () => {
     expect(JSON.parse(response.payload)).toEqual(servedBody)
   })
 
-  it('logs the route and the broken rules without the values', async () => {
+  it('logs every broken rule, not only the first, without the values', async () => {
     const { server, warn } = await startServer(
       Joi.object({ name: Joi.number(), secret: Joi.number() })
     )
@@ -51,10 +51,25 @@ describe('loggedResponse', () => {
       event: {
         category: 'server',
         action: LOGGING_EVENT_ACTIONS.RESPONSE_SCHEMA_VIOLATION,
-        reason: 'name:number.base'
+        reason: 'name:number.base secret:number.base'
       }
     })
     expect(JSON.stringify(warn.mock.calls)).not.toContain('not-for-logs')
+  })
+
+  it('logs at most five broken rules', async () => {
+    const fields = ['a', 'b', 'c', 'd', 'e', 'f']
+    const { server, warn } = await startServer(
+      Joi.object(
+        Object.fromEntries(fields.map((field) => [field, Joi.required()]))
+      ).unknown()
+    )
+
+    await server.inject('/things/1')
+
+    expect(warn.mock.calls[0][0].event.reason).toBe(
+      'a:any.required b:any.required c:any.required d:any.required e:any.required'
+    )
   })
 
   it('logs nothing for a response that matches the schema', async () => {
