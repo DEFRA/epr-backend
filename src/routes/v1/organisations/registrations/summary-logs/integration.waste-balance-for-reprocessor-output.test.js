@@ -18,8 +18,11 @@ import {
   REPROCESSOR_SENT_ON_HEADERS,
   submitAndWait
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Submission and placeholder tests (Reprocessor Output)', () => {
+  keepTheClockIn2026()
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

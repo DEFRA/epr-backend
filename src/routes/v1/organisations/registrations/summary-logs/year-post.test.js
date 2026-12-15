@@ -28,7 +28,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { asOperator } from '#test/inject-auth.js'
 import { partialMock } from '#test/type-helpers.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
-import { nextYear, toYear } from '#common/helpers/dates/year.js'
+import { currentUtcYear, nextYear, toYear } from '#common/helpers/dates/year.js'
 import { createActiveOrgBuilder } from '#vite/helpers/build-active-org.js'
 import {
   COMPANY_2_ID,
@@ -247,13 +247,16 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     /**
+     * Today's year: real tokens are minted when this file loads, so these
+     * tests cannot move the clock to keep a fixed year open.
+     *
      * @param {Organisation} organisation
      * @param {string} [token]
      */
     const uploadTo = (organisation, token = defraIdMockAuthTokens.validToken) =>
       server.inject({
         method: 'POST',
-        url: buildUrl(organisation, YEAR),
+        url: buildUrl(organisation, currentUtcYear()),
         headers: {
           Authorization: `Bearer ${token}`
         },

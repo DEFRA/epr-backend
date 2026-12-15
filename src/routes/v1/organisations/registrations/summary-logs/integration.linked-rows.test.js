@@ -40,10 +40,15 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   submitAndWait,
   submitted,
-  submittedWhileOpen,
-  uploadAndValidate,
-  uploadOn
+  submittedBeforeItsCorrectionDeadline,
+  uploadAndValidate
 } from './integration-test-helpers.js'
+import {
+  setTheClockAfterThe2026AccreditedDeadline,
+  setTheClockAfterThe2026RegisteredOnlyDeadline,
+  setTheClockBeforeThe2026AccreditedDeadline,
+  setTheClockTo
+} from './clock-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 const CURRENT_YEAR = toYear(2027)
@@ -68,17 +73,8 @@ const upload = async (env, year, summaryLogId, parsed) =>
     parsed
   )
 
-const beforeThe2026CorrectionDeadline = () => {
-  uploadOn('2027-01-10T09:00:00.000Z')
-}
-
-/** Until then, a 2027 row may not carry a 2026 date it was not linked to. */
-const afterThe2026CorrectionDeadline = () => {
-  uploadOn('2027-03-15T10:00:00.000Z')
-}
-
 const afterJanuary2027 = () => {
-  uploadOn('2027-02-15T10:00:00.000Z')
+  setTheClockTo('2027-02-15T10:00:00.000Z')
 }
 
 /**
@@ -178,6 +174,8 @@ const previousYearRowStateId = async (env, summaryLogId) => {
 }
 
 describe('2027 rows linked to a 2026 row', () => {
+  beforeEach(setTheClockBeforeThe2026AccreditedDeadline)
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {
@@ -336,9 +334,9 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('does not credit a load exported in December 2026 and refused on a linked 2027 row, uploaded once 2026 has closed', async () => {
-      afterThe2026CorrectionDeadline()
+      setTheClockAfterThe2026AccreditedDeadline()
       const env = await setup()
-      await submittedWhileOpen(
+      await submittedBeforeItsCorrectionDeadline(
         env,
         PREVIOUS_YEAR,
         'log-2026',
@@ -435,7 +433,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('credits an unlinked 2027 row, uploaded once 2026 has closed, exported on a live day of the 2026 accreditation', async () => {
-      afterThe2026CorrectionDeadline()
+      setTheClockAfterThe2026AccreditedDeadline()
       const env = await setup()
 
       await submitted(
@@ -622,7 +620,7 @@ describe('2027 rows linked to a 2026 row', () => {
     it('ignores a value typed in a receipt column on the 2027 row once 2026 has closed, and uses the 2026 value', async () => {
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
-      afterThe2026CorrectionDeadline()
+      setTheClockAfterThe2026AccreditedDeadline()
 
       await submitted(
         env,
@@ -654,7 +652,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a receipt value the 2027 row gives differently from the 2026 row, on its cell, while 2026 can still be corrected', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
@@ -681,7 +678,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('accepts a linked row whose export tonnage repeats the 2026 value to two decimal places', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -730,7 +726,6 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('records a linked row rejected for giving different values once under that error code', async () => {
-        beforeThe2026CorrectionDeadline()
         const recordRejectedLinkedRows = vi.spyOn(
           summaryLogMetrics,
           'recordRejectedLinkedRows'
@@ -758,7 +753,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a linked row that records a load exported in December 2026 as refused, on that cell, while 2026 can still be corrected', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -800,7 +794,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a 2026 refused load given as not refused on the linked row, on that cell, while 2026 can still be corrected', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -845,7 +838,7 @@ describe('2027 rows linked to a 2026 row', () => {
         previousYearAnswers = { wasteRefused: 'Yes' }
       ) => {
         const env = await setup()
-        await submittedWhileOpen(
+        await submittedBeforeItsCorrectionDeadline(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -883,8 +876,6 @@ describe('2027 rows linked to a 2026 row', () => {
       ]
 
       it('rejects it on that cell while 2026 can still be corrected', async () => {
-        beforeThe2026CorrectionDeadline()
-
         const validated = await uploadReceivedIn2027()
 
         expect(validated.status).toBe(SUMMARY_LOG_STATUS.INVALID)
@@ -894,7 +885,7 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('rejects it on that cell once 2026 has closed', async () => {
-        afterThe2026CorrectionDeadline()
+        setTheClockAfterThe2026AccreditedDeadline()
 
         const validated = await uploadReceivedIn2027()
 
@@ -905,7 +896,7 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('accepts it once 2026 has closed, when the linked row answers No', async () => {
-        afterThe2026CorrectionDeadline()
+        setTheClockAfterThe2026AccreditedDeadline()
 
         const validated = await uploadReceivedIn2027({
           wasteRefused: 'No'
@@ -915,8 +906,6 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('accepts it when the 2026 row is stopped, not refused', async () => {
-        beforeThe2026CorrectionDeadline()
-
         const validated = await uploadReceivedIn2027(
           {},
           { wasteStopped: 'Yes' }
@@ -927,7 +916,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a 2026 export date supplied on a linked row while 2026 can still be corrected', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
@@ -957,7 +945,6 @@ describe('2027 rows linked to a 2026 row', () => {
     ])(
       'accepts a 2026 export date supplied on a linked row that repeats the 2026 row, stored %s',
       async (_, exportDate) => {
-        beforeThe2026CorrectionDeadline()
         const env = await setup()
         await submitted(
           env,
@@ -1256,9 +1243,9 @@ describe('2027 rows linked to a 2026 row', () => {
     describe('a link to a 2026 row with no EWC code', () => {
       /** @param {string} uploadedAt */
       const uploadLinkedOn = async (uploadedAt) => {
-        uploadOn(uploadedAt)
+        setTheClockTo(uploadedAt)
         const env = await setup()
-        await submittedWhileOpen(
+        await submittedBeforeItsCorrectionDeadline(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1319,9 +1306,9 @@ describe('2027 rows linked to a 2026 row', () => {
         previousYearSupplier,
         supplier
       ) => {
-        uploadOn(uploadedAt)
+        setTheClockTo(uploadedAt)
         const env = await setup()
-        await submittedWhileOpen(
+        await submittedBeforeItsCorrectionDeadline(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1416,9 +1403,9 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('accepts a supplier name the 2027 row gives from 28 February 2027, keeping the 2026 blank', async () => {
-        uploadOn('2027-02-28T00:00:00.000Z')
+        setTheClockTo('2027-02-28T00:00:00.000Z')
         const env = await setup()
-        await submittedWhileOpen(
+        await submittedBeforeItsCorrectionDeadline(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1471,7 +1458,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a link to a 2026 load with a tonnage exported but no date, on its date of export, when the 2027 row gives the date', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(
         env,
@@ -1591,7 +1577,7 @@ describe('2027 rows linked to a 2026 row', () => {
         previousYearWeighbridgeTicket
       ) => {
         const env = await setup()
-        await submittedWhileOpen(
+        await submittedBeforeItsCorrectionDeadline(
           env,
           PREVIOUS_YEAR,
           'log-2026',
@@ -1607,7 +1593,6 @@ describe('2027 rows linked to a 2026 row', () => {
       ])
 
       it('keeps a weighbridge ticket the 2027 row gives where the 2026 row has none', async () => {
-        beforeThe2026CorrectionDeadline()
         const env = await setupWith2026WeighbridgeTicket(null)
 
         await submitted(
@@ -1623,7 +1608,6 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('rejects a weighbridge ticket the 2027 row gives differently from the 2026 row, until 27 February 2027', async () => {
-        beforeThe2026CorrectionDeadline()
         const env = await setupWith2026WeighbridgeTicket('WB123')
 
         const validated = await upload(
@@ -1650,7 +1634,7 @@ describe('2027 rows linked to a 2026 row', () => {
       })
 
       it('uses a weighbridge ticket the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
-        afterThe2026CorrectionDeadline()
+        setTheClockAfterThe2026AccreditedDeadline()
         const env = await setupWith2026WeighbridgeTicket('WB123')
 
         await submitted(
@@ -1668,7 +1652,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('keeps a DWT supply ID the 2027 row gives, which the 2026 template has no column for', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setup()
       await submitted(env, PREVIOUS_YEAR, 'log-2026', accredited2026Log())
 
@@ -1715,7 +1698,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
   describe('an accredited exporter accredited only in 2027', () => {
     it('does not credit a 2027 row, uploaded once 2026 has closed, exported in 2026', async () => {
-      afterThe2026CorrectionDeadline()
+      setTheClockAfterThe2026AccreditedDeadline()
       openNextYear()
       allowFutureDates()
       const env = await setupWasteBalanceIntegrationEnvironment({
@@ -1747,7 +1730,7 @@ describe('2027 rows linked to a 2026 row', () => {
 
   describe('a registered-only exporter', () => {
     it('fills in the export from the 2026 row and keeps the supplied refusal, once 2026 has closed', async () => {
-      uploadOn('2027-03-21T00:00:00.000Z')
+      setTheClockAfterThe2026RegisteredOnlyDeadline()
       const env = await setupRegisteredOnlyWith2026Row()
 
       await submitted(
@@ -1788,7 +1771,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a stop the 2027 row gives for a load exported in December 2026, on that cell, until 20 March 2027', async () => {
-      uploadOn('2027-03-20T23:59:59.000Z')
+      setTheClockTo('2027-03-20T23:59:59.000Z')
       const env = await setupRegisteredOnlyWith2026Row()
 
       const validated = await upload(
@@ -1821,7 +1804,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('reports a load exported in December 2026 once, in Q4 2026, when a 2027 row links to it', async () => {
-      uploadOn('2027-02-15T10:00:00.000Z')
+      setTheClockTo('2027-02-15T10:00:00.000Z')
       const env = await setupRegisteredOnlyWith2026Row({
         TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 9.5,
         DATE_OF_EXPORT: '2026-12-20T00:00:00.000Z'
@@ -1861,7 +1844,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects an export value the 2027 row gives differently from the 2026 row, while 2026 can still be corrected', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row()
 
       const validated = await upload(
@@ -1888,7 +1870,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('keeps an overseas reprocessor name the 2027 row gives where the 2026 row has none', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row({ OSR_NAME: null })
 
       await submitted(
@@ -1909,7 +1890,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('keeps an exit port and DWT export ID the 2027 row gives, which the 2026 template has no columns for', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row()
 
       await submitted(
@@ -1940,7 +1920,7 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('uses an overseas reprocessor name the 2027 row gives differently from the 2026 row, once 2026 has closed', async () => {
-      uploadOn('2027-03-21T00:00:00.000Z')
+      setTheClockAfterThe2026RegisteredOnlyDeadline()
       const env = await setupRegisteredOnlyWith2026Row({
         OSR_NAME: 'Overseas Reprocessor A'
       })
@@ -1965,7 +1945,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a Basel export code the 2027 row gives for a 2026 export with none, on that cell, until 20 March 2027', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row({
         BASEL_EXPORT_CODE: null
       })
@@ -2100,7 +2079,7 @@ describe('2027 rows linked to a 2026 row', () => {
     describe('a link to a 2026 row exported with no overseas reprocessor', () => {
       /** @param {string} uploadedAt */
       const uploadLinkedOn = async (uploadedAt) => {
-        uploadOn(uploadedAt)
+        setTheClockTo(uploadedAt)
         const env = await setupRegisteredOnlyWith2026Row({ OSR_ID: null })
         const validated = await upload(
           env,
@@ -2150,7 +2129,6 @@ describe('2027 rows linked to a 2026 row', () => {
     })
 
     it('rejects a link to a 2026 load with a tonnage exported but no date as missing data, even when the 2027 row gives the date it cannot supply', async () => {
-      beforeThe2026CorrectionDeadline()
       const env = await setupRegisteredOnlyWith2026Row({ DATE_OF_EXPORT: null })
 
       const validated = await upload(

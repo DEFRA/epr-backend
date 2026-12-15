@@ -28,10 +28,13 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 /** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} Env */
 
 describe('Submitting commits what validation saved', () => {
+  keepTheClockIn2026()
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

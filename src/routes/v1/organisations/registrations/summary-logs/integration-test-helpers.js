@@ -777,19 +777,6 @@ export const allowFutureDates = () => {
   onTestFinished(() => config.reset('featureFlags.rejectFutureDates'))
 }
 
-/**
- * Fakes only `Date`, so the summary log's upload date is `uploadedAt` while
- * timers still run.
- * @param {string} uploadedAt
- */
-export const uploadOn = (uploadedAt) => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(uploadedAt))
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
-}
-
 export const EXPORTER_2027_HEADERS = [
   ...EXPORTER_HEADERS,
   'PREVIOUS_YEAR_ROW_ID',
@@ -897,7 +884,12 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
  * @param {string} summaryLogId
  * @param {object} parsed
  */
-export const submittedWhileOpen = async (env, year, summaryLogId, parsed) => {
+export const submittedBeforeItsCorrectionDeadline = async (
+  env,
+  year,
+  summaryLogId,
+  parsed
+) => {
   const clockWasFaked = vi.isFakeTimers()
   const now = new Date()
   if (!clockWasFaked) {
@@ -1179,7 +1171,7 @@ export const setupRegisteredOnlyWith2026Row = async (previousYearRow = {}) => {
     accredited: false,
     year: toYear(2027)
   })
-  await submittedWhileOpen(
+  await submittedBeforeItsCorrectionDeadline(
     env,
     toYear(2026),
     'log-2026',

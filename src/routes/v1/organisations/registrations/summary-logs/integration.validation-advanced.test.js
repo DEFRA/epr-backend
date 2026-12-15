@@ -39,8 +39,11 @@ import {
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Advanced validation scenarios', () => {
+  keepTheClockIn2026()
+
   let server
   let organisationId
   let registrationId

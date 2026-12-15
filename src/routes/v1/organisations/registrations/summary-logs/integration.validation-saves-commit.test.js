@@ -23,10 +23,13 @@ import {
   pollWhileStatus,
   setupWasteBalanceIntegrationEnvironment
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 /** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} Env */
 
 describe('Validation saves what submission will commit', () => {
+  keepTheClockIn2026()
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

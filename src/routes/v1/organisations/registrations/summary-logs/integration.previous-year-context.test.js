@@ -25,6 +25,7 @@ import {
   withAccreditationNumber,
   withTemplateYear
 } from './integration-test-helpers.js'
+import { setTheClockBeforeThe2026AccreditedDeadline } from './clock-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 const YEAR = toYear(2027)
@@ -176,6 +177,8 @@ const suspendPreviousYearAccreditation = (env) => {
 }
 
 describe('2027 summary logs and the previous year', () => {
+  beforeEach(setTheClockBeforeThe2026AccreditedDeadline)
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

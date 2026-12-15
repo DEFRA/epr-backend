@@ -19,8 +19,11 @@ import {
   EXPORTER_HEADERS,
   submitAndWait
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Submission and placeholder tests (Exporter)', () => {
+  keepTheClockIn2026()
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

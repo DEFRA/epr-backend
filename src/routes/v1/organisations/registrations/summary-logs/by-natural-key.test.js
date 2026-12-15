@@ -41,6 +41,7 @@ import { partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -132,6 +133,8 @@ const uploadCompletedFor = (uploadRegistrationNumber) => ({
 })
 
 describe('summary-log routes by natural key', () => {
+  keepTheClockIn2026()
+
   setupAuthContext()
 
   /** @type {Awaited<ReturnType<typeof createTestServer>>} */

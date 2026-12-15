@@ -14,8 +14,11 @@ import {
   EXPORTER_HEADERS,
   submitAndWait
 } from './integration-test-helpers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('ORS waste balance validation (VAL014)', () => {
+  keepTheClockIn2026()
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {
