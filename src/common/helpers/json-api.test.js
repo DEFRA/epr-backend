@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { acceptsJsonApi, hasUnsupportedParameter } from './json-api.js'
+import {
+  acceptsJsonApi,
+  hasUnsupportedParameter,
+  jsonApiErrorsSchema
+} from './json-api.js'
 
 describe('acceptsJsonApi', () => {
   it.each([
@@ -66,5 +70,22 @@ describe('hasUnsupportedParameter', () => {
     ['an extension', 'application/vnd.api+json; ext="https://example.com/e"']
   ])('finds %s', (_case, contentType) => {
     expect(hasUnsupportedParameter(contentType)).toBe(true)
+  })
+})
+
+describe('jsonApiErrorsSchema', () => {
+  it('accepts an error with meta', () => {
+    const { error } = jsonApiErrorsSchema.validate({
+      errors: [
+        {
+          status: '409',
+          code: 'summary-log-uploads-closed',
+          title: 'Summary log uploads for this year have closed',
+          meta: { reason: 'deadlinePassed', period: { to: '2027-02-27' } }
+        }
+      ]
+    })
+
+    expect(error).toBeUndefined()
   })
 })

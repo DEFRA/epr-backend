@@ -1,7 +1,7 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, expect, it } from 'vitest'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { summaryLogKeyOf } from './numbers.js'
+import { isUploadedRegisteredOnly, summaryLogKeyOf } from './numbers.js'
 
 /** @import {SummaryLog} from './model.js' */
 
@@ -57,5 +57,19 @@ describe('summaryLogKeyOf', () => {
     expect(() => summaryLogKeyOf(summaryLog(fields))).toThrow(
       'The summary log is missing one of its numbers'
     )
+  })
+})
+
+describe('isUploadedRegisteredOnly', () => {
+  it('is true for a summary log uploaded with no accreditation number', () => {
+    expect(isUploadedRegisteredOnly({ accreditationNumber: null })).toBe(true)
+  })
+
+  it('is false for a summary log uploaded for an accreditation', () => {
+    expect(
+      isUploadedRegisteredOnly({
+        accreditationNumber: toAccreditationNumber('ACC500123')
+      })
+    ).toBe(false)
   })
 })

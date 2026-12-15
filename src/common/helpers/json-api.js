@@ -121,6 +121,7 @@ export const hasUnsupportedParameter = (contentType) => {
  *   title: string
  *   detail?: string
  *   source?: { pointer: string } | { parameter: string }
+ *   meta?: Record<string, unknown>
  * }} JsonApiError
  */
 
@@ -139,7 +140,8 @@ export const jsonApiErrorsSchema = Joi.object({
         source: Joi.alternatives(
           Joi.object({ pointer: Joi.string().required() }),
           Joi.object({ parameter: Joi.string().required() })
-        )
+        ),
+        meta: Joi.object()
       })
     )
     .required()
@@ -283,6 +285,20 @@ const asJsonApiErrors = (h, failure) => {
 export const respondWithJsonApiErrors = (request, h) => {
   const { response } = request
   return Boom.isBoom(response) ? asJsonApiErrors(h, response) : h.continue
+}
+
+/**
+ * Turns only the failures that carry JSON:API errors into an error document,
+ * for a route whose other failures keep their Boom bodies.
+ *
+ * @param {import('#common/hapi-types.js').HapiRequest} request
+ * @param {HapiResponseToolkit} h
+ */
+export const respondWithJsonApiFailures = (request, h) => {
+  const { response } = request
+  return Boom.isBoom(response) && response.data?.errors
+    ? asJsonApiErrors(h, response)
+    : h.continue
 }
 
 /**

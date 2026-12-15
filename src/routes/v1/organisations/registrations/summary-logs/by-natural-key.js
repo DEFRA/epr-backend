@@ -20,6 +20,7 @@ import {
   assertSummaryLogMatchesPath
 } from './summary-log-matches-path.js'
 import { summaryLogsUploadCompletedYear } from './upload-completed/year-post.js'
+import { summaryLogUploadWindows } from './upload-window/get.js'
 import { summaryLogsYearCreate } from './year-post.js'
 
 /**
@@ -119,6 +120,7 @@ export const summaryLogRoutesByNaturalKey = [
       { accredited }
     )
   ]),
+  ...summaryLogUploadWindows,
   summaryLogsList,
   atSummaryLogKeys(summaryLogsGet, summaryLog, summaryLogParams, ownSummaryLog),
   atSummaryLogKeys(

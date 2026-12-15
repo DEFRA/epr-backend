@@ -887,6 +887,26 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
   )
 }
 
+/**
+ * Submits a summary log on 10 January of the next year, while its year is
+ * still open, then puts the faked clock back, so a test can upload the next
+ * year's log after this one's year has closed.
+ *
+ * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
+ * @param {Year} year
+ * @param {string} summaryLogId
+ * @param {object} parsed
+ */
+export const submittedWhileOpen = async (env, year, summaryLogId, parsed) => {
+  const now = new Date()
+  vi.setSystemTime(new Date(`${nextYear(year)}-01-10T09:00:00.000Z`))
+  try {
+    await submitted(env, year, summaryLogId, parsed)
+  } finally {
+    vi.setSystemTime(now)
+  }
+}
+
 const REPORT_CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
 
 /**
@@ -1151,7 +1171,7 @@ export const setupRegisteredOnlyWith2026Row = async (previousYearRow = {}) => {
     accredited: false,
     year: toYear(2027)
   })
-  await submitted(
+  await submittedWhileOpen(
     env,
     toYear(2026),
     'log-2026',
