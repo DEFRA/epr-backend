@@ -12,6 +12,7 @@ import { buildDraftReport } from '#vite/helpers/build-draft-report.js'
  * those fields survive the in-flight draft.
  *
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's stores
  * @param {{
  *   organisationNumber: import('#domain/organisations/numbers.js').OrganisationNumber,
  *   registrationNumber: import('#domain/organisations/numbers.js').RegistrationNumber,
@@ -20,7 +21,11 @@ import { buildDraftReport } from '#vite/helpers/build-draft-report.js'
  *   period: number
  * } & Partial<import('#reports/repository/port.js').CreateReportBase>} params
  */
-export async function seedInFlightResubmission(reportsRepository, params) {
+export async function seedInFlightResubmission(
+  reportsRepository,
+  laggingStores,
+  params
+) {
   const {
     organisationNumber,
     registrationNumber,
@@ -36,9 +41,14 @@ export async function seedInFlightResubmission(reportsRepository, params) {
     cadence,
     period
   }
-  await buildSubmittedReport(reportsRepository, { ...identity, ...content })
-  await buildDraftReport(reportsRepository, {
+  await buildSubmittedReport(reportsRepository, laggingStores, {
+    ...identity,
+    ...content
+  })
+  await buildDraftReport(reportsRepository, laggingStores, {
     ...identity,
     submissionNumber: 2
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

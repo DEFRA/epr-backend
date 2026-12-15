@@ -13,7 +13,7 @@ const everyFeatureFlagOn = {
 }
 
 /**
- * v1.json is generated from the routes. This test fails when it is
+ * api-spec.json is generated from the routes. This test fails when it is
  * stale; `npm run openapi` rewrites it.
  */
 describe('committed OpenAPI document', () => {
@@ -35,7 +35,7 @@ describe('committed OpenAPI document', () => {
     response = await server.inject({ method: 'GET', url: '/openapi.json' })
   })
 
-  it('v1.json matches the routes', async () => {
+  it('api-spec.json matches the routes', async () => {
     expect(response.statusCode).toBe(200)
 
     const { servers: _requestHost, ...document } = JSON.parse(response.payload)
@@ -44,7 +44,7 @@ describe('committed OpenAPI document', () => {
 
     await expect(
       json,
-      'v1.json is stale: run `npm run openapi`'
-    ).toMatchFileSnapshot('./v1.json')
+      'api-spec.json is stale: run `npm run openapi`'
+    ).toMatchFileSnapshot('./api-spec.json')
   })
 })

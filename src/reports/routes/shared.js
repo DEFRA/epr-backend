@@ -32,9 +32,9 @@ export const submissionNumberSchema = Joi.number().integer().min(1).required()
 
 /**
  * Wraps a report (stored or computed) with registration details.
- * @param {object} report
+ * @template {object} T
+ * @param {T} report
  * @param {ReadModelRegistration} registration
- * @returns {object}
  */
 export function withRegistrationDetails(report, registration) {
   return {

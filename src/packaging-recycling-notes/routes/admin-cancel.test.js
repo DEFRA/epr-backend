@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   PRN_YEAR,
   buildAccreditationSnapshot,
@@ -163,10 +164,15 @@ const startServer = async (
     prn ? [prn] : []
   )
   packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
-  const reportsRepositoryFactory = createInMemoryReportsRepository(reports)
+  const laggingStores = createLaggingStores()
+  const reportsRepositoryFactory = createInMemoryReportsRepository(
+    reports,
+    laggingStores
+  )
   reportsRepository = reportsRepositoryFactory()
 
   server = await createTestServer({
+    laggingStores,
     repositories: {
       packagingRecyclingNotesRepository: prnRepositoryFactory,
       ledgerRepository: () => ledgerRepository,
@@ -287,6 +293,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
+    await server.laggingStores.timePassesBetweenRequests()
     const updatedReport = await reportsRepository.findReportById(reportId)
     expect(updatedReport.stale).toEqual({
       prnCancelled: {
@@ -603,6 +610,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
+      await server.laggingStores.timePassesBetweenRequests()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.stale).toEqual({
         prnCancelled: {
