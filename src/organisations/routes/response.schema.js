@@ -1,35 +1,18 @@
 import Joi from 'joi'
 
 import {
-  ACCREDITATION_STATUS,
-  ORGANISATION_STATUS,
-  REGISTRATION_STATUS,
-  WASTE_PROCESSING_TYPE
-} from '#domain/organisations/model.js'
+  accreditationStatusSchema,
+  organisationStatusSchema,
+  registrationStatusSchema,
+  wasteProcessingTypeSchema
+} from '#common/validation/organisation-enum-schemas.js'
 import {
+  STATUS_HISTORY_STATUSES,
   accreditationStatusHistoryItemSchema,
   linkedDefraOrganisationSchema,
   registrationStatusHistoryItemSchema,
   statusHistoryItemSchema
 } from '#repositories/organisations/schema/base.js'
-
-const enumOf = (values, label) =>
-  Joi.string()
-    .valid(...Object.values(values))
-    .label(label)
-
-const organisationStatusSchema = enumOf(
-  ORGANISATION_STATUS,
-  'OrganisationStatus'
-)
-const registrationStatusSchema = enumOf(
-  REGISTRATION_STATUS,
-  'RegistrationStatus'
-)
-const accreditationStatusSchema = enumOf(
-  ACCREDITATION_STATUS,
-  'AccreditationStatus'
-)
 
 /**
  * @param {import('joi').ObjectSchema} itemSchema
@@ -109,10 +92,9 @@ export const adminOrganisationSchema = Joi.object({
   status: organisationStatusSchema,
   statusHistory: statusHistoryOf(
     statusHistoryItemSchema,
-    enumOf(
-      { ...ACCREDITATION_STATUS, ACTIVE: ORGANISATION_STATUS.ACTIVE },
-      'OrganisationStatusHistoryStatus'
-    ),
+    Joi.string()
+      .valid(...STATUS_HISTORY_STATUSES)
+      .label('OrganisationStatusHistoryStatus'),
     'OrganisationStatusHistoryItem'
   ),
   submittedToRegulator: Joi.string(),
@@ -124,7 +106,7 @@ export const adminOrganisationSchema = Joi.object({
     .label('AdminOrganisationUsers'),
   version: Joi.number().required(),
   wasteProcessingTypes: Joi.array()
-    .items(enumOf(WASTE_PROCESSING_TYPE, 'WasteProcessingType'))
+    .items(wasteProcessingTypeSchema)
     .label('WasteProcessingTypes')
 })
   .unknown()
