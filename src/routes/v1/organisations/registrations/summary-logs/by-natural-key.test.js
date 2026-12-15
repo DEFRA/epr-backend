@@ -600,6 +600,169 @@ describe('summary-log routes by natural key', () => {
     })
   })
 
+  describe('after the correction deadline', () => {
+    const deadlines = [
+      {
+        kind: 'registered-only',
+        uploads: uploadAddresses[0].uploads,
+        log: registeredOnlyLog,
+        lastDay: '2027-03-20',
+        dayAfter: '2027-03-21'
+      },
+      {
+        kind: 'accredited',
+        uploads: uploadAddresses[1].uploads,
+        log: accreditedLog,
+        lastDay: '2027-02-27',
+        dayAfter: '2027-02-28'
+      }
+    ]
+
+    /** @param {string} requestedAt */
+    const requestOn = (requestedAt) => vi.setSystemTime(new Date(requestedAt))
+
+    /** @param {string} lastDay */
+    const uploadsClosed = (lastDay) => ({
+      errors: [
+        {
+          status: '409',
+          code: 'summary-log-uploads-closed',
+          title: 'Summary log uploads for this year have closed',
+          meta: { reason: 'deadlinePassed', period: { to: lastDay } }
+        }
+      ]
+    })
+
+    /** @param {typeof registeredOnlyLog | typeof accreditedLog} log */
+    const seedReadyToSubmit = async (log) =>
+      toSummaryLogId(
+        await seedValidated(
+          log,
+          await buildSummaryLogCommitFor(
+            createInMemoryOrganisationReadRepository([servedOrganisation])(),
+            { ...log, year: YEAR }
+          )
+        )
+      )
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    describe.each(deadlines)(
+      'a $kind 2026 summary log',
+      ({ uploads, log, lastDay, dayAfter }) => {
+        it('starts an upload on its last correction day', async () => {
+          requestOn(`${lastDay}T23:59:59.999Z`)
+
+          const response = await server.inject({
+            method: 'POST',
+            url: uploads,
+            payload: redirect,
+            ...asOperator()
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.CREATED)
+        })
+
+        it('refuses to start an upload the day after its last correction day with 409 summary-log-uploads-closed', async () => {
+          requestOn(`${dayAfter}T00:00:00.000Z`)
+
+          const response = await server.inject({
+            method: 'POST',
+            url: uploads,
+            payload: redirect,
+            ...asOperator()
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+          expect(response.headers['content-type']).toContain(
+            'application/vnd.api+json'
+          )
+          expect(JSON.parse(response.payload)).toEqual(uploadsClosed(lastDay))
+          expect(uploadsRepository.initiateCalls).toHaveLength(0)
+        })
+
+        it('accepts the upload-completed callback the day after its last correction day', async () => {
+          const summaryLogId = toSummaryLogId(randomUUID())
+          requestOn(`${dayAfter}T00:00:00.000Z`)
+
+          const response = await server.inject({
+            method: 'POST',
+            url: signedCallback(`${uploads}/${summaryLogId}/upload-completed`),
+            payload: uploadCompletedFor(log.registrationNumber)
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
+        })
+
+        it('submits on its last correction day', async () => {
+          const summaryLogId = await seedReadyToSubmit(log)
+          requestOn(`${lastDay}T23:59:59.999Z`)
+
+          const response = await server.inject({
+            method: 'POST',
+            url: `${registrations}/${log.registrationNumber}/summary-logs/${summaryLogId}/submit`,
+            ...asOperator()
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.OK)
+        })
+
+        it('refuses a submit the day after its last correction day, leaving the log validated', async () => {
+          const summaryLogId = await seedReadyToSubmit(log)
+          requestOn(`${dayAfter}T00:00:00.000Z`)
+
+          const response = await server.inject({
+            method: 'POST',
+            url: `${registrations}/${log.registrationNumber}/summary-logs/${summaryLogId}/submit`,
+            ...asOperator()
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+          expect(JSON.parse(response.payload)).toEqual(uploadsClosed(lastDay))
+          const stored = await summaryLogsRepository.findById(summaryLogId)
+          expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
+        })
+      }
+    )
+
+    it('starts a 2027 upload on the day 2026 closes for accredited uploads', async () => {
+      requestOn('2027-02-28T00:00:00.000Z')
+
+      const response = await server.inject({
+        method: 'POST',
+        url: `${registrations}/${REGISTERED_ONLY_NUMBER}/summary-logs/${nextYear(YEAR)}`,
+        payload: redirect,
+        ...asOperator()
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CREATED)
+    })
+
+    it('returns 422, not 409, for a closed year the registration was not active in', async () => {
+      requestOn('2027-03-21T00:00:00.000Z')
+
+      const response = await server.inject({
+        method: 'POST',
+        url: `${registrations}/${REGISTERED_ONLY_NUMBER}/summary-logs/${YEAR - 1}`,
+        payload: redirect,
+        ...asOperator()
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expect(JSON.parse(response.payload)).toEqual({
+        statusCode: StatusCodes.UNPROCESSABLE_ENTITY,
+        error: 'Unprocessable Entity',
+        message: 'Registration is not approved and active in 2025'
+      })
+    })
+  })
+
   describe("a registration's summary-log files", () => {
     const files = `${registrations}/${REGISTERED_ONLY_NUMBER}/summary-logs/files`
     const fileId = 'file-submitted'

@@ -1479,6 +1479,118 @@
         },
         "required": ["approximateMessageCount", "messages"]
       },
+      "SummaryLogUploadWindowType": {
+        "type": "string",
+        "enum": ["summaryLogUploadWindows"]
+      },
+      "SummaryLogUploadWindowStatus": {
+        "type": "string",
+        "enum": ["open", "closed"]
+      },
+      "SummaryLogUploadWindowClosedReason": {
+        "type": "string",
+        "enum": ["deadlinePassed"]
+      },
+      "SummaryLogUploadPeriod": {
+        "type": "object",
+        "properties": {
+          "to": { "type": "string", "x-format": { "isoDate": true } }
+        },
+        "required": ["to"]
+      },
+      "SummaryLogUploadWindowAttributes": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowClosedReason"
+          },
+          "period": { "$ref": "#/components/schemas/SummaryLogUploadPeriod" }
+        },
+        "required": ["status", "reason", "period"]
+      },
+      "RegistrationType": { "type": "string", "enum": ["registrations"] },
+      "RegistrationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/RegistrationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "RegistrationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/RegistrationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
+      "AccreditationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AccreditationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "AccreditationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "SummaryLogUploadWindowRelationships": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "$ref": "#/components/schemas/RegistrationRelationship"
+          },
+          "accreditation": {
+            "$ref": "#/components/schemas/AccreditationRelationship"
+          }
+        }
+      },
+      "SummaryLogUploadWindowLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindow": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/SummaryLogUploadWindowType" },
+          "id": { "type": "string" },
+          "attributes": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowAttributes"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowRelationships"
+          },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowLinks"
+          }
+        },
+        "required": ["type", "id", "attributes", "relationships", "links"]
+      },
+      "SummaryLogUploadWindowDocumentLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindowDocument": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/SummaryLogUploadWindow" },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowDocumentLinks"
+          }
+        },
+        "required": ["data", "links"]
+      },
       "events": {
         "type": "array",
         "items": {
@@ -4124,6 +4236,43 @@
         }
       }
     },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-log-upload-windows/{year}": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummaryloguploadwindowsYear",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/organisations/{organisationNumber}/registrations/{registrationNumber}/ledger/{year}": {
       "get": {
         "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberLedgerYear",
@@ -4683,6 +4832,43 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Model86" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/summary-log-upload-window": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearSummaryloguploadwindow",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
+                }
               }
             }
           }

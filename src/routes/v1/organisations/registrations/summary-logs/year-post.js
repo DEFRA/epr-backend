@@ -3,11 +3,13 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { checkSummaryLogUploadEligibility } from '#summary-logs/domain/upload-eligibility.js'
 import { findOrganisationAndRegistrationReadModels } from '#routes/organisations/natural-keys.js'
 import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { createSummaryLogUpload } from './create-summary-log-upload.js'
+import { assertSummaryLogUploadsOpen } from './upload-window/uploads-closed.js'
 import {
   summaryLogsYearCreatePayloadSchema,
   summaryLogsYearCreateResponseSchema
@@ -16,7 +18,7 @@ import {
 /** @import { HapiRequest } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { UploadsRepository } from '#domain/uploads/repository/port.js' */
-/** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
+/** @import { SummaryLogKeyedRequest } from './at-summary-log-keys.js' */
 
 /**
  * @typedef {{redirectUrl: string}} SummaryLogsYearCreatePayload
@@ -31,6 +33,7 @@ export const summaryLogsYearCreate = {
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
     tags: ['api'],
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     validate: {
       payload: summaryLogsYearCreatePayloadSchema
     },
@@ -41,7 +44,7 @@ export const summaryLogsYearCreate = {
   },
   /**
    * @param {HapiRequest<SummaryLogsYearCreatePayload> & {
-   *   params: RegistrationParams & { year: Year },
+   *   params: SummaryLogKeyedRequest['params'] & { year: Year },
    *   app: { summaryLogCallbackUrl: (summaryLogId: string) => string },
    *   uploadsRepository: UploadsRepository
    * }} request
@@ -64,6 +67,8 @@ export const summaryLogsYearCreate = {
     if (!eligibility.eligible) {
       throw Boom.badData(eligibility.reason)
     }
+
+    assertSummaryLogUploadsOpen(params)
 
     const result = await createSummaryLogUpload({
       uploadsRepository,
