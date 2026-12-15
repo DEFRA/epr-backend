@@ -107,6 +107,22 @@ const failOutOfLocation = async (request, outOfLocation) => {
 export const orsUploadCompletedPath =
   '/v1/overseas-sites/imports/{id}/upload-completed'
 
+const orsUploadCompletedOptions = {
+  auth: { strategies: [UPLOAD_CALLBACK] },
+  tags: ['api'],
+  plugins: {
+    'hapi-swagger': {
+      security: uploadCallbackAuth,
+      responses: {
+        [StatusCodes.ACCEPTED]: { description: 'Accepted, with no body' }
+      }
+    }
+  },
+  validate: {
+    payload: orsUploadCompletedPayloadSchema
+  }
+}
+
 /**
  * The route the CDP uploader calls once an ORS spreadsheet has uploaded.
  *
@@ -115,14 +131,7 @@ export const orsUploadCompletedPath =
 export const orsUploadCompleted = ({ orsBucket }) => ({
   method: 'POST',
   path: orsUploadCompletedPath,
-  options: {
-    auth: { strategies: [UPLOAD_CALLBACK] },
-    tags: ['api'],
-    plugins: { 'hapi-swagger': { security: uploadCallbackAuth } },
-    validate: {
-      payload: orsUploadCompletedPayloadSchema
-    }
-  },
+  options: orsUploadCompletedOptions,
   /**
    * @param {HapiRequest<OrsUploadCompletedPayload> & {
    *   orsImportsRepository: OrsImportsRepository,

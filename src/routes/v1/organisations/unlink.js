@@ -16,7 +16,12 @@ export const organisationsUnlink = {
     auth: {
       scope: [SCOPES.adminWrite]
     },
-    tags: ['api', 'admin']
+    tags: ['api', 'admin'],
+    plugins: {
+      'hapi-swagger': {
+        responses: { [StatusCodes.NO_CONTENT]: { description: 'No content' } }
+      }
+    }
   },
 
   /**

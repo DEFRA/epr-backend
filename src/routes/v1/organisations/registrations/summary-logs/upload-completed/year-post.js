@@ -103,7 +103,14 @@ export const summaryLogsUploadCompletedYear = {
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
     tags: ['api'],
-    plugins: { 'hapi-swagger': { security: uploadCallbackAuth } },
+    plugins: {
+      'hapi-swagger': {
+        security: uploadCallbackAuth,
+        responses: {
+          [StatusCodes.ACCEPTED]: { description: 'Accepted, with no body' }
+        }
+      }
+    },
     validate: {
       payload: uploadCompletedPayloadSchema
     }

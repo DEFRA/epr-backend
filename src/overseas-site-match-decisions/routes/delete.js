@@ -21,6 +21,13 @@ export const overseasSiteMatchDecisionDelete = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
+    plugins: {
+      'hapi-swagger': {
+        responses: {
+          [StatusCodes.NO_CONTENT]: { description: 'No content' }
+        }
+      }
+    },
     /** @type {RouteOptionsValidate} */
     validate: validatedByJoi(
       { params: decisionKeySchema, query: noQuerySchema },
