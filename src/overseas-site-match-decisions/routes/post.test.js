@@ -12,10 +12,10 @@ import {
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
-  createServerWithDecisions,
   jsonApiBodyOf,
   testWhatReachesTheRoute
-} from './route-test-helpers.js'
+} from '#test/json-api-route-tests.js'
+import { createServerWithDecisions } from './route-test-helpers.js'
 
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
@@ -312,7 +312,7 @@ describe('POST /overseas-site-match-decisions', () => {
     expect(await repository.list()).toEqual([])
   })
 
-  it('refuses who decided and when, which the server records', async () => {
+  it('refuses who decided and when, and what applying did, which the server records', async () => {
     const { server } = await createServerWithDecisions()
 
     const response = await server.inject({
@@ -321,7 +321,8 @@ describe('POST /overseas-site-match-decisions', () => {
           ...siteKey,
           counterpart,
           decidedBy: { id: 'someone-else', email: 'else@example.com' },
-          decidedAt: '2026-01-01T00:00:00.000Z'
+          decidedAt: '2026-01-01T00:00:00.000Z',
+          application: { status: 'applied' }
         })
       ),
       ...asServiceMaintainerWrite()
@@ -329,7 +330,7 @@ describe('POST /overseas-site-match-decisions', () => {
 
     expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
     expect(jsonApiBodyOf(response).errors).toEqual(
-      ['decidedBy', 'decidedAt'].map((name) => ({
+      ['decidedBy', 'decidedAt', 'application'].map((name) => ({
         status: '403',
         code: 'read-only-attribute',
         title: 'A client cannot set this attribute',
