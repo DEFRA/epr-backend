@@ -29,6 +29,10 @@ import {
 
 export const RESOURCE_TYPE = 'summaryLogUploadWindows'
 
+const REGISTRATIONS_TYPE = 'registrations'
+const ACCREDITATIONS_TYPE = 'accreditations'
+const INVALID_PATH = 'invalid-path'
+
 /**
  * Beside the upload address of each kind (ADR 0064). It takes placeholders
  * too, to give the routes' paths.
@@ -75,34 +79,35 @@ export const idOf = ({
     .filter(Boolean)
     .join('/')
 
-/** @param {SummaryLogUploadWindowKey} key */
+/**
+ * What the window belongs to. No `links.related` yet: registrations and
+ * accreditations are not served as resources.
+ *
+ * @param {SummaryLogUploadWindowKey} key
+ */
 const relationshipsOf = ({
   organisationNumber,
   registrationNumber,
   accredited,
   year
-}) => {
-  const registration = `/organisations/${organisationNumber}/registrations/${registrationNumber}`
-  return accredited
+}) =>
+  accredited
     ? {
         accreditation: {
           data: {
-            type: 'accreditations',
+            type: ACCREDITATIONS_TYPE,
             id: `${organisationNumber}/${registrationNumber}/${year}`
-          },
-          links: { related: `${registration}/accreditations/${year}` }
+          }
         }
       }
     : {
         registration: {
           data: {
-            type: 'registrations',
+            type: REGISTRATIONS_TYPE,
             id: `${organisationNumber}/${registrationNumber}`
-          },
-          links: { related: registration }
+          }
         }
       }
-}
 
 /**
  * @param {SummaryLogUploadWindowKey} key
@@ -116,13 +121,14 @@ export const toResource = (key, window) => ({
   links: { self: addressOf(key) }
 })
 
-const related = Joi.object({
-  data: Joi.object({
-    type: Joi.string().required(),
-    id: Joi.string().required()
-  }).required(),
-  links: Joi.object({ related: Joi.string().required() }).required()
-})
+/** @param {string} type */
+const relatedOfType = (type) =>
+  Joi.object({
+    data: Joi.object({
+      type: Joi.string().valid(type).required(),
+      id: Joi.string().required()
+    }).required()
+  })
 
 export const windowResponseSchema = Joi.object({
   data: Joi.object({
@@ -142,8 +148,8 @@ export const windowResponseSchema = Joi.object({
       period: Joi.object({ to: Joi.string().isoDate().required() }).required()
     }).required(),
     relationships: Joi.object({
-      registration: related,
-      accreditation: related
+      registration: relatedOfType(REGISTRATIONS_TYPE),
+      accreditation: relatedOfType(ACCREDITATIONS_TYPE)
     })
       .xor('registration', 'accreditation')
       .required(),
@@ -163,7 +169,7 @@ export const refuseInvalidRequest = (_request, _h, failure) => {
     ? unsupportedQuery(failure)
     : jsonApiFailure(StatusCodes.BAD_REQUEST, [
         {
-          code: 'invalid-path',
+          code: INVALID_PATH,
           title: 'The path does not name a registration and a year',
           detail: failure.message
         }

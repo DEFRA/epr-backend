@@ -9,6 +9,8 @@ import {
 
 /** @import { SummaryLog, SummaryLogAccreditation } from '#summary-logs/domain/model.js' */
 
+export const SUMMARY_LOG_UPLOADS_CLOSED = 'summary-log-uploads-closed'
+
 /**
  * Refuses creating or submitting a summary log once its year's upload window
  * has closed (ADR 0064).
@@ -24,7 +26,7 @@ export const assertSummaryLogUploadsOpen = (summaryLog) => {
   if (window.status === SUMMARY_LOG_UPLOAD_WINDOW_STATUS.CLOSED) {
     throw jsonApiFailure(StatusCodes.CONFLICT, [
       {
-        code: 'summary-log-uploads-closed',
+        code: SUMMARY_LOG_UPLOADS_CLOSED,
         title: 'Summary log uploads for this year have closed',
         meta: { reason: window.reason, period: window.period }
       }

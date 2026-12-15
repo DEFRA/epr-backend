@@ -53,7 +53,7 @@ describe('summaryLogUploadWindow', () => {
     ).toBe('open')
   })
 
-  it('is open for the next year on the day the previous year closes', () => {
+  it('is open for the next year on the day after the previous year closes', () => {
     expect(
       summaryLogUploadWindow(
         toYear(2027),

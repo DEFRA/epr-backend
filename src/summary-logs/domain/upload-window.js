@@ -8,10 +8,14 @@ export const SUMMARY_LOG_UPLOAD_WINDOW_STATUS = Object.freeze(
   /** @type {const} */ ({ OPEN: 'open', CLOSED: 'closed' })
 )
 
+/** @typedef {(typeof SUMMARY_LOG_UPLOAD_WINDOW_STATUS)[keyof typeof SUMMARY_LOG_UPLOAD_WINDOW_STATUS]} SummaryLogUploadWindowStatus */
+
 /** Open: more reasons may close a window later. */
 export const SUMMARY_LOG_UPLOAD_WINDOW_CLOSED_REASON = Object.freeze(
   /** @type {const} */ ({ DEADLINE_PASSED: 'deadlinePassed' })
 )
+
+/** @typedef {(typeof SUMMARY_LOG_UPLOAD_WINDOW_CLOSED_REASON)[keyof typeof SUMMARY_LOG_UPLOAD_WINDOW_CLOSED_REASON]} SummaryLogUploadWindowClosedReason */
 
 /**
  * The last day uploads are accepted, inclusive.

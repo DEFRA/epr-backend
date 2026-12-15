@@ -148,8 +148,7 @@ describe('GET a summary log upload window', () => {
             data: {
               type: 'registrations',
               id: `${organisationNumber}/${REGISTERED_ONLY_NUMBER}`
-            },
-            links: { related: registration(REGISTERED_ONLY_NUMBER) }
+            }
           }
         },
         links: { self: url }
@@ -174,9 +173,6 @@ describe('GET a summary log upload window', () => {
             data: {
               type: 'accreditations',
               id: `${organisationNumber}/${ACCREDITED_NUMBER}/2026`
-            },
-            links: {
-              related: `${registration(ACCREDITED_NUMBER)}/accreditations/2026`
             }
           }
         },

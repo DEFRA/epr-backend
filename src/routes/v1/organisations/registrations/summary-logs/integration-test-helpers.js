@@ -889,8 +889,8 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
 
 /**
  * Submits a summary log on 10 January of the next year, while its year is
- * still open, then puts the faked clock back, so a test can upload the next
- * year's log after this one's year has closed.
+ * still open, then puts the clock back, faked or real, so a test can upload
+ * the next year's log after this one's year has closed.
  *
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  * @param {Year} year
@@ -898,12 +898,20 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
  * @param {object} parsed
  */
 export const submittedWhileOpen = async (env, year, summaryLogId, parsed) => {
+  const clockWasFaked = vi.isFakeTimers()
   const now = new Date()
+  if (!clockWasFaked) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+  }
   vi.setSystemTime(new Date(`${nextYear(year)}-01-10T09:00:00.000Z`))
   try {
     await submitted(env, year, summaryLogId, parsed)
   } finally {
-    vi.setSystemTime(now)
+    if (clockWasFaked) {
+      vi.setSystemTime(now)
+    } else {
+      vi.useRealTimers()
+    }
   }
 }
 
