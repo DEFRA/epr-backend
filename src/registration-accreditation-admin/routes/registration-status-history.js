@@ -1,4 +1,6 @@
 import Boom from '@hapi/boom'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { registrationStatusChangeResponseSchema } from './status-history-response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { StatusCodes } from 'http-status-codes'
 import { auditOrganisationUpdate } from '#root/auditing/organisations.js'
@@ -27,7 +29,8 @@ export const registrationStatusHistory = {
     tags: ['api', 'admin'],
     validate: {
       payload: registrationStatusHistoryPayloadSchema
-    }
+    },
+    response: loggedResponse(registrationStatusChangeResponseSchema)
   },
 
   /**

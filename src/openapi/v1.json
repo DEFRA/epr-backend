@@ -20,6 +20,11 @@
       }
     },
     "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+      },
       "defraOrganisation": {
         "type": "object",
         "properties": {
@@ -399,6 +404,326 @@
         "type": "object",
         "properties": { "scopes": { "$ref": "#/components/schemas/scopes" } },
         "required": ["scopes"]
+      },
+      "RawFormSubmissionData": { "type": "object" },
+      "StoredOrganisationFormSubmission": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "rawSubmissionData": {
+            "$ref": "#/components/schemas/RawFormSubmissionData"
+          }
+        },
+        "required": ["id"]
+      },
+      "StoredFormSubmission": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "rawSubmissionData": {
+            "$ref": "#/components/schemas/RawFormSubmissionData"
+          }
+        },
+        "required": ["id"]
+      },
+      "StoredFormSubmissions": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/StoredFormSubmission" }
+      },
+      "FormSubmissions": {
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "$ref": "#/components/schemas/StoredOrganisationFormSubmission"
+          },
+          "registrations": {
+            "$ref": "#/components/schemas/StoredFormSubmissions"
+          },
+          "accreditations": {
+            "$ref": "#/components/schemas/StoredFormSubmissions"
+          }
+        },
+        "required": ["organisation", "registrations", "accreditations"]
+      },
+      "CurrentDefraOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "UserOrganisationLinkedBy": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "id": { "type": "string" }
+        },
+        "required": ["email", "id"]
+      },
+      "LinkedEprOrganisation": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "linkedBy": {
+            "$ref": "#/components/schemas/UserOrganisationLinkedBy"
+          },
+          "linkedAt": { "type": "string", "format": "date" }
+        },
+        "required": [
+          "id",
+          "name",
+          "orgId",
+          "referenceNumber",
+          "linkedBy",
+          "linkedAt"
+        ]
+      },
+      "UnlinkedEprOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" }
+        },
+        "required": ["id", "name", "orgId", "referenceNumber"]
+      },
+      "UnlinkedEprOrganisations": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/UnlinkedEprOrganisation" }
+      },
+      "UserOrganisationsByLink": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/CurrentDefraOrganisation"
+          },
+          "linked": { "$ref": "#/components/schemas/LinkedEprOrganisation" },
+          "unlinked": {
+            "$ref": "#/components/schemas/UnlinkedEprOrganisations"
+          }
+        },
+        "required": ["current", "linked", "unlinked"]
+      },
+      "UserOrganisations": {
+        "type": "object",
+        "properties": {
+          "organisations": {
+            "$ref": "#/components/schemas/UserOrganisationsByLink"
+          }
+        },
+        "required": ["organisations"]
+      },
+      "AccreditationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "cancelled", "rejected", "suspended"]
+      },
+      "AccreditationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "AccreditationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AccreditationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationAccreditation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/AccreditationStatusHistoryItems"
+          }
+        },
+        "required": ["id"]
+      },
+      "AdminOrganisationAccreditations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdminOrganisationAccreditation"
+        }
+      },
+      "AdminOrganisationCompanyDetails": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "required": ["name"]
+      },
+      "AdminOrganisationFormSubmission": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "time": { "type": "string", "format": "date" }
+        },
+        "required": ["id", "time"]
+      },
+      "LinkedDefraOrganisationLinkedBy": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "x-format": { "email": true } },
+          "id": { "type": "string", "x-format": { "guid": true } }
+        },
+        "required": ["email", "id"]
+      },
+      "LinkedDefraOrganisation": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "string", "x-format": { "guid": true } },
+          "orgName": { "type": "string" },
+          "linkedAt": { "type": "string", "format": "date-time" },
+          "linkedBy": {
+            "$ref": "#/components/schemas/LinkedDefraOrganisationLinkedBy"
+          }
+        },
+        "required": ["orgId", "orgName", "linkedAt", "linkedBy"]
+      },
+      "AdminOrganisationManagementContact": { "type": "object" },
+      "AdminOrganisationPartnership": { "type": "object" },
+      "RegistrationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "cancelled", "rejected"]
+      },
+      "RegistrationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "RegistrationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RegistrationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationRegistration": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/RegistrationStatusHistoryItems"
+          }
+        },
+        "required": ["id"]
+      },
+      "AdminOrganisationRegistrations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdminOrganisationRegistration"
+        }
+      },
+      "ReprocessingNations": { "type": "array", "items": { "type": "string" } },
+      "OrganisationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "active", "rejected"]
+      },
+      "OrganisationStatusHistoryStatus": {
+        "type": "string",
+        "enum": [
+          "created",
+          "approved",
+          "cancelled",
+          "rejected",
+          "suspended",
+          "active"
+        ]
+      },
+      "OrganisationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": {
+            "$ref": "#/components/schemas/OrganisationStatusHistoryStatus"
+          }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "OrganisationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganisationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationSubmitterContact": { "type": "object" },
+      "AdminOrganisationUser": { "type": "object" },
+      "AdminOrganisationUsers": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminOrganisationUser" }
+      },
+      "WasteProcessingType": {
+        "type": "string",
+        "enum": ["reprocessor", "exporter"]
+      },
+      "WasteProcessingTypes": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/WasteProcessingType" }
+      },
+      "AdminOrganisation": {
+        "type": "object",
+        "properties": {
+          "accreditations": {
+            "$ref": "#/components/schemas/AdminOrganisationAccreditations"
+          },
+          "businessType": { "type": "string" },
+          "companyDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationCompanyDetails"
+          },
+          "formSubmission": {
+            "$ref": "#/components/schemas/AdminOrganisationFormSubmission"
+          },
+          "id": { "type": "string" },
+          "linkedDefraOrganisation": {
+            "$ref": "#/components/schemas/LinkedDefraOrganisation"
+          },
+          "managementContactDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationManagementContact"
+          },
+          "orgId": { "type": "integer" },
+          "partnership": {
+            "$ref": "#/components/schemas/AdminOrganisationPartnership"
+          },
+          "registrations": {
+            "$ref": "#/components/schemas/AdminOrganisationRegistrations"
+          },
+          "reprocessingNations": {
+            "$ref": "#/components/schemas/ReprocessingNations"
+          },
+          "schemaVersion": { "type": "number" },
+          "status": { "$ref": "#/components/schemas/OrganisationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/OrganisationStatusHistoryItems"
+          },
+          "submittedToRegulator": { "type": "string" },
+          "submitterContactDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationSubmitterContact"
+          },
+          "users": { "$ref": "#/components/schemas/AdminOrganisationUsers" },
+          "version": { "type": "number" },
+          "wasteProcessingTypes": {
+            "$ref": "#/components/schemas/WasteProcessingTypes"
+          }
+        },
+        "required": ["id", "orgId", "version"]
       },
       "Model19": {
         "type": "string",
@@ -2134,6 +2459,15 @@
           "data": { "$ref": "#/components/schemas/Model101" }
         }
       },
+      "OrganisationApplied": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "number" },
+          "orgName": { "type": "string" },
+          "referenceNumber": { "type": "string" }
+        },
+        "required": ["orgId", "orgName", "referenceNumber"]
+      },
       "Model102": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
@@ -2181,6 +2515,13 @@
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
+      },
+      "RegistrationStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" }
+        },
+        "required": ["status"]
       },
       "Model108": { "type": "string", "enum": ["submitting"] },
       "Model109": {
@@ -2230,6 +2571,13 @@
         "type": "object",
         "properties": { "form": { "$ref": "#/components/schemas/Model111" } },
         "required": ["form"]
+      },
+      "AccreditationStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" }
+        },
+        "required": ["status"]
       },
       "Model113": {
         "type": "string",
@@ -2334,10 +2682,12 @@
         "operationId": "getHealth",
         "security": [],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
             }
           }
         }
@@ -2714,10 +3064,12 @@
         "operationId": "getV1FormsubmissionsDocumentid",
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormSubmissions" }
+              }
             }
           }
         }
@@ -2727,10 +3079,12 @@
       "get": {
         "operationId": "getV1MeOrganisations",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserOrganisations" }
+              }
             }
           }
         }
@@ -2742,10 +3096,12 @@
         "tags": ["admin"],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminOrganisation" }
+              }
             }
           }
         }
@@ -4676,10 +5032,12 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrganisationApplied" }
+              }
             }
           }
         }
@@ -4901,10 +5259,14 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusChange"
+                }
+              }
             }
           }
         }
@@ -5047,10 +5409,14 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccreditationStatusChange"
+                }
+              }
             }
           }
         }
@@ -5599,10 +5965,12 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminOrganisation" }
+              }
             }
           }
         }

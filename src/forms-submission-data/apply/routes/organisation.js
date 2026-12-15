@@ -1,5 +1,7 @@
 import { safeAudit } from '#root/auditing/helpers.js'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   AUDIT_EVENT_ACTIONS,
@@ -58,6 +60,12 @@ async function sendConfirmationEmails(email, regulatorEmail, context) {
   )
 }
 
+const organisationApplyResponseSchema = Joi.object({
+  orgId: Joi.number().required(),
+  orgName: Joi.string().required(),
+  referenceNumber: Joi.string().required()
+}).label('OrganisationApplied')
+
 /**
  * Apply: Organisation
  * Stores organisation data.
@@ -74,6 +82,7 @@ export const organisation = {
         validate: { payload: formSubmissionDocumentation }
       }
     },
+    response: loggedResponse(organisationApplyResponseSchema),
     validate: {
       payload: (data, _options) => {
         if (!data || typeof data !== 'object') {
