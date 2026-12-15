@@ -1,5 +1,4 @@
 import Boom from '@hapi/boom'
-import { calendarDate } from '#common/helpers/date-formatter.js'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { conflict } from '#common/helpers/logging/cdp-boom.js'
 import { errorCodes } from '#reports/enums/error-codes.js'
@@ -15,11 +14,14 @@ import {
 } from './validation.js'
 import {
   transformToPeriodicReports,
-  mapReport,
   prepareCreateReportParams
 } from '#root/reports/repository/helpers.js'
 import { REPORT_STATUS } from '#root/reports/domain/report-status.js'
-import { reportsCollection } from './mongodb-collection.js'
+import {
+  reportFromDocument,
+  reportsCollection,
+  withBareDates
+} from './mongodb-collection.js'
 import {
   performMarkActiveReportsStaleForSummaryLog,
   performMarkActiveReportsStaleForPrnCancellation,
@@ -38,7 +40,6 @@ import {
  *   UpdateReportParams,
  *   UpdateReportStatusParams
  * } from './port.js'
- * @import { CalendarDate } from '#common/helpers/date-formatter.js'
  * @import { Db } from 'mongodb'
  */
 
@@ -53,27 +54,6 @@ const RETIRED_INDEX_NAMES = [
   'reports_one_active_draft_per_period',
   'organisationNumber_1_registrationNumber_1'
 ]
-
-/**
- * Converts the calendar-date fields of a stored document to the bare dates the
- * port promises. Reports persisted before the bare-date schema fix carry a full
- * ISO datetime here (historical Joi coercion); newer ones are already bare, so
- * this is a no-op for them.
- *
- * This lives in the adapter rather than in shared code because it exists only
- * to reconcile what this collection happens to hold. The in-memory adapter
- * stores domain values and has no such history, so it must not run it.
- *
- * @template {{ startDate: string, endDate: string, dueDate: string }} T
- * @param {T} doc
- * @returns {T & { startDate: CalendarDate, endDate: CalendarDate, dueDate: CalendarDate }}
- */
-const withBareDates = (doc) => ({
-  ...doc,
-  startDate: calendarDate(doc.startDate),
-  endDate: calendarDate(doc.endDate),
-  dueDate: calendarDate(doc.dueDate)
-})
 
 /**
  * Resolves a failed findOneAndUpdate into a 404 (report missing) or 409 (version mismatch).
@@ -216,8 +196,7 @@ const performUpdateReport = async (db, params) => {
     return throwNotFoundOrConflict(db, reportId, version)
   }
 
-  const { _id, ...report } = doc
-  return mapReport(withBareDates(report))
+  return reportFromDocument(doc)
 }
 
 /**
@@ -256,8 +235,7 @@ const performUpdateReportStatus = async (db, params) => {
     return throwNotFoundOrConflict(db, reportId, version)
   }
 
-  const { _id, ...report } = doc
-  return mapReport(withBareDates(report))
+  return reportFromDocument(doc)
 }
 
 /**
@@ -271,8 +249,7 @@ const performFindReportById = async (db, reportId) => {
   if (!doc) {
     throw Boom.notFound(`Report not found: ${reportId}`)
   }
-  const { _id, ...report } = doc
-  return mapReport(withBareDates(report))
+  return reportFromDocument(doc)
 }
 
 /**

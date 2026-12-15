@@ -201,13 +201,18 @@ describe(`GET ${marketInsightsWorkbookPath}`, () => {
         organisationAdministrationRepository
       )
       register.served.add(servedOrganisation)
-      await buildSubmittedReport(register.reportsRepository, {
-        ...reportKey,
-        year: toYear(2026),
-        cadence: 'monthly',
-        period: 1
-      })
+      await buildSubmittedReport(
+        register.reportsRepository,
+        register.laggingStores,
+        {
+          ...reportKey,
+          year: toYear(2026),
+          cadence: 'monthly',
+          period: 1
+        }
+      )
       seededServer = await createTestServer({
+        laggingStores: register.laggingStores,
         repositories: {
           ledgerRepository: register.ledgerRepository,
           summaryLogRowStatesRepository: register.summaryLogRowStatesRepository,
