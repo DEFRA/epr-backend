@@ -1,6 +1,8 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { registrationOverseasSitesResponseSchema } from './overseas-sites-response.schema.js'
 
 import {
   LOGGING_EVENT_ACTIONS,
@@ -51,6 +53,7 @@ export const registrationOverseasSitesList = {
     },
     tags: ['api'],
     plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } },
+    response: loggedResponse(registrationOverseasSitesResponseSchema),
     validate: {
       params: Joi.object({
         organisationId: objectId(),
