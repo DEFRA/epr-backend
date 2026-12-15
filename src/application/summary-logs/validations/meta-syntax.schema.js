@@ -1,7 +1,7 @@
 import Joi from 'joi'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { customJoi } from '#common/validation/custom-joi.js'
-import { checkTemplateVersion } from '#domain/summary-logs/table-schemas/index.js'
+import { checkTemplateVersion } from '#summary-logs/domain/table-schemas/index.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
 

@@ -22,7 +22,7 @@ import {
 } from '#reports/repository/contract/test-data.js'
 import { REPORT_STATUS_SLOT } from '#reports/domain/report-status.js'
 import { buildUpdatedPrn } from './patch.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const YEAR = toYear(2026)
 

@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 /** @import { Collection, Db, WriteError } from 'mongodb' */
 
 import { createHash } from 'node:crypto'

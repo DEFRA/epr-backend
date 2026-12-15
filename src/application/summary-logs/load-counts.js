@@ -1,10 +1,10 @@
-import { MAX_ROW_IDS } from '#domain/summary-logs/loads-schema.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { MAX_ROW_IDS } from '#summary-logs/domain/loads-schema.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
-/** @import {LoadCategory, LoadValidity, Loads} from '#domain/summary-logs/loads-schema.js' */
+/** @import {LoadCategory, LoadValidity, Loads} from '#summary-logs/domain/loads-schema.js' */
 /** @import {RecordChange} from './record-change.js' */
 
 /**

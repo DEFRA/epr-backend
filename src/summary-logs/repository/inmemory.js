@@ -5,7 +5,7 @@ import {
 import {
   SUMMARY_LOG_FAILURE_STATUS,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import Boom from '@hapi/boom'
 import {
   createLaggingStores,
@@ -140,11 +140,11 @@ const findByFileId =
   }
 
 /**
- * @import { SummaryLogStatus } from '#domain/summary-logs/status.js'
- * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
+ * @import { SummaryLogStatus } from '#summary-logs/domain/status.js'
+ * @import { SummaryLogKey } from '#summary-logs/domain/numbers.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { SummaryLogVersion, SummaryLogWithId } from './port.js'
- * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
+ * @import { SummaryLogFileId, SummaryLogId } from '#summary-logs/domain/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
  * @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js'

@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 import {
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { testWriteReadableAtItsVersion } from '#common/helpers/polling/write-readable-at-its-version.contract.js'
 import { summaryLogFactory } from './contract/test-data.js'
 import { seedSummaryLog } from './contract/test-helpers.js'

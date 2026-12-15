@@ -16,7 +16,7 @@ import {
   PRN_COMMAND_STATUS,
   PRN_COMMAND_REJECTION
 } from './commands.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 describe('submitSummaryLog', () => {
   it('opens a ledger from zero on the first submission', () => {

@@ -3,7 +3,7 @@ import { describe, it as base, expect } from 'vitest'
 import { createInMemorySummaryLogRowStatesRepository } from './inmemory.js'
 import { testSummaryLogRowStatesRepositoryContract } from './port.contract.js'
 import { DEFAULT_LEDGER_ID } from './test-data.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const it = base.extend({
   // eslint-disable-next-line no-empty-pattern

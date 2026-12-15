@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   findSchemaByWasteRecordType,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/table-schemas/index.js'
 import { reportMandatoryPolicyFor } from './index.js'
 
 /**

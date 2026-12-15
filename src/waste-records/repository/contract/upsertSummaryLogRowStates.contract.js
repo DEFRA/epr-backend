@@ -4,7 +4,7 @@ import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 
 import { SummaryLogRowStateConflictError } from '../port.js'

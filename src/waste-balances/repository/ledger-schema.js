@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 import Joi from 'joi'
 
 import { yearSchema } from '#common/validation/year-schema.js'

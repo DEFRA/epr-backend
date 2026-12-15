@@ -11,30 +11,30 @@ import {
 import {
   isEprMarker,
   isHeaderDescriptionRow
-} from '#domain/summary-logs/markers.js'
-import { TONNAGE_EXPORT_MESSAGES } from '#domain/summary-logs/table-schemas/exporter/validators/tonnage-export-validator.js'
-import { UK_PACKAGING_WEIGHT_PROPORTION_MESSAGES } from '#domain/summary-logs/table-schemas/reprocessor-output/validators/uk-packaging-weight-proportion-validator.js'
+} from '#summary-logs/domain/markers.js'
+import { TONNAGE_EXPORT_MESSAGES } from '#summary-logs/domain/table-schemas/exporter/validators/tonnage-export-validator.js'
+import { UK_PACKAGING_WEIGHT_PROPORTION_MESSAGES } from '#summary-logs/domain/table-schemas/reprocessor-output/validators/uk-packaging-weight-proportion-validator.js'
 import {
   AFTER_SUMMARY_LOG_YEAR_ERROR,
   BEFORE_SUMMARY_LOG_YEAR_ERROR,
   FUTURE_DATE_ERROR
-} from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
-import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
-import { MESSAGES } from '#domain/summary-logs/table-schemas/shared/joi-messages.js'
-import { toRowId } from '#domain/summary-logs/table-schemas/shared/row-id.schema.js'
-import { NET_WEIGHT_MESSAGES } from '#domain/summary-logs/table-schemas/shared/validators/net-weight-validator.js'
+} from '#summary-logs/domain/table-schemas/shared/field-schemas.js'
+import { PREVIOUS_YEAR_LINK_STATUS } from '#summary-logs/domain/linked-row.js'
+import { MESSAGES } from '#summary-logs/domain/table-schemas/shared/joi-messages.js'
+import { toRowId } from '#summary-logs/domain/table-schemas/shared/row-id.schema.js'
+import { NET_WEIGHT_MESSAGES } from '#summary-logs/domain/table-schemas/shared/validators/net-weight-validator.js'
 import {
   classifyRow,
   ROW_OUTCOME
-} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 /** @import {ValidatedSummaryLog, ValidatedTableSection} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationCode} from '#common/enums/validation.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {CellLocation, DataSection, ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
-/** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {CellLocation, DataSection, ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
+/** @import {TableSchema} from '#summary-logs/domain/table-schemas/index.js' */
 /** @typedef {Pick<TableSchema, 'rowIdField' | 'requiredHeaders' | 'unfilledValues' | 'validationSchema' | 'classifyForWasteBalance'>} DataSyntaxTableSchema */
-/** @import {RowClassificationIssue, RowOutcome, SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {RowClassificationIssue, RowOutcome, SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow} from '../fill-in-linked-rows.js' */
 /** @import {RowStateLink} from '#waste-records/index.js' */
 

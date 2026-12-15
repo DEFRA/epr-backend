@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import { StatusCodes } from 'http-status-codes'
 import Boom from '@hapi/boom'
 import {
@@ -13,13 +13,13 @@ import {
   SUMMARY_LOG_STATUS,
   transitionStatus,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
-import { summaryLogKeyOf } from '#domain/summary-logs/numbers.js'
+} from '#summary-logs/domain/status.js'
+import { summaryLogKeyOf } from '#summary-logs/domain/numbers.js'
 
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { RequiredNumbers } from '#domain/organisations/numbers.js' */
-/** @import { SummaryLog, SummaryLogFile } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLog, SummaryLogFile } from '#summary-logs/domain/model.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { SummaryLogUpload } from './year-post.schema.js' */
 

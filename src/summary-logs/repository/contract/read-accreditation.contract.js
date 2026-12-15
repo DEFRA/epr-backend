@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { summaryLogFactory } from './test-data.js'
 import { seedSummaryLog } from './test-helpers.js'
 
 /**
  * @import { TestAPI } from 'vitest'
- * @import { SummaryLog } from '#domain/summary-logs/model.js'
+ * @import { SummaryLog } from '#summary-logs/domain/model.js'
  * @import { SummaryLogsRepository } from '../port.js'
- * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
+ * @import { SummaryLogKey } from '#summary-logs/domain/numbers.js'
  *
  * @typedef {{ summaryLogsRepository: SummaryLogsRepository }} ReadAccreditationFixtures
  */

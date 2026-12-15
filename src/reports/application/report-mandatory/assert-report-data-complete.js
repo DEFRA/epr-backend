@@ -1,14 +1,14 @@
-import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import {
   findSchemaByWasteRecordType,
   getTemplate
-} from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/table-schemas/index.js'
 import { badRequest } from '#common/helpers/logging/cdp-boom.js'
 import { errorCodes } from '#reports/enums/error-codes.js'
 import { reportMandatoryPolicyFor } from '#reports/domain/report-mandatory/index.js'
 
 /**
- * @import { TableSchema } from '#domain/summary-logs/table-schemas/index.js'
+ * @import { TableSchema } from '#summary-logs/domain/table-schemas/index.js'
  * @import { ReportMandatoryRule } from '#reports/domain/report-mandatory/index.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  */

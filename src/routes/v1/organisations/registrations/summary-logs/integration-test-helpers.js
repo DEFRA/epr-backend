@@ -13,11 +13,11 @@ import {
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { REGULATOR } from '#domain/organisations/model.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { getTemplate } from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { getTemplate } from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import {
   buildAccreditation,
   buildRegistration,
@@ -87,8 +87,8 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 export { asOperator } from '#test/inject-auth.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
-/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
-/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
+/** @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js' */
 /** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
 /**

@@ -6,8 +6,8 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { logger } from '#common/helpers/logging/logger.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import { recordKey } from '#waste-records/domain/record-key.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
 import { classifyRecordChanges } from '#application/summary-logs/classify-record-changes.js'
 import { RECORD_CHANGE } from '#application/summary-logs/record-change.js'
@@ -20,8 +20,8 @@ import {
 import { SummaryLogRowStateConflictError } from './port.js'
 import { testSummaryLogRowStatesRepositoryContract } from './port.contract.js'
 import { buildSummaryLogRowStateEntry, DEFAULT_LEDGER_ID } from './test-data.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 const DATABASE_NAME = 'epr-backend'
@@ -905,7 +905,7 @@ describe('row-state write reads', () => {
 })
 
 describe('negative-zero classification survives the Mongo round-trip', () => {
-  /** @type {import('#domain/summary-logs/table-schemas/validation-pipeline.js').OverseasSitesContext} */
+  /** @type {import('#summary-logs/domain/table-schemas/validation-pipeline.js').OverseasSitesContext} */
   const overseasSites = {}
 
   /** @type {import('#domain/organisations/accreditation.js').AccreditationValidity} */

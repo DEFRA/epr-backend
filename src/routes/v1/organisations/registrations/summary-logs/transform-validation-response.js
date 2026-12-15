@@ -5,7 +5,7 @@ import {
 } from '#common/validation/validation-issues.js'
 
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
-/** @import {Validation} from '#domain/summary-logs/model.js' */
+/** @import {Validation} from '#summary-logs/domain/model.js' */
 
 /**
  * Transforms a fatal validation issue to HTTP response format

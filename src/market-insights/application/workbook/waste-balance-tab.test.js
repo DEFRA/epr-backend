@@ -11,7 +11,7 @@ import {
   MATERIAL,
   REGULATOR
 } from '#domain/organisations/model.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { buildLedgerEvent } from '#waste-balances/test-support.js'
@@ -28,7 +28,7 @@ import {
   readParamsFor,
   renderTab
 } from './published-workbook-test-helpers.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 
 const organisationBuilders = createOrganisationBuilders()

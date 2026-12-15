@@ -2,7 +2,7 @@ import Joi from 'joi'
 import {
   SUMMARY_LOG_STATUS,
   SUMMARY_LOG_FAILURE_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 
 const summaryLogRowSchema = Joi.object({
   summaryLogId: Joi.string().required(),

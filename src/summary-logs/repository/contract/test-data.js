@@ -3,9 +3,9 @@ import {
   calculateExpiresAt,
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+} from '#summary-logs/domain/status.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber
@@ -17,8 +17,8 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
-/** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */
-/** @import { SummaryLogCommit } from '#domain/summary-logs/commit.js' */
+/** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#summary-logs/domain/affected-later-year-rows-schema.js' */
+/** @import { SummaryLogCommit } from '#summary-logs/domain/commit.js' */
 
 export const generateFileId = () => toSummaryLogFileId(`file-${randomUUID()}`)
 
@@ -96,7 +96,7 @@ export const buildSummaryLogCommit = (overrides = {}) => ({
  *
  * @param {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository
  * @param {Parameters<typeof registrationForSummaryLog>[1]} summaryLog
- * @param {Partial<import('#domain/summary-logs/commit.js').SummaryLogCommit>} [overrides]
+ * @param {Partial<import('#summary-logs/domain/commit.js').SummaryLogCommit>} [overrides]
  */
 export const buildSummaryLogCommitFor = async (
   organisationReadRepository,

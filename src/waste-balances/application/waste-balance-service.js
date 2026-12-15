@@ -1,5 +1,5 @@
 /**
- * @import {SummaryLogFileId} from '#domain/summary-logs/ids.js'
+ * @import {SummaryLogFileId} from '#summary-logs/domain/ids.js'
  */
 import Boom from '@hapi/boom'
 
@@ -219,7 +219,7 @@ export const createWasteBalanceService = (
      * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} submission.ledgerId
      * @param {SummaryLogFileId} submission.summaryLogId
      * @param {import('#waste-balances/repository/ledger-schema.js').SummaryLogSubmittedTotals} submission.totals
-     * @param {import('#domain/summary-logs/worker/port.js').SubmitUser} submission.user
+     * @param {import('#summary-logs/domain/worker/port.js').SubmitUser} submission.user
      * @returns {Promise<void>}
      */
     submitSummaryLog: (submission) =>

@@ -1,9 +1,9 @@
-import { LINKED_COLUMN_CHECK } from '#domain/summary-logs/linked-row.js'
-import { BEFORE_SUMMARY_LOG_YEAR_ERROR } from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
+import { LINKED_COLUMN_CHECK } from '#summary-logs/domain/linked-row.js'
+import { BEFORE_SUMMARY_LOG_YEAR_ERROR } from '#summary-logs/domain/table-schemas/shared/field-schemas.js'
 import {
   ROW_OUTCOME,
   toValidationErrorIssue
-} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 import { toApplicationIssue } from '../../data-syntax.js'
 

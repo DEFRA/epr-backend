@@ -1,6 +1,6 @@
 import Joi from 'joi'
 import { toYear } from '#common/helpers/dates/year.js'
-import { validationOptionsIn } from '#domain/summary-logs/table-schemas/validation-options-test-helpers.js'
+import { validationOptionsIn } from '#summary-logs/domain/table-schemas/validation-options-test-helpers.js'
 import {
   createDataSyntaxValidator,
   JOI_MESSAGE_TO_ERROR_CODE
@@ -10,21 +10,21 @@ import {
   VALIDATION_CODE,
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
-import { MESSAGES } from '#domain/summary-logs/table-schemas/shared/joi-messages.js'
-import { NET_WEIGHT_MESSAGES } from '#domain/summary-logs/table-schemas/shared/validators/net-weight-validator.js'
-import { TONNAGE_EXPORT_MESSAGES } from '#domain/summary-logs/table-schemas/exporter/validators/tonnage-export-validator.js'
-import { TONNAGE_RECEIVED_MESSAGES } from '#domain/summary-logs/table-schemas/reprocessor-input/validators/tonnage-received-validator.js'
-import { UK_PACKAGING_WEIGHT_PROPORTION_MESSAGES } from '#domain/summary-logs/table-schemas/reprocessor-output/validators/uk-packaging-weight-proportion-validator.js'
-import { checkRequiredFields } from '#domain/summary-logs/table-schemas/shared/classify-helpers.js'
+import { MESSAGES } from '#summary-logs/domain/table-schemas/shared/joi-messages.js'
+import { NET_WEIGHT_MESSAGES } from '#summary-logs/domain/table-schemas/shared/validators/net-weight-validator.js'
+import { TONNAGE_EXPORT_MESSAGES } from '#summary-logs/domain/table-schemas/exporter/validators/tonnage-export-validator.js'
+import { TONNAGE_RECEIVED_MESSAGES } from '#summary-logs/domain/table-schemas/reprocessor-input/validators/tonnage-received-validator.js'
+import { UK_PACKAGING_WEIGHT_PROPORTION_MESSAGES } from '#summary-logs/domain/table-schemas/reprocessor-output/validators/uk-packaging-weight-proportion-validator.js'
+import { checkRequiredFields } from '#summary-logs/domain/table-schemas/shared/classify-helpers.js'
 import {
   createDateFieldSchema,
   createFreeTextFieldSchema,
   createThreeDigitIdSchema
-} from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/shared/field-schemas.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
-/** @import {CellLocation, ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {CellLocation, ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
+/** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 
 /** @type {CellLocation} */
 const DEFAULT_TEST_LOCATION = { sheet: 'TestSheet', row: 1, column: 'A' }

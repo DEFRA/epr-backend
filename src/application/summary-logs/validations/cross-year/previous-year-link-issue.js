@@ -7,7 +7,7 @@ import { previousYear } from '#common/helpers/dates/year.js'
 import {
   enteredOnLinkedRow,
   PREVIOUS_YEAR_LINK_STATUS
-} from '#domain/summary-logs/linked-row.js'
+} from '#summary-logs/domain/linked-row.js'
 
 import { buildCellLocation } from '../data-syntax.js'
 

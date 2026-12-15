@@ -1,4 +1,4 @@
-/** @import { SummaryLogAccreditation } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLogAccreditation } from '#summary-logs/domain/model.js' */
 /** @import { StoredSummaryLog } from './port.js' */
 /** @import { WriteStamp } from '#common/helpers/write-at-version.js' */
 

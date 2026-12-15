@@ -7,7 +7,7 @@ import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { CADENCE } from '../cadence.js'
 import { OPERATOR_CATEGORY } from '../operator-category.js'
 import { aggregateReportDetail } from './aggregate-report-detail.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const DEFAULT_SOURCE = {
   summaryLogId: toSummaryLogFileId('sl-1'),

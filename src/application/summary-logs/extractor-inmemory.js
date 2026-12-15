@@ -1,8 +1,8 @@
 import { produce } from 'immer'
 
-/** @typedef {import('#domain/summary-logs/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
-/** @typedef {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
-/** @typedef {import('#domain/summary-logs/model.js').SummaryLog} SummaryLog */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
+/** @typedef {import('#summary-logs/domain/model.js').SummaryLog} SummaryLog */
 
 /**
  * Creates an in-memory summary log extractor for testing

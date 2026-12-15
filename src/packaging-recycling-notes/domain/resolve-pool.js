@@ -1,4 +1,4 @@
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
 import { POOL } from '#waste-balances/repository/ledger-schema.js'
 
@@ -10,7 +10,7 @@ import { POOL } from '#waste-balances/repository/ledger-schema.js'
  * a December receipt, which is why `december-credit-total.js` excludes
  * `REPROCESSOR_OUTPUT` on the accrual side for the same reason.
  *
- * @type {Set<import('#domain/summary-logs/meta-fields.js').ProcessingType>}
+ * @type {Set<import('#summary-logs/domain/meta-fields.js').ProcessingType>}
  */
 const DECEMBER_ACCRUING_PROCESSING_TYPES = new Set([
   PROCESSING_TYPES.EXPORTER,

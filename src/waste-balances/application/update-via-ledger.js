@@ -1,5 +1,5 @@
 /**
- * @import {SummaryLogFileId} from '#domain/summary-logs/ids.js'
+ * @import {SummaryLogFileId} from '#summary-logs/domain/ids.js'
  * @import {SummaryLogSubmittedTotals} from '#waste-balances/repository/ledger-schema.js'
  */
 
@@ -20,7 +20,7 @@ import { toLedgerUser } from './ledger-user.js'
  * @param {import('./waste-balance-service.js').CommitSummaryLogSubmittedEvent} params.commitSummaryLogSubmittedEvent
  * @param {Object} [params.dependencies]
  * @param {import('#system-logs/index.js').SystemLogsRepository} [params.dependencies.systemLogsRepository]
- * @param {import('#domain/summary-logs/worker/port.js').SubmitUser} params.user
+ * @param {import('#summary-logs/domain/worker/port.js').SubmitUser} params.user
  * @param {SummaryLogFileId} params.summaryLogId
  * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} params.ledgerId
  */

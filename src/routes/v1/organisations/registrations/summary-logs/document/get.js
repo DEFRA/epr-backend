@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 

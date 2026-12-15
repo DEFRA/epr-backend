@@ -3,7 +3,7 @@ import Joi from 'joi'
 import { ledgerIdKeys } from '#waste-balances/repository/ledger-schema.js'
 
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { wasteRecordTypeSchema } from '#waste-records/domain/waste-record-type-schema.js'
 
 /**
@@ -49,7 +49,7 @@ import { wasteRecordTypeSchema } from '#waste-records/domain/waste-record-type-s
  * @typedef {Object} SummaryLogRowStateEntry
  * @property {string} rowId
  * @property {import('#waste-records/domain/model.js').WasteRecordType} wasteRecordType
- * @property {import('#domain/summary-logs/meta-fields.js').ProcessingType} processingType
+ * @property {import('#summary-logs/domain/meta-fields.js').ProcessingType} processingType
  * @property {Record<string, any>} data
  * @property {RowStateLink} [link]
  * @property {RowClassification} classification
@@ -59,11 +59,11 @@ import { wasteRecordTypeSchema } from '#waste-records/domain/waste-record-type-s
  * @typedef {{
  *   wasteRecordType: import('#waste-records/domain/model.js').WasteRecordType,
  *   rowId: string,
- *   processingType: import('#domain/summary-logs/meta-fields.js').ProcessingType,
+ *   processingType: import('#summary-logs/domain/meta-fields.js').ProcessingType,
  *   data: Record<string, any>,
  *   link?: RowStateLink,
  *   classification: RowClassification,
- *   summaryLogIds: import('#domain/summary-logs/ids.js').SummaryLogFileId[]
+ *   summaryLogIds: import('#summary-logs/domain/ids.js').SummaryLogFileId[]
  * }} RowStateFields
  */
 

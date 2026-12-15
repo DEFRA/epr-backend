@@ -5,7 +5,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import {
   accreditationsByYear,
@@ -74,7 +74,7 @@ const ACCREDITATION_2027 = exporterAccreditation(ACCREDITATION_NUMBER, YEAR)
 /**
  * @param {{
  *   year: import('#common/helpers/dates/year.js').Year,
- *   processingType: import('#domain/summary-logs/meta-fields.js').ProcessingType,
+ *   processingType: import('#summary-logs/domain/meta-fields.js').ProcessingType,
  *   registration: ReturnType<typeof buildReadExporterRegistration> | ReturnType<typeof buildReadReprocessorRegistration>,
  *   accredited?: boolean,
  *   events?: ReturnType<typeof buildLedgerEvent>[]

@@ -5,7 +5,7 @@ import {
   toRoundedTonnage
 } from '#common/helpers/rounded-tonnage.js'
 import { groupAndSum } from './helpers.js'
-import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
+import { isYes } from '#summary-logs/domain/table-schemas/shared/answers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { isDateInRange } from './filter-records-by-date.js'
 import { isOrsApprovedAtDate } from '#overseas-sites/index.js'
@@ -16,8 +16,8 @@ import { OPERATOR_CATEGORY } from '../operator-category.js'
  * @import { ReportingPeriod } from '../reporting-period.js'
  * @import { OrsDetails } from '#reports/domain/ors-details.js'
  * @import { ExporterCategory } from '../operator-category.js'
- * @import { RECEIVED_LOADS_FIELDS } from '#domain/summary-logs/table-schemas/exporter/fields.js'
- * @import { LOADS_EXPORTED_FIELDS } from '#domain/summary-logs/table-schemas/exporter-registered-only/fields.js'
+ * @import { RECEIVED_LOADS_FIELDS } from '#summary-logs/domain/table-schemas/exporter/fields.js'
+ * @import { LOADS_EXPORTED_FIELDS } from '#summary-logs/domain/table-schemas/exporter-registered-only/fields.js'
  * @import { RoundedTonnage } from '#common/helpers/rounded-tonnage.js'
  */
 

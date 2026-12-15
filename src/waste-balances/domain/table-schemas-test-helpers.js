@@ -1,6 +1,6 @@
-import { RECEIVED_LOADS_FOR_EXPORT } from '#domain/summary-logs/table-schemas/exporter/received-loads-for-export.js'
+import { RECEIVED_LOADS_FOR_EXPORT } from '#summary-logs/domain/table-schemas/exporter/received-loads-for-export.js'
 
-/** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {TableSchema} from '#summary-logs/domain/table-schemas/index.js' */
 
 /**
  * Table schemas holding the exporter's exported-loads table with its

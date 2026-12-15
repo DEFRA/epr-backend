@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { aggregateReportDetail } from '#root/reports/domain/aggregation/aggregate-report-detail.js'
 import { asStoredRowStates } from './as-stored-row-states-test-helpers.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import wasteRecordsAccreditedJson from './test-data/exporter-accredited.json' with { type: 'json' }
 import wasteRecordsRegisteredOnlyJson from './test-data/exporter-reg-only.json' with { type: 'json' }
 

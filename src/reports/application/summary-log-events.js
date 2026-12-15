@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 import { logger } from '#common/helpers/logging/logger.js'
 import {

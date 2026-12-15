@@ -2,7 +2,7 @@ import { previousYear } from '#common/helpers/dates/year.js'
 import {
   linksYears,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/table-schemas/index.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import {
@@ -13,11 +13,11 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
-/** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
+/** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { SummaryLogFileId } from '#domain/summary-logs/ids.js' */
+/** @import { SummaryLogFileId } from '#summary-logs/domain/ids.js' */
 /** @import { RowClassificationContext } from '#waste-balances/domain/waste-balance-classification.js' */
-/** @import { PreviousYearClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import { PreviousYearClassificationContext } from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { SummaryLogRegistration } from './registration-for-summary-log.js' */
