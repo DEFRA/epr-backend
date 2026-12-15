@@ -940,6 +940,7 @@ export const submitReport = async (env, { year, cadence, period }) => {
     changedBy: REPORT_CHANGED_BY,
     submissionDeclaredBy: 'Test User'
   })
+  await env.server.laggingStores.settled()
 }
 
 export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
@@ -1245,7 +1246,6 @@ export const createTestInfrastructure = async (
  *   material?: Material,
  *   organisationId?: string,
  *   registrationId?: string,
- *   reportsRepository?: ReturnType<ReturnType<typeof createInMemoryReportsRepository>>,
  *   accredited?: boolean,
  *   accreditationValidFrom?: string,
  *   previousYearAccreditationNumber?: import('#domain/organisations/numbers.js').AccreditationNumber,
@@ -1265,7 +1265,6 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   material = 'paper',
   organisationId = new ObjectId().toString(),
   registrationId = new ObjectId().toString(),
-  reportsRepository = createInMemoryReportsRepository()(),
   accredited = true,
   year = UPLOAD_YEAR,
   accreditationValidFrom = `${year}-01-01`,
@@ -1280,6 +1279,10 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   const laggingStores = createLaggingStores()
   const summaryLogsRepositoryFactory =
     createInMemorySummaryLogsRepository(laggingStores)
+  const reportsRepository = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   const mockLogger = createMockLogger()
   const uploadsRepository = createInMemoryUploadsRepository()
   const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)

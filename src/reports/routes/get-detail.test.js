@@ -186,7 +186,10 @@ const createServer = async ({
     summaryLogRowStatesRepository
   } = await seedRepositories(org, registration, accreditations[0], wasteRecords)
 
-  const reportsRepositoryFactory = createInMemoryReportsRepository()
+  const reportsRepositoryFactory = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )
 
   const server = await createTestServer({
     laggingStores,
@@ -1100,8 +1103,11 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
      * @param {Awaited<ReturnType<typeof createServer>>} context
      * @param {object} [overrides]
      */
-    const storeReport = ({ reportsRepository, key }, overrides = {}) =>
-      reportsRepository.createReport(
+    const storeReport = async (
+      { server, reportsRepository, key },
+      overrides = {}
+    ) => {
+      await reportsRepository.createReport(
         buildCreateReportParams({
           ...key,
           year: YEAR,
@@ -1113,13 +1119,15 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           ...overrides
         })
       )
+      await server.laggingStores.settled()
+    }
 
     /**
      * @param {Awaited<ReturnType<typeof createServer>>} context
      * @param {object} [overrides]
      */
-    const submitReport = ({ reportsRepository, key }, overrides = {}) =>
-      createAndSubmitReport(reportsRepository, {
+    const submitReport = ({ server, reportsRepository, key }, overrides = {}) =>
+      createAndSubmitReport(reportsRepository, server.laggingStores, {
         ...key,
         year: YEAR,
         cadence: 'quarterly',
@@ -1229,6 +1237,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         summaryLogId: toSummaryLogFileId('sl-new'),
         uploadedAt
       })
+      await context.server.laggingStores.settled()
 
       const { response, payload } = await read(
         context.server,
@@ -1257,6 +1266,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         prnId,
         occurredAt
       })
+      await context.server.laggingStores.settled()
 
       const { response, payload } = await read(
         context.server,
@@ -1291,6 +1301,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
         prnId: new ObjectId().toString(),
         occurredAt
       })
+      await context.server.laggingStores.settled()
 
       const { response, payload } = await read(
         context.server,
@@ -1347,6 +1358,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             requestedAt: new Date().toISOString()
           }
         )
+        await context.server.laggingStores.settled()
 
         const { response, payload } = await read(
           context.server,

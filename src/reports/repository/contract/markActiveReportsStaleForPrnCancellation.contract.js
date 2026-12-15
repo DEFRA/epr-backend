@@ -24,14 +24,16 @@ const DEFAULT_PARAMS = {
 export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
   describe('markActiveReportsStaleForPrnCancellation', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: () => import('#reports/repository/port.js').ReportsRepository }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -40,6 +42,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await laggingStores.settled()
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -62,6 +65,21 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       })
     })
 
+    it('flags and returns a report that no read has caught up with yet', async () => {
+      const { id: reportId } = await repository.createReport(
+        buildCreateReportParams()
+      )
+
+      const reportsMarkedStale =
+        await repository.markActiveReportsStaleForPrnCancellation(
+          DEFAULT_PARAMS
+        )
+
+      expect(reportsMarkedStale.map((report) => report.reportId)).toEqual([
+        reportId
+      ])
+    })
+
     it('returns [] when no active report exists for the period', async () => {
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForPrnCancellation(
@@ -72,7 +90,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
     })
 
     it('does not touch submitted reports', async () => {
-      const reportId = await createAndSubmitReport(repository)
+      const reportId = await createAndSubmitReport(repository, laggingStores)
 
       const reportsMarkedStale =
         await repository.markActiveReportsStaleForPrnCancellation(
@@ -80,6 +98,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         )
 
       expect(reportsMarkedStale).toEqual([])
+      await laggingStores.settled()
       const report = await repository.findReportById(reportId)
       expect(report.stale).toBeUndefined()
     })
@@ -87,6 +106,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
     it('is idempotent — second call with same prnId returns []', async () => {
       await repository.createReport(buildCreateReportParams())
 
+      await laggingStores.settled()
       const first =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -105,6 +125,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         buildCreateReportParams()
       )
 
+      await laggingStores.settled()
       const first =
         await repository.markActiveReportsStaleForPrnCancellation(
           DEFAULT_PARAMS
@@ -117,6 +138,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
         occurredAt: '2026-06-02T12:00:00.000Z'
       })
       expect(second).toEqual([])
+      await laggingStores.settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale.prnCancelled).toEqual({
@@ -129,6 +151,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams()
       )
+      await laggingStores.settled()
       await repository.markActiveReportsStaleForSummaryLog({
         organisationNumber: DEFAULT_ORG_NUMBER,
         registrationNumber: DEFAULT_REG_NUMBER,
@@ -138,6 +161,7 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
       })
 
       await repository.markActiveReportsStaleForPrnCancellation(DEFAULT_PARAMS)
+      await laggingStores.settled()
 
       const report = await repository.findReportById(reportId)
       expect(report.stale).toMatchObject({
@@ -167,3 +191,5 @@ export const testMarkActiveReportsStaleForPrnCancellationBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

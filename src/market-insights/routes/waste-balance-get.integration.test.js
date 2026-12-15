@@ -67,7 +67,7 @@ const januaryToFebruary2026 = marketInsightsWasteBalancePath
  * has to exercise all five adapters.
  */
 const it =
-  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb }>} */ (
+  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb, laggingStores: Pick<LaggingStores, 'settled'> }>} */ (
     mongoIt.extend({
       server: [
         async (/** @type {{ db: string }} */ { db }, use) => {
@@ -210,14 +210,15 @@ const sentOnRow = (rowId, tonnage) => ({
  * operator has submitted its January report and no other.
  *
  * @param {TestServerWithRealDb['repositories']} repositories
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repositories' stores
  * @param {import('#waste-records/index.js').SummaryLogRowStateEntry[]} rows
  */
-const submit = async (repositories, rows) => {
+const submit = async (repositories, laggingStores, rows) => {
   const { reportKey, ...ledgerId } = await insertAccreditedOperator(
     repositories.organisationAdministrationRepository
   )
 
-  await buildSubmittedReport(repositories.reportsRepository, {
+  await buildSubmittedReport(repositories.reportsRepository, laggingStores, {
     ...reportKey,
     year: toYear(2026),
     cadence: 'monthly',
@@ -251,9 +252,10 @@ describe(`GET ${marketInsightsWasteBalancePath} (integration)`, () => {
   )
 
   it('serves the waste balance figures up to the requested period to a regulator holding market-data.read', async ({
-    server
+    server,
+    laggingStores
   }) => {
-    await submit(server.repositories, [
+    await submit(server.repositories, laggingStores, [
       receivedRow('row-1', '2026-02-10', 100),
       receivedRow('row-after-the-period', '2026-03-10', 999),
       sentOnRow('row-sent-on', 30)
@@ -314,8 +316,13 @@ describe(`GET ${marketInsightsWasteBalancePath} (integration)`, () => {
     })
   })
 
-  it('refuses a caller holding no market-data.read', async ({ server }) => {
-    await submit(server.repositories, [receivedRow('row-1', '2026-02-10', 100)])
+  it('refuses a caller holding no market-data.read', async ({
+    server,
+    laggingStores
+  }) => {
+    await submit(server.repositories, laggingStores, [
+      receivedRow('row-1', '2026-02-10', 100)
+    ])
 
     const response = await server.inject({
       method: 'GET',
@@ -326,3 +333,5 @@ describe(`GET ${marketInsightsWasteBalancePath} (integration)`, () => {
     expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

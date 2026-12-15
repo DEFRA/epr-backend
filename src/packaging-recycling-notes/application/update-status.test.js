@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
@@ -808,8 +809,15 @@ describe('updatePrnStatus', () => {
     })
 
     it('marks the active report for the PRN issuance period stale when the cancellation completes', async () => {
-      const reportsRepositoryFactory = createInMemoryReportsRepository()
-      const reportId = await createDraftReport(reportsRepositoryFactory())
+      const laggingStores = createLaggingStores()
+      const reportsRepositoryFactory = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )
+      const reportId = await createDraftReport(
+        reportsRepositoryFactory(),
+        laggingStores
+      )
 
       const issuedAt = new Date(`${DEFAULT_REPORT_START_DATE}T00:00:00.000Z`)
       const prnRepository = createInMemoryPackagingRecyclingNotesRepository([
@@ -868,6 +876,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await laggingStores.settled()
       const updatedReport =
         await reportsRepositoryFactory().findReportById(reportId)
       expect(updatedReport.stale).toEqual({

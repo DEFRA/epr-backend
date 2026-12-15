@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
@@ -13,6 +14,7 @@ import {
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
+import { buildCreateReportParams } from '#reports/test-support.js'
 import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
@@ -24,7 +26,8 @@ import {
   fetchOrGenerateReportForPeriod,
   createReportForPeriod,
   fetchReportBySubmissionNumber,
-  createReportsService
+  createReportsService,
+  withResubmissionEligibility
 } from './report-service.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
@@ -39,6 +42,13 @@ import {
   submitSummaryLog
 } from '#vite/helpers/submit-summary-log.js'
 import { CADENCE } from '#reports/domain/cadence.js'
+
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
 
 const ACCREDITATION_NUMBER = toAccreditationNumber('A24ER5000000001PL')
 
@@ -193,12 +203,16 @@ const defaultParams = () => {
 describe('report-service', () => {
   describe('fetchOrGenerateReportForPeriod', () => {
     it('returns computed report when no stored report exists', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [])
 
+      await laggingStores.settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -254,7 +268,10 @@ describe('report-service', () => {
         const { source, recyclingActivity } =
           /** @type {import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail} */ (
             await fetchOrGenerateReportForPeriod({
-              reportsRepository: createInMemoryReportsRepository()(),
+              reportsRepository: createInMemoryReportsRepository(
+                undefined,
+                laggingStores
+              )(),
               packagingRecyclingNotesRepository: createPrnRepo(),
               ...stores,
               ...paramsFor(year, quarter)
@@ -285,7 +302,10 @@ describe('report-service', () => {
     })
 
     it('derives rows and source from the same submission when a new submission commits mid-read', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
       const params = defaultParams()
       const ledgerId = reportLedger(params)
@@ -345,9 +365,13 @@ describe('report-service', () => {
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [])
 
+      await laggingStores.settled()
       await expect(
         fetchOrGenerateReportForPeriod({
-          reportsRepository: createInMemoryReportsRepository()(),
+          reportsRepository: createInMemoryReportsRepository(
+            undefined,
+            laggingStores
+          )(),
           summaryLogsRepository,
           summaryLogRowStatesRepository,
           packagingRecyclingNotesRepository: createPrnRepo(),
@@ -362,7 +386,10 @@ describe('report-service', () => {
     })
 
     it('returns stored report when one exists, owed or not', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
@@ -401,6 +428,7 @@ describe('report-service', () => {
         }
       })
 
+      await laggingStores.settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -417,7 +445,10 @@ describe('report-service', () => {
     })
 
     it('returns stored report when submissionNumber matches a previous submission', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
@@ -472,6 +503,7 @@ describe('report-service', () => {
         submissionNumber: 2
       })
 
+      await laggingStores.settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -490,9 +522,13 @@ describe('report-service', () => {
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [buildReceivedEntry()])
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
 
+      await laggingStores.settled()
       const report = await fetchOrGenerateReportForPeriod({
         reportsRepository,
         summaryLogsRepository,
@@ -513,7 +549,10 @@ describe('report-service', () => {
         const stores = await seedState(params, entries)
         return /** @type {import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail} */ (
           await fetchOrGenerateReportForPeriod({
-            reportsRepository: createInMemoryReportsRepository()(),
+            reportsRepository: createInMemoryReportsRepository(
+              undefined,
+              laggingStores
+            )(),
             packagingRecyclingNotesRepository: createPrnRepo(),
             ...stores,
             ...params
@@ -608,7 +647,10 @@ describe('report-service', () => {
           const report =
             /** @type {import('#reports/domain/aggregation/aggregate-report-detail.js').AggregatedReportDetail} */ (
               await fetchOrGenerateReportForPeriod({
-                reportsRepository: createInMemoryReportsRepository()(),
+                reportsRepository: createInMemoryReportsRepository(
+                  undefined,
+                  laggingStores
+                )(),
                 packagingRecyclingNotesRepository: createPrnRepo(),
                 ...stores,
                 ...exporterParams(period)
@@ -661,7 +703,10 @@ describe('report-service', () => {
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, entries)
         return fetchOrGenerateReportForPeriod({
-          reportsRepository: createInMemoryReportsRepository()(),
+          reportsRepository: createInMemoryReportsRepository(
+            undefined,
+            laggingStores
+          )(),
           summaryLogsRepository,
           summaryLogRowStatesRepository,
           packagingRecyclingNotesRepository: createPrnRepo(),
@@ -740,7 +785,10 @@ describe('report-service', () => {
         const params = defaultParams()
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, [incompleteReceivedEntry()])
-        const reportsRepository = createInMemoryReportsRepository()()
+        const reportsRepository = createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )()
         const changedBy = { id: 'user-1', name: 'Alice', position: 'Officer' }
 
         await reportsRepository.createReport({
@@ -775,6 +823,7 @@ describe('report-service', () => {
           }
         })
 
+        await laggingStores.settled()
         const report = await fetchOrGenerateReportForPeriod({
           reportsRepository,
           summaryLogsRepository,
@@ -822,7 +871,10 @@ describe('report-service', () => {
     })
 
     it('returns null when submissionNumber does not match current or any previous submission', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const changedBy = { id: 'user-1', name: 'Alice', position: 'Officer' }
 
@@ -846,7 +898,10 @@ describe('report-service', () => {
 
   describe('createReportForPeriod', () => {
     it('creates a report and returns the full object', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [buildReceivedEntry()])
@@ -907,7 +962,10 @@ describe('report-service', () => {
       ])
 
       const report = await createReportForPeriod({
-        reportsRepository: createInMemoryReportsRepository()(),
+        reportsRepository: createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )(),
         packagingRecyclingNotesRepository: createPrnRepo(),
         ...stores,
         ...params,
@@ -939,7 +997,10 @@ describe('report-service', () => {
 
       await expect(
         createReportForPeriod({
-          reportsRepository: createInMemoryReportsRepository()(),
+          reportsRepository: createInMemoryReportsRepository(
+            undefined,
+            laggingStores
+          )(),
           packagingRecyclingNotesRepository: createPrnRepo(),
           ...stores,
           ...params,
@@ -950,7 +1011,10 @@ describe('report-service', () => {
     })
 
     it('throws conflict when report already exists for period', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [buildReceivedEntry()])
@@ -979,7 +1043,10 @@ describe('report-service', () => {
     })
 
     it('throws 404 period_not_required for a period not owed, storing nothing', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [buildReceivedEntry()])
@@ -1003,7 +1070,10 @@ describe('report-service', () => {
     })
 
     it('throws badRequest for period that has not yet ended', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const packagingRecyclingNotesRepository = createPrnRepo()
       const params = defaultParams()
       params.year = toYear(2099)
@@ -1024,7 +1094,10 @@ describe('report-service', () => {
     })
 
     it('records the material the registration is read as, a glass recycling process for glass', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       params.reportRegistration = {
         ...params.reportRegistration,
@@ -1048,7 +1121,10 @@ describe('report-service', () => {
     })
 
     it('formats site address into single-line string', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const { summaryLogsRepository, summaryLogRowStatesRepository } =
         await seedState(params, [buildReceivedEntry()])
@@ -1068,7 +1144,10 @@ describe('report-service', () => {
     })
 
     it('records the site address as submitted when its town could not be found', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       params.reportRegistration = {
         ...params.reportRegistration,
@@ -1094,7 +1173,10 @@ describe('report-service', () => {
     })
 
     it('records the site address as submitted when its parts have no town', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       params.reportRegistration = {
         ...params.reportRegistration,
@@ -1158,7 +1240,10 @@ describe('report-service', () => {
         })
 
       it('is null for non-accredited operator', async () => {
-        const reportsRepository = createInMemoryReportsRepository()()
+        const reportsRepository = createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )()
         const params = {
           ...defaultParams(),
           reportRegistration: {
@@ -1188,7 +1273,10 @@ describe('report-service', () => {
       })
 
       it('persists prn with issuedTonnage 0 when accredited and no PRNs exist', async () => {
-        const reportsRepository = createInMemoryReportsRepository()()
+        const reportsRepository = createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )()
         const params = defaultParams()
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, [buildReceivedEntry()])
@@ -1207,7 +1295,10 @@ describe('report-service', () => {
       })
 
       it('persists prn with summed issuedTonnage from PRNs in period', async () => {
-        const reportsRepository = createInMemoryReportsRepository()()
+        const reportsRepository = createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )()
         const params = defaultParams()
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, [buildReceivedEntry()])
@@ -1229,7 +1320,10 @@ describe('report-service', () => {
       })
 
       it("counts the PRNs of the report's accreditation, not the registration's current one", async () => {
-        const reportsRepository = createInMemoryReportsRepository()()
+        const reportsRepository = createInMemoryReportsRepository(
+          undefined,
+          laggingStores
+        )()
         const currentAccreditationNumber =
           toAccreditationNumber('A25ER5000000002PL')
         const reportAccreditation = readModelAccreditation()
@@ -1320,3 +1414,41 @@ describe('createReportsService', () => {
     expect(result).toBe(periodicReport)
   })
 })
+
+describe('withResubmissionEligibility', () => {
+  const changedBy = { id: 'user-1', name: 'Alice', position: 'Officer' }
+
+  it('offers resubmission of a report submitted before any read has caught up with its creation', async () => {
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
+    const { id: reportId } = await reportsRepository.createReport(
+      buildCreateReportParams()
+    )
+    await reportsRepository.updateReportStatus({
+      reportId,
+      version: 1,
+      status: REPORT_STATUS.READY_TO_SUBMIT,
+      slot: REPORT_STATUS_SLOT.READY,
+      changedBy
+    })
+    const submitted = await reportsRepository.updateReportStatus({
+      reportId,
+      version: 2,
+      status: REPORT_STATUS.SUBMITTED,
+      slot: REPORT_STATUS_SLOT.SUBMITTED,
+      changedBy,
+      submissionDeclaredBy: 'Test User'
+    })
+
+    const result = await withResubmissionEligibility(
+      reportsRepository,
+      submitted
+    )
+
+    expect(result.canRequestResubmission).toBe(true)
+  })
+})
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

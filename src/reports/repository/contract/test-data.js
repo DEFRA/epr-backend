@@ -72,12 +72,18 @@ export const DEFAULT_CHANGED_BY = {
 }
 
 /**
- * Creates a report and advances it to submitted via ready_to_submit.
+ * Creates a report and advances it to submitted via ready_to_submit, then
+ * waits until the submitted report can be read.
  * @param {import('../port.js').ReportsRepository} repository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's stores
  * @param {Partial<import('../port.js').CreateReportParams>} [overrides]
  * @returns {Promise<string>} the submitted report id
  */
-export const createAndSubmitReport = async (repository, overrides = {}) => {
+export const createAndSubmitReport = async (
+  repository,
+  laggingStores,
+  overrides = {}
+) => {
   const { id } = await repository.createReport(
     buildCreateReportParams(overrides)
   )
@@ -96,6 +102,7 @@ export const createAndSubmitReport = async (repository, overrides = {}) => {
     changedBy: DEFAULT_CHANGED_BY,
     submissionDeclaredBy: 'Test User'
   })
+  await laggingStores.settled()
   return id
 }
 
@@ -153,3 +160,5 @@ export const NEXT_YEAR_REPORT = {
   endDate: calendarDate(`${NEXT_REPORT_YEAR}-01-31`),
   dueDate: calendarDate(`${NEXT_REPORT_YEAR}-02-15`)
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

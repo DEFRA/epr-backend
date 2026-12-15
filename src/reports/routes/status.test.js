@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -109,7 +110,11 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
       }
     })
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
 
     const createdReport = withReport
@@ -123,8 +128,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           })
         )
       : undefined
+    await laggingStores.settled()
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -189,7 +196,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('advances status to submitted with submissionDeclaredBy stored', async () => {
-      const { postStatus, reportsRepository, reportId } = await createServer()
+      const { server, postStatus, reportsRepository, reportId } =
+        await createServer()
 
       await reportsRepository.updateReportStatus({
         reportId,
@@ -198,6 +206,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         slot: REPORT_STATUS_SLOT.READY,
         changedBy: { id: 'test', name: 'Test', position: 'Officer' }
       })
+      await server.laggingStores.settled()
 
       const response = await postStatus({
         status: 'submitted',
@@ -210,6 +219,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         status: 'submitted'
       })
 
+      await server.laggingStores.timePassesBetweenRequests()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.status.submitted?.declaredBy).toBe('Jane Smith')
     })
@@ -399,7 +409,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('returns 400 when attempting to transition from submitted to any status', async () => {
-      const { postStatus, reportsRepository, reportId } = await createServer()
+      const { server, postStatus, reportsRepository, reportId } =
+        await createServer()
 
       await reportsRepository.updateReportStatus({
         reportId,
@@ -416,6 +427,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         changedBy: { id: 'test', name: 'Test', position: 'Officer' },
         submissionDeclaredBy: 'Test User'
       })
+      await server.laggingStores.settled()
 
       const response = await postStatus({
         status: 'ready_to_submit',
@@ -540,6 +552,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   describe('when report is stale', () => {
     it('returns 409 with summary_log_changed code', async () => {
       const {
+        server,
         postStatus,
         reportsRepository,
         organisationNumber,
@@ -553,6 +566,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         summaryLogId: toSummaryLogFileId('sl-new'),
         uploadedAt: new Date().toISOString()
       })
+      await server.laggingStores.settled()
 
       const response = await postStatus({
         status: 'ready_to_submit',
