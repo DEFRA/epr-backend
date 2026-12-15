@@ -258,6 +258,120 @@
         },
         "required": ["role", "scopes"]
       },
+      "PrnStatusValue": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "awaiting_authorisation",
+          "awaiting_acceptance",
+          "accepted",
+          "awaiting_cancellation",
+          "cancelled",
+          "deleted",
+          "discarded"
+        ]
+      },
+      "PrnUserSummary": {
+        "type": "object",
+        "properties": {
+          "fullName": { "type": "string" },
+          "jobTitle": { "type": "string" }
+        }
+      },
+      "PrnStatus": {
+        "type": "object",
+        "properties": {
+          "currentStatus": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "authorisedBy": { "$ref": "#/components/schemas/PrnUserSummary" },
+          "authorisedAt": { "type": "string", "format": "date" },
+          "acceptedAt": { "type": "string", "format": "date" },
+          "rejectedAt": { "type": "string", "format": "date" },
+          "cancelledAt": { "type": "string", "format": "date" }
+        },
+        "required": ["currentStatus"]
+      },
+      "IssuedByOrganisation": {
+        "type": "object",
+        "properties": {
+          "organisationNumber": { "type": "string" },
+          "name": { "type": "string" },
+          "tradingName": { "type": "string" },
+          "registrationType": { "type": "string" }
+        },
+        "required": ["organisationNumber", "name"]
+      },
+      "IssuedToOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "tradingName": { "type": "string" },
+          "registrationType": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "PrnSiteAddress": { "type": "object" },
+      "PrnAccreditation": {
+        "type": "object",
+        "properties": {
+          "accreditationNumber": { "type": "string" },
+          "accreditationYear": { "type": "integer" },
+          "material": { "type": "string" },
+          "submittedToRegulator": { "type": "string" },
+          "glassRecyclingProcess": { "type": "string" },
+          "siteAddress": { "$ref": "#/components/schemas/PrnSiteAddress" }
+        },
+        "required": [
+          "accreditationNumber",
+          "accreditationYear",
+          "material",
+          "submittedToRegulator"
+        ]
+      },
+      "ExternalPrn": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/PrnStatus" },
+          "issuedByOrganisation": {
+            "$ref": "#/components/schemas/IssuedByOrganisation"
+          },
+          "issuedToOrganisation": {
+            "$ref": "#/components/schemas/IssuedToOrganisation"
+          },
+          "accreditation": { "$ref": "#/components/schemas/PrnAccreditation" },
+          "isDecemberWaste": { "type": "boolean" },
+          "isExport": { "type": "boolean" },
+          "obligationYear": { "type": "integer" },
+          "tonnageValue": { "type": "number" },
+          "issuerNotes": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "status",
+          "issuedByOrganisation",
+          "issuedToOrganisation",
+          "accreditation",
+          "isDecemberWaste",
+          "isExport",
+          "obligationYear",
+          "tonnageValue"
+        ]
+      },
+      "ExternalPrns": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/ExternalPrn" }
+      },
+      "ExternalPrnList": {
+        "type": "object",
+        "properties": {
+          "items": { "$ref": "#/components/schemas/ExternalPrns" },
+          "hasMore": { "type": "boolean" },
+          "nextCursor": { "type": "string" }
+        },
+        "required": ["items", "hasMore"]
+      },
       "registrationType": {
         "type": "string",
         "enum": ["REPROCESSOR_INPUT", "REPROCESSOR_OUTPUT", "EXPORTER"]
@@ -476,6 +590,82 @@
           }
         },
         "required": ["rows", "pagination"]
+      },
+      "PrnIssuedBy": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "position": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "WasteProcessingType": {
+        "type": "string",
+        "enum": ["reprocessor", "exporter"]
+      },
+      "AdminPrn": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "issuedToOrganisation": {
+            "$ref": "#/components/schemas/IssuedToOrganisation"
+          },
+          "tonnage": { "type": "number" },
+          "material": { "type": "string" },
+          "processToBeUsed": { "type": "string", "nullable": true },
+          "isDecemberWaste": { "type": "boolean" },
+          "obligationYear": { "type": "integer" },
+          "notes": { "type": "string", "nullable": true },
+          "issuedAt": { "type": "string", "format": "date", "nullable": true },
+          "issuedBy": { "$ref": "#/components/schemas/PrnIssuedBy" },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "accreditationYear": { "type": "integer" },
+          "submittedToRegulator": { "type": "string", "nullable": true },
+          "wasteProcessingType": {
+            "$ref": "#/components/schemas/WasteProcessingType"
+          },
+          "organisationName": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date" },
+          "regulatorCancellable": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "prnNumber",
+          "status",
+          "issuedToOrganisation",
+          "tonnage",
+          "material",
+          "processToBeUsed",
+          "isDecemberWaste",
+          "obligationYear",
+          "notes",
+          "issuedAt",
+          "issuedBy",
+          "accreditationNumber",
+          "accreditationYear",
+          "submittedToRegulator",
+          "wasteProcessingType",
+          "organisationName",
+          "createdAt",
+          "regulatorCancellable"
+        ]
+      },
+      "AdminPrns": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminPrn" }
+      },
+      "AdminPrnList": {
+        "type": "object",
+        "properties": {
+          "items": { "$ref": "#/components/schemas/AdminPrns" },
+          "hasMore": { "type": "boolean" },
+          "nextCursor": { "type": "string" }
+        },
+        "required": ["items", "hasMore"]
       },
       "RawFormSubmissionData": { "type": "object" },
       "StoredOrganisationFormSubmission": {
@@ -741,10 +931,6 @@
       "AdminOrganisationUsers": {
         "type": "array",
         "items": { "$ref": "#/components/schemas/AdminOrganisationUser" }
-      },
-      "WasteProcessingType": {
-        "type": "string",
-        "enum": ["reprocessor", "exporter"]
       },
       "WasteProcessingTypes": {
         "type": "array",
@@ -2720,6 +2906,18 @@
           "obligationYear": { "type": "integer" }
         }
       },
+      "AdminPrnCancelled": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "tonnage": { "type": "number" },
+          "obligationYear": { "type": "integer" },
+          "updatedAt": { "type": "string", "format": "date" }
+        },
+        "required": ["id", "status", "tonnage", "obligationYear", "updatedAt"]
+      },
       "Model105": {
         "type": "object",
         "properties": { "purged": { "type": "boolean", "enum": [true] } },
@@ -3124,10 +3322,12 @@
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ExternalPrnList" }
+              }
             }
           }
         }
@@ -3286,10 +3486,12 @@
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPrnList" }
+              }
             }
           }
         }
@@ -5424,10 +5626,12 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPrnCancelled" }
+              }
             }
           }
         }
