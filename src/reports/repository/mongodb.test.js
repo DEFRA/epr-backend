@@ -4,7 +4,20 @@ import { MongoClient } from 'mongodb'
 import { randomUUID } from 'node:crypto'
 import { createReportsRepository } from './mongodb.js'
 import { testReportsRepositoryContract } from './port.contract.js'
-import { buildCreateReportParams } from '#root/reports/repository/contract/test-data.js'
+import {
+  buildCreateReportParams,
+  createAndSubmitReport,
+  DEFAULT_CHANGED_BY,
+  DEFAULT_ORG_NUMBER,
+  DEFAULT_REG_NUMBER,
+  DEFAULT_REPORT_YEAR
+} from '#root/reports/repository/contract/test-data.js'
+import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
+import {
+  REPORT_STATUS,
+  REPORT_STATUS_SLOT
+} from '#reports/domain/report-status.js'
+import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { createMockDb } from '#test/mock-db.js'
 import { createMongoError } from '#test/mongo-error.js'
 
@@ -12,13 +25,62 @@ import { createMongoError } from '#test/mongo-error.js'
  * @import { ReportsRepositoryFactory } from './port.js'
  * @typedef {{
  *   mongoClient: MongoClient,
- *   reportsRepository: ReportsRepositoryFactory,
- *   forgetAccreditationNumber: (reportId: string) => Promise<void>
+ *   reportsRepository: ReportsRepositoryFactory
  * }} ReportsFixtures
  */
 
 const DATABASE_NAME = 'epr-backend'
 const LEGACY_REPORT_ID = '9f1d3c2a-5b47-4e18-9c60-2d7a8e4f1b03'
+
+/**
+ * Wraps a database so that each read of the reports collection returns what it
+ * read only after `beforeReturning` has run, as a secondary that lags behind
+ * the primary would.
+ *
+ * @param {import('mongodb').Db} database
+ * @param {() => Promise<void>} beforeReturning
+ * @returns {import('mongodb').Db}
+ */
+const withLaggingReportReads = (database, beforeReturning) => {
+  /**
+   * @param {object} target
+   * @param {string | symbol} property
+   */
+  const bound = (target, property) => {
+    const value = Reflect.get(target, property)
+    return typeof value === 'function' ? value.bind(target) : value
+  }
+  /** @param {import('mongodb').Collection} collection */
+  const laggingFind =
+    (collection) =>
+    /**
+     * @param {import('mongodb').Filter<import('mongodb').Document>} filter
+     * @param {import('mongodb').FindOptions} [options]
+     */
+    (filter, options) => {
+      const cursor = collection.find(filter, options)
+      return {
+        toArray: async () => {
+          const read = await cursor.toArray()
+          await beforeReturning()
+          return read
+        }
+      }
+    }
+  /** @param {import('mongodb').Collection} collection */
+  const laggingCollection = (collection) =>
+    new Proxy(collection, {
+      get: (target, property) =>
+        property === 'find' ? laggingFind(target) : bound(target, property)
+    })
+  return new Proxy(database, {
+    get: (target, property) =>
+      property === 'collection'
+        ? /** @param {string} name */ (name) =>
+            laggingCollection(target.collection(name))
+        : bound(target, property)
+  })
+}
 
 const it = /** @type {import('vitest').TestAPI<ReportsFixtures>} */ (
   mongoIt.extend({
@@ -32,15 +94,6 @@ const it = /** @type {import('vitest').TestAPI<ReportsFixtures>} */ (
       const database = mongoClient.db(DATABASE_NAME)
       const factory = await createReportsRepository(database)
       await use(factory)
-    },
-
-    forgetAccreditationNumber: async ({ mongoClient }, use) => {
-      await use(async (/** @type {string} */ reportId) => {
-        await mongoClient
-          .db(DATABASE_NAME)
-          .collection('reports')
-          .updateOne({ id: reportId }, { $unset: { accreditationNumber: '' } })
-      })
     }
   })
 )
@@ -256,6 +309,52 @@ describe('MongoDB reports repository', () => {
         registrationNumber: 1
       })
       await database.dropDatabase()
+    }
+  )
+
+  it(
+    'does not flag for resubmission a report unsubmitted after the read that chose it',
+    /** @param {ReportsFixtures & { laggingStores: { settled: () => Promise<void> } }} fixture */ async ({
+      mongoClient,
+      laggingStores
+    }) => {
+      const database = mongoClient.db(DATABASE_NAME)
+      const repository = (await createReportsRepository(database))()
+      const reportId = await createAndSubmitReport(repository, laggingStores)
+      const unsubmit = () =>
+        repository.updateReportStatus({
+          reportId,
+          version: 3,
+          status: REPORT_STATUS.READY_TO_SUBMIT,
+          slot: REPORT_STATUS_SLOT.UNSUBMITTED,
+          changedBy: DEFAULT_CHANGED_BY
+        })
+      const lagging = (
+        await createReportsRepository(
+          withLaggingReportReads(database, async () => {
+            await unsubmit()
+          })
+        )
+      )()
+
+      const flagged = await lagging.markSubmittedReportsRequiringResubmission({
+        organisationNumber: DEFAULT_ORG_NUMBER,
+        registrationNumber: DEFAULT_REG_NUMBER,
+        summaryLogId: toSummaryLogFileId('sl-id-new-000000000000000000000002'),
+        uploadedAt: '2026-06-01T12:00:00.000Z',
+        periods: [
+          {
+            year: DEFAULT_REPORT_YEAR,
+            cadence: 'monthly',
+            period: MONTHLY_PERIODS.January
+          }
+        ]
+      })
+
+      expect(flagged).toEqual([])
+      const report = await repository.findReportById(reportId)
+      expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
+      expect(report.resubmissionRequired).toBeUndefined()
     }
   )
 

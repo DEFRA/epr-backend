@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { CADENCE } from '#reports/domain/cadence.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import {
@@ -140,7 +141,11 @@ describe('report routes by natural key', () => {
   let reportsRepository
 
   beforeEach(async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     reportsRepository = reportsRepositoryFactory()
 
     for (const { registration, cadence, periods, seeded, prn } of streams) {
@@ -160,6 +165,7 @@ describe('report routes by natural key', () => {
       )
       const submitted = await createAndSubmitReport(
         reportsRepository,
+        laggingStores,
         forPeriod(periods.submitted)
       )
       seeded.inProgress = inProgress.id
@@ -167,6 +173,7 @@ describe('report routes by natural key', () => {
     }
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation,
@@ -215,6 +222,7 @@ describe('report routes by natural key', () => {
         for (const key of NEVER_SERVED) {
           expect(body).not.toHaveProperty(key)
         }
+        await server.laggingStores.timePassesBetweenRequests()
         const report = await fetchReportBySubmissionNumber(
           reportsRepository,
           numbersOf(registration),
@@ -356,6 +364,7 @@ describe('report routes by natural key', () => {
           summaryLogId: toSummaryLogFileId('sl-2'),
           uploadedAt: '2026-05-01T00:00:00.000Z'
         })
+        await server.laggingStores.settled()
 
         const response = await server.inject({
           method: 'GET',
@@ -377,6 +386,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await server.laggingStores.timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.supportingInformation).toBe('Updated by number')
         const body = JSON.parse(response.payload)
@@ -401,6 +411,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await server.laggingStores.timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.inProgress)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         expect(JSON.parse(response.payload)).toMatchObject({
@@ -418,6 +429,7 @@ describe('report routes by natural key', () => {
           slot: REPORT_STATUS_SLOT.READY,
           changedBy: { id: 'user-1', name: 'Alice', position: 'Officer' }
         })
+        await server.laggingStores.settled()
 
         const response = await server.inject({
           method: 'POST',
@@ -490,6 +502,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+        await server.laggingStores.timePassesBetweenRequests()
         await expect(
           reportsRepository.findReportById(seeded.inProgress)
         ).rejects.toThrow()
@@ -503,6 +516,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await server.laggingStores.timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.status.currentStatus).toBe(REPORT_STATUS.READY_TO_SUBMIT)
         const body = JSON.parse(response.payload)
@@ -521,6 +535,7 @@ describe('report routes by natural key', () => {
         })
 
         expect(response.statusCode).toBe(StatusCodes.OK)
+        await server.laggingStores.timePassesBetweenRequests()
         const report = await reportsRepository.findReportById(seeded.submitted)
         expect(report.resubmissionRequired).toBeDefined()
         const body = JSON.parse(response.payload)
@@ -555,6 +570,7 @@ describe('report routes by natural key', () => {
       })
     )
     const inProgress = submission(accreditedStream.reports, period)
+    await server.laggingStores.settled()
 
     const patched = await server.inject({
       method: 'PATCH',
@@ -563,6 +579,7 @@ describe('report routes by natural key', () => {
       ...asOperator()
     })
     expect(patched.statusCode).toBe(StatusCodes.OK)
+    await server.laggingStores.timePassesBetweenRequests()
 
     const response = await server.inject({
       method: 'GET',
@@ -599,8 +616,8 @@ describe('report routes by natural key', () => {
      * @param {Record<string, any>} registration
      * @param {object} [overrides]
      */
-    const seedQ1 = (registration, overrides = {}) =>
-      reportsRepository.createReport(
+    const seedQ1 = async (registration, overrides = {}) => {
+      await reportsRepository.createReport(
         buildCreateReportParams({
           ...numbersOf(registration),
           year: YEAR,
@@ -609,6 +626,8 @@ describe('report routes by natural key', () => {
           ...overrides
         })
       )
+      await server.laggingStores.settled()
+    }
 
     it('creates a registered-only report for January to March, with no PRN figures', async () => {
       const response = await server.inject({
@@ -618,6 +637,7 @@ describe('report routes by natural key', () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.CREATED)
+      await server.laggingStores.timePassesBetweenRequests()
       const report = await fetchReportBySubmissionNumber(
         reportsRepository,
         numbersOf(accreditedRegistration),
@@ -851,6 +871,7 @@ describe('report routes by natural key', () => {
         url: `${accreditedSubmission(8)}/unsubmit`,
         ...asServiceMaintainerWrite()
       })
+      await server.laggingStores.timePassesBetweenRequests()
 
       const periods = await servedPeriods()
 
@@ -866,7 +887,7 @@ describe('report routes by natural key', () => {
         url: `${accreditedSubmission(8)}/request-resubmission`,
         ...asOperator()
       })
-      await createAndSubmitReport(reportsRepository, {
+      await createAndSubmitReport(reportsRepository, server.laggingStores, {
         ...numbersOf(accreditedRegistration),
         year: YEAR,
         cadence: CADENCE.monthly,

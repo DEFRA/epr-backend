@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { WORKSHEET_NAME } from '#market-insights/domain/published-workbook-text.js'
@@ -70,17 +71,23 @@ const BAND_LABELLED = {
  * @typedef {{
  *   served: ReturnType<typeof servedOrganisations>,
  *   organisationReadRepository: OrganisationReadRepository,
- *   reportsRepository: ReportsRepository
+ *   reportsRepository: ReportsRepository,
+ *   laggingStores: LaggingStores
  * }} Register
  */
 
 /** @returns {Register} */
 const emptyRegister = () => {
   const served = servedOrganisations()
+  const laggingStores = createLaggingStores()
   return {
     served,
     organisationReadRepository: served.repository(),
-    reportsRepository: createInMemoryReportsRepository()()
+    reportsRepository: createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )(),
+    laggingStores
   }
 }
 
@@ -92,7 +99,7 @@ const emptyRegister = () => {
  * @param {AccreditedFor & { regulator?: RegulatorValue, submitted?: number[] }} operator
  */
 const seedOperator = async (
-  { served, reportsRepository },
+  { served, reportsRepository, laggingStores },
   { regulator = REGULATOR.EA, submitted = [], ...accreditedFor }
 ) => {
   const { reportKey, servedOrganisation } = await insertAccreditedOperator(
@@ -102,7 +109,7 @@ const seedOperator = async (
   )
   served.add(servedOrganisation)
   for (const period of submitted) {
-    await buildSubmittedReport(reportsRepository, {
+    await buildSubmittedReport(reportsRepository, laggingStores, {
       ...reportKey,
       year: toYear(2026),
       cadence: 'monthly',
@@ -334,3 +341,5 @@ describe('the outstanding returns tab', () => {
     expect(worksheet.getCell('B9').value).toBe(1)
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

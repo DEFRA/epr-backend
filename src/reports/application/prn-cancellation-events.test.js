@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
@@ -13,6 +14,13 @@ import {
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
 import { createOnPrnCancelled } from './prn-cancellation-events.js'
+
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
 
 /**
  * @import { PrnCancelledParams, PrnCancelledRepositories } from './prn-cancellation-events.js'
@@ -82,11 +90,15 @@ async function createAndSubmitReport(repo) {
 
 describe('onPrnCancelled', () => {
   it('marks the active report whose period contains issuedAt as stale', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const repo = reportsRepositoryFactory()
 
     const { id: reportId } = await repo.createReport(buildCreateReportParams())
 
+    await laggingStores.settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -96,6 +108,7 @@ describe('onPrnCancelled', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await laggingStores.settled()
     const updated = await reportsRepositoryFactory().findReportById(reportId)
     expect(updated.stale).toEqual({
       prnCancelled: {
@@ -106,7 +119,10 @@ describe('onPrnCancelled', () => {
   })
 
   it('audits the report marked stale', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const repo = reportsRepositoryFactory()
 
     await repo.createReport(
@@ -119,6 +135,7 @@ describe('onPrnCancelled', () => {
 
     const systemLogsRepository = buildSystemLogsRepository()
 
+    await laggingStores.settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -146,11 +163,15 @@ describe('onPrnCancelled', () => {
   })
 
   it('does not touch a submitted report', async () => {
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const { id: reportId } = await createAndSubmitReport(
       reportsRepositoryFactory()
     )
 
+    await laggingStores.settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
@@ -160,21 +181,28 @@ describe('onPrnCancelled', () => {
       systemLogsRepository: buildSystemLogsRepository()
     })
 
+    await laggingStores.settled()
     const unchanged = await reportsRepositoryFactory().findReportById(reportId)
     expect(unchanged.stale).toBeUndefined()
     expect(mockAuditMarkReportsStale).not.toHaveBeenCalled()
   })
 
   it('does nothing when no report exists for the org/registration at all', async () => {
+    await laggingStores.settled()
     await onPrnCancelled({
       organisationNumber: DEFAULT_ORG_NUMBER,
       registrationNumber: DEFAULT_REG_NUMBER,
       prnId: PRN_ID,
       issuedAt: ISSUED_AT_IN_PERIOD,
-      reportsRepository: createInMemoryReportsRepository()(),
+      reportsRepository: createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )(),
       systemLogsRepository: buildSystemLogsRepository()
     })
 
     expect(mockAuditMarkReportsStale).not.toHaveBeenCalled()
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

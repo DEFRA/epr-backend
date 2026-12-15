@@ -15,11 +15,21 @@ import {
 } from '#common/helpers/json-api.js'
 
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
-/** @import { DecisionKey, OverseasSiteMatchDecision } from '../repository/port.js' */
+/** @import { Application, DecisionKey, OverseasSiteRecord } from '../repository/port.js' */
 
 export const RESOURCE_TYPE = 'overseasSiteMatchDecisions'
 
 export const decisionsPath = '/overseas-site-match-decisions'
+
+/** The type of a registration's ORS ID changes, sent to apply them. */
+export const CORRECTION_TYPE = 'orsIdCorrections'
+
+export const correctionsPath = '/ors-id-corrections'
+
+/** The type of a registration's ORS ID changes, sent to preview them. */
+export const PREVIEW_TYPE = 'orsIdCorrectionPreviews'
+
+export const previewsPath = '/ors-id-correction-previews'
 
 /**
  * The address of a site's decision. It takes placeholders too, to give the
@@ -40,23 +50,38 @@ export const decisionPath = addressOf({
 export const idOf = ({ organisationNumber, registrationNumber, orsId }) =>
   `${organisationNumber}/${registrationNumber}/${orsId}`
 
+/** @param {Application} application */
+const applicationAttribute = ({ appliedAt, ...application }) => ({
+  ...application,
+  appliedAt: appliedAt.toISOString()
+})
+
 /**
- * The decision as a JSON:API resource object.
+ * The site's record as a JSON:API resource object. A site no person decided
+ * has no decision attributes, and a site whose registration has not been
+ * applied has no `application`.
  *
- * @param {OverseasSiteMatchDecision} decision
+ * @param {OverseasSiteRecord} record
  */
-export const toResource = (decision) => ({
+export const toResource = (record) => ({
   type: RESOURCE_TYPE,
-  id: idOf(decision),
-  links: { self: addressOf(decision) },
+  id: idOf(record),
+  links: { self: addressOf(record) },
   attributes: {
-    organisationNumber: decision.organisationNumber,
-    registrationNumber: decision.registrationNumber,
-    orsId: decision.orsId,
-    counterpart: decision.counterpart,
-    reason: decision.reason,
-    decidedBy: decision.decidedBy,
-    decidedAt: decision.decidedAt.toISOString()
+    organisationNumber: record.organisationNumber,
+    registrationNumber: record.registrationNumber,
+    orsId: record.orsId,
+    ...('decidedBy' in record
+      ? {
+          counterpart: record.counterpart,
+          reason: record.reason,
+          decidedBy: record.decidedBy,
+          decidedAt: record.decidedAt.toISOString()
+        }
+      : {}),
+    ...(record.application
+      ? { application: applicationAttribute(record.application) }
+      : {})
   }
 })
 

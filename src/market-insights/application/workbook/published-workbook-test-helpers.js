@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import path from 'node:path'
 import ExcelJS from 'exceljs'
@@ -39,17 +40,22 @@ export const PUBLISHED_EXTRACTION = new Date('2026-08-10T09:00:00.000Z')
  * by every later read of `organisationReadRepository`.
  *
  * @param {YearMonth[]} months
- * @returns {ReadMarketInsightsFiguresParams & { served: ReturnType<typeof servedOrganisations> }}
+ * @returns {ReadMarketInsightsFiguresParams & { served: ReturnType<typeof servedOrganisations>, laggingStores: LaggingStores }}
  */
 export const readParamsFor = (months) => {
   const served = servedOrganisations()
+  const laggingStores = createLaggingStores()
   return {
     served,
+    laggingStores,
     ledgerRepository: createInMemoryLedgerRepository()(),
     summaryLogRowStatesRepository:
       createInMemorySummaryLogRowStatesRepository()(),
     organisationReadRepository: served.repository(),
-    reportsRepository: createInMemoryReportsRepository()(),
+    reportsRepository: createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )(),
     logger: createMockLogger(),
     year: toYear(2026),
     months,
@@ -245,3 +251,5 @@ export const itMatchesThePublishedTab = (
     expect(mergesOf(generated)).toEqual(mergesOf(published))
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
