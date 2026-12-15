@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   toOrganisationNumber,
   toRegistrationNumber
@@ -28,6 +29,13 @@ import { CADENCE } from '#reports/domain/cadence.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
+
 const FIXED_DATE = new Date('2026-04-17T10:00:00.000Z')
 
 // ---------------------------------------------------------------------------
@@ -47,12 +55,15 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('generates full report submissions across multiple orgs', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     // Org 1: one approved accredited registration (glass, monthly cadence); Jan submitted
     const org1 = orgs.approved()
     const org1Reg = registrationOf(org1)
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org1, org1Reg),
       year: toYear(2026),
       cadence: 'monthly',
@@ -68,6 +79,7 @@ describe('generateReportSubmissions (integration)', () => {
     // Org 2: approved registration with no report submissions
     const org2 = orgs.approved()
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -198,25 +210,29 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('includes submitted reports from all years when the same org/registration spans multiple years', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     // Accredited for 2025 only, so registered only in 2026.
     const org = orgs.approved({ year: 2025, openYear: toYear(2026) })
     const reg = registrationOf(org)
 
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2025),
       cadence: 'monthly',
       period: 1
     })
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'quarterly',
       period: 1
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -241,12 +257,16 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('trims monthly obligation rows to the accreditation validFrom (PAE-1737)', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     // Accredited from mid-February: January is before validFrom, so no January
     // obligation row should be generated. Feb and Mar have ended by Apr 17.
     orgs.approved({ validFrom: '2026-02-15' })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -258,14 +278,17 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('keeps the last submitted figures while an in-flight resubmission draft is current', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
     // Submission 1 submitted with PRN figures and a note the feed must keep
     // showing, with an in-flight submission 2 draft sitting over it
-    await seedInFlightResubmission(reportsRepo, {
+    await seedInFlightResubmission(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
@@ -279,6 +302,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Submission 1 note to the regulator'
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -309,14 +333,17 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('keeps the last submitted figures after a submitted period is unsubmitted', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
     // A submitted period a service maintainer then unsubmits for correction,
     // with no newer submission: the submitted slot (date, submitter) is retained
-    await buildUnsubmittedReport(reportsRepo, {
+    await buildUnsubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
@@ -330,6 +357,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Submitted note retained after unsubmit'
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -353,13 +381,16 @@ describe('generateReportSubmissions (integration)', () => {
 
   it('fans out a resubmitted period into one row per submitted report', async () => {
     const orgs = servedOrganisations()
-    const reportsRepo = createInMemoryReportsRepository()()
+    const reportsRepo = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
 
     const org = orgs.approved()
     const reg = registrationOf(org)
 
     // Submission 1: submitted, with the original PRN figures and note
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
@@ -376,7 +407,7 @@ describe('generateReportSubmissions (integration)', () => {
     // Submission 2: a correction, itself submitted a day later with revised
     // figures and note (April has not yet ended, so the period set is unchanged)
     vi.setSystemTime(new Date('2026-04-18T10:00:00.000Z'))
-    await buildSubmittedReport(reportsRepo, {
+    await buildSubmittedReport(reportsRepo, laggingStores, {
       ...reportKeyOf(org, reg),
       year: toYear(2026),
       cadence: 'monthly',
@@ -391,6 +422,7 @@ describe('generateReportSubmissions (integration)', () => {
       supportingInformation: 'Note on the corrected submission'
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -454,7 +486,7 @@ describe('generateReportSubmissions (resubmission columns)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(FIXED_DATE)
     orgs = servedOrganisations()
-    reportsRepo = createInMemoryReportsRepository()()
+    reportsRepo = createInMemoryReportsRepository(undefined, laggingStores)()
   })
 
   afterEach(() => {
@@ -469,7 +501,7 @@ describe('generateReportSubmissions (resubmission columns)', () => {
    * @param {{ submissionNumber?: number }} [overrides]
    */
   const submitJanuary = (org, overrides = {}) =>
-    buildSubmittedReport(reportsRepo, {
+    buildSubmittedReport(reportsRepo, laggingStores, {
       ...keyOf(org),
       ...JANUARY,
       ...overrides
@@ -499,6 +531,7 @@ describe('generateReportSubmissions (resubmission columns)', () => {
 
   /** @param {string} reportingPeriod */
   const rowsFor = async (reportingPeriod) => {
+    await laggingStores.settled()
     const { reportSubmissions } = await generateReportSubmissions(
       orgs.repository(),
       reportsRepo
@@ -563,7 +596,10 @@ describe('generateReportSubmissions (resubmission columns)', () => {
 
   it('keeps the status while a replacement draft is in progress', async () => {
     const org = orgs.approved()
-    await seedInFlightResubmission(reportsRepo, { ...keyOf(org), ...JANUARY })
+    await seedInFlightResubmission(reportsRepo, laggingStores, {
+      ...keyOf(org),
+      ...JANUARY
+    })
     await flagByOperator(org)
 
     expect(await rowsFor('Jan 2026')).toEqual([
@@ -599,7 +635,7 @@ describe('generateReportSubmissions (resubmission columns)', () => {
     const org = orgs.approved()
     await submitJanuary(org)
     await flagBySummaryLog(org)
-    await buildUnsubmittedReport(reportsRepo, {
+    await buildUnsubmittedReport(reportsRepo, laggingStores, {
       ...keyOf(org),
       ...JANUARY,
       submissionNumber: 2
@@ -800,6 +836,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       }
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -814,6 +851,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   it('formats glass material with recycling process', async () => {
     const org = buildOrg({ registration: { material: 'glass_re_melt' } })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -834,6 +872,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       })
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -847,6 +886,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   it('uses monthly cadence and the accreditationNumber of an accredited registration', async () => {
     const org = buildOrg({ registration: accreditedAs('ACC-EXT') })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -858,6 +898,7 @@ describe('generateReportSubmissions (edge cases)', () => {
   })
 
   it('formats accreditationNumber as empty for registered only operator', async () => {
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([buildOrg()]),
       makeReportsRepo()
@@ -883,6 +924,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       }
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -901,6 +943,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       name: 'Normal Org Ltd'
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([testOrg, normalOrg]),
       makeReportsRepo()
@@ -917,6 +960,7 @@ describe('generateReportSubmissions (edge cases)', () => {
       registration: accreditedAs('ACC-001', approvedStatusFrom('2026-02-15'))
     })
 
+    await laggingStores.settled()
     const result = await generateReportSubmissions(
       makeOrgsRepo([org]),
       makeReportsRepo()
@@ -949,3 +993,5 @@ describe('generateReportSubmissions (edge cases)', () => {
     ])
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
