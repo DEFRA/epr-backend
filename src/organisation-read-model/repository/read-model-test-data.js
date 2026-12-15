@@ -257,10 +257,13 @@ export const servedOrganisations = () => {
   const current = () => createInMemoryOrganisationReadRepository(held)()
   /** @type {OrganisationReadRepository} */
   const repository = {
-    findByOrganisationNumber: (...args) =>
-      current().findByOrganisationNumber(...args),
+    findByOrganisationNumberInAllYears: (organisationNumber) =>
+      current().findByOrganisationNumberInAllYears(organisationNumber),
+    findByOrganisationNumberInYear: (organisationNumber, year) =>
+      current().findByOrganisationNumberInYear(organisationNumber, year),
     find: (params) => current().find(params),
-    findAll: () => current().findAll()
+    findAllInAllYears: () => current().findAllInAllYears(),
+    findAllInYear: (year) => current().findAllInYear(year)
   }
   return {
     /** @param {Organisation} organisation */
@@ -322,21 +325,21 @@ export const buildReadOrganisationWithNumbersOf = ({
 
 /**
  * The repository while the Registration and Accreditation service is down,
- * once the year it serves is open. A read with no year, or for that year, loads
- * from it, so it fails, while a read for any other year is served as before.
+ * once the year it serves is open. A read in all years, or in that year, loads
+ * from it, so it fails, while a read in any other year is served as before.
  *
  * @param {OrganisationReadRepository} repository
  * @returns {OrganisationReadRepository}
  */
 export const whileRegAccredIsDown = (repository) => ({
   ...repository,
-  findByOrganisationNumber: async (organisationNumber, options) => {
-    if (
-      options?.year === undefined ||
-      options.year === REG_ACCRED_ACCREDITATION_YEAR
-    ) {
+  findByOrganisationNumberInAllYears: async () => {
+    throw new Error('Registration and Accreditation service unavailable')
+  },
+  findByOrganisationNumberInYear: async (organisationNumber, year) => {
+    if (year === REG_ACCRED_ACCREDITATION_YEAR) {
       throw new Error('Registration and Accreditation service unavailable')
     }
-    return repository.findByOrganisationNumber(organisationNumber, options)
+    return repository.findByOrganisationNumberInYear(organisationNumber, year)
   }
 })

@@ -148,7 +148,7 @@ const numbersForYear = async (
     )
   }
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInAllYears(
       organisationNumber
     )
   const registration = organisation?.registrations[registrationNumber]

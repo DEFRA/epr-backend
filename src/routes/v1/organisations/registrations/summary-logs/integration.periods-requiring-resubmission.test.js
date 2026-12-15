@@ -273,7 +273,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
     submissionNumber = 1
   ) => {
     const organisation =
-      await env.organisationReadRepository.findByOrganisationNumber(
+      await env.organisationReadRepository.findByOrganisationNumberInAllYears(
         env.reportKey.organisationNumber
       )
     assertPresent(organisation)
@@ -363,14 +363,28 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
 
   // From here on, the read model serves the registration as `change` leaves it.
   const changeServedRegistration = (env, change) => {
-    const { findByOrganisationNumber } = env.organisationReadRepository
+    const {
+      findByOrganisationNumberInAllYears,
+      findByOrganisationNumberInYear
+    } = env.organisationReadRepository
     vi.spyOn(
       env.organisationReadRepository,
-      'findByOrganisationNumber'
-    ).mockImplementation(async (...args) => {
-      const organisation = await findByOrganisationNumber(...args)
-      const options = /** @type {{ year?: number } | undefined} */ (args[1])
-      if ((options?.year ?? env.year) === env.year) {
+      'findByOrganisationNumberInAllYears'
+    ).mockImplementation(async (organisationNumber) => {
+      const organisation =
+        await findByOrganisationNumberInAllYears(organisationNumber)
+      change(organisation.registrations[env.registrationNumber])
+      return organisation
+    })
+    vi.spyOn(
+      env.organisationReadRepository,
+      'findByOrganisationNumberInYear'
+    ).mockImplementation(async (organisationNumber, year) => {
+      const organisation = await findByOrganisationNumberInYear(
+        organisationNumber,
+        year
+      )
+      if (year === env.year) {
         change(organisation.registrations[env.registrationNumber])
       }
       return organisation

@@ -501,7 +501,7 @@ export const aggregateWasteBalanceTable = async ({
 }) => {
   const [entries, organisations, periodicReports] = await Promise.all([
     ledgerRepository.findLatestSubmittedSummaryLogPerLedger(),
-    organisationReadRepository.findAll(),
+    organisationReadRepository.findAllInAllYears(),
     reportsRepository.findPeriodicReportsForYear({ year })
   ])
 

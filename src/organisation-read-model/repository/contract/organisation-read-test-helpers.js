@@ -48,23 +48,27 @@ export const overseasSites = [approvedSite, pendingSite]
 /** @import { StatusHistoryEntryOf } from '#domain/organisations/accreditation.js' */
 /** @import { StoredRegOrAccStatus } from '#domain/organisations/model.js' */
 /** @import { Organisation, Status, StatusTimeline } from '#organisation-read-model/domain/model.js' */
-/** @import { FindByYearOptions, OrganisationReadRepository } from '../port.js' */
+/** @import { OrganisationReadRepository } from '../port.js' */
+/** @import { Year } from '#common/helpers/dates/year.js' */
 
 /**
+ * The organisation in `year`, or in all years when no year is given.
+ *
  * @param {OrganisationReadRepository} repository
  * @param {string} organisationNumber
- * @param {FindByYearOptions} [options]
+ * @param {{ year?: Year }} [options]
  * @returns {Promise<Organisation>}
  */
 export const findOrganisation = async (
   repository,
   organisationNumber,
-  options
+  { year } = {}
 ) => {
-  const organisation = await repository.findByOrganisationNumber(
-    toOrganisationNumber(organisationNumber),
-    options
-  )
+  const number = toOrganisationNumber(organisationNumber)
+  const organisation =
+    year === undefined
+      ? await repository.findByOrganisationNumberInAllYears(number)
+      : await repository.findByOrganisationNumberInYear(number, year)
   expect(organisation).not.toBeNull()
   return /** @type {Organisation} */ (organisation)
 }

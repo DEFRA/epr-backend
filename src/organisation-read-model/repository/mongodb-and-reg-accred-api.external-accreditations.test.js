@@ -511,7 +511,7 @@ describe('stored and external accreditations together', () => {
       ]
     })
 
-    const [organisation] = await repository.findAll()
+    const [organisation] = await repository.findAllInAllYears()
 
     expect(
       organisation.registrations[REPROCESSOR_NUMBER].accreditations

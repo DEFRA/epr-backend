@@ -1900,7 +1900,7 @@ describe('updatePrnStatus', () => {
       })
       const findOrganisation = vi.spyOn(
         repositories.organisationReadRepository,
-        'findByOrganisationNumber'
+        'findByOrganisationNumberInYear'
       )
 
       await callUpdate({
@@ -1982,7 +1982,7 @@ describe('updatePrnStatus', () => {
       })
       const findOrganisation = vi.spyOn(
         repositories.organisationReadRepository,
-        'findByOrganisationNumber'
+        'findByOrganisationNumberInYear'
       )
 
       await callUpdate({

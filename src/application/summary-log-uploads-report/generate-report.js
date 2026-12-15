@@ -163,7 +163,7 @@ export async function generateSummaryLogUploadsReport(
     message: `Retrieved stats for ${summaryLogsStatsList.length} registrations from repository`
   })
 
-  const organisations = await organisationReadRepository.findAll({ year })
+  const organisations = await organisationReadRepository.findAllInYear(year)
   logger.info({
     message: `Retrieved ${organisations.length} organisations from the read model`
   })

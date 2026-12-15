@@ -151,7 +151,7 @@ describe('createCommandQueueConsumer', () => {
 
     organisationAdministrationRepository = {}
     organisationReadRepository = {
-      findByOrganisationNumber: async () => ({
+      findByOrganisationNumberInYear: async () => ({
         registrations: { [DEFAULT_REG_NUMBER]: {} }
       })
     }

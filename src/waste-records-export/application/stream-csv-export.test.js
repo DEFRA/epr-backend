@@ -284,7 +284,7 @@ const buildDeps = async ({
 
   return {
     organisationReadRepository: {
-      findAll: async () => orgs
+      findAllInAllYears: async () => orgs
     },
     summaryLogRowStatesRepository,
     ledgerRepository,
@@ -1365,7 +1365,10 @@ describe('streamCsvExport', () => {
       seeds: [{ rows: [receivedRowState()] }],
       organisation: org
     })
-    const findAll = vi.spyOn(deps.organisationReadRepository, 'findAll')
+    const findAll = vi.spyOn(
+      deps.organisationReadRepository,
+      'findAllInAllYears'
+    )
 
     const out = await collect(streamCsvExport(deps))
 

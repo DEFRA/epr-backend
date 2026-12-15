@@ -184,7 +184,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
     }
 
     const exporters = exporterRegistrations(
-      await organisationReadRepository.findAll()
+      await organisationReadRepository.findAllInAllYears()
     )
 
     let applicationsByExporter

@@ -495,7 +495,9 @@ describe('status timeline', () => {
     })
 
     expect(
-      await repository.findByOrganisationNumber(stored.organisationNumber)
+      await repository.findByOrganisationNumberInAllYears(
+        stored.organisationNumber
+      )
     ).toBeNull()
     expect(logger.warn).toHaveBeenCalledWith({
       message: expect.stringContaining(

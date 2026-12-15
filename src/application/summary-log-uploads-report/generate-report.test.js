@@ -379,7 +379,7 @@ describe('generateSummaryLogUploadsReport', () => {
           }
         }
         const readModel = {
-          findAll: async () => [
+          findAllInYear: async () => [
             {
               organisationNumber,
               name: 'Exporter ltd',
@@ -421,7 +421,7 @@ describe('generateSummaryLogUploadsReport', () => {
   })
 
   it('reads the read model for the year asked for', async () => {
-    const readModel = { findAll: vi.fn(async () => []) }
+    const readModel = { findAllInYear: vi.fn(async () => []) }
 
     await generateSummaryLogUploadsReport(
       /** @type {any} */ (readModel),
@@ -429,7 +429,7 @@ describe('generateSummaryLogUploadsReport', () => {
       YEAR
     )
 
-    expect(readModel.findAll).toHaveBeenCalledWith({ year: YEAR })
+    expect(readModel.findAllInYear).toHaveBeenCalledWith(YEAR)
   })
 
   it('leaves out summary logs of other years', async () => {

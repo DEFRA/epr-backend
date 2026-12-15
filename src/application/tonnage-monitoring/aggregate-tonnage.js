@@ -98,7 +98,7 @@ export const aggregateTonnageByMaterial = async (
 ) => {
   const [latestSubmitted, organisations] = await Promise.all([
     ledgerRepository.findLatestSubmittedSummaryLogPerLedger(),
-    organisationReadRepository.findAll({ year })
+    organisationReadRepository.findAllInYear(year)
   ])
   const registrationTonnages = await findRegistrationTonnages(
     latestSubmitted

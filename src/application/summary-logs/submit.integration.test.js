@@ -867,12 +867,12 @@ describe('submitSummaryLog commits what validation saved', () => {
       submittingVersion,
       organisationReadRepository
     } = await setupSubmit({})
-    const { findByOrganisationNumber } = organisationReadRepository
+    const { findByOrganisationNumberInYear } = organisationReadRepository
     vi.spyOn(
       organisationReadRepository,
-      'findByOrganisationNumber'
+      'findByOrganisationNumberInYear'
     ).mockImplementation(async (...args) => {
-      const organisation = await findByOrganisationNumber(...args)
+      const organisation = await findByOrganisationNumberInYear(...args)
       organisation?.registrations['REG-123']?.accreditations[
         summaryLog.year
       ]?.status.timeline.push({

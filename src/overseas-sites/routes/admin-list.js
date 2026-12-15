@@ -154,7 +154,7 @@ export const adminOverseasSitesList = {
     )
 
     try {
-      const organisations = await organisationReadRepository.findAll({ year })
+      const organisations = await organisationReadRepository.findAllInYear(year)
 
       const rows = filterRowsByRegistrationNumber(
         buildRows(organisations, year),

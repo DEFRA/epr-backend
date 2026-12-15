@@ -22,7 +22,7 @@ export const testFindAllBehaviour = (it) => {
         seedNamed('Beta Recycling')
       ])
 
-      const organisations = await repository.findAll()
+      const organisations = await repository.findAllInAllYears()
 
       expect(organisations.map(({ name }) => name).toSorted()).toStrictEqual([
         'Acme Recycling',
@@ -79,9 +79,9 @@ export const testFindAllBehaviour = (it) => {
         afterYear.seed
       ])
 
-      const organisations = await repository.findAll({
-        year: SEED_ACCREDITATION_YEAR
-      })
+      const organisations = await repository.findAllInYear(
+        SEED_ACCREDITATION_YEAR
+      )
 
       const byName = Object.fromEntries(
         organisations.map((organisation) => [organisation.name, organisation])
@@ -104,9 +104,9 @@ export const testFindAllBehaviour = (it) => {
       )
       const repository = await organisationReadRepositoryServing([seed])
 
-      const [organisation] = await repository.findAll({
-        year: toYear(SEED_ACCREDITATION_YEAR + 1)
-      })
+      const [organisation] = await repository.findAllInYear(
+        toYear(SEED_ACCREDITATION_YEAR + 1)
+      )
 
       expect(
         organisation.registrations[registrationNumber].accreditations

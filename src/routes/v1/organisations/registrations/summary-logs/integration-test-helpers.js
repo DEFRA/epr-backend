@@ -899,7 +899,7 @@ const REPORT_CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
  */
 export const submitReport = async (env, { year, cadence, period }) => {
   const organisation =
-    await env.organisationReadRepository.findByOrganisationNumber(
+    await env.organisationReadRepository.findByOrganisationNumberInAllYears(
       env.reportKey.organisationNumber
     )
   assertPresent(organisation)
