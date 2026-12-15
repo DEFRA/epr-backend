@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { buildMarketInsightsExportArchive } from '#market-insights/application/build-export-archive.js'
 import {
@@ -22,6 +23,16 @@ export const marketInsightsExportZipGet = {
     tags: ['api', 'market-insights'],
     validate: {
       params: monthlyPeriodParamsSchema
+    },
+    plugins: {
+      'hapi-swagger': {
+        produces: ['application/zip'],
+        responses: {
+          [StatusCodes.OK]: {
+            description: 'Zip of CSVs behind the market insights pages'
+          }
+        }
+      }
     }
   },
   /**

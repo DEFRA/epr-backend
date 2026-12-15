@@ -1,6 +1,7 @@
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
 import Boom from '@hapi/boom'
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
@@ -51,6 +52,16 @@ export const summaryLogRecordsCsv = {
       scope: [`+${SCOPES.summaryLogRead}`, `+${SCOPES.organisationRead}`]
     },
     tags: ['api'],
+    plugins: {
+      'hapi-swagger': {
+        produces: ['text/csv'],
+        responses: {
+          [StatusCodes.OK]: {
+            description: 'CSV of the rows committed by the submission'
+          }
+        }
+      }
+    },
     validate: {
       params: Joi.object({
         ...registrationParams,

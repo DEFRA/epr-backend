@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { buildMarketInsightsWorkbook } from '#market-insights/application/build-workbook.js'
 import {
@@ -29,6 +30,14 @@ export const marketInsightsWorkbookGet = {
       query: Joi.object({
         unredacted: Joi.boolean().default(false)
       })
+    },
+    plugins: {
+      'hapi-swagger': {
+        produces: [XLSX_CONTENT_TYPE],
+        responses: {
+          [StatusCodes.OK]: { description: 'Market insights workbook (xlsx)' }
+        }
+      }
     }
   },
   /**

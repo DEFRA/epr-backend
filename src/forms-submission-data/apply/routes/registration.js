@@ -4,6 +4,7 @@ import {
   registrationAndAccreditationPayload
 } from '#forms-submission-data/apply/payload.js'
 import { registrationFactory } from '#forms-submission-data/apply/collections/factories/index.js'
+import { StatusCodes } from 'http-status-codes'
 import { noAuth } from '#openapi/index.js'
 
 const registrationPath = '/v1/apply/registration'
@@ -21,6 +22,9 @@ const registration = {
     plugins: {
       'hapi-swagger': {
         security: noAuth,
+        responses: {
+          [StatusCodes.CREATED]: { description: 'Stored, no content' }
+        },
         validate: { payload: formSubmissionDocumentation }
       }
     },

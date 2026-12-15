@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes'
 import Joi from 'joi'
 
 import {
@@ -23,6 +24,13 @@ export const packagingRecyclingNotesAccept = {
   options: {
     auth: { strategy: 'api-gateway-client' },
     tags: ['api', EXTERNAL_API_TAG],
+    plugins: {
+      'hapi-swagger': {
+        responses: {
+          [StatusCodes.NO_CONTENT]: { description: 'No content' }
+        }
+      }
+    },
     validate: {
       params: Joi.object({
         prnNumber: Joi.string().max(PRN_NUMBER_MAX_LENGTH).required()

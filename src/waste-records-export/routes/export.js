@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { streamCsvExportToReadable } from '../application/stream-csv-export.js'
@@ -38,6 +39,14 @@ export const wasteRecordsExportRoute = {
     validate: {
       // A single registration's export is served by natural key.
       query: exportYearQuery
+    },
+    plugins: {
+      'hapi-swagger': {
+        produces: ['text/csv'],
+        responses: {
+          [StatusCodes.OK]: { description: 'CSV of waste records for the year' }
+        }
+      }
     }
   },
   /**

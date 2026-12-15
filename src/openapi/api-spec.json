@@ -3061,11 +3061,9 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "CSV of waste records for the year",
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -3285,11 +3283,9 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "CSV of waste records for the registration and year",
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -3324,10 +3320,12 @@
         ],
         "tags": ["market-insights"],
         "responses": {
-          "default": {
-            "description": "Successful",
+          "200": {
+            "description": "Market insights workbook (xlsx)",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": { "type": "string" }
+              }
             }
           }
         }
@@ -3466,11 +3464,9 @@
         ],
         "tags": ["market-insights"],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "Zip of CSVs behind the market insights pages",
+            "content": { "application/zip": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -3773,11 +3769,8 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "302": {
+            "description": "Temporary redirect to a signed URL for the uploaded spreadsheet"
           }
         }
       }
@@ -3806,11 +3799,8 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "302": {
+            "description": "Temporary redirect to a signed URL for the uploaded spreadsheet"
           }
         }
       }
@@ -3874,11 +3864,9 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "CSV of incomplete loads for the year",
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -3941,14 +3929,7 @@
           }
         ],
         "tags": ["admin"],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       },
       "patch": {
         "operationId": "patchOrganisationsOrganisationnumberRegistrationsRegistrationnumberOverseassitesOrsidMatchdecision",
@@ -4106,11 +4087,9 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "CSV of incomplete loads for the year",
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -4139,11 +4118,9 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
+          "200": {
+            "description": "CSV of the rows committed by the submission",
+            "content": { "text/csv": { "schema": { "type": "string" } } }
           }
         }
       }
@@ -4375,14 +4352,7 @@
             "required": true
           }
         ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       },
       "patch": {
         "operationId": "patchOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumber",
@@ -4606,14 +4576,7 @@
             "required": true
           }
         ],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       },
       "patch": {
         "operationId": "patchOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumber",
@@ -4886,14 +4849,7 @@
           }
         ],
         "tags": ["admin"],
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       }
     },
     "/v1/apply/accreditation": {
@@ -4907,14 +4863,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "201": { "description": "Stored, no content" } }
       }
     },
     "/v1/apply/organisation": {
@@ -4949,14 +4898,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "201": { "description": "Stored, no content" } }
       }
     },
     "/v1/overseas-sites/imports": {
@@ -4998,14 +4940,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       }
     },
     "/v1/packaging-recycling-notes/{prnNumber}/accept": {
@@ -5027,14 +4962,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       }
     },
     "/v1/public-register/{year}/generate": {
@@ -5112,14 +5040,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "202": { "description": "Accepted, with no body" } }
       }
     },
     "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{year}": {
@@ -5303,14 +5224,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "202": { "description": "Accepted, with no body" } }
       }
     },
     "/v1/organisations/{organisationId}/registrations/{registrationId}/accreditations/{accreditationId}/status-history": {
@@ -5479,14 +5393,7 @@
             }
           }
         },
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "202": { "description": "Accepted, with no body" } }
       }
     },
     "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/request-resubmission": {
@@ -5856,14 +5763,7 @@
     "/v1/overseas-sites/{id}": {
       "delete": {
         "operationId": "deleteV1OverseassitesId",
-        "responses": {
-          "default": {
-            "description": "Successful",
-            "content": {
-              "application/json": { "schema": { "type": "string" } }
-            }
-          }
-        }
+        "responses": { "204": { "description": "No content" } }
       }
     },
     "/organisations/{organisationNumber}/user": {
