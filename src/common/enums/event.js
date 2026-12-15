@@ -37,6 +37,7 @@ export const LOGGING_EVENT_ACTIONS = {
   SUMMARY_LOG_VALIDATION_COMPLETED: 'summary_log_validation_completed',
   WASTE_BALANCE_UPDATED: 'waste_balance_updated',
   REPORT_RESPONSE_SCHEMA_VIOLATION: 'report_response_schema_violation',
+  RESPONSE_SCHEMA_VIOLATION: 'response_schema_violation',
   LEGACY_STALE_SHAPE_NORMALISED: 'legacy_stale_shape_normalised'
 }
 
