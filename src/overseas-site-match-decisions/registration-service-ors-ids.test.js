@@ -253,6 +253,60 @@ describe('setRegistrationServiceOrsIds', () => {
     }
   )
 
+  it("turns a 409 that names only the domain model's broken rule into a refusal for that rule", async () => {
+    serveOrsIds(() =>
+      problemResponse(409, {
+        title: 'The change breaks a rule of the domain model.',
+        status: 409,
+        rule: 'YearAlreadyAccredited'
+      })
+    )
+
+    const refusal = await failureOf(
+      setRegistrationServiceOrsIds(config, call, { dryRun: false })
+    )
+
+    expect(refusal).toStrictEqual(
+      new RegistrationServiceRefusal({
+        status: 409,
+        title: 'The change breaks a rule of the domain model.',
+        problems: [
+          {
+            code: 'YearAlreadyAccredited',
+            detail: 'The change breaks a rule of the domain model.'
+          }
+        ]
+      })
+    )
+  })
+
+  it('turns a 503 that says corrections are unavailable into a refusal', async () => {
+    const problem = {
+      code: 'alignment_unavailable',
+      detail:
+        'ORS IDs can only be corrected while legacy and the domain model are written together.'
+    }
+    serveOrsIds(() =>
+      problemResponse(503, {
+        title: 'The ORS IDs could not be corrected',
+        status: 503,
+        errors: [problem]
+      })
+    )
+
+    const refusal = await failureOf(
+      setRegistrationServiceOrsIds(config, call, { dryRun: false })
+    )
+
+    expect(refusal).toStrictEqual(
+      new RegistrationServiceRefusal({
+        status: 503,
+        title: 'The ORS IDs could not be corrected',
+        problems: [problem]
+      })
+    )
+  })
+
   it('fails without a refusal on a concurrent change, which is to be sent again', async () => {
     serveOrsIds(() =>
       problemResponse(409, {
@@ -306,7 +360,7 @@ describe('setRegistrationServiceOrsIds', () => {
     )
   })
 
-  it.for([401, 403, 500, 502])(
+  it.for([401, 403, 500, 502, 503])(
     'fails without a refusal on a %i, which is not the request at fault',
     async (status) => {
       serveOrsIds(() =>

@@ -141,6 +141,49 @@ const refusedErrors = [
   }
 ]
 
+/** Refusals the registration service gives only when asked to apply. */
+const refusalsOfARealRun = [
+  {
+    given: "that breaks a rule of the registration service's domain model",
+    respond: () =>
+      problemResponse(409, {
+        title: 'The change breaks a rule of the domain model.',
+        status: 409,
+        rule: 'YearAlreadyAccredited'
+      }),
+    problem: {
+      code: 'YearAlreadyAccredited',
+      detail: 'The change breaks a rule of the domain model.'
+    }
+  },
+  {
+    given: 'while the registration service cannot correct ORS IDs',
+    respond: () =>
+      problemResponse(503, {
+        title: 'The ORS IDs could not be corrected',
+        status: 503,
+        errors: [
+          {
+            code: 'alignment_unavailable',
+            detail: 'ORS IDs cannot be corrected now.'
+          }
+        ]
+      }),
+    problem: {
+      code: 'alignment_unavailable',
+      detail: 'ORS IDs cannot be corrected now.'
+    }
+  }
+]
+
+/** @param {{ code: string, detail: string }} problem */
+const refusedErrorOf = ({ code, detail }) => ({
+  status: '422',
+  code: 'registration-service-refused',
+  title: 'The registration service refused the correction',
+  detail: `${code}: ${detail}`
+})
+
 const unknownOutcome = {
   status: '502',
   code: 'registration-service-failed',
@@ -439,6 +482,35 @@ describe('POST /ors-id-corrections', () => {
     })
   })
 
+  it.for(refusalsOfARealRun)(
+    'passes on the refusal of a new request $given, and records it',
+    async ({ respond, problem }) => {
+      const requests = serveOrsIds(mswServer, respond)
+      const { server, repository } = await createServerWithRecords()
+
+      const response = await server.inject({
+        ...postRequest(documentOf()),
+        ...asServiceMaintainerWrite(person)
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+      expect(jsonApiBodyOf(response)).toStrictEqual({
+        errors: [refusedErrorOf(problem)]
+      })
+      expect(await repository.find(siteKey('004'))).toStrictEqual({
+        ...siteKey('004'),
+        application: {
+          status: 'refused',
+          requestId: (await bodyOf(requests[0])).requestId,
+          moves,
+          appliedBy: person,
+          appliedAt: now,
+          problems: [problem]
+        }
+      })
+    }
+  )
+
   it.for([
     {
       given: 'fails',
@@ -551,6 +623,29 @@ describe('POST /ors-id-corrections', () => {
         application: pendingSentEarlier
       })
     })
+
+    it.for(refusalsOfARealRun)(
+      'passes on the refusal of the request sent again $given, and keeps it pending',
+      async ({ respond, problem }) => {
+        serveOrsIds(mswServer, respond)
+        const { server, repository } = await createServerWithRecords()
+        await storePendingSentEarlier(repository)
+
+        const response = await server.inject({
+          ...postRequest(documentOf()),
+          ...asServiceMaintainerWrite(person)
+        })
+
+        expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+        expect(jsonApiBodyOf(response)).toStrictEqual({
+          errors: [refusedErrorOf(problem)]
+        })
+        expect(await repository.find(siteKey('004'))).toStrictEqual({
+          ...siteKey('004'),
+          application: pendingSentEarlier
+        })
+      }
+    )
 
     it('answers 502 and keeps it pending when the registration service fails again', async () => {
       serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))

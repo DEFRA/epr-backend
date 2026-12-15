@@ -23,8 +23,8 @@ import { getTracingHeaderName } from '#common/helpers/request-tracing.js'
  */
 
 /**
- * The registration service's refusal of a request it found at fault, such as
- * one that would give two sites the same ORS ID. It changed nothing.
+ * The registration service's refusal of a request, such as one that would give
+ * two sites the same ORS ID. It changed nothing.
  */
 export class RegistrationServiceRefusal extends Error {
   /**
@@ -43,12 +43,13 @@ export class RegistrationServiceRefusal extends Error {
   }
 }
 
-/** The statuses with which the registration service finds the request at fault. */
+/** The statuses with which the registration service can refuse a request. */
 const REFUSAL_STATUSES = new Set([
   StatusCodes.BAD_REQUEST,
   StatusCodes.NOT_FOUND,
   StatusCodes.CONFLICT,
-  StatusCodes.UNPROCESSABLE_ENTITY
+  StatusCodes.UNPROCESSABLE_ENTITY,
+  StatusCodes.SERVICE_UNAVAILABLE
 ])
 
 /**
@@ -56,6 +57,13 @@ const REFUSAL_STATUSES = new Set([
  * applied. It changed nothing, and the same request is to be sent again.
  */
 const CONCURRENT_CHANGE = 'concurrent_change'
+
+/**
+ * The problem a 503 names when the registration service is not set up to
+ * correct ORS IDs. It changed nothing, and sending the request again fails the
+ * same way until its settings change.
+ */
+const ALIGNMENT_UNAVAILABLE = 'alignment_unavailable'
 
 /**
  * The registration service asks callers to ignore fields they do not know, and
@@ -70,6 +78,12 @@ const problemSchema = Joi.object({
 const refusalSchema = Joi.object({
   title: Joi.string().required(),
   errors: Joi.array().items(problemSchema).min(1).required()
+}).unknown(true)
+
+/** A refusal that names only the rule of the domain model the request breaks. */
+const brokenRuleSchema = Joi.object({
+  title: Joi.string().required(),
+  rule: Joi.string().required()
 }).unknown(true)
 
 const resultSchema = Joi.object({
@@ -107,30 +121,53 @@ const toProblem = ({ code, detail, orsIds }) => ({
 })
 
 /**
+ * The title and problems an answer gives, or `null` where it gives none.
+ *
+ * @param {unknown} answer
+ * @returns {{ title: string, problems: RegistrationServiceProblem[] } | null}
+ */
+const problemsIn = (answer) => {
+  const listed = refusalSchema.validate(answer)
+  if (!listed.error) {
+    const { title, errors } = listed.value
+    return { title, problems: errors.map(toProblem) }
+  }
+  const broken = brokenRuleSchema.validate(answer)
+  if (!broken.error) {
+    const { title, rule } = broken.value
+    return { title, problems: [{ code: rule, detail: title }] }
+  }
+  return null
+}
+
+/**
+ * Whether the problems, given with one of the statuses of a refusal, say the
+ * registration service would refuse the same request again.
+ *
+ * @param {number} status
+ * @param {RegistrationServiceProblem[]} problems
+ */
+const isRefusal = (status, problems) =>
+  status === StatusCodes.SERVICE_UNAVAILABLE
+    ? problems.every(({ code }) => code === ALIGNMENT_UNAVAILABLE)
+    : problems.every(({ code }) => code !== CONCURRENT_CHANGE)
+
+/**
  * @param {Response} response
  * @returns {Promise<RegistrationServiceRefusal | null>}
  */
 const refusalOf = async (response) => {
+  const { status, headers } = response
   if (
-    !REFUSAL_STATUSES.has(response.status) ||
-    !response.headers.get('content-type')?.includes('json')
+    !REFUSAL_STATUSES.has(status) ||
+    !headers.get('content-type')?.includes('json')
   ) {
     return null
   }
-  const { value, error } = refusalSchema.validate(await response.json())
-  if (error) {
-    return null
-  }
-  /** @type {{ title: string, errors: RegistrationServiceProblem[] }} */
-  const refusal = value
-  if (refusal.errors.some(({ code }) => code === CONCURRENT_CHANGE)) {
-    return null
-  }
-  return new RegistrationServiceRefusal({
-    status: response.status,
-    title: refusal.title,
-    problems: refusal.errors.map(toProblem)
-  })
+  const given = problemsIn(await response.json())
+  return given && isRefusal(status, given.problems)
+    ? new RegistrationServiceRefusal({ status, ...given })
+    : null
 }
 
 /**
@@ -169,9 +206,9 @@ const toResult = ({ pairs, released, warnings, applications }) => ({
  * `dryRun` asks what that would change. Sending a request again with the same
  * `requestId` returns what the registration service did with it the first
  * time. Fails with a `RegistrationServiceRefusal` where the registration
- * service finds the request at fault and changed nothing, and with an `Error`
- * where it fails for any other reason or does not answer within `timeoutMs`,
- * when the same request is to be sent again.
+ * service refuses the request and changed nothing, and with an `Error` where
+ * it fails for any other reason or does not answer within `timeoutMs`, when
+ * the same request is to be sent again.
  *
  * @param {RegAccredApiConfig} config
  * @param {OrsIdCorrectionCall} call
