@@ -15,6 +15,8 @@ describe(`GET ${OPENAPI_PATH}`, () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toMatch(/^application\/json/)
-    expect(response.payload).toBe(readFileSync('src/openapi/v1.json', 'utf8'))
+    expect(response.payload).toBe(
+      readFileSync('src/openapi/api-spec.json', 'utf8')
+    )
   })
 })
