@@ -8,7 +8,7 @@ import { resubmissionReasonsFor } from './resubmission-reasons.js'
 /**
  * @import { Report } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
  */
 
 const LEDGER_ID = {

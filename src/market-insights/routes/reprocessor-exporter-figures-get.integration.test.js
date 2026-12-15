@@ -57,7 +57,7 @@ const januaryToFebruary2026 = januaryToFebruary2026For(
  * latest-submission collapse is exercised against the stored projection.
  */
 const it =
-  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb }>} */ (
+  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb, laggingStores: Pick<LaggingStores, 'settled'> }>} */ (
     mongoIt.extend({
       server: [
         async (/** @type {{ db: string }} */ { db }, use) => {
@@ -103,8 +103,9 @@ const { regulatorToken, nonServiceMaintainerUserToken } = entraIdMockAuthTokens
  * of the same adapters the route reads back through.
  *
  * @param {TestServerWithRealDb['repositories']} repositories
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repositories' stores
  */
-const submitJanuaryTwice = async (repositories) => {
+const submitJanuaryTwice = async (repositories, laggingStores) => {
   const { reportKey } = await insertAccreditedOperator(
     repositories.organisationAdministrationRepository
   )
@@ -115,7 +116,7 @@ const submitJanuaryTwice = async (repositories) => {
     period: 1
   }
 
-  await buildSubmittedReport(repositories.reportsRepository, {
+  await buildSubmittedReport(repositories.reportsRepository, laggingStores, {
     ...january,
     prn: {
       issuedTonnage: 80,
@@ -124,7 +125,7 @@ const submitJanuaryTwice = async (repositories) => {
       averagePricePerTonne: 533.33
     }
   })
-  await buildSubmittedReport(repositories.reportsRepository, {
+  await buildSubmittedReport(repositories.reportsRepository, laggingStores, {
     ...january,
     submissionNumber: 2,
     recyclingActivity: {
@@ -160,9 +161,10 @@ describe(`GET ${marketInsightsReprocessorExporterFiguresPath} (integration)`, ()
   )
 
   it('serves the latest submission of each period up to the requested one to a regulator holding market-data.read', async ({
-    server
+    server,
+    laggingStores
   }) => {
-    await submitJanuaryTwice(server.repositories)
+    await submitJanuaryTwice(server.repositories, laggingStores)
 
     const response = await server.inject({
       method: 'GET',
@@ -208,8 +210,11 @@ describe(`GET ${marketInsightsReprocessorExporterFiguresPath} (integration)`, ()
     expect(months['2026-01'].figures.wood.exporter.tonnageExported).toBe(0)
   })
 
-  it('refuses a caller holding no market-data.read', async ({ server }) => {
-    await submitJanuaryTwice(server.repositories)
+  it('refuses a caller holding no market-data.read', async ({
+    server,
+    laggingStores
+  }) => {
+    await submitJanuaryTwice(server.repositories, laggingStores)
 
     const response = await server.inject({
       method: 'GET',
@@ -239,25 +244,30 @@ describe(`GET ${marketInsightsNationReprocessorExporterFiguresPath} (integration
   )
 
   it('serves the registrations submitted to the Environment Agency alone, from the documents the UK figures read', async ({
-    server
+    server,
+    laggingStores
   }) => {
-    await submitJanuaryTwice(server.repositories)
+    await submitJanuaryTwice(server.repositories, laggingStores)
     const welsh = await insertAccreditedOperator(
       server.repositories.organisationAdministrationRepository,
       REGULATOR.NRW
     )
-    await buildSubmittedReport(server.repositories.reportsRepository, {
-      ...welsh.reportKey,
-      year: toYear(2026),
-      cadence: 'monthly',
-      period: 1,
-      prn: {
-        issuedTonnage: 1000,
-        freeTonnage: 0,
-        totalRevenue: 100000,
-        averagePricePerTonne: 100
+    await buildSubmittedReport(
+      server.repositories.reportsRepository,
+      laggingStores,
+      {
+        ...welsh.reportKey,
+        year: toYear(2026),
+        cadence: 'monthly',
+        period: 1,
+        prn: {
+          issuedTonnage: 1000,
+          freeTonnage: 0,
+          totalRevenue: 100000,
+          averagePricePerTonne: 100
+        }
       }
-    })
+    )
 
     const [england, uk] = await Promise.all(
       [englandFiguresPath, marketInsightsReprocessorExporterFiguresPath].map(
@@ -301,3 +311,5 @@ describe(`GET ${marketInsightsNationReprocessorExporterFiguresPath} (integration
     )
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

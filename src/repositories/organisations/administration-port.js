@@ -29,8 +29,8 @@
  * may use this port.
  *
  * @typedef {Object} OrganisationAdministrationRepository
- * @property {(organisation: Omit<Organisation, 'status'>) => Promise<void>} insert
- * @property {(id: string, version: number, replacement: OrganisationReplacement) => Promise<number>} replace - Replace the organisation at `version`, and return the version written. Throws 404 when it does not exist and 409 when it is at another version
+ * @property {(organisation: Omit<Organisation, 'status'>) => Promise<number>} insert - Write a new organisation, and return the version written. Throws 409 when one with this id exists
+ * @property {(id: string, version: number, replacement: OrganisationReplacement) => Promise<Organisation>} replace - Replace the organisation at `version`, and return it as written, with its new version. Throws 404 when it does not exist and 409 when it is at another version
  * @property {(organisationNumbers: OrganisationNumber[]) => Promise<Organisation[]>} findByOrganisationNumbers - Find the organisations holding these numbers
  * @property {(id: string, minimumVersion?: number) => Promise<Organisation>} findById
  * @property {(organisationId: string, registrationId: string, minimumOrgVersion?: number) => Promise<Registration>} findRegistrationById

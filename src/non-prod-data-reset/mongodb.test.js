@@ -32,8 +32,10 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { createSummaryLogsRepository } from '#summary-logs/repository/mongodb.js'
+import {
+  summaryLogFactory,
+  createSummaryLogsRepository
+} from '#summary-logs/test-support.js'
 import {
   buildSystemLog,
   createMongoSystemLogsRepository
@@ -41,9 +43,9 @@ import {
 import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  createMongoSummaryLogRowStatesRepository
 } from '#waste-records/test-support.js'
-import { createMongoSummaryLogRowStatesRepository } from '#waste-records/repository/mongodb.js'
 
 import { config } from '#root/config.js'
 import { createNonProdDataReset } from './mongodb.js'

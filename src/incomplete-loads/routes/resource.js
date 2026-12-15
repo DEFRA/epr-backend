@@ -46,6 +46,11 @@ export const checkPath = (accredited) =>
     year: '{year}'
   })
 
+const RECORDS = '/records.csv'
+
+/** @param {boolean} accredited */
+export const recordsPath = (accredited) => `${checkPath(accredited)}${RECORDS}`
+
 /**
  * Names the accreditation slot rather than the accreditation, which an empty
  * slot lacks, so the id is the same in every state and never another kind's.
@@ -74,7 +79,7 @@ export const toResource = (key, status) => {
     links: {
       self,
       ...(status === INCOMPLETE_LOADS_STATUS.AVAILABLE && {
-        records: `${self}/records.csv`
+        records: `${self}${RECORDS}`
       })
     },
     attributes: { status }
@@ -99,20 +104,19 @@ export const checkResponseSchema = Joi.object({
 })
 
 /**
- * Hapi always gives a failed validation's error.
- *
  * @param {unknown} _request
  * @param {unknown} _h
- * @param {ValidationFailure | undefined} error
+ * @param {ValidationFailure} failure
+ * @returns {never}
  */
-export const refuseInvalidRequest = (_request, _h, error) => {
-  throw failedPartOf(error) === 'query'
-    ? unsupportedQuery(error)
+export const refuseInvalidRequest = (_request, _h, failure) => {
+  throw failedPartOf(failure) === 'query'
+    ? unsupportedQuery(failure)
     : jsonApiFailure(StatusCodes.BAD_REQUEST, [
         {
           code: 'invalid-path',
           title: "The path does not name a registration's stream for a year",
-          detail: /** @type {Error} */ (error).message
+          detail: failure.message
         }
       ])
 }

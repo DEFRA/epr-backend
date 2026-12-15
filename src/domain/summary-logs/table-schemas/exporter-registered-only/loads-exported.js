@@ -18,10 +18,12 @@ import {
   isDateNoLaterThan,
   isNo,
   isYes,
-  ANSWERED_LATER_ON_LINKED_ROW
+  ANSWERED_LATER_ON_LINKED_ROW,
+  CHARACTER_LIMIT,
+  characterLimitSchemas
 } from '../shared/index.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
 const ALL_FIELDS = Object.values(FIELDS)
@@ -42,6 +44,23 @@ export const LOADS_EXPORTED = {
     processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
     rowIdField: FIELDS.ROW_ID
   }),
+
+  /** Headings of the 2026 template (V2.1). */
+  identifyingColumns: Object.freeze([
+    { field: FIELDS.ROW_ID, heading: 'Row ID' },
+    {
+      field: FIELDS.TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED,
+      heading:
+        'Tonnage of UK packaging waste exported (Recyclable proportion only)'
+    },
+    { field: FIELDS.DATE_OF_EXPORT, heading: 'Date of export' },
+    { field: FIELDS.OSR_ID, heading: "Registered overseas reprocessor's ID" },
+    {
+      field: FIELDS.CONTAINER_NUMBER,
+      heading:
+        'Container or trailer number, or IMO vessel number if bulk shipment'
+    }
+  ]),
 
   /**
    * VAL008: All columns that must be present in the uploaded file
@@ -134,15 +153,18 @@ export const LOADS_EXPORTED_2027 = {
       FIELDS.WAS_THE_WASTE_REFUSED,
       FIELDS.WAS_THE_WASTE_STOPPED,
       FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
-      // No report reads them, so a linked row may give what the 2026 row left blank
       FIELDS.OSR_NAME,
       FIELDS.OSR_COUNTRY,
       FIELDS.CUSTOMS_CODES,
-      FIELDS.CONTAINER_NUMBER
+      FIELDS.CONTAINER_NUMBER,
+      // The 2026 template has no column for these, so only the linked row can give them
+      LOADS_EXPORTED_FIELDS_2027.EXIT_PORT,
+      LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID
     ],
     mayDifferBeforeCorrectionDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
     dateOfExportField: FIELDS.DATE_OF_EXPORT,
+    previousYearTable: LOADS_EXPORTED,
     prefilledOnLinkedRow: {},
     completeConditionsMetBy,
     requiredOnPreviousYearRow: [
@@ -162,6 +184,16 @@ export const LOADS_EXPORTED_2027 = {
       ROW_ID_MINIMUMS.LOADS_EXPORTED
     ).optional(),
     [LOADS_EXPORTED_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
-    [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema()
+    [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
+    ...characterLimitSchemas(
+      {
+        [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
+        [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE
+      },
+      {
+        [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
+        [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
+      }
+    )
   })
 }

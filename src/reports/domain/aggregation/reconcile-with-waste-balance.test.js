@@ -7,7 +7,7 @@ import {
   toDecimal,
   toNumber
 } from '#common/helpers/decimal-utils.js'
-import { coerceTonnagesForStorage } from '#waste-records/application/coerce-tonnages-for-storage.js'
+import { coerceTonnagesForStorage } from '#waste-records/index.js'
 import { toRoundedTonnage } from '#common/helpers/rounded-tonnage.js'
 import { groupAndSum } from './helpers.js'
 

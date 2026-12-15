@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { classifyByPeriodStatus } from './period-status.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { recordKey } from '#domain/waste-records/record-key.js'
+import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 import { MAX_ROWS_PER_BUCKET } from '#domain/summary-logs/loads-by-period-status-schema.js'
 import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
 import { RECORD_CHANGE } from './record-change.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {PeriodicReport} from '#reports/repository/port.js' */
-/** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
 /** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {RecordChange} from './record-change.js' */

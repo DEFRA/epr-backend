@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { ADMIN_ROLES } from '#common/helpers/auth/constants.js'
 import { ORGANISATION_STATUS } from '#domain/organisations/model.js'
 import {
@@ -6,7 +7,6 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createTestServer } from '#test/create-test-server.js'
 import {
   asServiceMaintainerRead,
@@ -61,14 +61,16 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
   let organisationAdministrationRepository
 
   beforeAll(async () => {
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -166,8 +168,7 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
 
         // buildApprovedOrg leaves the org at version 2; the unlink replace
         // bumps it to version 3.
-        const unlinkedOrg = await waitForVersion(
-          organisationAdministrationRepository,
+        const unlinkedOrg = await organisationAdministrationRepository.findById(
           org.id,
           3
         )
@@ -193,6 +194,7 @@ describe('DELETE /organisations/{organisationNumber}/link', () => {
 
         const { unlinkedOrg } = await performUnlink()
 
+        await server.laggingStores.timePassesBetweenRequests()
         const systemLogsResponse = await server.inject({
           method: 'GET',
           url: `/v1/system-logs/search?organisationNumber=${unlinkedOrg.organisationNumber}`,

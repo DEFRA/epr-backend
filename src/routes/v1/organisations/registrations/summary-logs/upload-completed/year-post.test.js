@@ -17,12 +17,12 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockRecordStatusTransition = vi.fn()
 
@@ -84,7 +84,9 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   let summaryLogsWorker
 
   beforeAll(async () => {
-    const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+    const laggingStores = createLaggingStores()
+    const summaryLogsRepositoryFactory =
+      createInMemorySummaryLogsRepository(laggingStores)
     summaryLogsRepository = summaryLogsRepositoryFactory(createMockLogger())
 
     summaryLogsWorker = {
@@ -92,6 +94,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     }
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         summaryLogsRepository: summaryLogsRepositoryFactory,
         organisationReadRepository: testReadOrganisationRepository()
@@ -122,7 +125,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog).toMatchObject({
       status: SUMMARY_LOG_STATUS.VALIDATING,
       year: 2026,
@@ -134,7 +137,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     expect(stored.summaryLog).not.toHaveProperty('registrationId')
     expect(stored.summaryLog.validatedAgainstSummaryLogId).toBeDefined()
 
-    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId)
+    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId, 1)
     expect(mockRecordStatusTransition).toHaveBeenCalledWith({
       status: SUMMARY_LOG_STATUS.VALIDATING
     })
@@ -150,12 +153,14 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     let accreditedSummaryLogsRepository
 
     beforeAll(async () => {
+      const laggingStores = createLaggingStores()
       const accreditedSummaryLogsRepositoryFactory =
-        createInMemorySummaryLogsRepository()
+        createInMemorySummaryLogsRepository(laggingStores)
       accreditedSummaryLogsRepository =
         accreditedSummaryLogsRepositoryFactory(createMockLogger())
 
       accreditedServer = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: accreditedSummaryLogsRepositoryFactory,
           organisationReadRepository: createInMemoryOrganisationReadRepository([
@@ -223,8 +228,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         const response = await completeAccreditedUpload(year, summaryLogId)
 
         expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-        const stored = await waitForVersion(
-          accreditedSummaryLogsRepository,
+        const stored = await accreditedSummaryLogsRepository.findById(
           summaryLogId,
           1
         )
@@ -238,6 +242,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       const response = await completeAccreditedUpload(2028, summaryLogId)
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      await accreditedServer.laggingStores.timePassesBetweenRequests()
       expect(
         await accreditedSummaryLogsRepository.findById(summaryLogId)
       ).toBeNull()
@@ -261,6 +266,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+      await server.laggingStores.timePassesBetweenRequests()
       expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     }
   )
@@ -287,7 +293,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const stored = await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    const stored = await summaryLogsRepository.findById(summaryLogId, 1)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.PREPROCESSING)
     expect(summaryLogsWorker.validate).not.toHaveBeenCalled()
   })
@@ -312,7 +318,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         numberOfRejectedFiles: 0
       }
     })
-    await waitForVersion(summaryLogsRepository, summaryLogId, 1)
+    await server.laggingStores.timePassesBetweenRequests()
 
     const response = await server.inject({
       method: 'POST',
@@ -321,9 +327,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.ACCEPTED)
-    const updated = await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+    const updated = await summaryLogsRepository.findById(summaryLogId, 2)
     expect(updated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
     expect(updated.summaryLog.year).toBe(2026)
+    expect(summaryLogsWorker.validate).toHaveBeenCalledWith(summaryLogId, 2)
   })
 
   it('returns 422 for an invalid year', async () => {
@@ -375,8 +382,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
 
         expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-        const { summaryLog } = await waitForVersion(
-          summaryLogsRepository,
+        const { summaryLog } = await summaryLogsRepository.findById(
           summaryLogId,
           1
         )
@@ -412,6 +418,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED)
+    await server.laggingStores.timePassesBetweenRequests()
     expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     expect(summaryLogsWorker.validate).not.toHaveBeenCalled()
   })
@@ -461,6 +468,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         url: uploadCompletedUrl(2026, summaryLogId),
         payload: callbackByFileStatus[firstFileStatus]
       })
+      await server.laggingStores.timePassesBetweenRequests()
       const second = await server.inject({
         method: 'POST',
         url: uploadCompletedUrl(2026, summaryLogId),

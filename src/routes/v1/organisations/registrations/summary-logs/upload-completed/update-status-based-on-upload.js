@@ -95,6 +95,7 @@ const validatedAgainstSummaryLogIdFor = async (
  * @param {SummaryLogId} summaryLogId
  * @param {SummaryLogUpload} upload
  * @param {UploadLocation} location
+ * @returns {Promise<number>} The version written
  */
 const insertNewSummaryLog = async (
   summaryLogsRepository,
@@ -117,7 +118,7 @@ const insertNewSummaryLog = async (
     summaryLog.validatedAgainstSummaryLogId = validatedAgainstSummaryLogId
   }
 
-  await summaryLogsRepository.insert(summaryLogId, summaryLog)
+  return summaryLogsRepository.insert(summaryLogId, summaryLog)
 }
 
 /**
@@ -126,7 +127,8 @@ const insertNewSummaryLog = async (
  * @param {SummaryLogUpload} upload
  * @param {TypedLogger} logger
  * @param {UploadLocation} location
- * @returns {Promise<string>} The new status
+ * @returns {Promise<{ status: string, version: number }>} The new status,
+ *   and the version of the write that set it
  */
 export const updateStatusBasedOnUpload = async (
   summaryLogsRepository,
@@ -162,15 +164,21 @@ export const updateStatusBasedOnUpload = async (
     }
 
     const updates = buildSummaryLogData(upload, summaryLog.file)
-    await summaryLogsRepository.update(summaryLogId, version, updates)
-  } else {
-    await insertNewSummaryLog(
+    const written = await summaryLogsRepository.update(
+      summaryLogId,
+      version,
+      updates
+    )
+    return { status: newStatus, version: written.version }
+  }
+
+  return {
+    status: newStatus,
+    version: await insertNewSummaryLog(
       summaryLogsRepository,
       summaryLogId,
       upload,
       location
     )
   }
-
-  return newStatus
 }

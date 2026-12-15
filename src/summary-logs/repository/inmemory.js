@@ -7,7 +7,10 @@ import {
   SUMMARY_LOG_STATUS
 } from '#domain/summary-logs/status.js'
 import Boom from '@hapi/boom'
-import { createLaggingStore } from '#common/helpers/lagging-store.js'
+import {
+  createLaggingStores,
+  readSecondaryAtMinimumVersion
+} from '#common/helpers/lagging-store.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { keyedBy, submittedKeyedBy } from './natural-keys.js'
 import { readStoredSummaryLog } from './stored-accreditation.js'
@@ -29,12 +32,14 @@ const insert = (store) => async (id, summaryLog) => {
     throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
   }
 
+  const version = 1
   store.write((primary) =>
     primary.set(validatedId, {
-      version: 1,
+      version,
       summaryLog: structuredClone(validatedSummaryLog)
     })
   )
+  return version
 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */
@@ -63,17 +68,15 @@ const update = (store, logger) => async (id, version, updates) => {
     throw Boom.conflict(conflictError.message)
   }
 
-  const written = existing.version + 1
-  store.write((primary) =>
-    primary.set(validatedId, {
-      version: written,
-      summaryLog: structuredClone({
-        ...existing.summaryLog,
-        ...validatedUpdates
-      })
-    })
-  )
-  return written
+  const written = {
+    version: existing.version + 1,
+    summaryLog: { ...existing.summaryLog, ...validatedUpdates }
+  }
+  store.write((primary) => primary.set(validatedId, structuredClone(written)))
+  return {
+    version: written.version,
+    summaryLog: fromStored(validatedId, written.summaryLog)
+  }
 }
 
 /**
@@ -102,9 +105,31 @@ const holdingFile = (secondary, fileId) =>
   [...secondary].find(([, held]) => held?.summaryLog?.file?.id === fileId) ?? []
 
 /** @param {LaggingStore<SummaryLogStore>} store */
-const findById = (store) => async (/** @type {SummaryLogId} */ id) => {
-  const validatedId = validateId(id)
-  return toVersion(validatedId, store.secondary().get(validatedId))
+const findById = (store) => {
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @returns {Promise<SummaryLogVersion | null>}
+   */
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @param {number} minimumVersion
+   * @returns {Promise<SummaryLogVersion>}
+   */
+  /**
+   * @param {SummaryLogId} id
+   * @param {number} [minimumVersion]
+   */
+  async function findSummaryLogById(id, minimumVersion) {
+    const validatedId = validateId(id)
+    return readSecondaryAtMinimumVersion(
+      store,
+      () => toVersion(validatedId, store.secondary().get(validatedId)),
+      minimumVersion
+    )
+  }
+  return findSummaryLogById
 }
 
 /** @param {LaggingStore<SummaryLogStore>} store */
@@ -122,7 +147,7 @@ const findByFileId =
  * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
- * @import { LaggingStore } from '#common/helpers/lagging-store.js'
+ * @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js'
  *
  * @typedef {{ version: number, summaryLog: StoredSummaryLog }} StoredVersion
  * @typedef {Map<SummaryLogId, StoredVersion>} SummaryLogStore
@@ -377,11 +402,15 @@ const transitionToSubmittingExclusive = (store) => async (logId) => {
  * Create an in-memory summary logs repository, whose reads lag every write as
  * reads from a MongoDB secondary do.
  *
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {import('./port.js').SummaryLogsRepositoryFactory}
  */
-export const createInMemorySummaryLogsRepository = () => {
+export const createInMemorySummaryLogsRepository = (
+  laggingStores = createLaggingStores()
+) => {
   /** @type {LaggingStore<SummaryLogStore>} */
-  const store = createLaggingStore(new Map())
+  const store = laggingStores.createStore(new Map())
 
   return (logger) => ({
     insert: insert(store),

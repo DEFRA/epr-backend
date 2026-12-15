@@ -1,4 +1,4 @@
-import { coerceTonnagesForStorage } from '#waste-records/application/coerce-tonnages-for-storage.js'
+import { coerceTonnagesForStorage } from '#waste-records/index.js'
 
 /**
  * @import { ReportableWasteRecordState } from './aggregate-report-detail.js'

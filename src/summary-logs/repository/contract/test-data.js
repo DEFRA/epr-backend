@@ -14,7 +14,7 @@ import { hashClassificationContext } from '#application/summary-logs/classificat
 import { registrationForSummaryLog } from '#application/summary-logs/registration-for-summary-log.js'
 import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#domain/summary-logs/affected-later-year-rows-schema.js' */

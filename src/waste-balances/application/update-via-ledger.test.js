@@ -9,7 +9,7 @@ import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js
 import { logger } from '#common/helpers/logging/logger.js'
 import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 vi.mock('@defra/cdp-auditing', () => ({
   audit: vi.fn()
@@ -50,12 +50,15 @@ const totalsOf = (creditTotal) => ({ creditTotal, decemberCreditTotal: 0 })
 
 describe('performUpdateViaLedger', () => {
   let ledgerRepository
+  let laggingStores
   let systemLogsRepository
   let commitSummaryLogSubmittedEvent
 
   beforeEach(async () => {
     ledgerRepository = createInMemoryLedgerRepository()()
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    laggingStores = createLaggingStores()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(laggingStores)(logger)
     commitSummaryLogSubmittedEvent = createWasteBalanceService(
       ledgerRepository,
       systemLogsRepository
@@ -121,7 +124,7 @@ describe('performUpdateViaLedger', () => {
 
       const latest = await ledgerRepository.findLatestInLedger(ledgerId)
 
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(1)
       const [entry] = systemLogs
@@ -143,7 +146,7 @@ describe('performUpdateViaLedger', () => {
     it("lists the entry in its organisation's system log", async () => {
       await submit('log-A', 100)
 
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({
         organisationNumber,
         limit: 10
@@ -165,7 +168,7 @@ describe('performUpdateViaLedger', () => {
       expect(latest.number).toBe(1)
       expect(latest.payload.creditTotal).toBe(100)
 
-      await timePassesBetweenRequests()
+      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(0)
     })

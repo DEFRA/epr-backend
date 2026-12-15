@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import crypto from 'node:crypto'
 import {
   ORGANISATION_STATUS,
@@ -10,7 +11,6 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { generateValidTokenWith } from '#vite/helpers/create-defra-id-test-tokens.js'
@@ -97,14 +97,16 @@ describe('POST /organisations/{organisationNumber}/link', () => {
   const { VALID_FROM } = getValidDateRange()
 
   beforeAll(async () => {
+    const laggingStores = createLaggingStores()
     const organisationsRepositoryFactory =
-      createInMemoryOrganisationsRepository([])
+      createInMemoryOrganisationsRepository([], laggingStores)
     organisationAdministrationRepository = organisationsRepositoryFactory()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationAdministrationRepository: organisationsRepositoryFactory,
-        systemLogsRepository: createInMemorySystemLogsRepository()
+        systemLogsRepository: createInMemorySystemLogsRepository(laggingStores)
       }
     })
   })
@@ -204,7 +206,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           const org = buildOrganisation(submitterContactDetails(userEmailOnOrg))
           await organisationAdministrationRepository.insert(org)
 
-          await organisationAdministrationRepository.replace(
+          const replaced = await organisationAdministrationRepository.replace(
             org.id,
             org.version,
             prepareOrgUpdate(org, {
@@ -231,10 +233,9 @@ describe('POST /organisations/{organisationNumber}/link', () => {
             })
           )
 
-          await waitForVersion(
-            organisationAdministrationRepository,
+          await organisationAdministrationRepository.findById(
             org.id,
-            org.version + 1
+            replaced.version
           )
 
           const response = await performLink(org, defraIdJwtToken)
@@ -255,10 +256,12 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(firstLinkResponse.statusCode).toBe(StatusCodes.OK)
 
+        await server.laggingStores.timePassesBetweenRequests()
         const unlinkResponse = await performUnlink(approvedOrg)
 
         expect(unlinkResponse.statusCode).toBe(StatusCodes.NO_CONTENT)
 
+        await server.laggingStores.timePassesBetweenRequests()
         const secondLinkResponse = await performLink(approvedOrg, defraIdToken)
 
         expect(secondLinkResponse.statusCode).toBe(StatusCodes.OK)
@@ -276,8 +279,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(firstLinkResponse.statusCode).toBe(StatusCodes.OK)
 
-        const linked = await waitForVersion(
-          organisationAdministrationRepository,
+        const linked = await organisationAdministrationRepository.findById(
           org.id,
           org.version + 1
         )
@@ -295,6 +297,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
           'Organisation is not in a linkable state'
         )
 
+        await server.laggingStores.timePassesBetweenRequests()
         const unchanged = await organisationAdministrationRepository.findById(
           org.id
         )
@@ -336,8 +339,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
         expect(addUser2Response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-        const { users } = await waitForVersion(
-          organisationAdministrationRepository,
+        const { users } = await organisationAdministrationRepository.findById(
           org.id,
           org.version + 2
         )
@@ -387,11 +389,11 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           const response = await performLink(org, defraIdToken)
 
-          const finalOrgVersion = await waitForVersion(
-            organisationAdministrationRepository,
-            org.id,
-            org.version + 1
-          )
+          const finalOrgVersion =
+            await organisationAdministrationRepository.findById(
+              org.id,
+              org.version + 1
+            )
           return { response, finalOrgVersion }
         }
 
@@ -447,6 +449,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           const { finalOrgVersion } = await performPostLinkOrganisation()
 
+          await server.laggingStores.timePassesBetweenRequests()
           const systemLogsResponse = await server.inject({
             method: 'GET',
             url: `/v1/system-logs/search?organisationNumber=${finalOrgVersion.organisationNumber}`,
@@ -582,8 +585,7 @@ describe('POST /organisations/{organisationNumber}/link', () => {
 
           expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
 
-          const linked = await waitForVersion(
-            unreadableOrganisationsRepository,
+          const linked = await unreadableOrganisationsRepository.findById(
             org.id,
             org.version + 1
           )

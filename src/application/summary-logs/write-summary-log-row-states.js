@@ -1,6 +1,6 @@
 /**
  * @import {SummaryLogFileId} from '#domain/summary-logs/ids.js'
- * @import {WasteRecord} from '#domain/waste-records/model.js'
+ * @import {WasteRecord} from '#waste-records/index.js'
  * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
  */
 import { projectSummaryLogRowState } from './project-summary-log-row-state.js'
@@ -18,7 +18,7 @@ import { projectSummaryLogRowState } from './project-summary-log-row-state.js'
  * states whichever path it arrives through.
  *
  * @param {Object} params
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {WasteRecord[]} params.wasteRecords
  * @param {RowClassificationContext} params.classificationContext
  * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} params.ledgerId

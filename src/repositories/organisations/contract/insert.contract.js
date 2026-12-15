@@ -75,6 +75,15 @@ export const testInsertBehaviour = (it) => {
         })
       })
 
+      it('returns the version it wrote', async () => {
+        const orgData = buildOrganisation()
+
+        const written = await repository.insert(orgData)
+
+        const found = await repository.findById(orgData.id, written)
+        expect(found.version).toBe(written)
+      })
+
       it('throws conflict error with clean message when inserting duplicate ID', async () => {
         const organisation = buildOrganisation()
 

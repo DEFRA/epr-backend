@@ -12,6 +12,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import Boom from '@hapi/boom'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { writeAtVersion } from '#common/helpers/write-at-version.js'
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { buildDownloadDisposition } from './download-disposition.js'
 import { parseSummaryLogUri } from './parse-uri.js'
 import { normaliseStoredSummaryLog } from './normalise-load-row-ids.js'
@@ -105,16 +106,18 @@ const insert = (db) => async (id, summaryLog) => {
   const validatedId = validateId(id)
   const validatedSummaryLog = validateSummaryLogInsert(summaryLog)
 
+  const version = 1
   try {
     await db
       .collection(COLLECTION_NAME)
-      .insertOne({ _id: validatedId, version: 1, ...validatedSummaryLog })
+      .insertOne({ _id: validatedId, version, ...validatedSummaryLog })
   } catch (error) {
     if (error.code === MONGODB_DUPLICATE_KEY_ERROR_CODE) {
       throw Boom.conflict(`Summary log with id ${validatedId} already exists`)
     }
     throw error
   }
+  return version
 }
 
 // Older summary logs hold these; an update drops them.
@@ -152,7 +155,6 @@ const update = (db, logger) => async (id, version, updates) => {
     filter: { _id: validatedId },
     version,
     update: { $set: validatedUpdates, $unset: DATABASE_IDS },
-    options: { projection: { version: 1 } },
     conflict: versionConflict(logger, validatedId, version)
   })
 
@@ -160,7 +162,14 @@ const update = (db, logger) => async (id, version, updates) => {
     throw Boom.notFound(`Summary log with id ${validatedId} not found`)
   }
 
-  return written.version
+  const { _id, version: writtenVersion, ...summaryLog } = written
+  return {
+    version: writtenVersion,
+    summaryLog: fromStored(
+      validatedId,
+      /** @type {StoredSummaryLog} */ (summaryLog)
+    )
+  }
 }
 
 /**
@@ -172,6 +181,7 @@ const update = (db, logger) => async (id, version, updates) => {
  *
  * @import { StoredSummaryLog } from './port.js'
  * @import { TypedLogger } from '#common/hapi-types.js'
+ * @import { ConsistencyBudget } from '#common/helpers/polling/read-at-minimum-version.js'
  *
  * @typedef {StoredSummaryLog & { _id: SummaryLogId, version: number }} SummaryLogDocument
  */
@@ -204,12 +214,34 @@ const summaryLogs = (db) =>
   /** @type {Collection<SummaryLogDocument>} */ (db.collection(COLLECTION_NAME))
 
 /**
+ * @overload
  * @param {Db} db
  * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} minimumVersion
+ * @param {ConsistencyBudget} [consistencyBudget]
+ * @returns {Promise<SummaryLogVersion>}
+ */
+/**
+ * @overload
+ * @param {Db} db
+ * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} [minimumVersion]
+ * @param {ConsistencyBudget} [consistencyBudget]
  * @returns {Promise<SummaryLogVersion | null>}
  */
-const findOneVersion = async (db, filter) => {
-  const doc = await summaryLogs(db).findOne(recorded(filter))
+/**
+ * @param {Db} db
+ * @param {Filter<SummaryLogDocument>} filter
+ * @param {number} [minimumVersion]
+ * @param {ConsistencyBudget} [consistencyBudget]
+ * @returns {Promise<SummaryLogVersion | null>}
+ */
+async function findOneVersion(db, filter, minimumVersion, consistencyBudget) {
+  const doc = await readAtMinimumVersion(
+    () => summaryLogs(db).findOne(recorded(filter)),
+    minimumVersion,
+    consistencyBudget
+  )
   if (!doc) {
     return null
   }
@@ -217,9 +249,36 @@ const findOneVersion = async (db, filter) => {
   return { version, summaryLog: fromStored(_id, summaryLog) }
 }
 
-/** @param {Db} db */
-const findById = (db) => async (/** @type {SummaryLogId} */ id) =>
-  findOneVersion(db, { _id: validateId(id) })
+/**
+ * @param {Db} db
+ * @param {ConsistencyBudget} consistencyBudget
+ */
+const findById = (db, consistencyBudget) => {
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @returns {Promise<SummaryLogVersion | null>}
+   */
+  /**
+   * @overload
+   * @param {SummaryLogId} id
+   * @param {number} minimumVersion
+   * @returns {Promise<SummaryLogVersion>}
+   */
+  /**
+   * @param {SummaryLogId} id
+   * @param {number} [minimumVersion]
+   */
+  async function findSummaryLogById(id, minimumVersion) {
+    return findOneVersion(
+      db,
+      { _id: validateId(id) },
+      minimumVersion,
+      consistencyBudget
+    )
+  }
+  return findSummaryLogById
+}
 
 /** @param {Db} db */
 const findByFileId = (db) => async (/** @type {SummaryLogFileId} */ fileId) =>
@@ -500,15 +559,21 @@ const getDownloadUrlByFileId =
 /**
  * @param {import('mongodb').Db} db - MongoDB database instance
  * @param {SummaryLogsS3Config} s3Config - S3 configuration for download URLs
+ * @param {ConsistencyBudget} [consistencyBudget] - how long a read waits for
+ *   a version to reach the secondary
  * @returns {Promise<import('./port.js').SummaryLogsRepositoryFactory>}
  */
-export const createSummaryLogsRepository = async (db, s3Config) => {
+export const createSummaryLogsRepository = async (
+  db,
+  s3Config,
+  consistencyBudget = {}
+) => {
   await ensureCollection(db)
 
   return (logger) => ({
     insert: insert(db),
     update: update(db, logger),
-    findById: findById(db),
+    findById: findById(db, consistencyBudget),
     findByFileId: findByFileId(db),
     findLatestSubmitted: findLatestSubmitted(db),
     findAll: findAll(db),

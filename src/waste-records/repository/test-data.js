@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto'
 import { ORG_ID_START_NUMBER } from '#common/enums/index.js'
 import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

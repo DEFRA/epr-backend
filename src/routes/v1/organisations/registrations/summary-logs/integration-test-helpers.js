@@ -1,4 +1,5 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
@@ -23,7 +24,7 @@ import {
   createOrganisationBuilders
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
@@ -78,7 +79,7 @@ const { buildReadOrganisation } = createOrganisationBuilders()
 
 const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 
-/** @import { HapiServer } from '#common/hapi-types.js' */
+/** @import { TestServer } from '#test/create-test-server.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { StatusHistoryEntryOf } from '#domain/organisations/accreditation.js' */
 /** @import { AppliedForMaterial, Material, StoredRegistrationStatus, ReprocessingType } from '#domain/organisations/model.js' */
@@ -86,6 +87,9 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 export { asOperator } from '#test/inject-auth.js'
 
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
+/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
 /**
  * The environment's ledger id.
@@ -125,6 +129,7 @@ export const getWasteBalance = async (env) => {
  * @param {Year} [year]
  */
 export const exportedWasteRecords = async (env, year = env.year) => {
+  await env.server.laggingStores.timePassesBetweenRequests()
   const response = await env.server.inject({
     method: 'GET',
     url: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/waste-records/export.csv?year=${year}`,
@@ -594,7 +599,7 @@ const DEFAULT_MAX_ATTEMPTS = 20
 
 /**
  * Poll until summary log status changes from the specified status.
- * @param {HapiServer} server - Test server instance
+ * @param {TestServer} server - Test server instance
  * @param {string} summaryLogId - Summary log ID
  * @param {object} [options] - Polling options
  * @param {string} [options.waitWhile] - Status to wait while (defaults to VALIDATING)
@@ -611,6 +616,7 @@ export const pollWhileStatus = async (server, summaryLogId, options = {}) => {
 
   while (status === waitWhile && attempts < maxAttempts) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
+    await server.laggingStores.timePassesBetweenRequests()
 
     const checkResponse = await server.inject({
       method: 'GET',
@@ -626,7 +632,7 @@ export const pollWhileStatus = async (server, summaryLogId, options = {}) => {
 }
 
 /**
- * @param {HapiServer} server
+ * @param {TestServer} server
  * @param {string} summaryLogId
  */
 export const pollForValidation = (server, summaryLogId) =>
@@ -663,7 +669,7 @@ export const reprocessorReceivedLoads2027 = (rows) => ({
  * Submits a summary log as the operator and waits for the submission to
  * finish, returning the submit response and the status it ends in.
  *
- * @param {{ server: HapiServer }} env
+ * @param {{ server: TestServer }} env
  * @param {string} summaryLogId
  */
 export const submitAndWait = async ({ server }, summaryLogId) => {
@@ -934,6 +940,7 @@ export const submitReport = async (env, { year, cadence, period }) => {
     changedBy: REPORT_CHANGED_BY,
     submissionDeclaredBy: 'Test User'
   })
+  await env.server.laggingStores.settled()
 }
 
 export const PREVIOUS_YEAR_ACCREDITATION_NUMBER =
@@ -1187,8 +1194,10 @@ export const createTestInfrastructure = async (
   { reprocessingType = 'input' } = {}
 ) => {
   const mockLogger = createMockLogger()
+  const laggingStores = createLaggingStores()
 
-  const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+  const summaryLogsRepositoryFactory =
+    createInMemorySummaryLogsRepository(laggingStores)
   const uploadsRepository = createInMemoryUploadsRepository()
   const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
 
@@ -1216,6 +1225,7 @@ export const createTestInfrastructure = async (
   })
 
   const server = await createTestServer({
+    laggingStores,
     repositories: {
       summaryLogsRepository: summaryLogsRepositoryFactory,
       organisationReadRepository: () => organisationReadRepository,
@@ -1236,7 +1246,6 @@ export const createTestInfrastructure = async (
  *   material?: Material,
  *   organisationId?: string,
  *   registrationId?: string,
- *   reportsRepository?: ReturnType<ReturnType<typeof createInMemoryReportsRepository>>,
  *   accredited?: boolean,
  *   accreditationValidFrom?: string,
  *   previousYearAccreditationNumber?: import('#domain/organisations/numbers.js').AccreditationNumber,
@@ -1245,7 +1254,7 @@ export const createTestInfrastructure = async (
  *   year?: Year,
  *   config?: NonNullable<Parameters<typeof createTestServer>[0]>['config'],
  *   ledgerRepository?: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
- *   summaryLogRowStatesRepository?: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository
+ *   summaryLogRowStatesRepository?: import('#waste-records/index.js').SummaryLogRowStatesRepository
  * }} WasteBalanceEnvironmentOptions
  */
 
@@ -1256,7 +1265,6 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   material = 'paper',
   organisationId = new ObjectId().toString(),
   registrationId = new ObjectId().toString(),
-  reportsRepository = createInMemoryReportsRepository()(),
   accredited = true,
   year = UPLOAD_YEAR,
   accreditationValidFrom = `${year}-01-01`,
@@ -1268,7 +1276,13 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository()()
 } = {}) => {
   const accreditationId = 'ACC-123'
-  const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+  const laggingStores = createLaggingStores()
+  const summaryLogsRepositoryFactory =
+    createInMemorySummaryLogsRepository(laggingStores)
+  const reportsRepository = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   const mockLogger = createMockLogger()
   const uploadsRepository = createInMemoryUploadsRepository()
   const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
@@ -1298,7 +1312,10 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   ])()
 
   const organisationAdministrationRepository =
-    createInMemoryOrganisationsRepository([{ ...testOrg, status: 'active' }])()
+    createInMemoryOrganisationsRepository(
+      [{ ...testOrg, status: 'active' }],
+      laggingStores
+    )()
 
   const systemLogsForBalanceAudit = {
     insert: vi.fn().mockResolvedValue(undefined),
@@ -1330,18 +1347,32 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   const packagingRecyclingNotesRepository =
     packagingRecyclingNotesRepositoryFactory(mockLogger)
 
-  const validateSummaryLog = createSummaryLogsValidator({
+  const summaryLogsWorker = createTestSubmitterWorker({
+    logger: mockLogger,
     summaryLogsRepository,
     organisationReadRepository,
-    summaryLogRowStatesRepository,
     ledgerRepository,
+    wasteBalanceService,
     reportsService: createReportsService(reportsRepository),
-    summaryLogExtractor: dynamicExtractor,
-    logger: mockLogger
+    onSummaryLogUploaded: createOnSummaryLogUploaded({
+      reportsRepository,
+      systemLogsRepository:
+        createInMemorySystemLogsRepository(laggingStores)(mockLogger)
+    }),
+    validateSummaryLog: createSummaryLogsValidator({
+      summaryLogsRepository,
+      organisationReadRepository,
+      summaryLogRowStatesRepository,
+      ledgerRepository,
+      reportsService: createReportsService(reportsRepository),
+      summaryLogExtractor: dynamicExtractor,
+      logger: mockLogger
+    })
   })
 
   const server = await createTestServer({
     config,
+    laggingStores,
     repositories: {
       summaryLogsRepository: () => summaryLogsRepository,
       summaryLogRowStatesRepository: () => summaryLogRowStatesRepository,
@@ -1355,21 +1386,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
         organisationAdministrationRepository,
       organisationReadRepository: () => organisationReadRepository
     },
-    workers: {
-      summaryLogsWorker: createTestSubmitterWorker({
-        logger: mockLogger,
-        summaryLogsRepository,
-        organisationReadRepository,
-        ledgerRepository,
-        wasteBalanceService,
-        reportsService: createReportsService(reportsRepository),
-        onSummaryLogUploaded: createOnSummaryLogUploaded({
-          reportsRepository,
-          systemLogsRepository: createInMemorySystemLogsRepository()(mockLogger)
-        }),
-        validateSummaryLog
-      })
-    }
+    workers: { summaryLogsWorker }
   })
 
   return {
@@ -1393,7 +1410,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
     summaryLogRowStatesRepository,
     systemLogsForBalanceAudit,
     reportsRepository,
-    validateSummaryLog,
+    redeliverValidation: summaryLogsWorker.redeliverValidation,
     logger: mockLogger
   }
 }
@@ -1406,25 +1423,44 @@ const TEST_SYNC_USER = {
 }
 
 /**
- * @param {Omit<Parameters<typeof submitSummaryLog>[1], 'user' | 'onSummaryLogUploaded'> & {
- *   validateSummaryLog: (summaryLogId: import('#domain/summary-logs/ids.js').SummaryLogId) => Promise<void>,
- *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[1]['onSummaryLogUploaded']
+ * A summary logs worker that runs each command in process, as the queue
+ * consumer would. It keeps the version each validation was queued at, so a
+ * test can redeliver that validation as the queue would.
+ *
+ * @param {Omit<Parameters<typeof submitSummaryLog>[2], 'user' | 'onSummaryLogUploaded'> & {
+ *   validateSummaryLog: ReturnType<typeof createSummaryLogsValidator>,
+ *   onSummaryLogUploaded?: Parameters<typeof submitSummaryLog>[2]['onSummaryLogUploaded']
  * }} deps
+ * @returns {SummaryLogsCommandExecutor & {
+ *   redeliverValidation: (summaryLogId: SummaryLogId) => Promise<SummaryLogVersion>
+ * }}
  */
 export const createTestSubmitterWorker = ({
   validateSummaryLog,
   onSummaryLogUploaded = async () => {},
   ...submitDeps
-}) => ({
-  validate: validateSummaryLog,
-  submit: async (summaryLogId) => {
-    await submitSummaryLog(summaryLogId, {
-      ...submitDeps,
-      user: TEST_SYNC_USER,
-      onSummaryLogUploaded
-    })
+}) => {
+  /** @type {Map<SummaryLogId, number>} */
+  const queuedVersions = new Map()
+  return {
+    validate: async (summaryLogId, version) => {
+      queuedVersions.set(summaryLogId, version)
+      await validateSummaryLog(summaryLogId, version)
+    },
+    redeliverValidation: (summaryLogId) => {
+      const version = queuedVersions.get(summaryLogId)
+      assert(version, `No validation was queued for ${summaryLogId}`)
+      return validateSummaryLog(summaryLogId, version)
+    },
+    submit: async (summaryLogId, version) => {
+      await submitSummaryLog(summaryLogId, version, {
+        ...submitDeps,
+        user: TEST_SYNC_USER,
+        onSummaryLogUploaded
+      })
+    }
   }
-})
+}
 
 /**
  * A registration the organisation read model serves under the test keys, so

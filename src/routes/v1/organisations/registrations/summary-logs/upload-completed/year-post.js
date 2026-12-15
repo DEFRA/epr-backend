@@ -19,6 +19,7 @@ import { config } from '#root/config.js'
 import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-auth-plugin.js'
 import { updateStatusBasedOnUpload } from './update-status-based-on-upload.js'
 import { uploadCompletedPayloadSchema } from './year-post.schema.js'
+import { uploadCallbackAuth } from '#openapi/index.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -101,6 +102,8 @@ export const summaryLogsUploadCompletedYear = {
   method: 'POST',
   options: {
     auth: { strategies: [UPLOAD_CALLBACK] },
+    tags: ['api'],
+    plugins: { 'hapi-swagger': { security: uploadCallbackAuth } },
     validate: {
       payload: uploadCompletedPayloadSchema
     }
@@ -127,7 +130,7 @@ export const summaryLogsUploadCompletedYear = {
         logOutOfLocation(logger, summaryLogId, summaryLogUpload)
       }
 
-      const status = await updateStatusBasedOnUpload(
+      const { status, version } = await updateStatusBasedOnUpload(
         summaryLogsRepository,
         summaryLogId,
         isInLocation ? summaryLogUpload : asRejected(summaryLogUpload),
@@ -142,7 +145,7 @@ export const summaryLogsUploadCompletedYear = {
       }
 
       if (status === SUMMARY_LOG_STATUS.VALIDATING) {
-        await summaryLogsWorker.validate(summaryLogId)
+        await summaryLogsWorker.validate(summaryLogId, version)
       }
 
       const s3Info = formatS3Info(summaryLogUpload)

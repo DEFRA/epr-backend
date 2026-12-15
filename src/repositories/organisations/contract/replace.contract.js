@@ -68,7 +68,7 @@ export const testReplaceBehaviour = (it) => {
           prepareOrgUpdate(orgData, { wasteProcessingTypes: ['reprocessor'] })
         )
 
-        expect(written).toBe(2)
+        expect(written.version).toBe(2)
       })
 
       it('refuses to give an organisation a number another organisation holds', async () => {

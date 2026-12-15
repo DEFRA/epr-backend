@@ -15,6 +15,7 @@ const OUTER_LAYERS = [
   './src/plugins',
   REPOSITORIES,
   './src/summary-logs/repository',
+  './src/summary-logs/test-support.js',
   './src/routes',
   './src/server'
 ]
@@ -148,6 +149,10 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence('openapi', 'the OpenAPI module', [
+              './index.js',
+              './plugin.js'
+            ]),
             ...moduleFence('organisations', 'the organisations module', [
               './plugin.js'
             ]),
@@ -162,6 +167,11 @@ export default [
               ['./index.js', './plugin.js', './test-support.js']
             ),
             ...moduleFence('system-logs', 'the system logs module', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
+            ...moduleFence('waste-records', 'waste records', [
               './index.js',
               './plugin.js',
               './test-support.js'

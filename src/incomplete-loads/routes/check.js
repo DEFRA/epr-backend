@@ -6,7 +6,8 @@ import {
   jsonApiResponse,
   negotiateJsonApi,
   noQuerySchema,
-  respondWithJsonApiErrors
+  respondWithJsonApiErrors,
+  validatedByJoi
 } from '#common/helpers/json-api.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 import {
@@ -22,9 +23,11 @@ import {
 } from './resource.js'
 
 /**
+ * @import { RouteOptionsValidate } from '@hapi/hapi'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  */
 
 /** @param {boolean} accredited */
@@ -38,28 +41,35 @@ const checkAt = (accredited) => ({
       onPreAuth: { method: negotiateJsonApi },
       onPreResponse: { method: respondWithJsonApiErrors }
     },
-    validate: {
-      params: Joi.object({
-        ...registrationParams,
-        year: yearSchema().required()
-      }),
-      query: noQuerySchema,
-      failAction: refuseInvalidRequest
-    },
+    /** @type {RouteOptionsValidate} */
+    validate: validatedByJoi(
+      {
+        params: Joi.object({
+          ...registrationParams,
+          year: yearSchema().required()
+        }),
+        query: noQuerySchema
+      },
+      refuseInvalidRequest
+    ),
     response: { status: { [StatusCodes.OK]: checkResponseSchema } }
   },
   /**
-   * @param {HapiRequest & { params: RegistrationParams & { year: Year } }} request
+   * @param {HapiRequest & {
+   *   params: RegistrationParams & { year: Year },
+   *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
+   * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
     const { registration } =
       await findOrganisationAndRegistrationReadModels(request)
     const key = { ...request.params, accredited }
-    const resource = toResource(
-      key,
-      await incompleteLoadsStatusOf(request, { ...key, registration })
-    )
+    const { status } = await incompleteLoadsStatusOf(request, {
+      ...key,
+      registration
+    })
+    const resource = toResource(key, status)
     return jsonApiResponse(
       h,
       { data: resource, links: { self: resource.links.self } },

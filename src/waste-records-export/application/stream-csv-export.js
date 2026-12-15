@@ -16,7 +16,7 @@ import {
   indexByLedger,
   ledgerClassificationContextOf
 } from '#waste-balances/application/read-model-accreditations.js'
-import { reclassifyWasteRecordState } from '#waste-records/application/reclassify-waste-record-states.js'
+import { reclassifyWasteRecordState } from '#waste-balances/application/reclassify-waste-record-states.js'
 import {
   TEMPLATE_DATA_FIELD_COLUMNS,
   buildHeaderRow,
@@ -28,13 +28,13 @@ import { loadSummaryLogMap } from './load-summary-log-map.js'
 /** @import {TypedLogger} from '#common/hapi-types.js' */
 /** @import {AccreditationNumber, OrganisationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
 /** @import { Organisation, OrganisationReadRepository, Registration } from '#organisation-read-model/index.js' */
-/** @import {SummaryLogRowState} from '#waste-records/repository/schema.js' */
-/** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
-/** @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js' */
+/** @import {SummaryLogRowState} from '#waste-records/index.js' */
+/** @import {WasteRecordState} from '#waste-records/index.js' */
+/** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {WasteBalanceLedgerRepository, LatestSubmittedSummaryLogPerLedger} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
 /** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
-/** @import {ReclassificationContext} from '#waste-records/application/reclassify-waste-record-states.js' */
+/** @import {ReclassificationContext} from '#waste-balances/application/reclassify-waste-record-states.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {LedgerAccreditation} from '#waste-balances/application/read-model-accreditations.js' */
 

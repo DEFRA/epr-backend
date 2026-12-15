@@ -10,8 +10,8 @@ import {
   mergeLoads
 } from './load-counts.js'
 
-/** @import {ValidatedWasteRecord} from '#application/waste-records/transform-from-summary-log.js' */
-/** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {Loads} from '#domain/summary-logs/loads-schema.js' */

@@ -73,10 +73,10 @@ describe('upsertOrganisations', () => {
         }
       ]
       organisationAdministrationRepository.insert.mockResolvedValue()
-      organisationAdministrationRepository.replace.mockResolvedValue(7)
-      organisationAdministrationRepository.findById
-        .mockResolvedValueOnce(previousOrg) // Before update
-        .mockResolvedValueOnce(updatedOrg) // After update
+      organisationAdministrationRepository.replace.mockResolvedValue(updatedOrg)
+      organisationAdministrationRepository.findById.mockResolvedValueOnce(
+        previousOrg
+      )
 
       const result = await upsertOrganisations(
         organisationAdministrationRepository,
@@ -92,7 +92,7 @@ describe('upsertOrganisations', () => {
       ).toHaveBeenCalledTimes(1)
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenCalledTimes(2)
+      ).toHaveBeenCalledTimes(1)
       expect(result).toEqual({
         successful: [
           { success: true, id: org1Id.toString(), action: 'inserted' },
@@ -108,13 +108,10 @@ describe('upsertOrganisations', () => {
       // Verify findById was called correctly
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenCalledTimes(2)
+      ).toHaveBeenCalledTimes(1)
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(1, org2IdStr) // Before update
-      expect(
-        organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(2, org2IdStr, 7) // After update, at the version replace returned
+      ).toHaveBeenCalledWith(org2IdStr) // Before update
 
       // Verify audit was called for the update
       expect(mockAuditIncrementalFormMigration).toHaveBeenCalledTimes(1)
@@ -265,10 +262,10 @@ describe('upsertOrganisations', () => {
       organisationAdministrationRepository.insert.mockRejectedValue(
         new Error('Failed')
       )
-      organisationAdministrationRepository.replace.mockResolvedValue(7)
-      organisationAdministrationRepository.findById
-        .mockResolvedValueOnce(previousOrg)
-        .mockResolvedValueOnce(updatedOrg)
+      organisationAdministrationRepository.replace.mockResolvedValue(updatedOrg)
+      organisationAdministrationRepository.findById.mockResolvedValueOnce(
+        previousOrg
+      )
 
       const result = await upsertOrganisations(
         organisationAdministrationRepository,
@@ -285,16 +282,13 @@ describe('upsertOrganisations', () => {
           'Persisted transformed submissions: 1/2 organisations processed (0 inserted, 1 updated, 1 failed)'
       })
 
-      // Verify findById was called twice for the successful update only
+      // Verify findById was called for the successful update only
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenCalledTimes(2)
+      ).toHaveBeenCalledTimes(1)
       expect(
         organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(1, org2IdStr) // Before update
-      expect(
-        organisationAdministrationRepository.findById
-      ).toHaveBeenNthCalledWith(2, org2IdStr, 7) // After update, at the version replace returned
+      ).toHaveBeenCalledWith(org2IdStr) // Before update
 
       // Verify audit was called once for the successful update
       expect(mockAuditIncrementalFormMigration).toHaveBeenCalledTimes(1)

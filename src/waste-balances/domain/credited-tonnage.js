@@ -1,5 +1,5 @@
 import { addRounded, toNumber } from '#common/helpers/decimal-utils.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import {
@@ -21,7 +21,7 @@ import { monthKeyForDate } from '#common/helpers/dates/year-month.js'
  * the template a row reported under stays out of a calculation the
  * accreditation governs.
  *
- * @typedef {Pick<import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState, 'wasteRecordType' | 'data' | 'classification'>} CreditableWasteRecordState
+ * @typedef {Pick<import('#waste-records/index.js').WasteRecordState, 'wasteRecordType' | 'data' | 'classification'>} CreditableWasteRecordState
  */
 
 /**

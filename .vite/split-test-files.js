@@ -8,7 +8,7 @@ const leaksStateUndetected = new Set([
   '.vite/fixtures/server-with-mock-db.test.js',
   '.vite/setup-msw.test.js',
   'src/application/waste-records/sync-from-summary-log.test.js',
-  'src/waste-records/application/project-summary-log-row-state.test.js'
+  'src/application/summary-logs/project-summary-log-row-state.test.js'
 ])
 
 const testSupport = /\.contract\.js$|test-helpers/

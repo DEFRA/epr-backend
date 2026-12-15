@@ -18,26 +18,23 @@ import { summaryLogMetrics } from './metrics.js'
  * Used as a "safety net" when processing fails unexpectedly.
  *
  * @param {SummaryLogId} summaryLogId
+ * @param {number} minimumVersion The version the failed command was given,
+ *   which the summary log is read at
  * @param {SummaryLogsRepository} repository
  * @param {TypedLogger} logger
  * @returns {Promise<void>}
  */
 export const markAsValidationFailed = async (
   summaryLogId,
+  minimumVersion,
   repository,
   logger
 ) => {
   try {
-    const result = await repository.findById(summaryLogId)
-
-    if (!result) {
-      logger.warn({
-        message: `Cannot mark as validation_failed: summary log not found, summaryLogId=${summaryLogId}`
-      })
-      return
-    }
-
-    const { version, summaryLog } = result
+    const { version, summaryLog } = await repository.findById(
+      summaryLogId,
+      minimumVersion
+    )
 
     if (!PROCESSING_STATUSES.includes(summaryLog.status)) {
       return
@@ -66,26 +63,23 @@ export const markAsValidationFailed = async (
  * Used as a "safety net" when processing fails unexpectedly.
  *
  * @param {SummaryLogId} summaryLogId
+ * @param {number} minimumVersion The version the failed command was given,
+ *   which the summary log is read at
  * @param {SummaryLogsRepository} repository
  * @param {TypedLogger} logger
  * @returns {Promise<void>}
  */
 export const markAsSubmissionFailed = async (
   summaryLogId,
+  minimumVersion,
   repository,
   logger
 ) => {
   try {
-    const result = await repository.findById(summaryLogId)
-
-    if (!result) {
-      logger.warn({
-        message: `Cannot mark as submission_failed: summary log not found, summaryLogId=${summaryLogId}`
-      })
-      return
-    }
-
-    const { version, summaryLog } = result
+    const { version, summaryLog } = await repository.findById(
+      summaryLogId,
+      minimumVersion
+    )
 
     if (!SUBMISSION_PROCESSING_STATUSES.includes(summaryLog.status)) {
       return

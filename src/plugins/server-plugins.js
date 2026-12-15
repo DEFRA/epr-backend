@@ -9,6 +9,8 @@ import { requestLogger } from '#common/helpers/logging/request-logger.js'
 import { pulse } from '#common/helpers/pulse.js'
 import { requestTracing } from '#common/helpers/request-tracing.js'
 import { incompleteLoadsRoutesPlugin } from '#incomplete-loads/plugin.js'
+import { securitySchemes } from '#openapi/index.js'
+import { openapiRoutesPlugin } from '#openapi/plugin.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
 import { overseasSiteMatchDecisionsRoutesPlugin } from '#overseas-site-match-decisions/plugin.js'
 import { authFailureLogger } from '#plugins/auth-failure-logger.js'
@@ -38,21 +40,15 @@ function getSwaggerPlugins() {
     {
       plugin: HapiSwagger,
       options: {
+        OAS: 'v3.0',
         info: {
-          title: 'API Documentation',
+          title: 'pEPR backend API',
           version: '1'
         },
         documentationPath: '/swagger',
         grouping: 'tags',
         tags: [{ name: 'admin', description: 'Admin UI endpoints' }],
-        securityDefinitions: {
-          Bearer: {
-            type: 'apiKey',
-            name: 'Authorization',
-            in: 'header',
-            description: 'Enter your Bearer token in the format: Bearer {token}'
-          }
-        },
+        securityDefinitions: securitySchemes,
         security: [{ Bearer: [] }]
       }
     }
@@ -81,6 +77,7 @@ export const moduleRoutePlugins = (config) => {
       options: { devEndpoints }
     },
     incompleteLoadsRoutesPlugin,
+    openapiRoutesPlugin,
     overseasSiteMatchDecisionsRoutesPlugin,
     {
       plugin: overseasSitesRoutesPlugin,

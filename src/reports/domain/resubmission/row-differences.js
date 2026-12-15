@@ -1,7 +1,7 @@
 import { canonicalise, normaliseText } from './reported-data-equivalence.js'
 
 /**
- * @import { WasteRecordState } from '#waste-records/application/read-summary-log-row-states.js'
+ * @import { WasteRecordState } from '#waste-records/index.js'
  *
  * @typedef {Pick<WasteRecordState, 'rowId' | 'wasteRecordType' | 'data'>} ComparableRow
  *

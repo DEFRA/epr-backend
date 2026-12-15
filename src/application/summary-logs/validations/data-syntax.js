@@ -4,7 +4,10 @@ import {
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { offsetColumn } from '#common/helpers/spreadsheet/columns.js'
-import { createValidationIssues } from '#common/validation/validation-issues.js'
+import {
+  createValidationIssues,
+  isFatalIssue
+} from '#common/validation/validation-issues.js'
 import {
   isEprMarker,
   isHeaderDescriptionRow
@@ -25,7 +28,7 @@ import {
   ROW_OUTCOME
 } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
-/** @import {ValidatedSummaryLog, ValidatedTableSection} from '#application/waste-records/transform-from-summary-log.js' */
+/** @import {ValidatedSummaryLog, ValidatedTableSection} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationCode} from '#common/enums/validation.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {CellLocation, DataSection, ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
@@ -33,7 +36,7 @@ import {
 /** @typedef {Pick<TableSchema, 'rowIdField' | 'requiredHeaders' | 'unfilledValues' | 'validationSchema' | 'classifyForWasteBalance'>} DataSyntaxTableSchema */
 /** @import {RowClassificationIssue, RowOutcome, SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow} from '../fill-in-linked-rows.js' */
-/** @import {RowStateLink} from '#waste-records/repository/schema.js' */
+/** @import {RowStateLink} from '#waste-records/index.js' */
 
 /**
  * A validated row from the data syntax validation pipeline
@@ -154,8 +157,7 @@ const mapMessageToErrorCode = (message) => JOI_MESSAGE_TO_ERROR_CODE[message]
  * @param {ValidationIssue[]} issues
  * @returns {boolean} True if any issue is fatal
  */
-const hasFatal = (issues) =>
-  issues.some((issue) => issue.severity === VALIDATION_SEVERITY.FATAL)
+const hasFatal = (issues) => issues.some(isFatalIssue)
 
 /**
  * Builds a map from header names to their column indices
@@ -382,7 +384,13 @@ const validateRows = ({
       const classification = classifyRow(
         rowObject,
         domainSchema,
-        foundLink ? { ...options, filledIn: true } : options
+        foundLink
+          ? {
+              ...options,
+              filledIn: true,
+              suppliedFields: foundLink.link.suppliedFields
+            }
+          : options
       )
       const rowId = toRowId(rowObject[domainSchema.rowIdField])
 

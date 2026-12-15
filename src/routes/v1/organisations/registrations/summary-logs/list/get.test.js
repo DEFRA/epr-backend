@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -12,8 +13,10 @@ import {
   buildReadReprocessorRegistration,
   REPROCESSOR_NUMBER
 } from '#organisation-read-model/test-support.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory
+} from '#summary-logs/test-support.js'
 import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
 import {
   toAccreditationNumber,
@@ -45,9 +48,12 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   let summaryLogsRepository
 
   beforeEach(async () => {
-    summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+    const laggingStores = createLaggingStores()
+    summaryLogsRepository =
+      createInMemorySummaryLogsRepository(laggingStores)(logger)
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
@@ -100,6 +106,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           file: { name: 'february.xlsx' }
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 
@@ -135,6 +142,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           accreditationId: 'acc-1'
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 
@@ -152,6 +160,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           accreditationNumber: toAccreditationNumber('A26ER5001180001PL')
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 
@@ -171,6 +180,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
             year: toYear(logYear)
           })
         )
+        await server.laggingStores.settled()
       }
 
       const response = await list(`${url}?year=2025`)
@@ -193,6 +203,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           new ObjectId().toString(),
           build({ organisationNumber, registrationNumber })
         )
+        await server.laggingStores.settled()
       }
 
       const visibleId = new ObjectId().toString()
@@ -204,6 +215,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           submittedAt: '2026-03-01T10:00:00.000Z'
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 
@@ -242,6 +254,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           submittedAt: '2026-04-03T10:00:00.000Z'
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 
@@ -261,6 +274,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
           createdAt: '2026-05-10T08:00:00.000Z'
         })
       )
+      await server.laggingStores.settled()
 
       const response = await list()
 

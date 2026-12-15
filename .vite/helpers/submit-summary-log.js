@@ -1,19 +1,23 @@
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory
+} from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { settled } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 /**
+ * @import { LaggingStores } from '#common/helpers/lagging-store.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
- * @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
+ * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */
 
 /**
  * @typedef {{
+ *   laggingStores: LaggingStores,
  *   summaryLogsRepository: SummaryLogsRepository,
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
  * }} SummaryLogStores
@@ -36,11 +40,16 @@ import { settled } from '#common/helpers/lagging-store.js'
  */
 
 /** @returns {SummaryLogStores} */
-export const emptySummaryLogStores = () => ({
-  summaryLogsRepository:
-    createInMemorySummaryLogsRepository()(createMockLogger()),
-  summaryLogRowStatesRepository: createInMemorySummaryLogRowStatesRepository()()
-})
+export const emptySummaryLogStores = () => {
+  const laggingStores = createLaggingStores()
+  return {
+    laggingStores,
+    summaryLogsRepository:
+      createInMemorySummaryLogsRepository(laggingStores)(createMockLogger()),
+    summaryLogRowStatesRepository:
+      createInMemorySummaryLogRowStatesRepository()()
+  }
+}
 
 /**
  * Submits a summary log for the ledger's year: its row states on the ledger,
@@ -51,7 +60,7 @@ export const emptySummaryLogStores = () => ({
  * @param {Submission} submission
  */
 export const submitSummaryLog = async (
-  { summaryLogsRepository, summaryLogRowStatesRepository },
+  { laggingStores, summaryLogsRepository, summaryLogRowStatesRepository },
   ledgerId,
   { fileId, submittedAt, entries }
 ) => {
@@ -68,5 +77,5 @@ export const submitSummaryLog = async (
       submittedAt
     })
   )
-  await settled()
+  await laggingStores.settled()
 }

@@ -1,5 +1,5 @@
 /** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { isExporterCategory } from '../operator-category.js'
 import { periodBounds } from '../reporting-period.js'
 import { aggregateWasteExported } from './aggregate-waste-exported.js'
@@ -20,7 +20,7 @@ import { filterRecordsByDateField } from './filter-records-by-date.js'
  * @import { OperatorCategory } from '../operator-category.js'
  * @import { ExporterSectionDateFields, SectionDateFields } from './fields-by-operator-category.js'
  * @import { ReportingPeriod } from '../reporting-period.js'
- * @import { WasteRecordType } from '#domain/waste-records/model.js'
+ * @import { WasteRecordType } from '#waste-records/index.js'
  */
 
 /**
@@ -29,7 +29,7 @@ import { filterRecordsByDateField } from './filter-records-by-date.js'
  * type doesn't demand fields (classification, row identity) the aggregation
  * never consumes.
  *
- * @typedef {Pick<import('#waste-records/application/read-summary-log-row-states.js').WasteRecordState, 'wasteRecordType' | 'data'>} ReportableWasteRecordState
+ * @typedef {Pick<import('#waste-records/index.js').WasteRecordState, 'wasteRecordType' | 'data'>} ReportableWasteRecordState
  */
 
 /**

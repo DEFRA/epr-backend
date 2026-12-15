@@ -1,4 +1,4 @@
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { compareSectionRows } from './row-differences.js'
 
 /** @import { ComparableRow, SectionRules } from './row-differences.js' */

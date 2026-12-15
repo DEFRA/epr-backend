@@ -12,7 +12,7 @@ import {
   QUARTERLY_PERIODS
 } from '#reports/domain/period-labels.js'
 import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
@@ -151,7 +151,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
   // Submits a January 2026 monthly report so loads dated in January fall into a
   // closed reporting period. The org is accredited, so its cadence is monthly.
   const closeJanuary2026 = (env) =>
-    createAndSubmitReport(env.reportsRepository, {
+    createAndSubmitReport(env.reportsRepository, env.server.laggingStores, {
       ...env.reportKey,
       year: toYear(2026),
       cadence: 'monthly',
@@ -162,7 +162,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
     })
 
   const closeFebruary2026 = (env) =>
-    createAndSubmitReport(env.reportsRepository, {
+    createAndSubmitReport(env.reportsRepository, env.server.laggingStores, {
       ...env.reportKey,
       year: toYear(2026),
       cadence: 'monthly',
@@ -636,6 +636,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
     })
     const december2026ReportId = await createAndSubmitReport(
       env.reportsRepository,
+      env.server.laggingStores,
       {
         ...env.reportKey,
         year: toYear(2026),
@@ -723,6 +724,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
     await submitAndPoll(env2026, 'sl-2026-received-december')
     const december2026ReportId = await createAndSubmitReport(
       env.reportsRepository,
+      env.server.laggingStores,
       {
         ...env.reportKey,
         year: toYear(2026),
@@ -796,24 +798,32 @@ describe('loadsByReportingPeriod population at validate time', () => {
     )
     await submitAndPoll(env2026, 'sl-2026-exported-december')
     const submitted2026ReportIds = [
-      await createAndSubmitReport(env.reportsRepository, {
-        ...env.reportKey,
-        year: toYear(2026),
-        cadence: 'monthly',
-        period: MONTHLY_PERIODS.November,
-        startDate: calendarDate('2026-11-01'),
-        endDate: calendarDate('2026-11-30'),
-        dueDate: calendarDate('2026-12-20')
-      }),
-      await createAndSubmitReport(env.reportsRepository, {
-        ...env.reportKey,
-        year: toYear(2026),
-        cadence: 'monthly',
-        period: MONTHLY_PERIODS.December,
-        startDate: calendarDate('2026-12-01'),
-        endDate: calendarDate('2026-12-31'),
-        dueDate: calendarDate('2027-01-20')
-      })
+      await createAndSubmitReport(
+        env.reportsRepository,
+        env.server.laggingStores,
+        {
+          ...env.reportKey,
+          year: toYear(2026),
+          cadence: 'monthly',
+          period: MONTHLY_PERIODS.November,
+          startDate: calendarDate('2026-11-01'),
+          endDate: calendarDate('2026-11-30'),
+          dueDate: calendarDate('2026-12-20')
+        }
+      ),
+      await createAndSubmitReport(
+        env.reportsRepository,
+        env.server.laggingStores,
+        {
+          ...env.reportKey,
+          year: toYear(2026),
+          cadence: 'monthly',
+          period: MONTHLY_PERIODS.December,
+          startDate: calendarDate('2026-12-01'),
+          endDate: calendarDate('2026-12-31'),
+          dueDate: calendarDate('2027-01-20')
+        }
+      )
     ]
     const submitted2026Reports = () =>
       Promise.all(
@@ -1147,15 +1157,19 @@ describe('loadsByReportingPeriod population at validate time', () => {
 
     // Submit Q1 2026 so a load received in January is closed, while a load
     // received in April (Q2) stays open.
-    await createAndSubmitReport(env.reportsRepository, {
-      ...env.reportKey,
-      year: toYear(2026),
-      cadence: 'quarterly',
-      period: QUARTERLY_PERIODS.Q1,
-      startDate: calendarDate('2026-01-01'),
-      endDate: calendarDate('2026-03-31'),
-      dueDate: calendarDate('2026-05-20')
-    })
+    await createAndSubmitReport(
+      env.reportsRepository,
+      env.server.laggingStores,
+      {
+        ...env.reportKey,
+        year: toYear(2026),
+        cadence: 'quarterly',
+        period: QUARTERLY_PERIODS.Q1,
+        startDate: calendarDate('2026-01-01'),
+        endDate: calendarDate('2026-03-31'),
+        dueDate: calendarDate('2026-05-20')
+      }
+    )
 
     const loadsByReportingPeriod = await uploadAndValidate(
       env,

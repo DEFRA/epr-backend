@@ -21,7 +21,8 @@
  * @import {SummaryLogsRepository} from '#summary-logs/repository/port.js'
  * @import {SystemLogsRepository} from '#system-logs/index.js'
  * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
- * @import {SummaryLogRowStatesRepository} from '#waste-records/repository/port.js'
+ * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'
+ * @import {TonnageQuery} from '#waste-records/index.js'
  * @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService
  */
 
@@ -157,6 +158,7 @@
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
  *   summaryLogsRepository: SummaryLogsRepository,
  *   systemLogsRepository: SystemLogsRepository,
+ *   tonnageQuery: TonnageQuery,
  *   uploadsRepository: UploadsRepository,
  *   wasteBalanceService: WasteBalanceService
  * }} ServerApp

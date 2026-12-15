@@ -1,7 +1,7 @@
 import { describe, beforeEach, expect } from 'vitest'
 
 import { nextYear } from '#common/helpers/dates/year.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 
 import {
   buildSummaryLogRowStateEntry,

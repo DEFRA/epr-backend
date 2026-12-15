@@ -7,7 +7,7 @@ import {
   buildLedgerEvent,
   buildLedgerId,
   buildPrnCreatedEvent
-} from '../ledger-test-data.js'
+} from '../ledger-test-helpers.js'
 
 export const testFindLatestInLedgerByKindBehaviour = (it) => {
   describe('findLatestInLedgerByKind', () => {

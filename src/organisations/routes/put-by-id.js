@@ -4,6 +4,7 @@ import {
   toOrganisationWire
 } from '#common/helpers/organisation-wire.js'
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 import { auditOrganisationUpdate } from '#root/auditing/organisations.js'
 import {
@@ -376,14 +377,10 @@ export const makePutOrganisationHandler =
       updates.registrations
     )
 
-    const written = await organisationAdministrationRepository.replace(
+    const updated = await organisationAdministrationRepository.replace(
       id,
       version,
       updates
-    )
-    const updated = await organisationAdministrationRepository.findById(
-      id,
-      written
     )
     if (!devSeeding) {
       await auditOrganisationUpdate(request, id, initial, updated)
@@ -401,6 +398,16 @@ export const organisationsPutById = {
     tags: ['api', 'admin'],
     validate: {
       payload: validateMyPayload
+    },
+    plugins: {
+      'hapi-swagger': {
+        validate: {
+          payload: Joi.object({
+            version: Joi.number().required(),
+            updateFragment: Joi.object().unknown().required()
+          }).label('OrganisationUpdate')
+        }
+      }
     }
   },
 

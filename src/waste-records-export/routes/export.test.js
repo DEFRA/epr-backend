@@ -4,7 +4,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import {
@@ -16,13 +16,13 @@ import {
 /** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { Organisation } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogWithId } from '#summary-logs/repository/port.js' */
-/** @import { SummaryLogRowStateEntry } from '#waste-records/repository/schema.js' */
+/** @import { SummaryLogRowStateEntry } from '#waste-records/index.js' */
 import {
   createInMemoryOrganisationReadRepository,
   buildReadExporterRegistration,
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
+import { summaryLogFactory } from '#summary-logs/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
   DEFAULT_YEAR

@@ -2,7 +2,7 @@ import { classifyRecordForWasteBalance } from '#waste-balances/domain/waste-bala
 import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 
 /**
- * @import {WasteRecordState} from './read-summary-log-row-states.js'
+ * @import {WasteRecordState} from '#waste-records/index.js'
  * @import {Year} from '#common/helpers/dates/year.js'
  */
 

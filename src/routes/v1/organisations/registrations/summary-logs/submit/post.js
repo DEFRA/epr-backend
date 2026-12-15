@@ -18,6 +18,7 @@ import {
   supersedeIfStale
 } from '#application/summary-logs/supersede-if-stale.js'
 
+/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { HapiRequest } from '#common/hapi-types.js' */
 /** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
@@ -45,6 +46,8 @@ const FAILURE_MESSAGE = 'Failure submitting summary log'
  *
  * @param {Pick<SummaryLogsSubmitRequest, 'summaryLogsRepository' | 'organisationReadRepository' | 'ledgerRepository' | 'logger'>} request
  * @param {SummaryLogId} summaryLogId
+ * @returns {Promise<{ summaryLog: SummaryLog, version: number }>} The summary
+ *   log as it moved to submitting, and the version that write made
  */
 const startSubmitting = async (
   {
@@ -79,7 +82,7 @@ const startSubmitting = async (
     throw staleSubmissionConflict(reason)
   }
 
-  return summaryLog
+  return { summaryLog, version }
 }
 
 export const summaryLogsSubmit = {
@@ -101,10 +104,13 @@ export const summaryLogsSubmit = {
     const { summaryLogId, organisationNumber, registrationNumber } = params
 
     try {
-      const summaryLog = await startSubmitting(request, summaryLogId)
+      const { summaryLog, version } = await startSubmitting(
+        request,
+        summaryLogId
+      )
 
       // Trigger async submission worker (fire-and-forget)
-      await summaryLogsWorker.submit(summaryLogId, request)
+      await summaryLogsWorker.submit(summaryLogId, version, request)
 
       const processingType =
         summaryLog.meta?.[SUMMARY_LOG_META_FIELDS.PROCESSING_TYPE]

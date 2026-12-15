@@ -3,7 +3,9 @@ import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 import { randomUUID } from 'node:crypto'
 
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/repository/mongodb.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/test-support.js'
+import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',
@@ -47,6 +49,45 @@ describe('summary-log-row-states repository registration', () => {
 
   it('constructs the row-state repository', () => {
     expect(server.app.summaryLogRowStatesRepository).toBeDefined()
+  })
+
+  it('provides the tonnage query over the row states collection', async () => {
+    const rowStates = server.db.collection(
+      SUMMARY_LOG_ROW_STATES_COLLECTION_NAME
+    )
+    const { insertedId } = await rowStates.insertOne({
+      organisationNumber: '500001',
+      registrationNumber: 'R-001',
+      accreditationNumber: null,
+      wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+      processingType: PROCESSING_TYPES.EXPORTER,
+      rowId: 'row-1',
+      data: {
+        TONNAGE_OF_UK_PACKAGING_WASTE_EXPORTED: 12.5,
+        DATE_OF_EXPORT: '2026-03-15'
+      },
+      summaryLogIds: ['summary-log-1']
+    })
+
+    try {
+      expect(
+        await server.app.tonnageQuery.findRegistrationTonnages([
+          'summary-log-1'
+        ])
+      ).toEqual([
+        {
+          organisationNumber: '500001',
+          registrationNumber: 'R-001',
+          year: 2026,
+          monthNumber: 3,
+          month: 'Mar',
+          type: 'Exporter',
+          totalTonnage: 12.5
+        }
+      ])
+    } finally {
+      await rowStates.deleteOne({ _id: insertedId })
+    }
   })
 
   it('creates the empty collection with its indexes', async () => {

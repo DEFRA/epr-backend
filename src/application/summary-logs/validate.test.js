@@ -56,7 +56,7 @@ const FIXTURE_LEDGER = {
  * @param {string} params.summaryLogId
  * @param {number} params.number - the submission's ledger position
  * @param {{ rowId: string, wasteRecordType?: string }[]} params.rows
- * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} params.ledgerRepository
  */
 const seedSubmittedSummaryLog = async ({
@@ -364,9 +364,15 @@ vi.mock('#application/summary-logs/metrics.js', () => ({
     recordValidationDuration: (...args) =>
       mockRecordValidationDuration(...args),
     recordValidationIssues: (...args) => mockRecordValidationIssues(...args),
-    recordRowOutcome: (...args) => mockRecordRowOutcome(...args)
+    recordRowOutcome: (...args) => mockRecordRowOutcome(...args),
+    recordLinkedRows: vi.fn(),
+    recordRejectedLinkedRows: vi.fn(),
+    recordAffectedLaterYearRows: vi.fn()
   }
 }))
+
+/** The version of the write that queued the validation */
+const QUEUED_VERSION = 1
 
 describe('SummaryLogsValidator', () => {
   let summaryLogExtractor
@@ -551,22 +557,21 @@ describe('SummaryLogsValidator', () => {
     vi.resetAllMocks()
   })
 
-  it('should throw PermanentError if summary log is not found', async () => {
-    summaryLogsRepository.findById.mockResolvedValue(null)
+  it('reads the summary log at the version it is given', async () => {
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
-    const result = await validateSummaryLog(summaryLogId).catch((err) => err)
-
-    expect(result).toBeInstanceOf(PermanentError)
-    expect(result).toBeInstanceOf(Error)
-    expect(result.message).toBe(
-      'Summary log not found: summaryLogId=summary-log-123'
+    expect(summaryLogsRepository.findById).toHaveBeenCalledWith(
+      summaryLogId,
+      QUEUED_VERSION
     )
   })
 
   it('should throw PermanentError when the summary log has no createdAt', async () => {
     delete summaryLog.createdAt
 
-    const result = await validateSummaryLog(summaryLogId).catch((err) => err)
+    const result = await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch(
+      (err) => err
+    )
 
     expect(result).toBeInstanceOf(PermanentError)
     expect(result.message).toBe(
@@ -585,7 +590,9 @@ describe('SummaryLogsValidator', () => {
       summaryLog
     })
 
-    const result = await validateSummaryLog(summaryLogId).catch((err) => err)
+    const result = await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch(
+      (err) => err
+    )
 
     expect(result).toBeInstanceOf(PermanentError)
     expect(summaryLogsRepository.update).not.toHaveBeenCalled()
@@ -599,14 +606,16 @@ describe('SummaryLogsValidator', () => {
       summaryLog
     })
 
-    const result = await validateSummaryLog(summaryLogId).catch((err) => err)
+    const result = await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch(
+      (err) => err
+    )
 
     expect(result).toBeInstanceOf(PermanentError)
     expect(summaryLogsRepository.update).not.toHaveBeenCalled()
   })
 
   it('should log as expected when validation starts', async () => {
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -621,7 +630,7 @@ describe('SummaryLogsValidator', () => {
   })
 
   it('should log as expected when extraction succeeds', async () => {
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -636,7 +645,7 @@ describe('SummaryLogsValidator', () => {
   })
 
   it('should update status as expected when validation succeeds', async () => {
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -651,7 +660,7 @@ describe('SummaryLogsValidator', () => {
   })
 
   it('should persist extracted meta when validation succeeds', async () => {
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -692,7 +701,7 @@ describe('SummaryLogsValidator', () => {
       })
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -716,7 +725,7 @@ describe('SummaryLogsValidator', () => {
       })
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -739,7 +748,7 @@ describe('SummaryLogsValidator', () => {
       new Error('Something went wrong while retrieving your file upload')
     )
 
-    await validateSummaryLog(summaryLogId).catch((err) => err)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch((err) => err)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -772,7 +781,7 @@ describe('SummaryLogsValidator', () => {
     }
     serve()
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     const updateCall = summaryLogsRepository.update.mock.calls[0][2]
     expect(updateCall.validation.issues).toContainEqual(
@@ -814,7 +823,7 @@ describe('SummaryLogsValidator', () => {
         organisation
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(summaryLogsRepository.update).toHaveBeenCalledWith(
         'summary-log-123',
@@ -850,7 +859,7 @@ describe('SummaryLogsValidator', () => {
       }
     })
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -892,7 +901,7 @@ describe('SummaryLogsValidator', () => {
       })
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     const { loads } = summaryLogsRepository.update.mock.calls[0][2]
     expect(loads.added.included.rowIds).toEqual(['10001'])
@@ -947,7 +956,7 @@ describe('SummaryLogsValidator', () => {
       })
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     const { loadsByReportingPeriod } =
       summaryLogsRepository.update.mock.calls[0][2]
@@ -961,7 +970,7 @@ describe('SummaryLogsValidator', () => {
   it('validates a registered-only summary log against no accreditation', async () => {
     summaryLog.accreditationNumber = null
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     const updateCall = summaryLogsRepository.update.mock.calls[0][2]
     expect(updateCall.validation.issues).toContainEqual(
@@ -975,7 +984,7 @@ describe('SummaryLogsValidator', () => {
     delete summaryLog.organisationId
     delete summaryLog.registrationId
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -993,7 +1002,7 @@ describe('SummaryLogsValidator', () => {
       })
     )
 
-    await validateSummaryLog(summaryLogId).catch((err) => err)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch((err) => err)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -1023,7 +1032,7 @@ describe('SummaryLogsValidator', () => {
   it('should update status as expected when extraction causes an unexpected exception', async () => {
     summaryLogExtractor.extract.mockRejectedValue(new Error('S3 access denied'))
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -1051,7 +1060,7 @@ describe('SummaryLogsValidator', () => {
       new SpreadsheetValidationError("Missing required 'Cover' worksheet")
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -1083,7 +1092,7 @@ describe('SummaryLogsValidator', () => {
       )
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(summaryLogsRepository.update).toHaveBeenCalledWith(
       'summary-log-123',
@@ -1107,7 +1116,7 @@ describe('SummaryLogsValidator', () => {
   it('should log at error level when validation fails with a system error', async () => {
     summaryLogExtractor.extract.mockRejectedValue(new Error('S3 access denied'))
 
-    await validateSummaryLog(summaryLogId).catch((err) => err)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch((err) => err)
 
     expect(mockLoggerError).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1128,7 +1137,7 @@ describe('SummaryLogsValidator', () => {
       new SpreadsheetValidationError("Missing required 'Cover' worksheet")
     )
 
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(mockLoggerWarn).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1144,7 +1153,7 @@ describe('SummaryLogsValidator', () => {
   })
 
   it('should log as expected once status updated', async () => {
-    await validateSummaryLog(summaryLogId)
+    await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
     expect(mockLoggerInfo).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1180,7 +1189,9 @@ describe('SummaryLogsValidator', () => {
       summaryLogExtractor
     })
 
-    const result = await brokenValidate(summaryLogId).catch((err) => err)
+    const result = await brokenValidate(summaryLogId, QUEUED_VERSION).catch(
+      (err) => err
+    )
 
     expect(result).toBeInstanceOf(Error)
     expect(result.message).toBe('Database error')
@@ -1205,7 +1216,9 @@ describe('SummaryLogsValidator', () => {
     summaryLogExtractor.extract.mockRejectedValue(extractionError)
     summaryLogsRepository.update.mockRejectedValue(databaseError)
 
-    const result = await validateSummaryLog(summaryLogId).catch((err) => err)
+    const result = await validateSummaryLog(summaryLogId, QUEUED_VERSION).catch(
+      (err) => err
+    )
 
     expect(result).toBe(databaseError)
   })
@@ -1227,9 +1240,10 @@ describe('SummaryLogsValidator', () => {
       summaryLogExtractor
     })
 
-    const result = await validateWithBrokenReports(summaryLogId).catch(
-      (err) => err
-    )
+    const result = await validateWithBrokenReports(
+      summaryLogId,
+      QUEUED_VERSION
+    ).catch((err) => err)
 
     // The reports lookup is core flow: a failure must fail validation (the
     // consumer's onFailure then marks the log validation_failed) rather than
@@ -1247,7 +1261,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       // Should NOT fetch registration (Level 2 meta business validation skipped)
       expect(
@@ -1288,7 +1302,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1323,7 +1337,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1352,7 +1366,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1387,7 +1401,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1412,7 +1426,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1460,7 +1474,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1528,7 +1542,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1624,7 +1638,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1679,7 +1693,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1755,7 +1769,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1805,7 +1819,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1901,7 +1915,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -1994,7 +2008,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -2072,7 +2086,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
       expect(updateCall.loads.added.valid.count).toBe(0)
@@ -2143,7 +2157,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -2186,7 +2200,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
       expect(summaryLogsRepository.update).toHaveBeenCalled()
     })
 
@@ -2256,14 +2270,14 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
       expect(summaryLogsRepository.update).toHaveBeenCalled()
     })
   })
 
   describe('metrics', () => {
     it('should record VALIDATED status transition metric when validation succeeds', async () => {
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(mockRecordStatusTransition).toHaveBeenCalledWith({
         status: SUMMARY_LOG_STATUS.VALIDATED,
@@ -2278,7 +2292,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(mockRecordStatusTransition).toHaveBeenCalledWith({
         status: SUMMARY_LOG_STATUS.INVALID,
@@ -2287,7 +2301,7 @@ describe('SummaryLogsValidator', () => {
     })
 
     it('should record validation duration metric', async () => {
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(mockRecordValidationDuration).toHaveBeenCalledWith(
         { processingType: 'REPROCESSOR_INPUT' },
@@ -2345,7 +2359,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       // Non-waste-balance table rows should not generate row outcome metrics
       expect(mockRecordRowOutcome).not.toHaveBeenCalled()
@@ -2370,7 +2384,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -2397,7 +2411,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
       const issueWithActual = updateCall.validation.issues.find(
@@ -2424,7 +2438,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
       const issueWithActual = updateCall.validation.issues.find(
@@ -2449,7 +2463,7 @@ describe('SummaryLogsValidator', () => {
         })
       )
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
 
@@ -2512,7 +2526,7 @@ describe('SummaryLogsValidator', () => {
         ledgerRepository
       })
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
       const { issues, counts } = updateCall.validation
@@ -2551,7 +2565,7 @@ describe('SummaryLogsValidator', () => {
         ledgerRepository
       })
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const fatal = sequentialRowRemovedFatal()
       expect(fatal).toBeDefined()
@@ -2585,7 +2599,7 @@ describe('SummaryLogsValidator', () => {
         ledgerRepository
       })
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const fatal = sequentialRowRemovedFatal()
       expect(fatal).toBeDefined()
@@ -2611,7 +2625,7 @@ describe('SummaryLogsValidator', () => {
         ledgerRepository
       })
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       const fatal = sequentialRowRemovedFatal()
       expect(fatal).toBeDefined()
@@ -2628,7 +2642,7 @@ describe('SummaryLogsValidator', () => {
         ledgerRepository
       })
 
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(sequentialRowRemovedFatal()).toBeUndefined()
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]
@@ -2636,7 +2650,7 @@ describe('SummaryLogsValidator', () => {
     })
 
     it('accepts an upload when the registration has never submitted', async () => {
-      await validateSummaryLog(summaryLogId)
+      await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
       expect(sequentialRowRemovedFatal()).toBeUndefined()
       const updateCall = summaryLogsRepository.update.mock.calls[0][2]

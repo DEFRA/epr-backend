@@ -1,4 +1,4 @@
-ARG PARENT_VERSION=3.2.8-node26.13.1
+ARG PARENT_VERSION=3.2.12-node26.14.0
 ARG PORT=3000
 ARG PORT_DEBUG=9229
 
@@ -9,6 +9,8 @@ LABEL uk.gov.defra.ffc.parent-image=defradigital/node-development:${PARENT_VERSI
 ARG PORT
 ARG PORT_DEBUG
 ENV PORT=${PORT}
+# A published port only reaches the inspector if it listens beyond the container's loopback
+ENV INSPECTOR_HOST=0.0.0.0
 EXPOSE ${PORT} ${PORT_DEBUG}
 
 COPY --chown=node:node package*.json ./

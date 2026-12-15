@@ -4,7 +4,7 @@ import {
 } from '#waste-balances/domain/waste-balance-classification.js'
 
 /**
- * @import {WasteRecord, WasteRecordType} from '#domain/waste-records/model.js'
+ * @import {WasteRecord, WasteRecordType} from '#waste-records/index.js'
  * @import {RowClassificationContext, WasteBalanceClassification} from '#waste-balances/domain/waste-balance-classification.js'
  */
 

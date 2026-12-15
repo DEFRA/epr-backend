@@ -6,7 +6,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { timePassesBetweenRequests } from '#common/helpers/lagging-store.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 const mockAudit = vi.fn()
 
@@ -29,6 +29,7 @@ describe('auditSummaryLogSubmit', () => {
   const userEmail = 'test@example.gov.uk'
   const userScope = ['standardUser']
 
+  let laggingStores
   let systemLogsRepository
 
   const createMockRequest = () =>
@@ -46,7 +47,9 @@ describe('auditSummaryLogSubmit', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    laggingStores = createLaggingStores()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   afterEach(() => {
@@ -93,7 +96,7 @@ describe('auditSummaryLogSubmit', () => {
       ...numbers
     })
 
-    await timePassesBetweenRequests()
+    await laggingStores.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),
@@ -121,7 +124,9 @@ describe('auditing a summary log under an accreditation with no database id', ()
   })
 
   it('records the accreditation by its number', async () => {
-    const systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    const laggingStores = createLaggingStores()
+    const systemLogsRepository =
+      createInMemorySystemLogsRepository(laggingStores)(logger)
     const request =
       /** @type {import('#common/hapi-types.js').HapiRequest & { systemLogsRepository: import('#system-logs/index.js').SystemLogsRepository }} */ ({
         auth: {
@@ -139,7 +144,7 @@ describe('auditing a summary log under an accreditation with no database id', ()
       ...numbers
     })
 
-    await timePassesBetweenRequests()
+    await laggingStores.settled()
     const { systemLogs } = await systemLogsRepository.find({
       organisationNumber: numbers.organisationNumber,
       limit: 10
@@ -157,6 +162,7 @@ describe('auditSummaryLogDownload', () => {
   const userEmail = 'test@example.gov.uk'
   const userScope = ['serviceMaintainer']
 
+  let laggingStores
   let systemLogsRepository
 
   const createMockRequest = () =>
@@ -174,7 +180,9 @@ describe('auditSummaryLogDownload', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2025-12-22T10:00:00.000Z'))
-    systemLogsRepository = createInMemorySystemLogsRepository()(logger)
+    laggingStores = createLaggingStores()
+    systemLogsRepository =
+      createInMemorySystemLogsRepository(laggingStores)(logger)
   })
 
   afterEach(() => {
@@ -221,7 +229,7 @@ describe('auditSummaryLogDownload', () => {
       ...numbers
     })
 
-    await timePassesBetweenRequests()
+    await laggingStores.settled()
     const storedLog = await findStoredLog()
     expect(storedLog).toEqual({
       createdAt: new Date('2025-12-22T10:00:00.000Z'),

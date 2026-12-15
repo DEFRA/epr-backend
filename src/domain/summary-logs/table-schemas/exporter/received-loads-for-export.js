@@ -5,6 +5,7 @@ import {
   EWC_CODES,
   RECYCLABLE_PROPORTION_METHODS,
   WASTE_DESCRIPTIONS,
+  WASTE_DESCRIPTIONS_2027,
   BASEL_CODES,
   EXPORT_CONTROLS,
   createRowIdSchema,
@@ -20,7 +21,9 @@ import {
   isAnswered,
   isDateNoLaterThan,
   YES_NO_VALUES,
-  ANSWERED_LATER_ON_LINKED_ROW
+  ANSWERED_LATER_ON_LINKED_ROW,
+  CHARACTER_LIMIT,
+  characterLimitSchemas
 } from '../shared/index.js'
 import {
   RECEIVED_LOADS_FIELDS as FIELDS,
@@ -28,8 +31,8 @@ import {
   ROW_ID_MINIMUMS,
   SUPPLIER_FIELDS
 } from './fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
-import { createRowTransformer } from '#domain/waste-records/row-transformers/create-row-transformer.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { createRowTransformer } from '#domain/summary-logs/table-schemas/shared/create-row-transformer.js'
 import { isFutureOverseasReceipt } from '#domain/summary-logs/future-dates.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
 import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
@@ -197,6 +200,28 @@ export const RECEIVED_LOADS_FOR_EXPORT = {
     processingType: PROCESSING_TYPES.EXPORTER,
     rowIdField: FIELDS.ROW_ID
   }),
+
+  /** Headings of the 2026 template (V5.1). */
+  identifyingColumns: Object.freeze([
+    { field: FIELDS.ROW_ID, heading: 'Row ID' },
+    {
+      field: FIELDS.DATE_RECEIVED_FOR_EXPORT,
+      heading: 'Date received for export'
+    },
+    {
+      field: FIELDS.TONNAGE_RECEIVED_FOR_EXPORT,
+      heading:
+        'Tonnage of UK packaging waste received for export (Automatically calculated)'
+    },
+    { field: FIELDS.DATE_OF_EXPORT, heading: 'Date of export' },
+    {
+      field: FIELDS.CONTAINER_NUMBER,
+      heading:
+        'Container or trailer number, or IMO vessel number if bulk shipment'
+    },
+    { field: FIELDS.OSR_ID, heading: "Approved overseas reprocessor's ID" },
+    { field: FIELDS.YOUR_REFERENCE, heading: 'Your reference' }
+  ]),
 
   requiredHeaders: [
     ...WASTE_BALANCE_FIELDS,
@@ -415,6 +440,7 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
   ...RECEIVED_LOADS_FOR_EXPORT,
   linking: {
     previousYearRowIdField: RECEIVED_LOADS_FIELDS_2027.PREVIOUS_YEAR_ROW_ID,
+    previousYearTable: RECEIVED_LOADS_FOR_EXPORT,
     suppliableOnLinkedRow: [
       // The whole export group, not only the date of export: a load received
       // for export in one year can be exported in the next.
@@ -439,7 +465,6 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       FIELDS.TONNAGE_RECEIVED_BY_OSR,
       FIELDS.BILL_OF_LANDING_REFERENCE_NUMBER,
       FIELDS.CUSTOMS_DECLARATION_NUMBER,
-      // No report reads them, so a linked row may give what the 2026 row left blank
       FIELDS.YOUR_REFERENCE,
       FIELDS.WEIGHBRIDGE_TICKET,
       FIELDS.WASTE_TRANSFER_NOTE,
@@ -450,7 +475,9 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       FIELDS.LOADING_SITE_PHONE_NUMBER,
       FIELDS.CARRIER_NAME,
       FIELDS.CBD,
-      FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER
+      FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER,
+      // A receipt column, but the 2026 template has no column for it
+      RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID
     ],
     mayDifferBeforeCorrectionDeadline: CALCULATED_COLUMNS,
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
@@ -495,6 +522,28 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
     ).optional(),
     [RECEIVED_LOADS_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
     [RECEIVED_LOADS_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
-    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema()
+    [RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID]: createFreeTextFieldSchema(),
+    [FIELDS.DESCRIPTION_WASTE]: createEnumFieldSchema(
+      WASTE_DESCRIPTIONS_2027,
+      MESSAGES.MUST_BE_VALID_WASTE_DESCRIPTION
+    ),
+    ...characterLimitSchemas(
+      {
+        [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
+        [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.YOUR_REFERENCE]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.WEIGHBRIDGE_TICKET]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.WASTE_TRANSFER_NOTE]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.CARRIER_VEHICLE_REGISTRATION_NUMBER]:
+          CHARACTER_LIMIT.VEHICLE_REGISTRATION,
+        [FIELDS.BILL_OF_LANDING_REFERENCE_NUMBER]: CHARACTER_LIMIT.REFERENCE,
+        [FIELDS.CUSTOMS_DECLARATION_NUMBER]:
+          CHARACTER_LIMIT.CUSTOMS_DECLARATION_NUMBER
+      },
+      {
+        [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
+        [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
+      }
+    )
   })
 }

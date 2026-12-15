@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { http, HttpResponse } from 'msw'
@@ -18,7 +19,7 @@ import {
   REPORT_STATUS,
   REPORT_STATUS_SLOT
 } from '#reports/domain/report-status.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { assertPresent } from '#test/type-helpers.js'
 
@@ -281,7 +282,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
     const accreditation =
       cadence === 'monthly' ? registration.accreditations[year] : null
 
-    return createReportForPeriod({
+    const report = await createReportForPeriod({
       reportsRepository: env.reportsRepository,
       summaryLogsRepository: env.summaryLogsRepository,
       summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
@@ -298,6 +299,8 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
       requiredPeriods: generateAllPeriodsForYear(cadence, year),
       changedBy: CHANGED_BY
     })
+    await env.server.laggingStores.settled()
+    return report
   }
 
   // Generates the period's report, then advances it to submitted so the period
@@ -321,6 +324,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
       changedBy: CHANGED_BY,
       submissionDeclaredBy: 'Test User'
     })
+    await env.server.laggingStores.settled()
   }
 
   // Submits January rows, then closes January from the resulting head, leaving
@@ -1253,12 +1257,13 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
     const afterFailure = await env.summaryLogsRepository.findById(
       toSummaryLogId('sl-retry')
     )
-    expect(afterFailure?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
-    expect(afterFailure?.summaryLog.loadsByReportingPeriod).toBeUndefined()
+    assert(afterFailure)
+    expect(afterFailure.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
+    expect(afterFailure.summaryLog.loadsByReportingPeriod).toBeUndefined()
 
     // As the queue would on redelivery.
     const infoMessages = captureInfoMessages(env)
-    await env.validateSummaryLog(toSummaryLogId('sl-retry'))
+    await env.redeliverValidation(toSummaryLogId('sl-retry'))
     await pollForValidation(env.server, 'sl-retry')
 
     const loadsByReportingPeriod = await getLoadsByReportingPeriod(

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi } from 'vitest'
 import {
@@ -10,7 +11,7 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_RECORD_TYPE } from '#domain/waste-records/model.js'
+import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import {
   buildLedgerEvent,
@@ -693,12 +694,16 @@ const run = async ({
   months = JANUARY_TO_JUNE_2026,
   now = NOW
 }) => {
-  const seededReports = createInMemoryReportsRepository()()
+  const laggingStores = createLaggingStores()
+  const seededReports = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )()
   for (const report of reports) {
-    await buildSubmittedReport(seededReports, report)
+    await buildSubmittedReport(seededReports, laggingStores, report)
   }
   for (const report of unsubmittedReports) {
-    await buildUnsubmittedReport(seededReports, report)
+    await buildUnsubmittedReport(seededReports, laggingStores, report)
   }
   /** @type {ReportsRepository} */
   const reportsRepository = {

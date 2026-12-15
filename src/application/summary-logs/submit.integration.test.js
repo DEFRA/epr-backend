@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 /** @import { SummaryLog } from '#domain/summary-logs/model.js' */
 /** @import { CreateReportParams } from '#reports/repository/port.js' */
 import { toYear } from '#common/helpers/dates/year.js'
@@ -38,13 +39,15 @@ import {
   createStandardMeta,
   tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
-import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
-import { waitForVersion } from '#summary-logs/repository/contract/test-helpers.js'
+import {
+  summaryLogFactory,
+  createInMemorySummaryLogsRepository,
+  seedSummaryLogUpdate
+} from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -61,7 +64,6 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogId } from '#domain/summary-logs/ids.js'
-import { settled } from '#common/helpers/lagging-store.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -183,7 +185,8 @@ const buildTestOrg = (organisationId, registrationId) => {
  * SUBMITTING summary log, and returns everything needed to invoke and assert.
  *
  * @param {object} options
- * @param {import('#reports/repository/port.js').ReportsRepository} options.reportsRepository
+ * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs and reports repositories
+ * @param {import('#reports/repository/port.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
  * @param {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
  * @param {import('#domain/summary-logs/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
@@ -192,7 +195,11 @@ const buildTestOrg = (organisationId, registrationId) => {
  * @param {boolean} [options.accreditationHeldExternally] - hold the accreditation outside epr-backend, with no database id, as one from 2027 is
  */
 const setupSubmit = async ({
-  reportsRepository,
+  laggingStores = createLaggingStores(),
+  reportsRepository = createInMemoryReportsRepository(
+    undefined,
+    laggingStores
+  )(),
   createdAt,
   data,
   loadsByReportingPeriod,
@@ -204,7 +211,8 @@ const setupSubmit = async ({
   const registrationId = new ObjectId().toString()
   const logger = createMockLogger()
 
-  const summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+  const summaryLogsRepository =
+    createInMemorySummaryLogsRepository(laggingStores)(logger)
   const organisation = buildTestOrg(organisationId, registrationId)
   if (accreditationHeldExternally) {
     organisation.accreditations = []
@@ -259,8 +267,10 @@ const setupSubmit = async ({
     ...(createdAt && { createdAt })
   })
   const summaryLogId = toSummaryLogId(`submit-${organisationId}`)
-  await summaryLogsRepository.insert(summaryLogId, summaryLog)
-  await settled()
+  const insertedVersion = await summaryLogsRepository.insert(
+    summaryLogId,
+    summaryLog
+  )
 
   let fileAvailable = true
   const fileStore = createInMemorySummaryLogExtractor({
@@ -294,24 +304,29 @@ const setupSubmit = async ({
     onSummaryLogUploaded: vi.fn().mockResolvedValue(undefined)
   }
 
-  await createSummaryLogsValidator(deps)(summaryLogId)
-  const validated = await waitForVersion(summaryLogsRepository, summaryLogId, 2)
+  const validated = await createSummaryLogsValidator(deps)(
+    summaryLogId,
+    insertedVersion
+  )
   expect(validated.summaryLog.validation?.issues).toEqual([])
   expect(validated.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
 
   // Seeded after validation, which computes its own, so the test controls it.
   if (loadsByReportingPeriod) {
-    await summaryLogsRepository.update(summaryLogId, validated.version, {
-      loadsByReportingPeriod
-    })
-    await waitForVersion(summaryLogsRepository, summaryLogId, 3)
+    await seedSummaryLogUpdate(
+      summaryLogsRepository,
+      summaryLogId,
+      validated.version,
+      {
+        loadsByReportingPeriod
+      }
+    )
   }
 
   const submitting =
     await summaryLogsRepository.transitionToSubmittingExclusive(summaryLogId)
   expect(submitting.success).toBe(true)
   const submittingVersion = submitting.version
-  await waitForVersion(summaryLogsRepository, summaryLogId, submittingVersion)
 
   return {
     deps,
@@ -322,16 +337,56 @@ const setupSubmit = async ({
     reportKey,
     organisationReadRepository,
     summaryLogsRepository,
+    laggingStores,
     removeFile: () => {
       fileAvailable = false
     }
   }
 }
 
+describe('submitSummaryLog reads the summary log at the version it is given', () => {
+  it('finds a summary log moved to submitting before the store has caught up', async () => {
+    const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
+      await setupSubmit({
+        createdAt: '2099-01-01T00:00:00.000Z'
+      })
+    const lagging = await summaryLogsRepository.findById(summaryLogId)
+    expect(lagging?.version ?? 0).toBeLessThan(submittingVersion)
+
+    const { summaryLog } = await submitSummaryLog(
+      summaryLogId,
+      submittingVersion,
+      deps
+    )
+    expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
+  })
+
+  it('returns the summary log as a read at its version finds it', async () => {
+    const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
+      await setupSubmit({
+        createdAt: '2099-01-01T00:00:00.000Z'
+      })
+
+    const submitted = await submitSummaryLog(
+      summaryLogId,
+      submittingVersion,
+      deps
+    )
+
+    expect(submitted).toEqual(
+      await summaryLogsRepository.findById(summaryLogId, submitted.version)
+    )
+  })
+})
+
 describe('submitSummaryLog staleness guard (period closure)', () => {
   it('rejects when a report was submitted after the summary log was created', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
@@ -341,24 +396,25 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2025-01-01T00:00:00.000Z'
     })
 
     // A periodic report of the log's year closes for this registration after
     // the log was created: its SUBMITTED status.history entry is stamped "now",
     // well after 2025.
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year
     })
 
-    await expect(submitSummaryLog(summaryLogId, deps)).rejects.toBeInstanceOf(
-      PermanentError
-    )
+    await expect(
+      submitSummaryLog(summaryLogId, submittingVersion, deps)
+    ).rejects.toBeInstanceOf(PermanentError)
 
     // The guard throws before any write, so the log is untouched.
-    const { summaryLog, version } = await waitForVersion(
-      summaryLogsRepository,
+    await laggingStores.settled()
+    const { summaryLog, version } = await summaryLogsRepository.findById(
       summaryLogId,
       submittingVersion
     )
@@ -368,44 +424,49 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
 
   it('proceeds when a report for a different year was submitted after the summary log was created', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
       summaryLog: { year },
       reportKey,
-      summaryLogsRepository,
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2025-01-01T00:00:00.000Z'
     })
 
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year: toYear(year - 1)
     })
 
-    await submitSummaryLog(summaryLogId, deps)
-
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog } = await submitSummaryLog(
       summaryLogId,
-      submittingVersion + 1
+      submittingVersion,
+      deps
     )
     expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
   })
 
   it('proceeds and writes records when no report has been submitted since creation', async () => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const {
       deps,
       summaryLogId,
       summaryLog: { year },
       reportKey,
-      summaryLogsRepository,
       submittingVersion
-    } = await setupSubmit({ reportsRepository })
+    } = await setupSubmit({ reportsRepository, laggingStores })
 
     // An open (never-submitted) report of the log's year exists for the
     // registration: the guard reacts only to SUBMITTED closures, so submission
@@ -414,7 +475,11 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       buildCreateReportParams({ ...reportKey, year })
     )
 
-    await submitSummaryLog(summaryLogId, deps)
+    const { summaryLog } = await submitSummaryLog(
+      summaryLogId,
+      submittingVersion,
+      deps
+    )
 
     const rowStates = await summaryLogRowStatesForLedger({
       ...reportKey,
@@ -427,17 +492,15 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       '1001',
       '1002'
     ])
-
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
-      summaryLogId,
-      submittingVersion + 1
-    )
     expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
   })
 
   it('ignores a report last submitted before the summary log was created', async () => {
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     // The log is created far in the future, after any real submission, so the
     // seeded closure predates it and the guard must not fire.
     const {
@@ -445,24 +508,22 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       summaryLogId,
       summaryLog: { year },
       reportKey,
-      summaryLogsRepository,
       submittingVersion
     } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       createdAt: '2099-01-01T00:00:00.000Z'
     })
 
-    await createAndSubmitReport(reportsRepository, {
+    await createAndSubmitReport(reportsRepository, laggingStores, {
       ...reportKey,
       year
     })
 
-    await submitSummaryLog(summaryLogId, deps)
-
-    const { summaryLog } = await waitForVersion(
-      summaryLogsRepository,
+    const { summaryLog } = await submitSummaryLog(
       summaryLogId,
-      submittingVersion + 1
+      submittingVersion,
+      deps
     )
     expect(summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUBMITTED)
   })
@@ -481,16 +542,22 @@ describe('submitSummaryLog resubmission flag source', () => {
   const submitOverJanuaryAndFebruaryReports = async (
     loadsByReportingPeriod
   ) => {
-    const reportsRepository = createInMemoryReportsRepository()()
-    const { deps, summaryLogId, reportKey } = await setupSubmit({
-      reportsRepository,
-      // After any real submission, so the staleness guard does not fire.
-      createdAt: '2099-01-01T00:00:00.000Z',
-      loadsByReportingPeriod
-    })
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
+    const { deps, summaryLogId, submittingVersion, reportKey } =
+      await setupSubmit({
+        reportsRepository,
+        laggingStores,
+        // After any real submission, so the staleness guard does not fire.
+        createdAt: '2099-01-01T00:00:00.000Z',
+        loadsByReportingPeriod
+      })
 
     const submitReportFor = ({ year, period }) =>
-      createAndSubmitReport(reportsRepository, {
+      createAndSubmitReport(reportsRepository, laggingStores, {
         ...reportKey,
         year,
         period
@@ -498,7 +565,7 @@ describe('submitSummaryLog resubmission flag source', () => {
     const januaryReportId = await submitReportFor(january)
     const februaryReportId = await submitReportFor(february)
 
-    await submitSummaryLog(summaryLogId, {
+    await submitSummaryLog(summaryLogId, submittingVersion, {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
@@ -506,6 +573,7 @@ describe('submitSummaryLog resubmission flag source', () => {
       })
     })
 
+    await laggingStores.settled()
     const isFlagged = async (/** @type {string} */ reportId) =>
       (await reportsRepository.findReportById(reportId))
         .resubmissionRequired !== undefined
@@ -529,12 +597,11 @@ describe('submitSummaryLog resubmission flag source', () => {
 
 describe('submitSummaryLog stale flagging', () => {
   it('marks reports stale only once the summary log is submitted, so a report built in between reads it', async () => {
-    const { deps, summaryLogId, summaryLogsRepository } = await setupSubmit({
-      reportsRepository: createInMemoryReportsRepository()()
-    })
+    const { deps, summaryLogId, submittingVersion, summaryLogsRepository } =
+      await setupSubmit({})
     const update = vi.spyOn(summaryLogsRepository, 'update')
 
-    await submitSummaryLog(summaryLogId, deps)
+    await submitSummaryLog(summaryLogId, submittingVersion, deps)
 
     const [submittedOrder] = update.mock.calls.flatMap(([, , changes], i) =>
       changes.status === SUMMARY_LOG_STATUS.SUBMITTED
@@ -553,16 +620,22 @@ describe('submitSummaryLog stale flagging', () => {
    * @param {(summaryLog: SummaryLog) => Partial<CreateReportParams>} reportOverrides
    */
   const submitOverActiveReport = async (reportOverrides) => {
-    const reportsRepository = createInMemoryReportsRepository()()
-    const { deps, summaryLogId, summaryLog, reportKey } = await setupSubmit({
-      reportsRepository,
-      createdAt: '2099-01-01T00:00:00.000Z'
-    })
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
+    const { deps, summaryLogId, submittingVersion, summaryLog, reportKey } =
+      await setupSubmit({
+        reportsRepository,
+        laggingStores,
+        createdAt: '2099-01-01T00:00:00.000Z'
+      })
     const { id: reportId } = await reportsRepository.createReport(
       buildCreateReportParams({ ...reportKey, ...reportOverrides(summaryLog) })
     )
 
-    await submitSummaryLog(summaryLogId, {
+    await submitSummaryLog(summaryLogId, submittingVersion, {
       ...deps,
       onSummaryLogUploaded: createOnSummaryLogUploaded({
         reportsRepository,
@@ -570,6 +643,7 @@ describe('submitSummaryLog stale flagging', () => {
       })
     })
 
+    await laggingStores.settled()
     return {
       report: await reportsRepository.findReportById(reportId),
       summaryLog
@@ -610,7 +684,11 @@ describe('submitSummaryLog stale flagging', () => {
 describe('submitSummaryLog December waste metric', () => {
   it('counts rows that fall in the accreditation-year December', async () => {
     allowFutureDates()
-    const reportsRepository = createInMemoryReportsRepository()()
+    const laggingStores = createLaggingStores()
+    const reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     const decemberData = {
       RECEIVED_LOADS_FOR_REPROCESSING: {
         location: { sheet: 'Received', row: 7, column: 'A' },
@@ -633,12 +711,13 @@ describe('submitSummaryLog December waste metric', () => {
         ]
       }
     }
-    const { deps, summaryLogId } = await setupSubmit({
+    const { deps, summaryLogId, submittingVersion } = await setupSubmit({
       reportsRepository,
+      laggingStores,
       data: decemberData
     })
 
-    await submitSummaryLog(summaryLogId, deps)
+    await submitSummaryLog(summaryLogId, submittingVersion, deps)
 
     expect(mockRecordDecemberWasteRows).toHaveBeenCalledWith(
       { processingType: 'REPROCESSOR_INPUT' },
@@ -657,14 +736,19 @@ describe('submitSummaryLog row-state numbers', () => {
   ])(
     'stores the numbers from the organisation record on each row state, accreditation $accreditationId',
     async ({ accreditationId, accreditationNumber }) => {
-      const { deps, summaryLogId, summaryLog, organisation, reportKey } =
-        await setupSubmit({
-          reportsRepository: createInMemoryReportsRepository()(),
-          accreditationId,
-          accreditationNumber
-        })
+      const {
+        deps,
+        summaryLogId,
+        submittingVersion,
+        summaryLog,
+        organisation,
+        reportKey
+      } = await setupSubmit({
+        accreditationId,
+        accreditationNumber
+      })
 
-      await submitSummaryLog(summaryLogId, deps)
+      await submitSummaryLog(summaryLogId, submittingVersion, deps)
 
       const rowStates =
         await deps.summaryLogRowStatesRepository.findRowStatesForSummaryLogFile(
@@ -691,12 +775,12 @@ describe('submitSummaryLog row-state numbers', () => {
 describe('submitSummaryLog for an accreditation held outside epr-backend', () => {
   /** @param {boolean} accreditationHeldExternally */
   const submitAndRead = async (accreditationHeldExternally) => {
-    const { deps, summaryLogId, summaryLog, reportKey } = await setupSubmit({
-      reportsRepository: createInMemoryReportsRepository()(),
-      accreditationHeldExternally
-    })
+    const { deps, summaryLogId, submittingVersion, summaryLog, reportKey } =
+      await setupSubmit({
+        accreditationHeldExternally
+      })
 
-    await submitSummaryLog(summaryLogId, deps)
+    await submitSummaryLog(summaryLogId, submittingVersion, deps)
 
     const balance = await deps.wasteBalanceService.currentBalance({
       organisationNumber: reportKey.organisationNumber,
@@ -750,13 +834,11 @@ describe('submitSummaryLog for an accreditation held outside epr-backend', () =>
 describe('submitSummaryLog commits what validation saved', () => {
   it('supersedes a log validated before its commit was saved, committing nothing', async () => {
     const { deps, summaryLog, reportKey, summaryLogsRepository } =
-      await setupSubmit({
-        reportsRepository: createInMemoryReportsRepository()()
-      })
+      await setupSubmit({})
     const validatedBeforeRelease = toSummaryLogId(
       `before-${summaryLog.file.id}`
     )
-    await summaryLogsRepository.insert(
+    const insertedVersion = await summaryLogsRepository.insert(
       validatedBeforeRelease,
       summaryLogFactory.submitting({
         ...reportKey,
@@ -765,14 +847,11 @@ describe('submitSummaryLog commits what validation saved', () => {
         meta: { PROCESSING_TYPE: 'REPROCESSOR_INPUT' }
       })
     )
-    await settled()
 
-    await submitSummaryLog(validatedBeforeRelease, deps)
-
-    const stored = await waitForVersion(
-      summaryLogsRepository,
+    const stored = await submitSummaryLog(
       validatedBeforeRelease,
-      2
+      insertedVersion,
+      deps
     )
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUPERSEDED)
     expect(
@@ -786,11 +865,8 @@ describe('submitSummaryLog commits what validation saved', () => {
       summaryLogId,
       summaryLog,
       submittingVersion,
-      summaryLogsRepository,
       organisationReadRepository
-    } = await setupSubmit({
-      reportsRepository: createInMemoryReportsRepository()()
-    })
+    } = await setupSubmit({})
     const { findByOrganisationNumber } = organisationReadRepository
     vi.spyOn(
       organisationReadRepository,
@@ -806,13 +882,7 @@ describe('submitSummaryLog commits what validation saved', () => {
       return organisation
     })
 
-    await submitSummaryLog(summaryLogId, deps)
-
-    const stored = await waitForVersion(
-      summaryLogsRepository,
-      summaryLogId,
-      submittingVersion + 1
-    )
+    const stored = await submitSummaryLog(summaryLogId, submittingVersion, deps)
     expect(stored.summaryLog.status).toBe(SUMMARY_LOG_STATUS.SUPERSEDED)
     expect(
       await deps.wasteBalanceService.currentBalance(pickLedgerId(summaryLog))
@@ -828,13 +898,13 @@ describe('submitSummaryLog commits what validation saved', () => {
   })
 
   it("stamps a registered-only submission's event with the submitter's name", async () => {
-    const { deps, summaryLogId, summaryLog } = await setupSubmit({
-      reportsRepository: createInMemoryReportsRepository()(),
-      accreditationId: null,
-      accreditationNumber: null
-    })
+    const { deps, summaryLogId, submittingVersion, summaryLog } =
+      await setupSubmit({
+        accreditationId: null,
+        accreditationNumber: null
+      })
 
-    await submitSummaryLog(summaryLogId, {
+    await submitSummaryLog(summaryLogId, submittingVersion, {
       ...deps,
       user: { ...SUBMIT_USER, name: 'Olive Operator' }
     })
@@ -849,3 +919,5 @@ describe('submitSummaryLog commits what validation saved', () => {
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

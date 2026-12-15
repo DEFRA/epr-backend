@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
 
@@ -6,12 +7,12 @@ import { createInMemorySummaryLogExtractor } from '#application/summary-logs/ext
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { summaryLogRowStatesForLedger } from '#waste-records/application/read-summary-log-row-states.js'
+import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#domain/summary-logs/status.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
@@ -68,7 +69,9 @@ describe('Repeated uploads of identical data', () => {
     beforeEach(async () => {
       const mockLogger = createMockLogger()
 
-      const summaryLogsRepositoryFactory = createInMemorySummaryLogsRepository()
+      const laggingStores = createLaggingStores()
+      const summaryLogsRepositoryFactory =
+        createInMemorySummaryLogsRepository(laggingStores)
       const summaryLogsRepository = summaryLogsRepositoryFactory(mockLogger)
       const uploadsRepository = createInMemoryUploadsRepository()
 
@@ -242,6 +245,7 @@ describe('Repeated uploads of identical data', () => {
       })
 
       server = await createTestServer({
+        laggingStores,
         repositories: {
           summaryLogsRepository: summaryLogsRepositoryFactory,
           uploadsRepository,

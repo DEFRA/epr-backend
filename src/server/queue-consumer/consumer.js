@@ -19,10 +19,11 @@ import { PermanentError } from '#server/queue-consumer/permanent-error.js'
  * through to execute/onFailure — each handler narrows to its own deps type
  * via inline type annotations on the deps parameter.
  *
+ * @template [Result=unknown]
  * @typedef {object} CommandHandler
  * @property {string} command - The command string (e.g. 'validate', 'submit')
  * @property {import('joi').ObjectSchema} payloadSchema - Validates everything except 'command'
- * @property {(payload: any, deps: any) => Promise<void>} execute - Runs the command
+ * @property {(payload: any, deps: any) => Promise<Result>} execute - Runs the command, and returns what it wrote
  * @property {(payload: any, deps: any) => Promise<void>} onFailure - Marks as failed on terminal error
  * @property {(payload: any) => string} describe - Returns logging context
  */

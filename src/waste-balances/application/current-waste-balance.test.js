@@ -5,7 +5,7 @@ import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 import {
   buildLedgerEvent,
   buildLedgerId
-} from '../repository/ledger-test-data.js'
+} from '../repository/ledger-test-helpers.js'
 import { currentWasteBalance } from './current-waste-balance.js'
 
 const ledgerId = buildLedgerId()

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   describe,
@@ -15,16 +16,16 @@ import { asServiceMaintainer } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { summaryLogUploadsReportPath } from './get.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
-import { createInMemorySummaryLogsRepository } from '#summary-logs/repository/inmemory.js'
+import {
+  createInMemorySummaryLogsRepository,
+  summaryLogFactory,
+  WITHIN_DEFAULT_TEMPLATE_YEAR
+} from '#summary-logs/test-support.js'
 import {
   createInMemoryOrganisationReadRepository,
   buildReadApprovedOrganisation,
   nextReadOrganisationNumber as nextOrganisationNumber
 } from '#organisation-read-model/test-support.js'
-import {
-  summaryLogFactory,
-  WITHIN_DEFAULT_TEMPLATE_YEAR
-} from '#summary-logs/repository/contract/test-data.js'
 import { ObjectId } from 'mongodb'
 import { logger } from '#common/helpers/logging/logger.js'
 
@@ -39,9 +40,12 @@ describe(`${summaryLogUploadsReportPath} route`, () => {
   let summaryLogsRepository
 
   beforeAll(async () => {
-    summaryLogsRepository = createInMemorySummaryLogsRepository()(logger)
+    const laggingStores = createLaggingStores()
+    summaryLogsRepository =
+      createInMemorySummaryLogsRepository(laggingStores)(logger)
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: () =>
           createInMemoryOrganisationReadRepository(servedOrganisations)(),
@@ -85,6 +89,7 @@ describe(`${summaryLogUploadsReportPath} route`, () => {
           submittedAt
         })
       )
+      await server.laggingStores.settled()
 
       const response = await server.inject({
         method: 'GET',

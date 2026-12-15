@@ -33,12 +33,13 @@ import {
 } from '#vite/helpers/create-defra-id-test-tokens.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-data.js'
+import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 
 const YEAR = toYear(2026)
+const EARLIER_YEAR = toYear(2025)
 const LATER_YEAR = toYear(2027)
 const LATER_ACCREDITATION_NUMBER = toAccreditationNumber('A27EX5001180042PL')
 const REGISTERED_ONLY_NUMBER = toRegistrationNumber('R26EX5001180099PL')
@@ -146,15 +147,8 @@ describe('GET the incomplete loads check', () => {
   const get = (url, headers = {}) =>
     server.inject({ method: 'GET', url, headers, ...asServiceMaintainer() })
 
-  /** @param {string} url */
-  const statusAt = async (url) => {
-    const response = await get(url)
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    return documentOf(response).data.attributes.status
-  }
-
   describe('for an accreditation', () => {
-    it('is available, with a records link, when the accreditation held in the year has a submitted log', async () => {
+    it('has no incomplete loads, with no records link, when the latest submitted log of the accreditation held in the year has none', async () => {
       await submit(accreditedLedgerId)
 
       const response = await get(accreditedCheck(EXPORTER_NUMBER))
@@ -164,11 +158,8 @@ describe('GET the incomplete loads check', () => {
         data: {
           type: 'incompleteLoads',
           id: `${organisationNumber}/${EXPORTER_NUMBER}/accreditations/${YEAR}`,
-          links: {
-            self: accreditedCheck(EXPORTER_NUMBER),
-            records: `${accreditedCheck(EXPORTER_NUMBER)}/records.csv`
-          },
-          attributes: { status: 'available' }
+          links: { self: accreditedCheck(EXPORTER_NUMBER) },
+          attributes: { status: 'noIncompleteLoads' }
         },
         links: { self: accreditedCheck(EXPORTER_NUMBER) }
       })
@@ -190,21 +181,6 @@ describe('GET the incomplete loads check', () => {
       })
     })
 
-    it('reads the stream of the accreditation held in the year of the path', async () => {
-      await submit({
-        ...accreditedLedgerId,
-        accreditationNumber: LATER_ACCREDITATION_NUMBER,
-        year: LATER_YEAR
-      })
-
-      expect(await statusAt(accreditedCheck(EXPORTER_NUMBER, LATER_YEAR))).toBe(
-        'available'
-      )
-      expect(await statusAt(accreditedCheck(EXPORTER_NUMBER))).toBe(
-        'noSubmittedSummaryLog'
-      )
-    })
-
     it('has no accreditation for a slot the registration holds nothing in, under an id of its own', async () => {
       await submit(registeredOnlyLedgerId)
 
@@ -221,7 +197,7 @@ describe('GET the incomplete loads check', () => {
   })
 
   describe('for a registered-only stream', () => {
-    it('is available, with a records link, when the stream has a submitted log', async () => {
+    it('has no incomplete loads, with no records link, when the latest submitted log has none', async () => {
       await submit(registeredOnlyLedgerId)
 
       const response = await get(registeredOnlyCheck(REGISTERED_ONLY_NUMBER))
@@ -231,11 +207,8 @@ describe('GET the incomplete loads check', () => {
         data: {
           type: 'incompleteLoads',
           id: `${organisationNumber}/${REGISTERED_ONLY_NUMBER}/${YEAR}`,
-          links: {
-            self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER),
-            records: `${registeredOnlyCheck(REGISTERED_ONLY_NUMBER)}/records.csv`
-          },
-          attributes: { status: 'available' }
+          links: { self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER) },
+          attributes: { status: 'noIncompleteLoads' }
         },
         links: { self: registeredOnlyCheck(REGISTERED_ONLY_NUMBER) }
       })
@@ -254,6 +227,46 @@ describe('GET the incomplete loads check', () => {
       })
     })
   })
+
+  it.each([
+    [
+      'an accreditation',
+      'no later template exists',
+      accreditedCheck(EXPORTER_NUMBER, LATER_YEAR),
+      {
+        ...accreditedLedgerId,
+        accreditationNumber: LATER_ACCREDITATION_NUMBER,
+        year: LATER_YEAR
+      }
+    ],
+    [
+      'a registered-only stream',
+      'no later template exists',
+      registeredOnlyCheck(REGISTERED_ONLY_NUMBER, LATER_YEAR),
+      { ...registeredOnlyLedgerId, year: LATER_YEAR }
+    ],
+    [
+      'an accreditation',
+      'the later template does not link years',
+      accreditedCheck(EXPORTER_NUMBER, EARLIER_YEAR),
+      { ...accreditedLedgerId, year: EARLIER_YEAR }
+    ]
+  ])(
+    "is not linkable for %s's year when %s, even with a submitted log",
+    async (_stream, _why, url, ledgerId) => {
+      await submit(ledgerId)
+
+      const response = await get(url)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(documentOf(response).data).toEqual(
+        expect.objectContaining({
+          links: { self: url },
+          attributes: { status: 'notLinkable' }
+        })
+      )
+    }
+  )
 
   it.each([
     ['an accreditation', accreditedCheck(REPROCESSOR_NUMBER)],

@@ -10,4 +10,4 @@ export {
   buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
   buildPrnRejectedEvent
-} from './repository/ledger-test-data.js'
+} from './repository/ledger-test-helpers.js'

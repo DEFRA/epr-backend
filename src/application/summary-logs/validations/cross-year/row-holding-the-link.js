@@ -3,7 +3,7 @@ import { toRowId } from '#domain/summary-logs/table-schemas/shared/row-id.schema
 import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 
 /** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
-/** @import {WasteRecordState} from '#waste-records/application/read-summary-log-row-states.js' */
+/** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {RowWithPreviousYearRowId} from './index.js' */
 
 /** @typedef {{ wasteRecordStates: Pick<WasteRecordState, 'wasteRecordType' | 'rowId' | 'link'>[] }} PreviousSubmissionRows */

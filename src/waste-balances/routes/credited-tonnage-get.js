@@ -23,7 +23,7 @@ export const creditedTonnageGet = {
   /**
    * @param {HapiRequest & {
    *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
-   *   summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository,
+   *   summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository
    * }} request
    * @param {HapiResponseToolkit} h
