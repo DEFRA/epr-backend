@@ -7,17 +7,21 @@ import { buildCreateReportParams, createAndSubmitReport } from './test-data.js'
 
 /** @import { ReportsRepositoryFactory } from '../port.js' */
 
-/** @typedef {{ reportsRepository: ReportsRepositoryFactory }} ReportsFixture */
-
 export const testUpdateReportStatusBehaviour = (it) => {
   describe('updateReportStatus', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     const changedBy = { id: 'user-2', name: 'Bob', position: 'Reviewer' }
 
     beforeEach(
-      /** @param {ReportsFixture} fixture */ async ({ reportsRepository }) => {
+      /** @param {{ reportsRepository: ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -134,7 +138,7 @@ export const testUpdateReportStatusBehaviour = (it) => {
         name: 'Admin User',
         position: 'Service Maintainer'
       }
-      const reportId = await createAndSubmitReport(repository)
+      const reportId = await createAndSubmitReport(repository, laggingStores)
       const before = await repository.findReportById(reportId)
 
       const result = await repository.updateReportStatus({
@@ -257,3 +261,5 @@ export const testUpdateReportStatusBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

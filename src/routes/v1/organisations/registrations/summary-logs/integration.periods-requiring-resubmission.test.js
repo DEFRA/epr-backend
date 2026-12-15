@@ -282,7 +282,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
     const accreditation =
       cadence === 'monthly' ? registration.accreditations[year] : null
 
-    return createReportForPeriod({
+    const report = await createReportForPeriod({
       reportsRepository: env.reportsRepository,
       summaryLogsRepository: env.summaryLogsRepository,
       summaryLogRowStatesRepository: env.summaryLogRowStatesRepository,
@@ -299,6 +299,8 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
       requiredPeriods: generateAllPeriodsForYear(cadence, year),
       changedBy: CHANGED_BY
     })
+    await env.server.laggingStores.settled()
+    return report
   }
 
   // Generates the period's report, then advances it to submitted so the period
@@ -322,6 +324,7 @@ describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
       changedBy: CHANGED_BY,
       submissionDeclaredBy: 'Test User'
     })
+    await env.server.laggingStores.settled()
   }
 
   // Submits January rows, then closes January from the resulting head, leaving

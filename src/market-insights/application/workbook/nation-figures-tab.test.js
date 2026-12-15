@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { WORKSHEET_NAME } from '#market-insights/domain/published-workbook-text.js'
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
@@ -122,6 +123,7 @@ const accreditedExporter = ({
  * @property {ReturnType<typeof servedOrganisations>} served
  * @property {OrganisationReadRepository} organisationReadRepository
  * @property {ReportsRepository} reportsRepository
+ * @property {LaggingStores} laggingStores
  */
 
 /**
@@ -135,10 +137,15 @@ const newRegister = (exporters = []) => {
   for (const { organisation } of exporters) {
     served.add(organisation)
   }
+  const laggingStores = createLaggingStores()
   return {
     served,
     organisationReadRepository: served.repository(),
-    reportsRepository: createInMemoryReportsRepository()()
+    reportsRepository: createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )(),
+    laggingStores
   }
 }
 
@@ -167,12 +174,12 @@ const seedOperator = async ({ served }, { regulator, ...accreditedFor }) => {
  * @param {Partial<CreateReportBase>} figures
  */
 const submitMonthlyReport = (
-  { reportsRepository },
+  { reportsRepository, laggingStores },
   { reportKey },
   period,
   figures
 ) =>
-  buildSubmittedReport(reportsRepository, {
+  buildSubmittedReport(reportsRepository, laggingStores, {
     ...reportKey,
     year: toYear(2026),
     cadence: 'monthly',
@@ -602,3 +609,5 @@ describe("a UK or England tab's materials", () => {
     ).rejects.toThrow('The market insights figures have no england scope')
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

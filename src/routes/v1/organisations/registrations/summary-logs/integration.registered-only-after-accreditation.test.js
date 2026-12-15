@@ -96,15 +96,19 @@ describe('an operator accredited in July uploading their registered-only summary
 
     // Close Q1, so the quarterly split shows: January to March closed,
     // April to June open.
-    await createAndSubmitReport(env.reportsRepository, {
-      ...env.reportKey,
-      year: YEAR,
-      cadence: CADENCE.quarterly,
-      period: QUARTERLY_PERIODS.Q1,
-      startDate: calendarDate(`${YEAR}-01-01`),
-      endDate: calendarDate(`${YEAR}-03-31`),
-      dueDate: calendarDate(`${YEAR}-05-20`)
-    })
+    await createAndSubmitReport(
+      env.reportsRepository,
+      env.server.laggingStores,
+      {
+        ...env.reportKey,
+        year: YEAR,
+        cadence: CADENCE.quarterly,
+        period: QUARTERLY_PERIODS.Q1,
+        startDate: calendarDate(`${YEAR}-01-01`),
+        endDate: calendarDate(`${YEAR}-03-31`),
+        dueDate: calendarDate(`${YEAR}-05-20`)
+      }
+    )
 
     const created = await server.inject({
       method: 'POST',
