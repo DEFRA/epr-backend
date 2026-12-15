@@ -5,9 +5,9 @@ import { SUMMARY_LOG_COMMAND } from '#summary-logs/domain/status.js'
 import {
   markAsValidationFailed,
   markAsSubmissionFailed
-} from '#application/summary-logs/mark-as-failed.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
-import { submitSummaryLog } from '#application/summary-logs/submit.js'
+} from '#summary-logs/application/mark-as-failed.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
+import { submitSummaryLog } from '#summary-logs/application/submit.js'
 
 /**
  * @import { SubmitUser } from '#summary-logs/domain/worker/port.js'

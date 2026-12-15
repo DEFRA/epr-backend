@@ -1,6 +1,6 @@
 import { writeToString } from '@fast-csv/format'
 
-import { streamIn } from '#application/summary-logs/classification-context.js'
+import { streamIn } from '#summary-logs/application/classification-context.js'
 import { nextYear } from '#common/helpers/dates/year.js'
 import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { sanitiseFormulaInjection } from '#waste-records-export/index.js'

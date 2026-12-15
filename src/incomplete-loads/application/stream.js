@@ -1,4 +1,4 @@
-import { accreditationHeldIn } from '#application/summary-logs/classification-context.js'
+import { accreditationHeldIn } from '#summary-logs/application/classification-context.js'
 import { nextYear } from '#common/helpers/dates/year.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {

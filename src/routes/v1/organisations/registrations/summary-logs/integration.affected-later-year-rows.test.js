@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'

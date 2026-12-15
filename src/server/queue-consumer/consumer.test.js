@@ -46,8 +46,8 @@ vi.mock('@aws-sdk/client-sqs', () => ({
   GetQueueUrlCommand: vi.fn(),
   GetQueueAttributesCommand: vi.fn()
 }))
-vi.mock('#application/summary-logs/validate.js')
-vi.mock('#application/summary-logs/metrics.js')
+vi.mock('#summary-logs/application/validate.js')
+vi.mock('#summary-logs/application/metrics.js')
 
 /**
  * Stores a registered-only summary log as submission finds it: validated
@@ -106,9 +106,9 @@ const TEST_USER = {
 }
 
 const { createSummaryLogsValidator } =
-  await import('#application/summary-logs/validate.js')
+  await import('#summary-logs/application/validate.js')
 const { summaryLogMetrics } =
-  await import('#application/summary-logs/metrics.js')
+  await import('#summary-logs/application/metrics.js')
 
 describe('createCommandQueueConsumer', () => {
   let sqsClient

@@ -5,9 +5,9 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
 
-import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
-import { submitSummaryLog } from '#application/summary-logs/submit.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
+import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
+import { submitSummaryLog } from '#summary-logs/application/submit.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
@@ -70,7 +70,7 @@ const { buildReadOrganisation } = createOrganisationBuilders()
 const mockRecordDecemberWasteRows = vi.fn()
 
 vi.mock(
-  import('#application/summary-logs/metrics.js'),
+  import('#summary-logs/application/metrics.js'),
   async (importOriginal) => {
     const original = await importOriginal()
     return {

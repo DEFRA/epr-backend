@@ -4,7 +4,7 @@ import {
   reclassifyWasteRecordState,
   reclassifyWasteRecordStates
 } from './reclassify-waste-record-states.js'
-import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
+import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 

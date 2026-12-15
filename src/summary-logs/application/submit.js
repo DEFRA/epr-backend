@@ -9,7 +9,7 @@ import {
 } from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import { toLedgerUser } from '#waste-balances/application/ledger-user.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { supersedeIfStale } from './supersede-if-stale.js'

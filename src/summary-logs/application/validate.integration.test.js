@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 
-import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
+import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
 import { VALIDATION_SEVERITY } from '#common/enums/validation.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import {

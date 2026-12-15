@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import { aggregateTonnageByMaterial } from '#application/tonnage-monitoring/aggregate-tonnage.js'
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
