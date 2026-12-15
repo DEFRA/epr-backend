@@ -1,6 +1,6 @@
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
-import { validatedResponse } from '#common/helpers/validated-response.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { orsImportStatusResponseSchema } from './response.schema.js'
 
 import {
@@ -21,7 +21,7 @@ export const orsImportStatus = {
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
-    response: validatedResponse(orsImportStatusResponseSchema)
+    response: loggedResponse(orsImportStatusResponseSchema)
   },
   /**
    * @param {HapiRequest & {

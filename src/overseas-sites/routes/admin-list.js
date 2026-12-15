@@ -5,7 +5,7 @@ import { toWireOrgId } from '#common/helpers/organisation-wire.js'
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
-import { validatedResponse } from '#common/helpers/validated-response.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { adminOverseasSitesListResponseSchema } from './response.schema.js'
 
 import {
@@ -130,7 +130,7 @@ export const adminOverseasSitesList = {
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
-    response: validatedResponse(adminOverseasSitesListResponseSchema),
+    response: loggedResponse(adminOverseasSitesListResponseSchema),
     validate: {
       query: Joi.object({
         year: openYearSchema().required(),

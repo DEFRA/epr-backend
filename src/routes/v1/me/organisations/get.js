@@ -7,7 +7,7 @@ import {
 } from '#auditing/organisations-discovery.js'
 import Boom from '@hapi/boom'
 import Joi from 'joi'
-import { validatedResponse } from '#common/helpers/validated-response.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { StatusCodes } from 'http-status-codes'
 
 /** @import { TypedLogger } from '#common/hapi-types.js' */
@@ -155,7 +155,7 @@ export const organisationsLinkedGetAll = {
       scope: [SCOPES.organisationLinkedRead]
     },
     tags: ['api'],
-    response: validatedResponse(userOrganisationsResponseSchema)
+    response: loggedResponse(userOrganisationsResponseSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest} request

@@ -1,7 +1,7 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
-import { validatedResponse } from '#common/helpers/validated-response.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { accreditationOverseasSitesResponseSchema } from './overseas-sites-response.schema.js'
 
 import {
@@ -36,7 +36,7 @@ export const accreditationOverseasSitesList = {
     },
     tags: ['api'],
     plugins: { 'hapi-swagger': { security: bearerOrBasicAuth } },
-    response: validatedResponse(accreditationOverseasSitesResponseSchema),
+    response: loggedResponse(accreditationOverseasSitesResponseSchema),
     validate: {
       params: Joi.object({
         organisationId: objectId(),

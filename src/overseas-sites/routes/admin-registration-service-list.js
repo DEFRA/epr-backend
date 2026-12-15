@@ -1,6 +1,6 @@
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
-import { validatedResponse } from '#common/helpers/validated-response.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { registrationServiceOverseasSitesResponseSchema } from './response.schema.js'
 
 import {
@@ -170,7 +170,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
-    response: validatedResponse(registrationServiceOverseasSitesResponseSchema)
+    response: loggedResponse(registrationServiceOverseasSitesResponseSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
