@@ -207,7 +207,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       summaryLogsRepository,
       summaryLogRowStatesRepository
     } = await seedRepositories(org, registration, accreditationRecord, rows)
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
 
     const server = await createTestServer({
       laggingStores,
@@ -274,8 +277,9 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
    * @param {Awaited<ReturnType<typeof createServer>>} created
    * @param {number} [submissionNumber]
    */
-  const storedQuarterlyReport = (created, submissionNumber = 1) =>
-    fetchReportBySubmissionNumber(
+  const storedQuarterlyReport = async (created, submissionNumber = 1) => {
+    await created.server.laggingStores.timePassesBetweenRequests()
+    return fetchReportBySubmissionNumber(
       created.reportsRepositoryFactory(),
       created,
       YEAR,
@@ -283,6 +287,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       QUARTER,
       submissionNumber
     )
+  }
 
   const registeredOnlyReprocessor = { wasteProcessingType: 'reprocessor' }
 
@@ -346,6 +351,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     await created.post()
+    await created.server.laggingStores.timePassesBetweenRequests()
 
     expect(
       await fetchReportBySubmissionNumber(
@@ -388,6 +394,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
     expect(JSON.parse(response.payload).message).toBe('Accreditation not found')
+    await created.server.laggingStores.timePassesBetweenRequests()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -439,6 +446,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       submissionNumber: 1,
       changedBy: { id: 'test', name: 'Test', position: 'Officer' }
     })
+    await created.server.laggingStores.timePassesBetweenRequests()
 
     const recreated = await created.post()
 
@@ -501,6 +509,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     const response = await created.post({ year: toYear(2025) })
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+    await created.server.laggingStores.timePassesBetweenRequests()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -813,14 +822,20 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
     }
 
-    const flagPeriod = (repo, { organisationNumber, registrationNumber }) =>
-      repo.markSubmittedReportsRequiringResubmission({
+    const flagPeriod = async (
+      repo,
+      laggingStores,
+      { organisationNumber, registrationNumber }
+    ) => {
+      await laggingStores.settled()
+      return repo.markSubmittedReportsRequiringResubmission({
         organisationNumber,
         registrationNumber,
         summaryLogId: 'sl-2',
         uploadedAt: '2026-06-01T12:00:00.000Z',
         periods: [{ year: YEAR, cadence: 'quarterly', period: QUARTER }]
       })
+    }
 
     const setup = async () => {
       const { reportsRepositoryFactory, post, ...ids } = await createServer({
@@ -828,6 +843,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
       return {
         ids,
+        laggingStores: ids.server.laggingStores,
         repo: reportsRepositoryFactory(),
         /** @param {number} submissionNumber */
         postSubmission: (submissionNumber) => post({ submissionNumber })
@@ -835,11 +851,12 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     }
 
     it('creates submission 2 when submission 1 is submitted and flagged', async () => {
-      const { ids, repo, postSubmission } = await setup()
+      const { ids, repo, laggingStores, postSubmission } = await setup()
 
       const { id } = await repo.createReport(buildSubmission(ids, 1))
       await submitReport(repo, id)
-      await flagPeriod(repo, ids)
+      await flagPeriod(repo, laggingStores, ids)
+      await laggingStores.settled()
 
       const response = await postSubmission(2)
 
@@ -853,10 +870,12 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         validFrom: '2026-04-01'
       })
       const repo = reportsRepositoryFactory()
+      const { laggingStores } = ids.server
 
       const { id } = await repo.createReport(buildSubmission(ids, 1))
       await submitReport(repo, id)
-      await flagPeriod(repo, ids)
+      await flagPeriod(repo, laggingStores, ids)
+      await laggingStores.settled()
 
       const response = await post({ submissionNumber: 2 })
 
@@ -864,10 +883,11 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('rejects submission 2 with 409 resubmission_not_permitted when submission 1 is submitted but not flagged', async () => {
-      const { ids, repo, postSubmission } = await setup()
+      const { ids, repo, laggingStores, postSubmission } = await setup()
 
       const { id } = await repo.createReport(buildSubmission(ids, 1))
       await submitReport(repo, id)
+      await laggingStores.settled()
 
       const response = await postSubmission(2)
 
@@ -878,9 +898,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('rejects submission 2 with 409 resubmission_not_permitted when submission 1 is still in progress', async () => {
-      const { ids, repo, postSubmission } = await setup()
+      const { ids, repo, laggingStores, postSubmission } = await setup()
 
       await repo.createReport(buildSubmission(ids, 1))
+      await laggingStores.settled()
 
       const response = await postSubmission(2)
 
@@ -902,12 +923,13 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('rejects submission 3 when submission 2 is not yet submitted', async () => {
-      const { ids, repo, postSubmission } = await setup()
+      const { ids, repo, laggingStores, postSubmission } = await setup()
 
       const { id } = await repo.createReport(buildSubmission(ids, 1))
       await submitReport(repo, id)
-      await flagPeriod(repo, ids)
+      await flagPeriod(repo, laggingStores, ids)
       await repo.createReport(buildSubmission(ids, 2))
+      await laggingStores.settled()
 
       const response = await postSubmission(3)
 
@@ -918,14 +940,15 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('returns report_already_exists when a submission 2 already exists, even with the flag off', async () => {
-      const { ids, repo, postSubmission } = await setup()
+      const { ids, repo, laggingStores, postSubmission } = await setup()
 
       const { id } = await repo.createReport(buildSubmission(ids, 1))
       await submitReport(repo, id)
-      await flagPeriod(repo, ids)
+      await flagPeriod(repo, laggingStores, ids)
       const { id: existingDraftId } = await repo.createReport(
         buildSubmission(ids, 2)
       )
+      await laggingStores.settled()
 
       const response = await postSubmission(2)
 

@@ -158,7 +158,10 @@ describe('createCommandQueueConsumer', () => {
     wasteBalanceService = {
       commitSummaryLogSubmittedEvent: vi.fn().mockResolvedValue([])
     }
-    reportsRepository = createInMemoryReportsRepository()()
+    reportsRepository = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )()
     summaryLogExtractor = {}
     onSummaryLogUploaded = vi.fn().mockResolvedValue(undefined)
 
@@ -1264,7 +1267,11 @@ describe('createCommandQueueConsumer', () => {
             createdAt,
             meta: REGISTERED_ONLY_META
           })
-          await createAndSubmitReport(reportsRepository, reportOverrides)
+          await createAndSubmitReport(
+            reportsRepository,
+            laggingStores,
+            reportOverrides
+          )
 
           await handleMessage({
             MessageId: 'msg-123',
