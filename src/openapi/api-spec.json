@@ -548,6 +548,7 @@
         "properties": {
           "regulator": { "$ref": "#/components/schemas/regulator" },
           "organisationName": { "type": "string" },
+          "organisationNumber": { "type": "string" },
           "submitterPhone": { "type": "string" },
           "approvedPersonsPhone": { "type": "string" },
           "submitterEmail": { "type": "string" },
@@ -587,6 +588,7 @@
         "required": [
           "regulator",
           "organisationName",
+          "organisationNumber",
           "submitterPhone",
           "approvedPersonsPhone",
           "submitterEmail",
