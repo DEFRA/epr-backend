@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { currentUtcYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from '#test/create-test-server.js'
@@ -68,9 +69,13 @@ describe(`GET ${getReportSubmissionsPath}`, () => {
     const year = currentUtcYear()
     const org = buildReadApprovedOrganisation({ year })
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
-    await buildSubmittedReport(reportsRepository, {
+    await buildSubmittedReport(reportsRepository, laggingStores, {
       organisationNumber: org.organisationNumber,
       registrationNumber: toRegistrationNumber(`REG${org.organisationNumber}`),
       year,
@@ -85,6 +90,7 @@ describe(`GET ${getReportSubmissionsPath}`, () => {
     })
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org

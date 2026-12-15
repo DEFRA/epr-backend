@@ -4,13 +4,19 @@ import { buildCreateReportParams } from '#reports/repository/contract/test-data.
 const SUBMITTER = { id: 'user-1', name: 'Jane Smith', position: 'Officer' }
 
 /**
- * Creates a report and advances it to submitted status via ready_to_submit.
+ * Creates a report and advances it to submitted status via ready_to_submit,
+ * then waits until the submitted report can be read.
  *
  * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's stores
  * @param {Partial<import('#reports/repository/port.js').CreateReportParams>} [overrides]
  * @returns {Promise<string>} the submitted report id
  */
-export async function buildSubmittedReport(reportsRepository, overrides = {}) {
+export async function buildSubmittedReport(
+  reportsRepository,
+  laggingStores,
+  overrides = {}
+) {
   const { id } = await reportsRepository.createReport(
     buildCreateReportParams({ changedBy: SUBMITTER, ...overrides })
   )
@@ -29,5 +35,8 @@ export async function buildSubmittedReport(reportsRepository, overrides = {}) {
     changedBy: SUBMITTER,
     submissionDeclaredBy: 'Test User'
   })
+  await laggingStores.settled()
   return id
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

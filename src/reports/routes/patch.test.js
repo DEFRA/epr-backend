@@ -1,4 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   createInMemoryOrganisationReadRepository,
   buildReadAccreditation,
@@ -85,7 +86,11 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
       ? STREAMS.accredited
       : STREAMS.registeredOnly
 
-    const reportsRepositoryFactory = createInMemoryReportsRepository()
+    const laggingStores = createLaggingStores()
+    const reportsRepositoryFactory = createInMemoryReportsRepository(
+      undefined,
+      laggingStores
+    )
     const reportsRepository = reportsRepositoryFactory()
 
     const createdReport = await reportsRepository.createReport(
@@ -98,8 +103,10 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         ...report
       })
     )
+    await laggingStores.settled()
 
     const server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           org
@@ -117,6 +124,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
       ...reportKeyOf(org, registration),
       reportId: createdReport.id,
       reportsRepository,
+      laggingStores,
       /**
        * @param {object} payload
        * @param {{ period?: number, cadence?: string }} [target]
@@ -248,9 +256,10 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
 
     it('preserves existing prn fields when patching only one field', async () => {
-      const { patchReport } = await accreditedWithPrn()
+      const { laggingStores, patchReport } = await accreditedWithPrn()
 
       await patchReport({ prnRevenue: 500 })
+      await laggingStores.timePassesBetweenRequests()
       const { statusCode, body } = await patchReport({ freeTonnage: 10 })
 
       expect(statusCode).toBe(StatusCodes.OK)
@@ -357,9 +366,10 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
 
     it('preserves existing recyclingActivity fields when patching one field', async () => {
-      const { patchReport } = await withRecyclingActivity()
+      const { laggingStores, patchReport } = await withRecyclingActivity()
 
       await patchReport({ tonnageRecycled: 100 })
+      await laggingStores.timePassesBetweenRequests()
       const { statusCode, body } = await patchReport({ tonnageNotRecycled: 20 })
 
       expect(statusCode).toBe(StatusCodes.OK)
@@ -408,8 +418,10 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
 
     it('returns 400 when patching tonnageRecycled on non-in_progress report', async () => {
-      const { reportsRepository, reportId, patchReport } = await createServer()
+      const { reportsRepository, laggingStores, reportId, patchReport } =
+        await createServer()
       await markReadyToSubmit(reportsRepository, reportId)
+      await laggingStores.settled()
 
       const { statusCode } = await patchReport({ tonnageRecycled: 100 })
 
@@ -501,11 +513,13 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     })
 
     it('returns 400 when patching prnRevenue on non-in_progress report', async () => {
-      const { reportsRepository, reportId, patchReport } = await createServer({
-        accredited: true,
-        report: { prn: { issuedTonnage: 100 } }
-      })
+      const { reportsRepository, laggingStores, reportId, patchReport } =
+        await createServer({
+          accredited: true,
+          report: { prn: { issuedTonnage: 100 } }
+        })
       await markReadyToSubmit(reportsRepository, reportId)
+      await laggingStores.settled()
 
       const { statusCode } = await patchReport({ prnRevenue: 100 })
 
@@ -515,7 +529,8 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
 
   describe('error handling', () => {
     it('returns 400 when report is submitted', async () => {
-      const { reportsRepository, reportId, patchReport } = await createServer()
+      const { reportsRepository, laggingStores, reportId, patchReport } =
+        await createServer()
       await markReadyToSubmit(reportsRepository, reportId)
       await reportsRepository.updateReportStatus({
         reportId,
@@ -525,6 +540,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         changedBy: { id: 'test', name: 'Test', position: 'Officer' },
         submissionDeclaredBy: 'Test User'
       })
+      await laggingStores.settled()
 
       const { statusCode } = await patchReport({
         supportingInformation: 'too late'
@@ -604,6 +620,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         organisationNumber,
         registrationNumber,
         reportsRepository,
+        laggingStores,
         patchReport
       } = await createServer()
 
@@ -614,6 +631,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         summaryLogId: toSummaryLogFileId('sl-new'),
         uploadedAt: new Date().toISOString()
       })
+      await laggingStores.settled()
 
       const { statusCode, body } = await patchReport({
         supportingInformation: 'notes'

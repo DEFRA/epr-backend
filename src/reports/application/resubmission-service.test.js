@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { ObjectId } from 'mongodb'
 import { calendarDate } from '#common/helpers/date-formatter.js'
@@ -19,6 +20,13 @@ import {
   requestOperatorResubmission
 } from './resubmission-service.js'
 import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+
+/** @type {LaggingStores} */
+let laggingStores
+
+beforeEach(() => {
+  laggingStores = createLaggingStores()
+})
 
 /**
  * @import { Registration } from '#domain/organisations/registration.js'
@@ -235,7 +243,10 @@ describe('resubmission-service', () => {
     const REQUESTED_BY = { id: 'user-1', name: 'Alice', position: 'Officer' }
 
     it('flags the report and returns the flagged result', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       const changedBy = { id: 'user-1', name: 'Alice', position: 'Officer' }
 
@@ -287,6 +298,7 @@ describe('resubmission-service', () => {
         submissionDeclaredBy: 'Test User'
       })
 
+      await laggingStores.settled()
       const result = await requestOperatorResubmission({
         reportsRepository,
         organisationNumber: params.organisationNumber,
@@ -299,7 +311,7 @@ describe('resubmission-service', () => {
       })
 
       expect(result).toMatchObject({
-        reportId,
+        id: reportId,
         year: toYear(2024),
         cadence: 'monthly',
         period: 1,
@@ -311,9 +323,13 @@ describe('resubmission-service', () => {
     })
 
     it('throws 404 when no report exists at the given submissionNumber', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
 
+      await laggingStores.settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -329,7 +345,10 @@ describe('resubmission-service', () => {
     })
 
     it('throws 409 when the report is not submitted', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
       await reportsRepository.createReport(
         buildCreateReportParams({
@@ -338,6 +357,7 @@ describe('resubmission-service', () => {
         })
       )
 
+      await laggingStores.settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -353,9 +373,12 @@ describe('resubmission-service', () => {
     })
 
     it('throws 409 when a draft above the submission makes it no longer the latest', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
-      await createAndSubmitReport(reportsRepository, {
+      await createAndSubmitReport(reportsRepository, laggingStores, {
         organisationNumber: params.organisationNumber,
         registrationNumber: params.registrationNumber,
         submissionNumber: 1
@@ -368,6 +391,7 @@ describe('resubmission-service', () => {
         })
       )
 
+      await laggingStores.settled()
       await expect(
         requestOperatorResubmission({
           reportsRepository,
@@ -383,9 +407,12 @@ describe('resubmission-service', () => {
     })
 
     it('throws 409 when the write loses a race after validation passes', async () => {
-      const reportsRepository = createInMemoryReportsRepository()()
+      const reportsRepository = createInMemoryReportsRepository(
+        undefined,
+        laggingStores
+      )()
       const params = defaultParams()
-      await createAndSubmitReport(reportsRepository, {
+      await createAndSubmitReport(reportsRepository, laggingStores, {
         organisationNumber: params.organisationNumber,
         registrationNumber: params.registrationNumber,
         submissionNumber: 1
@@ -410,9 +437,12 @@ describe('resubmission-service', () => {
       reportsRepository.markSubmittedReportRequiringResubmissionByOperator =
         async () => null
 
+      await laggingStores.settled()
       await expect(
         requestOperatorResubmission(requestParams)
       ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 409 } })
     })
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
