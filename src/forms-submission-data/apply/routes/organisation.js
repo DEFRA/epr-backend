@@ -1,7 +1,7 @@
 import { safeAudit } from '#root/auditing/helpers.js'
 import Boom from '@hapi/boom'
 import Joi from 'joi'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/validated-response.js'
 import { StatusCodes } from 'http-status-codes'
 import {
   AUDIT_EVENT_ACTIONS,
@@ -82,7 +82,7 @@ export const organisation = {
         validate: { payload: formSubmissionDocumentation }
       }
     },
-    response: loggedResponse(organisationApplyResponseSchema),
+    response: validatedResponse(organisationApplyResponseSchema),
     validate: {
       payload: (data, _options) => {
         if (!data || typeof data !== 'object') {
