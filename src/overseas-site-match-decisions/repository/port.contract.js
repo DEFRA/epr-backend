@@ -5,9 +5,12 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { buildOverseasSiteMatchDecision } from './contract/test-data.js'
+import {
+  buildOverseasSiteMatchDecision,
+  buildPendingApplication
+} from './contract/test-data.js'
 
-/** @import { CounterpartCopy, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository } from './port.js' */
+/** @import { Application, CounterpartCopy, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from './port.js' */
 
 /**
  * A registration number no other test uses, so tests can share a store.
@@ -210,7 +213,9 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       const decision = uniqueDecision()
       await repository.create(decision)
 
-      const found = await repository.find(decision)
+      const found = /** @type {OverseasSiteMatchDecision | null} */ (
+        await repository.find(decision)
+      )
       found?.counterpart?.pop()
 
       expect(await repository.find(decision)).toEqual(decision)
@@ -282,9 +287,10 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       assert(result.outcome === 'changed')
       result.decision.counterpart?.pop()
 
-      expect((await repository.find(decision))?.counterpart).toEqual(
-        decision.counterpart
+      const found = /** @type {OverseasSiteMatchDecision | null} */ (
+        await repository.find(decision)
       )
+      expect(found?.counterpart).toEqual(decision.counterpart)
     })
 
     it('refuses a change to a copy another decision holds, keeping both', async ({
@@ -403,7 +409,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
 
       const listed = await repository.list()
 
-      /** @param {OverseasSiteMatchDecision} decision */
+      /** @param {OverseasSiteRecord} decision */
       const isOneOfThese = (decision) =>
         decision.registrationNumber.startsWith(registrationNumber)
       expect(listed.filter(isOneOfThese)).toEqual([first, changed, third])
@@ -529,6 +535,210 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
           uniqueDecision({ counterpart: decision.counterpart })
         )
       ).toEqual({ outcome: 'created' })
+    })
+  })
+  describe('a site whose registration has been applied', () => {
+    /** @param {OverseasSiteMatchDecision} decision */
+    const keyOf = ({ organisationNumber, registrationNumber, orsId }) => ({
+      organisationNumber,
+      registrationNumber,
+      orsId
+    })
+
+    const uniqueKey = () => keyOf(uniqueDecision())
+
+    it('gives a site no person decided a record of its application alone', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      const application = buildPendingApplication()
+
+      const record = await repository.recordApplication(key, application)
+
+      expect(record).toEqual({ ...key, application })
+      expect(await repository.find(key)).toEqual({ ...key, application })
+    })
+
+    it("keeps a person's decision beside the application", async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      await repository.create(decision)
+      const application = buildPendingApplication()
+
+      const record = await repository.recordApplication(
+        keyOf(decision),
+        application
+      )
+
+      expect(record).toEqual({ ...decision, application })
+      expect(await repository.find(decision)).toEqual({
+        ...decision,
+        application
+      })
+    })
+
+    it('replaces the application a site had', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      await repository.recordApplication(key, buildPendingApplication())
+      /** @type {Application} */
+      const applied = {
+        ...buildPendingApplication(),
+        status: 'applied',
+        pairs: [{ from: '101', to: '001', outcome: 'changed', years: [2027] }]
+      }
+
+      await repository.recordApplication(key, applied)
+
+      expect(await repository.find(key)).toEqual({
+        ...key,
+        application: applied
+      })
+    })
+
+    it('hands back a copy that changing does not change the store', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      const application = buildPendingApplication()
+
+      const record = await repository.recordApplication(key, application)
+      assert(record.application)
+      record.application.moves.length = 0
+
+      expect(await repository.find(key)).toEqual({ ...key, application })
+    })
+
+    it('lists a site no person decided among the decisions, in order', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision({ orsId: '002' })
+      const key = { ...keyOf(decision), orsId: '001' }
+      const application = buildPendingApplication()
+      await repository.create(decision)
+      await repository.recordApplication(key, application)
+
+      const listed = (await repository.list()).filter(
+        ({ registrationNumber }) =>
+          registrationNumber === decision.registrationNumber
+      )
+
+      expect(listed).toEqual([{ ...key, application }, decision])
+    })
+
+    it('gives a site no person decided a decision, keeping its application', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      const application = buildPendingApplication()
+      await repository.recordApplication(keyOf(decision), application)
+
+      const result = await repository.create(decision)
+
+      expect(result).toEqual({ outcome: 'created' })
+      expect(await repository.find(decision)).toEqual({
+        ...decision,
+        application
+      })
+    })
+
+    it('refuses a decision on a copy another decision holds, keeping the application alone', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const holder = uniqueDecision()
+      await repository.create(holder)
+      const key = uniqueKey()
+      const application = buildPendingApplication()
+      await repository.recordApplication(key, application)
+
+      const result = await repository.create(
+        buildOverseasSiteMatchDecision({
+          ...key,
+          counterpart: holder.counterpart
+        })
+      )
+
+      expect(result).toEqual({ outcome: 'counterpart-already-chosen' })
+      expect(await repository.find(key)).toEqual({ ...key, application })
+    })
+
+    it('changes nothing for a site no person decided', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      const application = buildPendingApplication()
+      await repository.recordApplication(key, application)
+
+      const result = await repository.change(key, {
+        reason: 'A reason',
+        decidedBy: { id: 'user-3', email: 'other@example.com' },
+        decidedAt: new Date('2026-12-15T10:00:00.000Z')
+      })
+
+      expect(result).toEqual({ outcome: 'no-decision' })
+      expect(await repository.find(key)).toEqual({ ...key, application })
+    })
+
+    it('keeps the application when a person changes the decision', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      await repository.create(decision)
+      const application = buildPendingApplication()
+      await repository.recordApplication(keyOf(decision), application)
+      const change = {
+        reason: 'A reason',
+        decidedBy: { id: 'user-3', email: 'other@example.com' },
+        decidedAt: new Date('2026-12-15T10:00:00.000Z')
+      }
+
+      const result = await repository.change(decision, change)
+
+      expect(result).toEqual({
+        outcome: 'changed',
+        decision: { ...decision, ...change, application }
+      })
+    })
+
+    it("removes a person's decision and keeps the application", async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      await repository.create(decision)
+      const application = buildPendingApplication()
+      await repository.recordApplication(keyOf(decision), application)
+
+      const result = await repository.remove(decision)
+
+      expect(result).toEqual({ removed: true })
+      expect(await repository.find(decision)).toEqual({
+        ...keyOf(decision),
+        application
+      })
+    })
+
+    it('says nothing was removed for a site no person decided, keeping its record', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      const application = buildPendingApplication()
+      await repository.recordApplication(key, application)
+
+      expect(await repository.remove(key)).toEqual({ removed: false })
+      expect(await repository.find(key)).toEqual({ ...key, application })
     })
   })
 }

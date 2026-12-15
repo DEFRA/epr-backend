@@ -8,10 +8,10 @@ import {
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
-  createServerWithDecisions,
   jsonApiBodyOf,
   testWhatReachesTheRoute
-} from './route-test-helpers.js'
+} from '#test/json-api-route-tests.js'
+import { createServerWithDecisions } from './route-test-helpers.js'
 
 /** @import { CounterpartCopy } from '../repository/port.js' */
 
@@ -313,7 +313,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
     ])
   })
 
-  it('refuses a change to what names the site, or to who decided and when', async () => {
+  it('refuses a change to what names the site, to who decided and when, or to what applying did', async () => {
     const { server, repository } = await createServerWithEarlierDecision()
 
     const response = await server.inject({
@@ -323,7 +323,8 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
           registrationNumber: 'R26EX0000000002PL',
           orsId: '002',
           decidedBy: { id: 'someone-else', email: 'else@example.com' },
-          decidedAt: '2026-01-01T00:00:00.000Z'
+          decidedAt: '2026-01-01T00:00:00.000Z',
+          application: { status: 'applied' }
         })
       ),
       ...asServiceMaintainerWrite()
@@ -340,7 +341,8 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
         'registrationNumber',
         'orsId',
         'decidedBy',
-        'decidedAt'
+        'decidedAt',
+        'application'
       ].map((name) => ({ pointer: `/data/attributes/${name}` }))
     )
     expect(await repository.find(earlier)).toEqual(earlier)
