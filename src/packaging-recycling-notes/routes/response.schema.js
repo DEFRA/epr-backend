@@ -1,11 +1,28 @@
 import Joi from 'joi'
 
 import { wasteProcessingTypeSchema } from '#common/validation/organisation-enum-schemas.js'
+import {
+  GLASS_RECYCLING_PROCESS,
+  MATERIAL,
+  REGULATOR
+} from '#domain/organisations/model.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 
 const prnStatusValueSchema = Joi.string()
   .valid(...Object.values(PRN_STATUS))
   .label('PrnStatusValue')
+
+const materialSchema = Joi.string()
+  .valid(...Object.values(MATERIAL))
+  .label('Material')
+
+const regulatorSchema = Joi.string()
+  .valid(...Object.values(REGULATOR))
+  .label('Regulator')
+
+const glassRecyclingProcessSchema = Joi.string()
+  .valid(...Object.values(GLASS_RECYCLING_PROCESS))
+  .label('GlassRecyclingProcess')
 
 const pageFields = {
   hasMore: Joi.boolean().required(),
@@ -35,9 +52,9 @@ const externalOrganisationFields = {
 const externalAccreditationSchema = Joi.object({
   accreditationNumber: Joi.string().required(),
   accreditationYear: Joi.number().integer().required(),
-  material: Joi.string().required(),
-  submittedToRegulator: Joi.string().required(),
-  glassRecyclingProcess: Joi.string(),
+  material: materialSchema.required(),
+  submittedToRegulator: regulatorSchema.required(),
+  glassRecyclingProcess: glassRecyclingProcessSchema,
   siteAddress: Joi.object().unknown().label('PrnSiteAddress')
 }).label('PrnAccreditation')
 
@@ -77,7 +94,7 @@ const adminPrnSchema = Joi.object({
   status: prnStatusValueSchema.required(),
   issuedToOrganisation: issuedToOrganisationSchema.required(),
   tonnage: Joi.number().required(),
-  material: Joi.string().required(),
+  material: materialSchema.required(),
   processToBeUsed: Joi.string().allow(null).required(),
   isDecemberWaste: Joi.boolean().required(),
   obligationYear: Joi.number().integer().required(),
@@ -93,7 +110,10 @@ const adminPrnSchema = Joi.object({
     .required(),
   accreditationNumber: Joi.string().allow(null).required(),
   accreditationYear: Joi.number().integer().required(),
-  submittedToRegulator: Joi.string().allow(null).required(),
+  submittedToRegulator: regulatorSchema
+    .label('AdminPrnRegulator')
+    .allow(null)
+    .required(),
   wasteProcessingType: wasteProcessingTypeSchema.required(),
   organisationName: Joi.string().required(),
   createdAt: Joi.date().required(),

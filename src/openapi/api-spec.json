@@ -310,15 +310,34 @@
         },
         "required": ["id", "name"]
       },
+      "Material": {
+        "type": "string",
+        "enum": [
+          "aluminium",
+          "fibre",
+          "glass",
+          "paper",
+          "plastic",
+          "steel",
+          "wood"
+        ]
+      },
+      "Regulator": { "type": "string", "enum": ["ea", "nrw", "sepa", "niea"] },
+      "GlassRecyclingProcess": {
+        "type": "string",
+        "enum": ["glass_re_melt", "glass_other"]
+      },
       "PrnSiteAddress": { "type": "object" },
       "PrnAccreditation": {
         "type": "object",
         "properties": {
           "accreditationNumber": { "type": "string" },
           "accreditationYear": { "type": "integer" },
-          "material": { "type": "string" },
-          "submittedToRegulator": { "type": "string" },
-          "glassRecyclingProcess": { "type": "string" },
+          "material": { "$ref": "#/components/schemas/Material" },
+          "submittedToRegulator": { "$ref": "#/components/schemas/Regulator" },
+          "glassRecyclingProcess": {
+            "$ref": "#/components/schemas/GlassRecyclingProcess"
+          },
           "siteAddress": { "$ref": "#/components/schemas/PrnSiteAddress" }
         },
         "required": [
@@ -616,6 +635,11 @@
         },
         "required": ["id", "name"]
       },
+      "AdminPrnRegulator": {
+        "type": "string",
+        "enum": ["ea", "nrw", "sepa", "niea"],
+        "nullable": true
+      },
       "WasteProcessingType": {
         "type": "string",
         "enum": ["reprocessor", "exporter"]
@@ -630,7 +654,7 @@
             "$ref": "#/components/schemas/IssuedToOrganisation"
           },
           "tonnage": { "type": "number" },
-          "material": { "type": "string" },
+          "material": { "$ref": "#/components/schemas/Material" },
           "processToBeUsed": { "type": "string", "nullable": true },
           "isDecemberWaste": { "type": "boolean" },
           "obligationYear": { "type": "integer" },
@@ -639,7 +663,9 @@
           "issuedBy": { "$ref": "#/components/schemas/PrnIssuedBy" },
           "accreditationNumber": { "type": "string", "nullable": true },
           "accreditationYear": { "type": "integer" },
-          "submittedToRegulator": { "type": "string", "nullable": true },
+          "submittedToRegulator": {
+            "$ref": "#/components/schemas/AdminPrnRegulator"
+          },
           "wasteProcessingType": {
             "$ref": "#/components/schemas/WasteProcessingType"
           },
