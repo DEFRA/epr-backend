@@ -1,10 +1,12 @@
 import Joi from 'joi'
 
-import { wasteProcessingTypeSchema } from '#common/validation/organisation-enum-schemas.js'
+import {
+  regulatorSchema,
+  wasteProcessingTypeSchema
+} from '#common/validation/organisation-enum-schemas.js'
 import {
   GLASS_RECYCLING_PROCESS,
-  MATERIAL,
-  REGULATOR
+  MATERIAL
 } from '#domain/organisations/model.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 
@@ -15,10 +17,6 @@ const prnStatusValueSchema = Joi.string()
 const materialSchema = Joi.string()
   .valid(...Object.values(MATERIAL))
   .label('Material')
-
-const regulatorSchema = Joi.string()
-  .valid(...Object.values(REGULATOR))
-  .label('Regulator')
 
 const glassRecyclingProcessSchema = Joi.string()
   .valid(...Object.values(GLASS_RECYCLING_PROCESS))

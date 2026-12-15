@@ -4,8 +4,13 @@ import {
   accreditationStatusSchema,
   organisationStatusSchema,
   registrationStatusSchema,
+  regulatorSchema,
   wasteProcessingTypeSchema
 } from '#common/validation/organisation-enum-schemas.js'
+import {
+  organisationInsertSchema,
+  reprocessingNationSchema
+} from '#repositories/organisations/schema/organisation.js'
 import {
   STATUS_HISTORY_STATUSES,
   accreditationStatusHistoryItemSchema,
@@ -65,7 +70,9 @@ export const adminOrganisationSchema = Joi.object({
   accreditations: Joi.array()
     .items(accreditationSummarySchema)
     .label('AdminOrganisationAccreditations'),
-  businessType: Joi.string(),
+  businessType: organisationInsertSchema
+    .extract('businessType')
+    .label('BusinessType'),
   companyDetails: Joi.object({ name: Joi.string().required() })
     .unknown()
     .label('AdminOrganisationCompanyDetails'),
@@ -86,7 +93,7 @@ export const adminOrganisationSchema = Joi.object({
     .items(registrationSummarySchema)
     .label('AdminOrganisationRegistrations'),
   reprocessingNations: Joi.array()
-    .items(Joi.string())
+    .items(reprocessingNationSchema.label('ReprocessingNation'))
     .label('ReprocessingNations'),
   schemaVersion: Joi.number(),
   status: organisationStatusSchema,
@@ -97,7 +104,7 @@ export const adminOrganisationSchema = Joi.object({
       .label('OrganisationStatusHistoryStatus'),
     'OrganisationStatusHistoryItem'
   ),
-  submittedToRegulator: Joi.string(),
+  submittedToRegulator: regulatorSchema,
   submitterContactDetails: Joi.object()
     .unknown()
     .label('AdminOrganisationSubmitterContact'),
