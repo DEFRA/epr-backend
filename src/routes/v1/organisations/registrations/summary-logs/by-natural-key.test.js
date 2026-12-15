@@ -15,12 +15,12 @@ import { randomUUID } from 'node:crypto'
 import { StatusCodes } from 'http-status-codes'
 
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   toOrganisationNumber,
@@ -40,7 +40,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -200,7 +200,7 @@ describe('summary-log routes by natural key', () => {
    * A summary log ready to submit: validated against no prior submission.
    *
    * @param {SeedOverrides} overrides
-   * @param {import('#domain/summary-logs/commit.js').SummaryLogCommit} [commit]
+   * @param {import('#summary-logs/domain/commit.js').SummaryLogCommit} [commit]
    */
   const seedValidated = async (overrides, commit = buildSummaryLogCommit()) => {
     const { summaryLogId, version, summaryLog } = await seed(

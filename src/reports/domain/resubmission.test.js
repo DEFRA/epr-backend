@@ -3,7 +3,7 @@ import {
   isResubmissionRequired,
   resubmissionIneligibleReasonToErrorCode
 } from './resubmission.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 describe('isResubmissionRequired', () => {
   it('returns false for null', () => {

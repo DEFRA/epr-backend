@@ -12,7 +12,7 @@ import {
 } from './stream-csv-export.js'
 
 /** @import {Organisation, Registration} from '#organisation-read-model/index.js' */
-/** @import {SummaryLogMeta} from '#domain/summary-logs/model.js' */
+/** @import {SummaryLogMeta} from '#summary-logs/domain/model.js' */
 /** @import {SummaryLogRowState} from '#waste-records/index.js' */
 
 /**

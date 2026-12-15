@@ -8,7 +8,7 @@ import { createWasteBalanceService } from './waste-balance-service.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 vi.mock('@defra/cdp-auditing', () => ({

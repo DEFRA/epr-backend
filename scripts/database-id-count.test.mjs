@@ -195,8 +195,8 @@ describe('files using the stored organisation shapes', () => {
       "/** @import {Registration} from './registration.js' */"
     ],
     [
-      'src/domain/summary-logs/example.js',
-      "/** @import {Organisation} from '../organisations/model.js' */"
+      'src/summary-logs/domain/example.js',
+      "/** @import {Organisation} from '../../domain/organisations/model.js' */"
     ],
     [
       'src/domain/organisations/status.js',

@@ -1,7 +1,7 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { aggregateReportDetail } from '#root/reports/domain/aggregation/aggregate-report-detail.js'
 import { asStoredRowStates } from './as-stored-row-states-test-helpers.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import wasteRecordsRegisteredOnlyJson from './test-data/reprocessor-registered-only.json' with { type: 'json' }
 import wasteRecordsAccreditedJson from './test-data/reprocessor-on-input-accredited.json' with { type: 'json' }
 

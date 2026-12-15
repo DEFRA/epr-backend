@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import {
   describeRule,
   describeTrigger,

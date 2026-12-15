@@ -3,7 +3,7 @@ import {
   decemberKeyForYearOf,
   monthKeyForDate
 } from '#common/helpers/dates/year-month.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { contributionFor } from '#waste-balances/domain/credited-tonnage.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'

@@ -3,13 +3,13 @@ import {
   VALIDATION_CATEGORY,
   VALIDATION_CODE
 } from '#common/enums/validation.js'
-import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
+import { findSchemaByWasteRecordType } from '#summary-logs/domain/table-schemas/index.js'
 import { recordKey } from '#waste-records/index.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {PreviousSubmission} from '#waste-records/index.js' */
-/** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {TableSchema} from '#summary-logs/domain/table-schemas/index.js' */
 
 /**
  * Validates that no rows from the previous submission have been removed

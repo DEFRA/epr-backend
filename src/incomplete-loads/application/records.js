@@ -2,12 +2,12 @@ import { writeToString } from '@fast-csv/format'
 
 import { streamIn } from '#application/summary-logs/classification-context.js'
 import { nextYear } from '#common/helpers/dates/year.js'
-import { coerceRowData } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { sanitiseFormulaInjection } from '#waste-records-export/index.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 
 /**
- * @import { YearLinking } from '#domain/summary-logs/table-schemas/index.js'
+ * @import { YearLinking } from '#summary-logs/domain/table-schemas/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'

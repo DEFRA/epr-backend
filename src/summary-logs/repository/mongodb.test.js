@@ -16,14 +16,14 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
 
 /**
  * @import { SummaryLogsS3Config } from './mongodb.js'
  * @import { SummaryLogsRepositoryFactory, SummaryLogsRepository } from './port.js'
- * @import { SummaryLog } from '#domain/summary-logs/model.js'
+ * @import { SummaryLog } from '#summary-logs/domain/model.js'
  * @typedef {{ mongoClient: MongoClient, summaryLogsRepositoryFactory: SummaryLogsRepositoryFactory, summaryLogsRepository: SummaryLogsRepository }} SummaryLogsFixtures
  */
 

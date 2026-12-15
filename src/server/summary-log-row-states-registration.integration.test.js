@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/test-support.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',

@@ -1,10 +1,10 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createSummaryLogExtractor } from './extractor.js'
 import { parse } from '#adapters/parsers/summary-logs/exceljs-parser.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
-/** @import { ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
+/** @import { ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
 /** @import { UploadsRepository } from '#domain/uploads/repository/port.js' */
 
 vi.mock(

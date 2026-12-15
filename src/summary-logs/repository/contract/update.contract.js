@@ -4,8 +4,8 @@ import {
   calculateExpiresAt,
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
-import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
+} from '#summary-logs/domain/status.js'
+import { emptyLoadsByReportingPeriod } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import {
   buildAffectedLaterYearRows,
   buildFile,

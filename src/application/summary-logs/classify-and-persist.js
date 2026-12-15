@@ -1,5 +1,5 @@
 import { isNil } from '#common/helpers/is-nil.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { classifyByPeriodStatus } from './period-status.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { reportingCadenceOf } from './registration-for-summary-log.js'
@@ -14,9 +14,9 @@ import {
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
-/** @import {Loads} from '#domain/summary-logs/loads-schema.js' */
-/** @import {LoadsByReportingPeriod} from '#domain/summary-logs/loads-by-period-status-schema.js' */
-/** @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {Loads} from '#summary-logs/domain/loads-schema.js' */
+/** @import {LoadsByReportingPeriod} from '#summary-logs/domain/loads-by-period-status-schema.js' */
+/** @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {RecordChange} from './record-change.js' */
 /** @typedef {import('#reports/application/report-service.js').ReportsService} ReportsService */

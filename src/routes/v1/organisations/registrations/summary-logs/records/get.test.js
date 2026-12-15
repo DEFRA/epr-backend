@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import {
@@ -26,7 +26,7 @@ import {
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber

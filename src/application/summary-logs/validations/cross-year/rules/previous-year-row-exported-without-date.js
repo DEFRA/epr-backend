@@ -1,6 +1,6 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { columnsMissingOnPreviousYearRow } from '#domain/summary-logs/linked-row.js'
-import { isAnswered } from '#domain/summary-logs/table-schemas/shared/answers.js'
+import { columnsMissingOnPreviousYearRow } from '#summary-logs/domain/linked-row.js'
+import { isAnswered } from '#summary-logs/domain/table-schemas/shared/answers.js'
 
 import {
   valueEnteredOnLinkedRow,

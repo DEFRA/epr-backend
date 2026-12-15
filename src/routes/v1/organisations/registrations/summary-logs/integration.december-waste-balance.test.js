@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { asServiceMaintainer } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 

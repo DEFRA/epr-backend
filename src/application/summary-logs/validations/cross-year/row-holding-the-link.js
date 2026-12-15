@@ -1,8 +1,8 @@
-import { PREVIOUS_YEAR_LINK_STATUS } from '#domain/summary-logs/linked-row.js'
-import { toRowId } from '#domain/summary-logs/table-schemas/shared/row-id.schema.js'
-import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { PREVIOUS_YEAR_LINK_STATUS } from '#summary-logs/domain/linked-row.js'
+import { toRowId } from '#summary-logs/domain/table-schemas/shared/row-id.schema.js'
+import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
-/** @import {TableSchema} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {TableSchema} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {RowWithPreviousYearRowId} from './index.js' */
 

@@ -4,7 +4,7 @@ import {
   WASTE_BALANCE_OUTCOME,
   classifyRecordForWasteBalance
 } from './waste-balance-classification.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { tableSchemasWith } from '#waste-balances/domain/table-schemas-test-helpers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 

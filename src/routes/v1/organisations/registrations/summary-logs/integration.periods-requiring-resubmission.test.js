@@ -8,7 +8,7 @@ import { vi } from 'vitest'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   MONTHLY_PERIODS,
   QUARTERLY_PERIODS
@@ -41,7 +41,7 @@ import {
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
-import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 /**
  * @typedef {Record<string, { value: unknown, location: { sheet: string, row: number, column: string } }>} SummaryLogMeta

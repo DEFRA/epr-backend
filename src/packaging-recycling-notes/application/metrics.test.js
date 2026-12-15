@@ -2,7 +2,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { StorageResolution, Unit } from 'aws-embedded-metrics'
 import { config } from '#root/config.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 
 /** @import { MetricsLogger } from 'aws-embedded-metrics' */
 

@@ -1,15 +1,15 @@
 import {
   isFilledInColumn,
   PREVIOUS_YEAR_LINK_STATUS
-} from '#domain/summary-logs/linked-row.js'
+} from '#summary-logs/domain/linked-row.js'
 import {
   isAnswered,
   toRowId
-} from '#domain/summary-logs/table-schemas/shared/index.js'
-import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/shared/index.js'
+import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
-/** @import { DataRow, DataSection, ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
-/** @import { TableSchema, TableSchemas, YearLinking } from '#domain/summary-logs/table-schemas/index.js' */
+/** @import { DataRow, DataSection, ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
+/** @import { TableSchema, TableSchemas, YearLinking } from '#summary-logs/domain/table-schemas/index.js' */
 /** @import { RowStateLink, SummaryLogRowState } from '#waste-records/index.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
 /** @import { PreviousYearSubmission } from './classification-context.js' */

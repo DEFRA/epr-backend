@@ -1,11 +1,11 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import { StatusCodes } from 'http-status-codes'
 
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { getDefaultStatus } from '#domain/summary-logs/status.js'
+import { getDefaultStatus } from '#summary-logs/domain/status.js'
 import { summaryLogGetResponseSchema } from './response.schema.js'
 import { toSummaryLogResponse } from './summary-log-response.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'

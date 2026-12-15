@@ -26,7 +26,7 @@ import {
 } from '#reports/repository/contract/test-data.js'
 import { config } from '#root/config.js'
 import { CADENCE } from '#reports/domain/cadence.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
 /** @type {LaggingStores} */

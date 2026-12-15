@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 
 import { classifyWasteRecord, getTargetAmount } from './target-amount.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { tableSchemasWith } from '#waste-balances/domain/table-schemas-test-helpers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 

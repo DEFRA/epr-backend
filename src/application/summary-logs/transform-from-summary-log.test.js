@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { transformFromSummaryLog } from './transform-from-summary-log.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 
 const FIRST_ROW_ID = 'row-123'
 const FIRST_DATE = '2025-01-15'

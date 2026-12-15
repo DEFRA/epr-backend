@@ -2,16 +2,16 @@ import {
   parse,
   PARSE_DEFAULTS
 } from '#adapters/parsers/summary-logs/exceljs-parser.js'
-import { unfilledValuesForYear } from '#domain/summary-logs/table-schemas/index.js'
+import { unfilledValuesForYear } from '#summary-logs/domain/table-schemas/index.js'
 
 /**
  * @import { TypedLogger } from '#common/helpers/logging/logger.js'
  */
 
-/** @typedef {import('#domain/summary-logs/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
-/** @typedef {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
 /** @typedef {import('#domain/uploads/repository/port.js').UploadsRepository} UploadsRepository */
-/** @typedef {import('#domain/summary-logs/model.js').SummaryLog} SummaryLog */
+/** @typedef {import('#summary-logs/domain/model.js').SummaryLog} SummaryLog */
 
 const FILE_PROCESSING_CATEGORY = 'file-processing'
 

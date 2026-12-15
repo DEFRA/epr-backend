@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
-import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { UPLOAD_STATUS } from '#summary-logs/domain/status.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 

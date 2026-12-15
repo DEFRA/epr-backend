@@ -1,9 +1,9 @@
-import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { ORS_VALIDATION_DISABLED } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { partialMock } from '#test/type-helpers.js'
 
 import { hashClassificationContext } from './classification-context-hash.js'
 
-/** @import { ClassificationContext } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import { ClassificationContext } from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import { AccreditationValidity } from '#domain/organisations/accreditation.js' */
 
 /** @type {AccreditationValidity} */

@@ -14,13 +14,13 @@ import { createSqsCommandExecutor } from '#adapters/sqs-command-executor/sqs-com
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
 import { submitSummaryLog } from '#application/summary-logs/submit.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
   createInMemorySummaryLogsRepository,
   summaryLogFactory
 } from '#summary-logs/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 vi.mock('#application/summary-logs/validate.js')
 vi.mock('#application/summary-logs/submit.js')

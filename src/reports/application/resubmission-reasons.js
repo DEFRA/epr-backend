@@ -8,7 +8,7 @@ import { sectionDifferences } from '#reports/domain/resubmission/section-differe
 import { wasteRecordStatesForHead } from '#waste-records/index.js'
 
 /**
- * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
+ * @import { SummaryLogFileId, SummaryLogId } from '#summary-logs/domain/ids.js'
  * @import { PeriodRef } from '#reports/domain/period-key.js'
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { Report, ReportResubmissionRequired } from '#reports/repository/port.js'

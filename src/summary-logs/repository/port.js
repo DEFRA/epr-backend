@@ -1,8 +1,8 @@
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */
-/** @import {SummaryLog} from '#domain/summary-logs/model.js' */
+/** @import {SummaryLog} from '#summary-logs/domain/model.js' */
 /** @import {AccreditationNumber, OrganisationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
-/** @import {SummaryLogKey} from '#domain/summary-logs/numbers.js' */
-/** @import {SummaryLogFileId, SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogKey} from '#summary-logs/domain/numbers.js' */
+/** @import {SummaryLogFileId, SummaryLogId} from '#summary-logs/domain/ids.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
 /**

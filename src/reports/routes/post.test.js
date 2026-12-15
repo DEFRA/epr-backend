@@ -23,7 +23,7 @@ import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
 import {
   REPORT_STATUS,
@@ -45,7 +45,7 @@ import {
 import { reportsPostFailureMessage } from './post.js'
 import { MAX_ISSUES_REPORTED } from '#reports/application/report-mandatory/assert-report-data-complete.js'
 import * as reportAudit from '#reports/application/audit.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   emptySummaryLogStores,
   submitSummaryLog

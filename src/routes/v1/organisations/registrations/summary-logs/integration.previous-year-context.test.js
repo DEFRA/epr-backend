@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
 import { toYear } from '#common/helpers/dates/year.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import {

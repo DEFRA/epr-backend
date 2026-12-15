@@ -8,7 +8,7 @@ export const MAX_VALIDATION_ISSUES = 100
 
 /** @import {IndexedLogProperties, TypedLogger} from '#common/helpers/logging/logger.js' */
 /** @import {ValidationIssue, ValidationIssueContext, ValidationIssueCounts, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {StoredFile, SummaryLog} from '#domain/summary-logs/model.js' */
+/** @import {StoredFile, SummaryLog} from '#summary-logs/domain/model.js' */
 /** @import {OrganisationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
 
 /**

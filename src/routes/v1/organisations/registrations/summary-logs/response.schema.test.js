@@ -1,6 +1,6 @@
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { LEDGER_ACCREDITATION_KIND } from '#domain/organisations/model.js'
-import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
+import { emptyLoadsByReportingPeriod } from '#summary-logs/domain/loads-by-period-status-schema.js'
 
 import {
   summaryLogGetResponseSchema,

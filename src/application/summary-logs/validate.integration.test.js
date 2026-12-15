@@ -8,10 +8,10 @@ import {
   ORGANISATION_STATUS,
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
   approvedStatusFrom,
@@ -25,11 +25,11 @@ import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
-/** @import {DataSection, MetadataEntry, SummaryLogExtractor} from '#domain/summary-logs/extractor/port.js' */
+/** @import {DataSection, MetadataEntry, SummaryLogExtractor} from '#summary-logs/domain/extractor/port.js' */
 /** @import {WasteProcessingTypeValue} from '#domain/organisations/model.js' */
 
 describe('SummaryLogsValidator integration', () => {

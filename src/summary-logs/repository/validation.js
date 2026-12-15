@@ -1,6 +1,6 @@
 import Boom from '@hapi/boom'
 
-/** @import { SummaryLogKey } from '#domain/summary-logs/numbers.js' */
+/** @import { SummaryLogKey } from '#summary-logs/domain/numbers.js' */
 
 import {
   idSchema,

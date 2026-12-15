@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import {
   createInMemoryLedgerRepository,
@@ -18,7 +18,7 @@ import {
   latestSubmittedSummaryLogRowStates,
   summaryLogRowStatesForLedger
 } from './read-summary-log-row-states.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /**
  * @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js'

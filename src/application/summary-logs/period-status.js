@@ -1,8 +1,8 @@
 import { roundToTwoDecimalPlaces } from '#common/helpers/decimal-utils.js'
 import { getTargetAmount } from '#waste-balances/application/target-amount.js'
-import { MAX_ROWS_PER_BUCKET } from '#domain/summary-logs/loads-by-period-status-schema.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { MAX_ROWS_PER_BUCKET } from '#summary-logs/domain/loads-by-period-status-schema.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { reportingDateFieldsFor } from '#reports/domain/aggregation/fields-by-operator-category.js'
 import { periodForDate } from '#reports/domain/period-for-date.js'
 import { periodKey } from '#reports/domain/period-key.js'
@@ -21,10 +21,10 @@ const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {PeriodicReport} from '#reports/repository/port.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
-/** @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
-/** @import {TableSchema, TableSchemas} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
+/** @import {TableSchema, TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
-/** @import {LoadsByReportingPeriod, PeriodStatusByRecordChange, RowDetail, RowIdentity} from '#domain/summary-logs/loads-by-period-status-schema.js' */
+/** @import {LoadsByReportingPeriod, PeriodStatusByRecordChange, RowDetail, RowIdentity} from '#summary-logs/domain/loads-by-period-status-schema.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */
 /** @import {Cadence} from '#reports/domain/cadence.js' */
 /** @import {OperatorCategory} from '#reports/domain/operator-category.js' */
@@ -182,7 +182,7 @@ const closedPeriodRefsForRecord = (
  * for a data reason (which carry that reason's code), and from included
  * zero-tonnage rows (which keep []).
  *
- * @param {import('#domain/summary-logs/table-schemas/index.js').TableSchema} schema
+ * @param {import('#summary-logs/domain/table-schemas/index.js').TableSchema} schema
  * @param {Record<string, any>} data
  * @param {ClassificationContext} context
  * @returns {{ transactionAmount: number, exclusionReasons: string[] }}

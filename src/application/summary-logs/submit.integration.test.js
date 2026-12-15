@@ -1,5 +1,5 @@
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { CreateReportParams } from '#reports/repository/port.js' */
 import { toYear } from '#common/helpers/dates/year.js'
 import { vi } from 'vitest'
@@ -9,7 +9,7 @@ import { createInMemorySummaryLogExtractor } from '#application/summary-logs/ext
 import { submitSummaryLog } from '#application/summary-logs/submit.js'
 import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
   ACCREDITATION_STATUS,
   ORGANISATION_STATUS,
@@ -29,7 +29,7 @@ import {
 import { createReportsService } from '#reports/application/report-service.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
-import { emptyLoadsByReportingPeriod } from '#domain/summary-logs/loads-by-period-status-schema.js'
+import { emptyLoadsByReportingPeriod } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import {
   allowFutureDates,
   REPROCESSOR_RECEIVED_HEADERS,
@@ -63,7 +63,7 @@ import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 const { buildReadOrganisation } = createOrganisationBuilders()
 
@@ -88,8 +88,8 @@ const VALID_FROM = '2026-01-01'
 const VALID_TO = '2026-12-31'
 
 /**
- * @param {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['meta']} meta
- * @returns {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['meta']}
+ * @param {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog['meta']} meta
+ * @returns {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog['meta']}
  */
 const forRegistration = (meta) => ({
   ...meta,
@@ -188,8 +188,8 @@ const buildTestOrg = (organisationId, registrationId) => {
  * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs and reports repositories
  * @param {import('#reports/repository/port.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
- * @param {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
- * @param {import('#domain/summary-logs/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
+ * @param {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
+ * @param {import('#summary-logs/domain/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
  * @param {string | null} [options.accreditationId] - the accreditation the log submits to, `null` for registered-only
  * @param {import('#domain/organisations/numbers.js').AccreditationNumber | null} [options.accreditationNumber] - that accreditation's number
  * @param {boolean} [options.accreditationHeldExternally] - hold the accreditation outside epr-backend, with no database id, as one from 2027 is
@@ -278,7 +278,7 @@ const setupSubmit = async ({
       ? { meta: META, data: data ?? RECEIVED_DATA }
       : { meta: REGISTERED_ONLY_META, data: data ?? REGISTERED_ONLY_DATA }
   })
-  /** @type {import('#domain/summary-logs/extractor/port.js').SummaryLogExtractor} */
+  /** @type {import('#summary-logs/domain/extractor/port.js').SummaryLogExtractor} */
   const summaryLogExtractor = {
     extract: async (log, options) => {
       if (!fileAvailable) {
@@ -537,7 +537,7 @@ describe('submitSummaryLog resubmission flag source', () => {
    * Submits a log over submitted January and February reports, through the
    * real summary-log-uploaded handler, and reports which ended up flagged.
    *
-   * @param {import('#domain/summary-logs/loads-by-period-status-schema.js').LoadsByReportingPeriod} loadsByReportingPeriod
+   * @param {import('#summary-logs/domain/loads-by-period-status-schema.js').LoadsByReportingPeriod} loadsByReportingPeriod
    */
   const submitOverJanuaryAndFebruaryReports = async (
     loadsByReportingPeriod

@@ -12,11 +12,11 @@ import {
   META_PREFIX,
   SKIP_COLUMN,
   SKIP_EXAMPLE_ROW_TEXT
-} from '#domain/summary-logs/markers.js'
+} from '#summary-logs/domain/markers.js'
 import { extractCellValue, isCellEmpty } from './cell-extractor.js'
 
-/** @typedef {import('#domain/summary-logs/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
-/** @typedef {import('#domain/summary-logs/extractor/port.js').SummaryLogParser} SummaryLogParser */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
+/** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogParser} SummaryLogParser */
 
 /**
  * Error thrown when spreadsheet structure validation fails.

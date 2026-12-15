@@ -4,7 +4,7 @@ import {
 } from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 /**

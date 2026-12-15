@@ -22,9 +22,9 @@ import {
 } from './contract/organisation-read-test-helpers.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '../external-accreditations/collection.js'
 import { createMongoOrganisationReadRepository } from './mongodb-and-reg-accred-api.js'
-import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#domain/summary-logs/table-schemas/exporter/received-loads-for-export.js'
+import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#summary-logs/domain/table-schemas/exporter/received-loads-for-export.js'
 import { STANDING } from '#organisation-read-model/domain/model.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
 
 /** @import { MongoClient } from 'mongodb' */

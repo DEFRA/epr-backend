@@ -1,4 +1,4 @@
-import { isYes } from '#domain/summary-logs/table-schemas/shared/answers.js'
+import { isYes } from '#summary-logs/domain/table-schemas/shared/answers.js'
 import {
   countsTowardsWasteExported,
   zeroPadOrsId

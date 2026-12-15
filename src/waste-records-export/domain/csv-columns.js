@@ -2,13 +2,13 @@ import { uppercaseString } from '#common/helpers/formatters.js'
 import {
   materialFromSpreadsheet,
   metaText
-} from '#domain/summary-logs/stored-meta.js'
-import { everyTemplateTable } from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/stored-meta.js'
+import { everyTemplateTable } from '#summary-logs/domain/table-schemas/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 
 /** @import {AccreditationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
 /** @import {Organisation as ReadModelOrganisation, Registration as ReadModelRegistration} from '#organisation-read-model/index.js' */
-/** @import {SummaryLogMeta} from '#domain/summary-logs/model.js' */
+/** @import {SummaryLogMeta} from '#summary-logs/domain/model.js' */
 /** @import {WasteRecordType} from '#waste-records/index.js' */
 /** @import {RowClassification} from '#waste-records/index.js' */
 /** @import {OrsDetails} from '#reports/domain/ors-details.js' */
