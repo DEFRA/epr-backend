@@ -613,14 +613,14 @@ describe('one state per row in a summary log, held by the database', () => {
       }
     }
 
-    const saysBlocked = {
-      message: `Index ${INDEX_NAME} refuses new duplicates but is not unique yet: rows stored with more than one state under one summary log = 1`,
+    const saysBlocked = (/** @type {number} */ cases) => ({
+      message: `Index ${INDEX_NAME} refuses new duplicates but is not unique yet. Cases of one row holding more than one state under one summary log: at least ${cases}`,
       event: {
         category: 'database',
         action: 'process_failure',
         reference: INDEX_NAME
       }
-    }
+    })
 
     afterEach(() => {
       vi.restoreAllMocks()
@@ -653,7 +653,7 @@ describe('one state per row in a summary log, held by the database', () => {
         )
       )()
 
-      expect(warn.mock.calls).toEqual([[saysBlocked]])
+      expect(warn.mock.calls).toEqual([[saysBlocked(1)]])
       expect(info).not.toHaveBeenCalled()
 
       const writeRow2 = (/** @type {number} */ tonnage) =>
@@ -667,6 +667,22 @@ describe('one state per row in a summary log, held by the database', () => {
         SummaryLogRowStateConflictError
       )
       expect(await collection.countDocuments({ rowId: 'row-2' })).toBe(1)
+    })
+
+    it('counts a row once for each summary log it holds two states under', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      const summaryLogIds = ['log-1', 'log-2', 'log-3']
+      await collection.insertMany([
+        { ...heldState(10), summaryLogIds },
+        { ...heldState(20), summaryLogIds }
+      ])
+      const { warn } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(database)
+
+      expect(warn.mock.calls).toEqual([[saysBlocked(3)]])
     })
 
     it('makes the index unique at the first set-up after the second state has gone', async (/** @type {*} */ {

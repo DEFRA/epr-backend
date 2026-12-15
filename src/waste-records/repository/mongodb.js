@@ -58,8 +58,9 @@ const RETIRED_IDENTITY_INDEX_NAMES = [
  * concurrent writers, and a multikey index on the ledger identity, row and
  * summary log that refuses a second state for a row in a summary log.
  *
- * Safe to call multiple times — MongoDB `createIndex` is idempotent for
- * matching specifications.
+ * Safe to call multiple times. Repeating a `createIndex` with a matching
+ * specification changes nothing, and `ensureOneStatePerRowIndex` accepts its
+ * index at whatever stage an earlier call left it.
  *
  * @param {Db} db
  * @returns {Promise<Collection>}
@@ -333,8 +334,9 @@ const upsertWithOneRetry = async (collection, operations) => {
 /**
  * Commits a whole submission's row states in two round trips: one `find` for
  * the one-state-per-row check, then one `bulkWrite` of content-addressed
- * upserts. Round-trip cost is independent of the row count, unlike the per-row
- * upsert it replaces.
+ * upserts. A write the one-state-per-row index refuses costs a third, to run
+ * the `bulkWrite` again. Round-trip cost is independent of the row count,
+ * unlike the per-row upsert it replaces.
  *
  * The one-state-per-row index holds the rule whatever the check read.
  *

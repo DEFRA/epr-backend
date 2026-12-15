@@ -56,8 +56,9 @@ const modifyIndex = (db, collection, change) =>
 /**
  * @param {Db} db
  * @param {Collection} collection
- * @returns {Promise<number>} How many times a row holds more than one state
- *   under one summary log. The index is unique when this is 0.
+ * @returns {Promise<number>} How many cases MongoDB listed of one row holding
+ *   more than one state under one summary log. It cuts a very long list short,
+ *   so there may be more. The index is unique when this is 0.
  */
 const makeIndexUnique = async (db, collection) => {
   try {
@@ -92,7 +93,7 @@ export const ensureOneStatePerRowIndex = async (db, collection) => {
 
   if (duplicates > 0) {
     logger.warn({
-      message: `Index ${ONE_STATE_PER_ROW_INDEX_NAME} refuses new duplicates but is not unique yet: rows stored with more than one state under one summary log = ${duplicates}`,
+      message: `Index ${ONE_STATE_PER_ROW_INDEX_NAME} refuses new duplicates but is not unique yet. Cases of one row holding more than one state under one summary log: at least ${duplicates}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.DB,
         action: LOGGING_EVENT_ACTIONS.PROCESS_FAILURE,
