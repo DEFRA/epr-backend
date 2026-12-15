@@ -132,6 +132,34 @@ describe('findCharacterLimitBreaches', () => {
     )
   })
 
+  it('still flags a value over its limit when the row breaks other 2027 rules', async () => {
+    await submit(buildLedgerId(), 1, 'log-1', [
+      exportedLoad('row-1', {
+        DESCRIPTION_WASTE: 'Not a 2027 waste description',
+        YOUR_REFERENCE: 'R'.repeat(25)
+      })
+    ])
+
+    expect((await find()).breaches).toStrictEqual([
+      expect.objectContaining({ field: 'YOUR_REFERENCE', longest: 25 })
+    ])
+  })
+
+  it('counts a value over two maximums once, against the tighter limit', async () => {
+    await submit(buildLedgerId(), 1, 'log-1', [
+      exportedLoad('row-1', { CONTAINER_NUMBER: 'C'.repeat(101) })
+    ])
+
+    expect((await find()).breaches).toStrictEqual([
+      expect.objectContaining({
+        field: 'CONTAINER_NUMBER',
+        limit: 20,
+        longest: 101,
+        rowCount: 1
+      })
+    ])
+  })
+
   it("reads only each ledger's latest submission", async () => {
     const ledgerId = buildLedgerId()
     await submit(ledgerId, 1, 'log-old', [

@@ -48,17 +48,21 @@ const overLimitColumnsOf = ({ processingType, wasteRecordType, data }) => {
     filterToFilled(data, schema.unfilledValues),
     { abortEarly: false }
   )
-  return (error?.details ?? [])
-    .filter(({ type }) => type === 'string.max')
-    .map(({ path, context }) => {
+  /** @type {Map<string, number>} */
+  const limits = new Map()
+  for (const { type, path, context } of error?.details ?? []) {
+    if (type === 'string.max') {
       const field = String(path[0])
-      return {
-        tableName,
-        field,
-        limit: /** @type {{ limit: number }} */ (context).limit,
-        length: String(data[field]).length
-      }
-    })
+      const { limit } = /** @type {{ limit: number }} */ (context)
+      limits.set(field, Math.min(limits.get(field) ?? limit, limit))
+    }
+  }
+  return [...limits].map(([field, limit]) => ({
+    tableName,
+    field,
+    limit,
+    length: String(data[field]).length
+  }))
 }
 
 /**
