@@ -5,6 +5,7 @@ import {
 import { registrationAndAccreditationHandler } from '#forms-submission-data/apply/handler.js'
 import { accreditationFactory } from '#forms-submission-data/apply/collections/factories/index.js'
 import { noAuth } from '#openapi/index.js'
+import { storedWithNoContentResponse } from '#common/helpers/documented-responses.js'
 
 export const accreditationPath = '/v1/apply/accreditation'
 
@@ -21,6 +22,7 @@ export const accreditation = {
     plugins: {
       'hapi-swagger': {
         security: noAuth,
+        responses: storedWithNoContentResponse,
         validate: { payload: formSubmissionDocumentation }
       }
     },
