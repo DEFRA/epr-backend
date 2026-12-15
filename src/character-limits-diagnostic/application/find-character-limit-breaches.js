@@ -6,6 +6,7 @@ import {
 import { filterToFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 
+/** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
 /** @import { TableSchema } from '#domain/summary-logs/table-schemas/index.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
@@ -16,7 +17,7 @@ const LIMITS_YEAR = utcYearOf('2027-01-01')
 
 /**
  * @typedef {WasteBalanceLedgerId & {
- *   processingType: string,
+ *   processingType: ProcessingType,
  *   tableName: string,
  *   field: string,
  *   testOrganisation: boolean,
