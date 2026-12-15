@@ -1,37 +1,30 @@
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import {
-  buildLedgerEvent,
-  buildLedgerId,
-  createInMemoryLedgerRepository
-} from '#waste-balances/test-support.js'
-import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import { buildLedgerId } from '#waste-balances/test-support.js'
 import { partialMock } from '#test/type-helpers.js'
+import {
+  createRepositories,
+  exportedLoad,
+  submit
+} from '#character-limits-diagnostic/character-limits-test-helpers.js'
 
 import { runCharacterLimitsDiagnostic } from './run.js'
 
 /** @import { Lock } from 'mongo-locks' */
 /** @import { StartedServer } from '#common/hapi-types.js' */
+/** @import { Repositories } from '#character-limits-diagnostic/character-limits-test-helpers.js' */
 
 describe('runCharacterLimitsDiagnostic', () => {
   /** @type {StartedServer} */
   let server
   /** @type {Lock} */
   let lock
-  /** @type {ReturnType<ReturnType<typeof createInMemoryLedgerRepository>>} */
-  let ledgerRepository
-  /** @type {ReturnType<ReturnType<typeof createInMemorySummaryLogRowStatesRepository>>} */
-  let summaryLogRowStatesRepository
+  /** @type {Repositories} */
+  let repositories
 
   beforeEach(() => {
-    ledgerRepository = createInMemoryLedgerRepository()()
-    summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
+    repositories = createRepositories()
     lock = partialMock({ free: vi.fn().mockResolvedValue(true) })
     server = partialMock({
-      app: partialMock({ ledgerRepository, summaryLogRowStatesRepository }),
+      app: partialMock(repositories),
       locker: partialMock({ lock: vi.fn().mockResolvedValue(lock) }),
       logger: partialMock({ info: vi.fn(), error: vi.fn() })
     })
@@ -39,33 +32,12 @@ describe('runCharacterLimitsDiagnostic', () => {
 
   const ledgerId = buildLedgerId()
 
-  const submitLongReference = async () => {
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
-      ledgerId,
-      [
-        partialMock({
-          rowId: 'row-1',
-          wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
-          processingType: PROCESSING_TYPES.EXPORTER,
-          data: { YOUR_REFERENCE: 'R'.repeat(25) },
-          classification: {
-            outcome: WASTE_BALANCE_OUTCOME.EXCLUDED,
-            reasons: [],
-            transactionAmount: 0
-          }
-        })
-      ],
-      toSummaryLogFileId('log-1')
-    )
-    await ledgerRepository.appendEvents([
-      partialMock(
-        buildLedgerEvent({
-          ...ledgerId,
-          payload: { summaryLogId: toSummaryLogFileId('log-1'), creditTotal: 0 }
-        })
-      )
-    ])
-  }
+  const submitLongReference = () =>
+    submit(repositories, ledgerId, {
+      number: 1,
+      summaryLogId: 'log-1',
+      rows: [exportedLoad('row-1', { YOUR_REFERENCE: 'R'.repeat(25) })]
+    })
 
   it('acquires a lock scoped to the diagnostic and releases it afterwards', async () => {
     await runCharacterLimitsDiagnostic(server)
@@ -118,7 +90,7 @@ describe('runCharacterLimitsDiagnostic', () => {
   it('releases the lock and logs an error when reading the ledger fails', async () => {
     const error = new Error('mongo unavailable')
     vi.spyOn(
-      ledgerRepository,
+      repositories.ledgerRepository,
       'findLatestSubmittedSummaryLogPerLedger'
     ).mockRejectedValue(error)
 

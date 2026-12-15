@@ -1,51 +1,26 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import {
-  buildLedgerEvent,
-  buildLedgerId,
-  createInMemoryLedgerRepository
-} from '#waste-balances/test-support.js'
+import { buildLedgerId } from '#waste-balances/test-support.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { partialMock } from '#test/type-helpers.js'
+import { buildSummaryLogRowStateEntry } from '#waste-records/test-support.js'
+import {
+  createRepositories,
+  exportedLoad,
+  submit as submitTo
+} from '#character-limits-diagnostic/character-limits-test-helpers.js'
 
 import { findCharacterLimitBreaches } from './find-character-limit-breaches.js'
 
+/** @import { Repositories } from '#character-limits-diagnostic/character-limits-test-helpers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { SummaryLogRowStateEntry } from '#waste-records/index.js' */
 
-const EXCLUDED = {
-  outcome: WASTE_BALANCE_OUTCOME.EXCLUDED,
-  reasons: [],
-  transactionAmount: 0
-}
-
-/**
- * @param {string} rowId
- * @param {Record<string, unknown>} data
- * @returns {SummaryLogRowStateEntry}
- */
-const exportedLoad = (rowId, data) =>
-  partialMock({
-    rowId,
-    wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
-    processingType: PROCESSING_TYPES.EXPORTER,
-    data,
-    classification: EXCLUDED
-  })
-
 describe('findCharacterLimitBreaches', () => {
-  /** @type {ReturnType<ReturnType<typeof createInMemoryLedgerRepository>>} */
-  let ledgerRepository
-  /** @type {ReturnType<ReturnType<typeof createInMemorySummaryLogRowStatesRepository>>} */
-  let summaryLogRowStatesRepository
+  /** @type {Repositories} */
+  let repositories
 
   beforeEach(() => {
-    ledgerRepository = createInMemoryLedgerRepository()()
-    summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
+    repositories = createRepositories()
   })
 
   /**
@@ -54,32 +29,11 @@ describe('findCharacterLimitBreaches', () => {
    * @param {string} summaryLogId
    * @param {SummaryLogRowStateEntry[]} rows
    */
-  const submit = async (ledgerId, number, summaryLogId, rows) => {
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
-      ledgerId,
-      rows,
-      toSummaryLogFileId(summaryLogId)
-    )
-    await ledgerRepository.appendEvents([
-      partialMock(
-        buildLedgerEvent({
-          ...ledgerId,
-          number,
-          payload: {
-            summaryLogId: toSummaryLogFileId(summaryLogId),
-            creditTotal: 0
-          }
-        })
-      )
-    ])
-  }
+  const submit = (ledgerId, number, summaryLogId, rows) =>
+    submitTo(repositories, ledgerId, { number, summaryLogId, rows })
 
   const find = (testOrganisationNumbers = new Set()) =>
-    findCharacterLimitBreaches({
-      ledgerRepository,
-      summaryLogRowStatesRepository,
-      testOrganisationNumbers
-    })
+    findCharacterLimitBreaches({ ...repositories, testOrganisationNumbers })
 
   it('flags a 2026 value longer than its column allows in the 2027 template', async () => {
     const ledgerId = buildLedgerId()
@@ -204,12 +158,10 @@ describe('findCharacterLimitBreaches', () => {
   it('checks registered-only ledgers too', async () => {
     const ledgerId = buildLedgerId({ accreditationNumber: null })
     await submit(ledgerId, 1, 'log-1', [
-      partialMock({
-        rowId: 'row-1',
+      buildSummaryLogRowStateEntry({
         wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
         processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
-        data: { CONTAINER_NUMBER: 'C'.repeat(21) },
-        classification: EXCLUDED
+        data: { CONTAINER_NUMBER: 'C'.repeat(21) }
       })
     ])
 
