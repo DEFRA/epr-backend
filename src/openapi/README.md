@@ -18,6 +18,8 @@ Code outside the module imports from two entry points:
 
 The pre-commit hook regenerates `v1.json` and stages it whenever a commit changes a JavaScript or JSON file under `src`, `package.json` or `package-lock.json`. It hides unstaged and untracked work while the generator runs, so the document describes only what is being committed.
 
+The test suite then runs against the working tree, unstaged work included. If an unstaged change to a route would alter the document, `document.test.js` finds `v1.json` stale and the commit is refused. Running `npm run openapi` does not help, because the hook regenerates from the staged files again. Stage the route change too, or set it aside with `git stash push --keep-index --include-untracked`, commit, and run `git stash pop`.
+
 Run `npm run openapi` yourself, and commit the result, when the hook does not regenerate the document:
 
 - **A rebase, a cherry-pick or a merge.** A rebase, a cherry-pick and a clean merge do not run the pre-commit hook. A merge that stopped on conflicts runs it, but sees only the files changed from both parents, so it can miss a route that one parent changed.
