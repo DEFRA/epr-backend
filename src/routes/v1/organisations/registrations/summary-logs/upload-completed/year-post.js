@@ -20,6 +20,7 @@ import { STRATEGY_NAME as UPLOAD_CALLBACK } from '#plugins/auth/upload-callback-
 import { updateStatusBasedOnUpload } from './update-status-based-on-upload.js'
 import { uploadCompletedPayloadSchema } from './year-post.schema.js'
 import { uploadCallbackAuth } from '#openapi/index.js'
+import { acceptedWithNoBodyResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -106,9 +107,7 @@ export const summaryLogsUploadCompletedYear = {
     plugins: {
       'hapi-swagger': {
         security: uploadCallbackAuth,
-        responses: {
-          [StatusCodes.ACCEPTED]: { description: 'Accepted, with no body' }
-        }
+        responses: acceptedWithNoBodyResponse
       }
     },
     validate: {

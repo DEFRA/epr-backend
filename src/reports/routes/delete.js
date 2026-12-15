@@ -7,6 +7,7 @@ import { REPORT_STATUS } from '#reports/domain/report-status.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { extractChangedBy } from './shared.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 export const reportsDelete = {
   method: 'DELETE',
@@ -15,9 +16,7 @@ export const reportsDelete = {
     tags: ['api'],
     plugins: {
       'hapi-swagger': {
-        responses: {
-          [StatusCodes.NO_CONTENT]: { description: 'No content' }
-        }
+        responses: noContentResponse
       }
     }
   },
