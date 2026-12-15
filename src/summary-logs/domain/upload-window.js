@@ -41,6 +41,12 @@ export const SUMMARY_LOG_UPLOAD_WINDOW_CLOSED_REASON = Object.freeze(
 /** @typedef {OpenSummaryLogUploadWindow | ClosedSummaryLogUploadWindow} SummaryLogUploadWindow */
 
 /**
+ * What a refusal says about the closed window (ADR 0064).
+ *
+ * @typedef {Pick<ClosedSummaryLogUploadWindow, 'reason' | 'period'>} SummaryLogUploadsClosedMeta
+ */
+
+/**
  * Whether summary logs for `year` can be uploaded and submitted at
  * `requestedAt`.
  *

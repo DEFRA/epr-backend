@@ -20,7 +20,7 @@ import {
   assertSummaryLogMatchesPath
 } from './summary-log-matches-path.js'
 import { summaryLogsUploadCompletedYear } from './upload-completed/year-post.js'
-import { summaryLogUploadWindows } from './upload-window/get.js'
+import { summaryLogUploadWindowGet } from './upload-window/get.js'
 import { summaryLogsYearCreate } from './year-post.js'
 
 /**
@@ -41,11 +41,20 @@ const summaryLog = `${summaryLogs}/{summaryLogId}`
 
 /**
  * Where an upload starts: the year, and whether it is accredited, are chosen
- * here and carried to its upload-completed callback.
+ * here and carried to its upload-completed callback. Each address has its
+ * upload window beside it (ADR 0064).
  */
 const uploadAddresses = [
-  { address: `${summaryLogs}/{year}`, accredited: false },
-  { address: `${accreditationPath}/summary-log`, accredited: true }
+  {
+    address: `${summaryLogs}/{year}`,
+    window: `${registrationPath}/summary-log-upload-windows/{year}`,
+    accredited: false
+  },
+  {
+    address: `${accreditationPath}/summary-log`,
+    window: `${accreditationPath}/summary-log-upload-window`,
+    accredited: true
+  }
 ]
 
 /**
@@ -105,10 +114,11 @@ const ownSummaryLog = { before: assertSummaryLogMatchesPath }
 /**
  * Summary-log routes addressed by organisation number and registration
  * number (ADR 0053), served beside the id-based routes. An upload is named by
- * its own id, so only creating one, and its callback, carry the year.
+ * its own id, so only creating one, its callback and its upload window carry
+ * the year.
  */
 export const summaryLogRoutesByNaturalKey = [
-  ...uploadAddresses.flatMap(({ address, accredited }) => [
+  ...uploadAddresses.flatMap(({ address, window, accredited }) => [
     atSummaryLogKeys(summaryLogsYearCreate, address, yearParams, {
       accredited,
       before: callbackToNaturalKeys(accredited)
@@ -118,9 +128,11 @@ export const summaryLogRoutesByNaturalKey = [
       `${address}/{summaryLogId}/upload-completed`,
       uploadParams,
       { accredited }
-    )
+    ),
+    atSummaryLogKeys(summaryLogUploadWindowGet, window, yearParams, {
+      accredited
+    })
   ]),
-  ...summaryLogUploadWindows,
   summaryLogsList,
   atSummaryLogKeys(summaryLogsGet, summaryLog, summaryLogParams, ownSummaryLog),
   atSummaryLogKeys(

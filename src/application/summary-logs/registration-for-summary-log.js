@@ -1,6 +1,7 @@
 import Boom from '@hapi/boom'
 
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
+import { isUploadedRegisteredOnly } from '#summary-logs/domain/numbers.js'
 import { cadenceFor } from '#reports/domain/cadence.js'
 import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
@@ -33,8 +34,9 @@ import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
  */
 export const registrationForSummaryLog = async (
   organisationReadRepository,
-  { organisationNumber, registrationNumber, accreditationNumber, year }
+  summaryLog
 ) => {
+  const { organisationNumber, registrationNumber, year } = summaryLog
   if (registrationNumber === undefined) {
     throw new Error('Summary log has no registration number')
   }
@@ -54,7 +56,7 @@ export const registrationForSummaryLog = async (
     )
   }
   const registration = organisation.registrations[registrationNumber]
-  if (accreditationNumber === null) {
+  if (isUploadedRegisteredOnly(summaryLog)) {
     return { registrationNumber, registration, accreditation: null }
   }
   const held = indexByLedger([organisation], {
@@ -63,13 +65,13 @@ export const registrationForSummaryLog = async (
     ledgerKey({
       organisationNumber,
       registrationNumber,
-      accreditationNumber,
+      accreditationNumber: summaryLog.accreditationNumber,
       year
     })
   )
   if (!held) {
     throw Boom.notFound(
-      `Accreditation with number ${accreditationNumber} for ${year} not found`
+      `Accreditation with number ${summaryLog.accreditationNumber} for ${year} not found`
     )
   }
   return { registrationNumber, registration, accreditation: held.accreditation }

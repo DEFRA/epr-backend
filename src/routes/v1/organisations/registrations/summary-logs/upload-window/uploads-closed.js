@@ -8,8 +8,9 @@ import {
 } from '#summary-logs/domain/upload-window.js'
 
 /** @import { SummaryLog, SummaryLogAccreditation } from '#summary-logs/domain/model.js' */
+/** @import { SummaryLogUploadsClosedMeta } from '#summary-logs/domain/upload-window.js' */
 
-export const SUMMARY_LOG_UPLOADS_CLOSED = 'summary-log-uploads-closed'
+const SUMMARY_LOG_UPLOADS_CLOSED = 'summary-log-uploads-closed'
 
 /**
  * Refuses creating or submitting a summary log once its year's upload window
@@ -24,11 +25,13 @@ export const assertSummaryLogUploadsOpen = (summaryLog) => {
     new Date()
   )
   if (window.status === SUMMARY_LOG_UPLOAD_WINDOW_STATUS.CLOSED) {
+    /** @type {SummaryLogUploadsClosedMeta} */
+    const meta = { reason: window.reason, period: window.period }
     throw jsonApiFailure(StatusCodes.CONFLICT, [
       {
         code: SUMMARY_LOG_UPLOADS_CLOSED,
         title: 'Summary log uploads for this year have closed',
-        meta: { reason: window.reason, period: window.period }
+        meta
       }
     ])
   }

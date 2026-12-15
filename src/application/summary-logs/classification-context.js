@@ -4,6 +4,7 @@ import {
   tableSchemasOf
 } from '#summary-logs/domain/table-schemas/index.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
+import { isUploadedRegisteredOnly } from '#summary-logs/domain/numbers.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import {
   classificationContextOf,
@@ -97,7 +98,7 @@ export const streamIn = async ({
   year
 }) => {
   const ledgerId = { ...pickLedgerId(summaryLog), year }
-  if (summaryLog.accreditationNumber === null) {
+  if (isUploadedRegisteredOnly(summaryLog)) {
     return { ledgerId, accreditation: null }
   }
 
@@ -154,7 +155,7 @@ const previousYearOf = async ({
   return {
     previousYearKeys: {
       previousYearPosition: previousYearSubmission?.number ?? null,
-      ...(summaryLog.accreditationNumber !== null &&
+      ...(!isUploadedRegisteredOnly(summaryLog) &&
         previousYearClassificationContextOf(accreditation))
     },
     previousYearSubmission

@@ -229,6 +229,21 @@ export const unsupportedQuery = (failure) =>
   )
 
 /**
+ * Refuses a request with a query parameter, or whose path does not name what
+ * `title` says it should.
+ *
+ * @param {string} title
+ * @returns {Refusal}
+ */
+export const invalidRequestRefusal = (title) => (_request, _h, failure) => {
+  throw failedPartOf(failure) === 'query'
+    ? unsupportedQuery(failure)
+    : jsonApiFailure(StatusCodes.BAD_REQUEST, [
+        { code: 'invalid-path', title, detail: failure.message }
+      ])
+}
+
+/**
  * The errors a failure describes, or one built from its status, whose code is
  * the status's reason phrase, such as `not-found`. Boom gives a server error
  * a message that says nothing of its cause.

@@ -1479,76 +1479,115 @@
         },
         "required": ["approximateMessageCount", "messages"]
       },
-      "Model35": { "type": "string", "enum": ["summaryLogUploadWindows"] },
-      "Model36": { "type": "string", "enum": ["open", "closed"] },
-      "reason": { "type": "string", "enum": ["deadlinePassed"] },
-      "period": {
+      "SummaryLogUploadWindowType": {
+        "type": "string",
+        "enum": ["summaryLogUploadWindows"]
+      },
+      "SummaryLogUploadWindowStatus": {
+        "type": "string",
+        "enum": ["open", "closed"]
+      },
+      "SummaryLogUploadWindowClosedReason": {
+        "type": "string",
+        "enum": ["deadlinePassed"]
+      },
+      "SummaryLogUploadPeriod": {
         "type": "object",
         "properties": {
           "to": { "type": "string", "x-format": { "isoDate": true } }
         },
         "required": ["to"]
       },
-      "Model37": {
+      "SummaryLogUploadWindowAttributes": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model36" },
-          "reason": { "$ref": "#/components/schemas/reason" },
-          "period": { "$ref": "#/components/schemas/period" }
+          "status": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowClosedReason"
+          },
+          "period": { "$ref": "#/components/schemas/SummaryLogUploadPeriod" }
         },
         "required": ["status", "reason", "period"]
       },
-      "Model38": { "type": "string", "enum": ["registrations"] },
-      "Model39": {
+      "RegistrationType": { "type": "string", "enum": ["registrations"] },
+      "RegistrationIdentifier": {
         "type": "object",
         "properties": {
-          "type": { "$ref": "#/components/schemas/Model38" },
+          "type": { "$ref": "#/components/schemas/RegistrationType" },
           "id": { "type": "string" }
         },
         "required": ["type", "id"]
       },
-      "registration": {
-        "type": "object",
-        "properties": { "data": { "$ref": "#/components/schemas/Model39" } },
-        "required": ["data"]
-      },
-      "Model40": { "type": "string", "enum": ["accreditations"] },
-      "Model41": {
+      "RegistrationRelationship": {
         "type": "object",
         "properties": {
-          "type": { "$ref": "#/components/schemas/Model40" },
+          "data": { "$ref": "#/components/schemas/RegistrationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
+      "AccreditationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AccreditationType" },
           "id": { "type": "string" }
         },
         "required": ["type", "id"]
       },
-      "Model42": {
-        "type": "object",
-        "properties": { "data": { "$ref": "#/components/schemas/Model41" } },
-        "required": ["data"]
-      },
-      "relationships": {
+      "AccreditationRelationship": {
         "type": "object",
         "properties": {
-          "registration": { "$ref": "#/components/schemas/registration" },
-          "accreditation": { "$ref": "#/components/schemas/Model42" }
+          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "SummaryLogUploadWindowRelationships": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "$ref": "#/components/schemas/RegistrationRelationship"
+          },
+          "accreditation": {
+            "$ref": "#/components/schemas/AccreditationRelationship"
+          }
         }
       },
-      "Model43": {
+      "SummaryLogUploadWindowLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindow": {
         "type": "object",
         "properties": {
-          "type": { "$ref": "#/components/schemas/Model35" },
+          "type": { "$ref": "#/components/schemas/SummaryLogUploadWindowType" },
           "id": { "type": "string" },
-          "attributes": { "$ref": "#/components/schemas/Model37" },
-          "relationships": { "$ref": "#/components/schemas/relationships" },
-          "links": { "$ref": "#/components/schemas/links" }
+          "attributes": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowAttributes"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowRelationships"
+          },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowLinks"
+          }
         },
         "required": ["type", "id", "attributes", "relationships", "links"]
       },
-      "Model44": {
+      "SummaryLogUploadWindowDocumentLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindowDocument": {
         "type": "object",
         "properties": {
-          "data": { "$ref": "#/components/schemas/Model43" },
-          "links": { "$ref": "#/components/schemas/links" }
+          "data": { "$ref": "#/components/schemas/SummaryLogUploadWindow" },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowDocumentLinks"
+          }
         },
         "required": ["data", "links"]
       },
@@ -1561,13 +1600,13 @@
           ]
         }
       },
-      "Model45": {
+      "Model35": {
         "type": "object",
         "properties": { "events": { "$ref": "#/components/schemas/events" } },
         "required": ["events"]
       },
-      "Model46": { "type": "string", "enum": ["incompleteLoads"] },
-      "Model47": {
+      "Model36": { "type": "string", "enum": ["incompleteLoads"] },
+      "Model37": {
         "type": "object",
         "properties": {
           "self": { "type": "string" },
@@ -1575,7 +1614,7 @@
         },
         "required": ["self"]
       },
-      "Model48": {
+      "Model38": {
         "type": "string",
         "enum": [
           "notAnExporter",
@@ -1586,25 +1625,25 @@
           "available"
         ]
       },
-      "Model49": {
+      "Model39": {
         "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model48" } },
+        "properties": { "status": { "$ref": "#/components/schemas/Model38" } },
         "required": ["status"]
       },
-      "Model50": {
+      "Model40": {
         "type": "object",
         "properties": {
-          "type": { "$ref": "#/components/schemas/Model46" },
+          "type": { "$ref": "#/components/schemas/Model36" },
           "id": { "type": "string" },
-          "links": { "$ref": "#/components/schemas/Model47" },
-          "attributes": { "$ref": "#/components/schemas/Model49" }
+          "links": { "$ref": "#/components/schemas/Model37" },
+          "attributes": { "$ref": "#/components/schemas/Model39" }
         },
         "required": ["type", "id", "links", "attributes"]
       },
-      "Model51": {
+      "Model41": {
         "type": "object",
         "properties": {
-          "data": { "$ref": "#/components/schemas/Model50" },
+          "data": { "$ref": "#/components/schemas/Model40" },
           "links": { "$ref": "#/components/schemas/links" }
         },
         "required": ["data", "links"]
@@ -1712,29 +1751,29 @@
           "glass_other"
         ]
       },
-      "Model52": {
+      "Model42": {
         "type": "object",
         "properties": { "figures": { "$ref": "#/components/schemas/figures" } },
         "required": ["figures"]
       },
-      "Model53": {
+      "Model43": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model52" }
+              "string": { "$ref": "#/components/schemas/Model42" }
             }
           }
         },
         "required": ["months"]
       },
-      "Model54": {
+      "Model44": {
         "type": "object",
         "properties": {
           "meta": { "$ref": "#/components/schemas/meta" },
-          "data": { "$ref": "#/components/schemas/Model53" }
+          "data": { "$ref": "#/components/schemas/Model43" }
         },
         "required": ["meta", "data"]
       },
@@ -1746,7 +1785,7 @@
         },
         "required": ["expected", "submitted"]
       },
-      "Model55": {
+      "Model45": {
         "type": "object",
         "properties": {
           "aluminium": {
@@ -1809,15 +1848,15 @@
           "glass_other"
         ]
       },
-      "Model56": {
+      "Model46": {
         "type": "object",
         "properties": {
           "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model55" }
+          "figures": { "$ref": "#/components/schemas/Model45" }
         },
         "required": ["reports", "figures"]
       },
-      "Model57": {
+      "Model47": {
         "type": "object",
         "properties": {
           "aluminium": {
@@ -1943,34 +1982,34 @@
           "glass_other"
         ]
       },
-      "Model58": {
+      "period": {
         "type": "object",
         "properties": {
           "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model57" },
+          "figures": { "$ref": "#/components/schemas/Model47" },
           "operatorCounts": { "$ref": "#/components/schemas/operatorCounts" }
         },
         "required": ["reports", "figures", "operatorCounts"]
       },
-      "Model59": {
+      "Model48": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model56" }
+              "string": { "$ref": "#/components/schemas/Model46" }
             }
           },
-          "period": { "$ref": "#/components/schemas/Model58" }
+          "period": { "$ref": "#/components/schemas/period" }
         },
         "required": ["months", "period"]
       },
-      "Model60": {
+      "Model49": {
         "type": "object",
         "properties": {
           "meta": { "$ref": "#/components/schemas/meta" },
-          "data": { "$ref": "#/components/schemas/Model59" }
+          "data": { "$ref": "#/components/schemas/Model48" }
         },
         "required": ["meta", "data"]
       },
@@ -2036,7 +2075,7 @@
           "contributingOperatorCounts"
         ]
       },
-      "Model61": {
+      "Model50": {
         "type": "object",
         "properties": {
           "tonnageReceived": { "type": "integer", "minimum": 0 },
@@ -2088,7 +2127,7 @@
           "operatorCount": { "type": "integer", "minimum": 0 },
           "submittingOperatorCount": { "type": "integer", "minimum": 0 },
           "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model61"
+            "$ref": "#/components/schemas/Model50"
           }
         },
         "required": [
@@ -2110,7 +2149,7 @@
           "contributingOperatorCounts"
         ]
       },
-      "Model62": {
+      "Model51": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2118,7 +2157,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model63": {
+      "Model52": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2126,7 +2165,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model64": {
+      "Model53": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2134,7 +2173,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model65": {
+      "Model54": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2142,7 +2181,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model66": {
+      "Model55": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2150,7 +2189,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model67": {
+      "Model56": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2158,7 +2197,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model68": {
+      "Model57": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2166,7 +2205,7 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model69": {
+      "Model58": {
         "type": "object",
         "properties": {
           "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
@@ -2174,17 +2213,17 @@
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model70": {
+      "Model59": {
         "type": "object",
         "properties": {
-          "aluminium": { "$ref": "#/components/schemas/Model62" },
-          "fibre": { "$ref": "#/components/schemas/Model63" },
-          "paper": { "$ref": "#/components/schemas/Model64" },
-          "plastic": { "$ref": "#/components/schemas/Model65" },
-          "steel": { "$ref": "#/components/schemas/Model66" },
-          "wood": { "$ref": "#/components/schemas/Model67" },
-          "glass_re_melt": { "$ref": "#/components/schemas/Model68" },
-          "glass_other": { "$ref": "#/components/schemas/Model69" }
+          "aluminium": { "$ref": "#/components/schemas/Model51" },
+          "fibre": { "$ref": "#/components/schemas/Model52" },
+          "paper": { "$ref": "#/components/schemas/Model53" },
+          "plastic": { "$ref": "#/components/schemas/Model54" },
+          "steel": { "$ref": "#/components/schemas/Model55" },
+          "wood": { "$ref": "#/components/schemas/Model56" },
+          "glass_re_melt": { "$ref": "#/components/schemas/Model57" },
+          "glass_other": { "$ref": "#/components/schemas/Model58" }
         },
         "required": [
           "aluminium",
@@ -2197,7 +2236,7 @@
           "glass_other"
         ]
       },
-      "Model71": {
+      "Model60": {
         "type": "object",
         "properties": {
           "tonnageReceived": { "type": "integer", "minimum": 0 },
@@ -2222,7 +2261,7 @@
           "tonnageReceivedButNotRecycled"
         ]
       },
-      "Model72": {
+      "Model61": {
         "type": "object",
         "properties": {
           "tonnageReceived": { "type": "number" },
@@ -2237,7 +2276,7 @@
           "operatorCount": { "type": "integer", "minimum": 0 },
           "submittingOperatorCount": { "type": "integer", "minimum": 0 },
           "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model71"
+            "$ref": "#/components/schemas/Model60"
           }
         },
         "required": [
@@ -2255,7 +2294,7 @@
           "contributingOperatorCounts"
         ]
       },
-      "Model73": {
+      "Model62": {
         "type": "object",
         "properties": {
           "tonnageReceived": { "type": "integer", "minimum": 0 },
@@ -2286,7 +2325,7 @@
           "tonnageRepatriated"
         ]
       },
-      "Model74": {
+      "Model63": {
         "type": "object",
         "properties": {
           "tonnageReceived": { "type": "number" },
@@ -2304,7 +2343,7 @@
           "operatorCount": { "type": "integer", "minimum": 0 },
           "submittingOperatorCount": { "type": "integer", "minimum": 0 },
           "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model73"
+            "$ref": "#/components/schemas/Model62"
           }
         },
         "required": [
@@ -2328,44 +2367,44 @@
       "totals": {
         "type": "object",
         "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/Model72" },
-          "exporter": { "$ref": "#/components/schemas/Model74" }
+          "reprocessor": { "$ref": "#/components/schemas/Model61" },
+          "exporter": { "$ref": "#/components/schemas/Model63" }
         },
         "required": ["reprocessor", "exporter"]
       },
-      "Model75": {
+      "Model64": {
         "type": "object",
         "properties": {
           "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model70" },
+          "figures": { "$ref": "#/components/schemas/Model59" },
           "totals": { "$ref": "#/components/schemas/totals" }
         },
         "required": ["reports", "figures", "totals"]
       },
-      "Model76": {
+      "Model65": {
         "type": "object",
         "properties": { "reports": { "$ref": "#/components/schemas/reports" } },
         "required": ["reports"]
       },
-      "Model77": {
+      "Model66": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model75" }
+              "string": { "$ref": "#/components/schemas/Model64" }
             }
           },
-          "period": { "$ref": "#/components/schemas/Model76" }
+          "period": { "$ref": "#/components/schemas/Model65" }
         },
         "required": ["months", "period"]
       },
-      "Model78": {
+      "Model67": {
         "type": "object",
         "properties": {
           "meta": { "$ref": "#/components/schemas/meta" },
-          "data": { "$ref": "#/components/schemas/Model77" }
+          "data": { "$ref": "#/components/schemas/Model66" }
         },
         "required": ["meta", "data"]
       },
@@ -2373,7 +2412,7 @@
         "type": "string",
         "enum": ["EA", "NRW", "SEPA", "NIEA"]
       },
-      "Model79": { "type": "string", "enum": ["Reprocessor", "Exporter"] },
+      "Model68": { "type": "string", "enum": ["Reprocessor", "Exporter"] },
       "packagingWasteCategory": {
         "type": "string",
         "enum": [
@@ -2388,13 +2427,13 @@
           "Glass-remelt-other"
         ]
       },
-      "Model80": {
+      "Model69": {
         "type": "object",
         "properties": {
           "appropriateAgency": {
             "$ref": "#/components/schemas/appropriateAgency"
           },
-          "type": { "$ref": "#/components/schemas/Model79" },
+          "type": { "$ref": "#/components/schemas/Model68" },
           "businessName": { "type": "string" },
           "orgId": { "type": "number" },
           "registrationNumber": { "type": "string" },
@@ -2425,9 +2464,9 @@
       },
       "summaryLogUploads": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model80" }
+        "items": { "$ref": "#/components/schemas/Model69" }
       },
-      "Model81": {
+      "Model70": {
         "type": "object",
         "properties": {
           "summaryLogUploads": {
@@ -2461,7 +2500,7 @@
         },
         "required": ["name", "country", "address", "coordinates"]
       },
-      "Model82": {
+      "Model71": {
         "type": "string",
         "enum": [
           "draft",
@@ -2474,7 +2513,7 @@
           "discarded"
         ]
       },
-      "Model83": {
+      "Model72": {
         "type": "string",
         "enum": [
           "draft",
@@ -2495,10 +2534,10 @@
         },
         "required": ["name"]
       },
-      "Model84": {
+      "Model73": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model83" },
+          "status": { "$ref": "#/components/schemas/Model72" },
           "at": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
@@ -2510,12 +2549,12 @@
       "timeline": {
         "type": "array",
         "description": "Every status change, oldest first. Changes that share a time are in the order they were recorded.",
-        "items": { "$ref": "#/components/schemas/Model84" }
+        "items": { "$ref": "#/components/schemas/Model73" }
       },
-      "Model85": {
+      "Model74": {
         "type": "object",
         "properties": {
-          "current": { "$ref": "#/components/schemas/Model82" },
+          "current": { "$ref": "#/components/schemas/Model71" },
           "timeline": { "$ref": "#/components/schemas/timeline" }
         },
         "required": ["current", "timeline"]
@@ -2534,7 +2573,7 @@
         "type": "string",
         "enum": ["reprocessor", "exporter"]
       },
-      "Model86": {
+      "Model75": {
         "type": "string",
         "enum": [
           "aluminium",
@@ -2559,7 +2598,7 @@
         },
         "required": ["line1", "postcode"]
       },
-      "Model87": {
+      "Model76": {
         "type": "object",
         "properties": {
           "accreditationNumber": { "type": "string" },
@@ -2567,7 +2606,7 @@
           "wasteProcessingType": {
             "$ref": "#/components/schemas/wasteProcessingType"
           },
-          "material": { "$ref": "#/components/schemas/Model86" },
+          "material": { "$ref": "#/components/schemas/Model75" },
           "submittedToRegulator": {
             "$ref": "#/components/schemas/submittedToRegulator"
           },
@@ -2581,11 +2620,11 @@
           "submittedToRegulator"
         ]
       },
-      "Model88": {
+      "registration": {
         "type": "object",
         "properties": {
           "registrationNumber": { "type": "string" },
-          "accreditation": { "$ref": "#/components/schemas/Model87" }
+          "accreditation": { "$ref": "#/components/schemas/Model76" }
         },
         "required": ["registrationNumber", "accreditation"]
       },
@@ -2595,7 +2634,7 @@
           "organisationNumber": { "type": "string" },
           "name": { "type": "string" },
           "tradingName": { "type": "string" },
-          "registration": { "$ref": "#/components/schemas/Model88" }
+          "registration": { "$ref": "#/components/schemas/registration" }
         },
         "required": ["organisationNumber", "name", "registration"]
       },
@@ -2624,12 +2663,12 @@
         },
         "required": ["at"]
       },
-      "Model89": {
+      "Model77": {
         "type": "object",
         "properties": {
           "id": { "type": "string" },
           "prnNumber": { "type": "string" },
-          "status": { "$ref": "#/components/schemas/Model85" },
+          "status": { "$ref": "#/components/schemas/Model74" },
           "issuedToOrganisation": {
             "$ref": "#/components/schemas/issuedToOrganisation"
           },
@@ -2666,13 +2705,13 @@
           "regulatorCancellable"
         ]
       },
-      "Model90": {
+      "Model78": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model89" }
+        "items": { "$ref": "#/components/schemas/Model77" }
       },
-      "Model91": {
+      "Model79": {
         "type": "object",
-        "properties": { "items": { "$ref": "#/components/schemas/Model90" } },
+        "properties": { "items": { "$ref": "#/components/schemas/Model78" } },
         "required": ["items"]
       },
       "periodStatus": {
@@ -2686,7 +2725,7 @@
           "requires_resubmission"
         ]
       },
-      "Model92": {
+      "Model80": {
         "type": "string",
         "enum": ["in_progress", "ready_to_submit", "submitted"]
       },
@@ -2701,7 +2740,7 @@
       "report": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model92" },
+          "status": { "$ref": "#/components/schemas/Model80" },
           "submissionNumber": { "type": "integer" },
           "submittedAt": { "type": "string" },
           "submittedBy": { "$ref": "#/components/schemas/submittedBy" }
@@ -2709,7 +2748,7 @@
         "required": ["status", "submissionNumber", "submittedAt", "submittedBy"]
       },
       "cadence": { "type": "string", "enum": ["quarterly"] },
-      "Model93": {
+      "Model81": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -2735,7 +2774,7 @@
       },
       "reportingPeriods": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model93" }
+        "items": { "$ref": "#/components/schemas/Model81" }
       },
       "registeredOnly": {
         "type": "object",
@@ -2746,8 +2785,8 @@
         },
         "required": ["reportingPeriods"]
       },
-      "Model94": { "type": "string", "enum": ["monthly"] },
-      "Model95": {
+      "Model82": { "type": "string", "enum": ["monthly"] },
+      "Model83": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -2758,7 +2797,7 @@
           "submissionNumber": { "type": "integer" },
           "periodStatus": { "$ref": "#/components/schemas/periodStatus" },
           "report": { "$ref": "#/components/schemas/report" },
-          "cadence": { "$ref": "#/components/schemas/Model94" }
+          "cadence": { "$ref": "#/components/schemas/Model82" }
         },
         "required": [
           "year",
@@ -2771,19 +2810,19 @@
           "cadence"
         ]
       },
-      "Model96": {
+      "Model84": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model95" }
+        "items": { "$ref": "#/components/schemas/Model83" }
       },
       "accredited": {
         "type": "object",
         "properties": {
           "accreditationNumber": { "type": "string" },
-          "reportingPeriods": { "$ref": "#/components/schemas/Model96" }
+          "reportingPeriods": { "$ref": "#/components/schemas/Model84" }
         },
         "required": ["accreditationNumber", "reportingPeriods"]
       },
-      "Model97": {
+      "Model85": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -2792,12 +2831,12 @@
         },
         "required": ["year"]
       },
-      "Model98": {
+      "Model86": {
         "type": "object",
         "properties": { "version": { "type": "number" } },
         "required": ["version"]
       },
-      "Model99": {
+      "Model87": {
         "type": "object",
         "properties": {
           "type": { "$ref": "#/components/schemas/type" },
@@ -2807,16 +2846,16 @@
         },
         "required": ["type", "id", "links", "attributes"]
       },
-      "Model100": {
+      "Model88": {
         "type": "object",
         "properties": {
-          "data": { "$ref": "#/components/schemas/Model99" },
+          "data": { "$ref": "#/components/schemas/Model87" },
           "links": { "$ref": "#/components/schemas/links" }
         },
         "required": ["data", "links"]
       },
       "mode": { "type": "string", "enum": ["pool", "manual", "none"] },
-      "Model101": {
+      "Model89": {
         "type": "object",
         "properties": {
           "mode": { "$ref": "#/components/schemas/mode" },
@@ -2880,7 +2919,7 @@
           }
         }
       },
-      "Model102": {
+      "Model90": {
         "type": "object",
         "properties": {
           "flaggedBecause": { "$ref": "#/components/schemas/flaggedBecause" },
@@ -2893,7 +2932,7 @@
         },
         "required": ["flaggedBecause", "changesSinceSubmission"]
       },
-      "Model103": { "type": "object" },
+      "Model91": { "type": "object" },
       "copy": {
         "type": "object",
         "properties": {
@@ -2903,7 +2942,7 @@
         },
         "required": ["year", "siteId"]
       },
-      "Model104": {
+      "Model92": {
         "type": "object",
         "properties": {
           "copy": { "$ref": "#/components/schemas/copy" },
@@ -2920,9 +2959,9 @@
         "type": "array",
         "minItems": 1,
         "x-constraint": {},
-        "items": { "$ref": "#/components/schemas/Model104" }
+        "items": { "$ref": "#/components/schemas/Model92" }
       },
-      "Model105": {
+      "Model93": {
         "type": "object",
         "properties": {
           "organisationNumber": { "type": "string", "pattern": "^[1-9]\\d*$" },
@@ -2933,44 +2972,44 @@
         },
         "required": ["organisationNumber", "registrationNumber", "changes"]
       },
-      "Model106": {
+      "Model94": {
         "type": "object",
         "properties": {
           "type": { "type": "string" },
           "id": { "type": "string" },
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "attributes": { "$ref": "#/components/schemas/Model105" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "attributes": { "$ref": "#/components/schemas/Model93" }
         },
         "required": ["type", "attributes"]
       },
-      "Model107": {
+      "Model95": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "jsonapi": { "$ref": "#/components/schemas/Model103" },
-          "data": { "$ref": "#/components/schemas/Model106" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "jsonapi": { "$ref": "#/components/schemas/Model91" },
+          "data": { "$ref": "#/components/schemas/Model94" }
         },
         "required": ["data"]
       },
-      "Model108": { "type": "string", "enum": ["orsIdCorrectionPreviews"] },
-      "Model109": { "type": "array", "items": { "type": "integer" } },
-      "Model110": {
+      "Model96": { "type": "string", "enum": ["orsIdCorrectionPreviews"] },
+      "Model97": { "type": "array", "items": { "type": "integer" } },
+      "Model98": {
         "type": "object",
         "properties": {
           "from": { "type": "string" },
           "to": { "type": "string" },
           "outcome": { "type": "string" },
-          "years": { "$ref": "#/components/schemas/Model109" }
+          "years": { "$ref": "#/components/schemas/Model97" }
         },
         "required": ["from", "to", "outcome", "years"]
       },
       "pairs": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model110" }
+        "items": { "$ref": "#/components/schemas/Model98" }
       },
       "released": { "type": "array", "items": { "type": "string" } },
       "orsIds": { "type": "array", "items": { "type": "string" } },
-      "Model111": {
+      "Model99": {
         "type": "object",
         "properties": {
           "code": { "type": "string" },
@@ -2981,9 +3020,9 @@
       },
       "warnings": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model111" }
+        "items": { "$ref": "#/components/schemas/Model99" }
       },
-      "Model112": {
+      "Model100": {
         "type": "object",
         "properties": {
           "year": { "type": "integer" },
@@ -2994,7 +3033,7 @@
       },
       "applications": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model112" }
+        "items": { "$ref": "#/components/schemas/Model100" }
       },
       "result": {
         "type": "object",
@@ -3006,7 +3045,7 @@
         },
         "required": ["pairs", "released", "warnings", "applications"]
       },
-      "Model113": {
+      "Model101": {
         "type": "object",
         "properties": {
           "organisationNumber": { "type": "string" },
@@ -3015,21 +3054,21 @@
         },
         "required": ["organisationNumber", "registrationNumber", "result"]
       },
-      "Model114": {
+      "Model102": {
         "type": "object",
         "properties": {
-          "type": { "$ref": "#/components/schemas/Model108" },
+          "type": { "$ref": "#/components/schemas/Model96" },
           "id": { "type": "string" },
-          "attributes": { "$ref": "#/components/schemas/Model113" }
+          "attributes": { "$ref": "#/components/schemas/Model101" }
         },
         "required": ["type", "id", "attributes"]
       },
-      "Model115": {
+      "Model103": {
         "type": "object",
-        "properties": { "data": { "$ref": "#/components/schemas/Model114" } },
+        "properties": { "data": { "$ref": "#/components/schemas/Model102" } },
         "required": ["data"]
       },
-      "Model116": {
+      "Model104": {
         "type": "object",
         "properties": {
           "requestId": { "type": "string" },
@@ -3039,27 +3078,27 @@
         },
         "required": ["requestId", "released", "warnings", "applications"]
       },
-      "Model117": {
+      "Model105": {
         "type": "object",
         "properties": {
           "data": { "$ref": "#/components/schemas/data" },
-          "meta": { "$ref": "#/components/schemas/Model116" }
+          "meta": { "$ref": "#/components/schemas/Model104" }
         },
         "required": ["data", "meta"]
       },
-      "Model118": {
+      "Model106": {
         "type": "array",
         "nullable": true,
         "x-constraint": {},
         "items": { "$ref": "#/components/schemas/Model3" }
       },
-      "Model119": {
+      "Model107": {
         "type": "object",
         "properties": {
           "organisationNumber": { "type": "string", "pattern": "^[1-9]\\d*$" },
           "registrationNumber": { "type": "string", "pattern": "^[A-Z0-9]+$" },
           "orsId": { "type": "string", "pattern": "^\\d{3}$" },
-          "counterpart": { "$ref": "#/components/schemas/Model118" },
+          "counterpart": { "$ref": "#/components/schemas/Model106" },
           "reason": { "type": "string", "default": "" },
           "decidedBy": { "type": "string" },
           "decidedAt": { "type": "string" },
@@ -3073,22 +3112,22 @@
           "reason"
         ]
       },
-      "Model120": {
+      "Model108": {
         "type": "object",
         "properties": {
           "type": { "type": "string" },
           "id": { "type": "string" },
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "attributes": { "$ref": "#/components/schemas/Model119" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "attributes": { "$ref": "#/components/schemas/Model107" }
         },
         "required": ["type", "attributes"]
       },
-      "Model121": {
+      "Model109": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "jsonapi": { "$ref": "#/components/schemas/Model103" },
-          "data": { "$ref": "#/components/schemas/Model120" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "jsonapi": { "$ref": "#/components/schemas/Model91" },
+          "data": { "$ref": "#/components/schemas/Model108" }
         },
         "required": ["data"]
       },
@@ -3103,7 +3142,7 @@
         },
         "required": ["line1", "townOrCity"]
       },
-      "Model122": {
+      "Model110": {
         "type": "object",
         "properties": {
           "name": { "type": "string" },
@@ -3146,14 +3185,14 @@
           "address"
         ]
       },
-      "Model123": {
+      "Model111": {
         "type": "string",
         "enum": ["created", "approved", "active", "rejected"]
       },
-      "Model124": {
+      "Model112": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model123" },
+          "status": { "$ref": "#/components/schemas/Model111" },
           "linkedDefraOrganisation": {
             "$ref": "#/components/schemas/linkedDefraOrganisation"
           }
@@ -3162,9 +3201,9 @@
       },
       "components": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model103" }
+        "items": { "$ref": "#/components/schemas/Model91" }
       },
-      "Model125": {
+      "Model113": {
         "type": "object",
         "properties": {
           "components": { "$ref": "#/components/schemas/components" }
@@ -3172,7 +3211,7 @@
       },
       "pages": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model125" }
+        "items": { "$ref": "#/components/schemas/Model113" }
       },
       "definition": {
         "type": "object",
@@ -3181,22 +3220,22 @@
           "pages": { "$ref": "#/components/schemas/pages" }
         }
       },
-      "Model126": {
+      "Model114": {
         "type": "object",
         "properties": {
           "definition": { "$ref": "#/components/schemas/definition" }
         }
       },
       "main": { "type": "object" },
-      "Model127": {
+      "Model115": {
         "type": "object",
         "properties": { "main": { "$ref": "#/components/schemas/main" } }
       },
       "FormSubmission": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model126" },
-          "data": { "$ref": "#/components/schemas/Model127" }
+          "meta": { "$ref": "#/components/schemas/Model114" },
+          "data": { "$ref": "#/components/schemas/Model115" }
         }
       },
       "OrganisationApplied": {
@@ -3208,7 +3247,7 @@
         },
         "required": ["orgId", "orgName", "referenceNumber"]
       },
-      "Model128": {
+      "Model116": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
@@ -3224,14 +3263,14 @@
         },
         "required": ["id", "uploadId", "status", "uploadUrl", "statusUrl"]
       },
-      "Model129": {
+      "Model117": {
         "type": "object",
         "nullable": true,
         "properties": {
           "rejectedAt": { "type": "string", "x-format": { "isoDate": true } }
         }
       },
-      "Model130": {
+      "Model118": {
         "type": "object",
         "nullable": true,
         "properties": {
@@ -3267,7 +3306,7 @@
         },
         "required": ["id", "status", "tonnage", "obligationYear", "updatedAt"]
       },
-      "Model131": {
+      "Model119": {
         "type": "object",
         "properties": { "purged": { "type": "boolean", "enum": [true] } },
         "required": ["purged"]
@@ -3285,12 +3324,12 @@
         },
         "required": ["orsUpload"]
       },
-      "Model132": {
+      "Model120": {
         "type": "object",
         "properties": { "form": { "$ref": "#/components/schemas/form" } },
         "required": ["form"]
       },
-      "Model133": {
+      "Model121": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
@@ -3312,13 +3351,13 @@
         },
         "required": ["status"]
       },
-      "Model134": { "type": "string", "enum": ["submitting"] },
-      "Model135": {
+      "Model122": { "type": "string", "enum": ["submitting"] },
+      "Model123": {
         "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model134" } },
+        "properties": { "status": { "$ref": "#/components/schemas/Model122" } },
         "required": ["status"]
       },
-      "Model136": {
+      "Model124": {
         "type": "object",
         "properties": {
           "issuedToOrganisation": {
@@ -3347,7 +3386,7 @@
         },
         "required": ["fileId", "filename", "fileStatus", "s3Bucket", "s3Key"]
       },
-      "Model137": {
+      "Model125": {
         "type": "object",
         "properties": {
           "summaryLogUpload": {
@@ -3356,9 +3395,9 @@
         },
         "required": ["summaryLogUpload"]
       },
-      "Model138": {
+      "Model126": {
         "type": "object",
-        "properties": { "form": { "$ref": "#/components/schemas/Model137" } },
+        "properties": { "form": { "$ref": "#/components/schemas/Model125" } },
         "required": ["form"]
       },
       "AccreditationStatusChange": {
@@ -3368,7 +3407,7 @@
         },
         "required": ["status"]
       },
-      "Model139": {
+      "Model127": {
         "type": "string",
         "enum": [
           "draft",
@@ -3381,19 +3420,19 @@
           "discarded"
         ]
       },
-      "Model140": {
+      "Model128": {
         "type": "object",
-        "properties": { "status": { "$ref": "#/components/schemas/Model139" } },
+        "properties": { "status": { "$ref": "#/components/schemas/Model127" } },
         "required": ["status"]
       },
-      "Model141": {
+      "Model129": {
         "type": "string",
         "enum": ["in_progress", "ready_to_submit", "submitted"]
       },
-      "Model142": {
+      "Model130": {
         "type": "object",
         "properties": {
-          "status": { "$ref": "#/components/schemas/Model141" },
+          "status": { "$ref": "#/components/schemas/Model129" },
           "version": { "type": "integer", "minimum": 1 },
           "submissionDeclaredBy": {
             "type": "string",
@@ -3404,7 +3443,7 @@
         },
         "required": ["status", "version", "submissionDeclaredBy"]
       },
-      "Model143": { "type": "object" },
+      "Model131": { "type": "object" },
       "updateFragment": { "type": "object" },
       "OrganisationUpdate": {
         "type": "object",
@@ -3414,16 +3453,16 @@
         },
         "required": ["version", "updateFragment"]
       },
-      "Model144": {
+      "Model132": {
         "type": "array",
         "nullable": true,
         "x-constraint": {},
         "items": { "$ref": "#/components/schemas/Model3" }
       },
-      "Model145": {
+      "Model133": {
         "type": "object",
         "properties": {
-          "counterpart": { "$ref": "#/components/schemas/Model144" },
+          "counterpart": { "$ref": "#/components/schemas/Model132" },
           "reason": { "type": "string" },
           "organisationNumber": { "type": "string" },
           "registrationNumber": { "type": "string" },
@@ -3434,26 +3473,26 @@
         },
         "required": ["reason"]
       },
-      "Model146": {
+      "Model134": {
         "type": "object",
         "properties": {
           "type": { "type": "string" },
           "id": { "type": "string" },
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "attributes": { "$ref": "#/components/schemas/Model145" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "attributes": { "$ref": "#/components/schemas/Model133" }
         },
         "required": ["type", "id", "attributes"]
       },
-      "Model147": {
+      "Model135": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model103" },
-          "jsonapi": { "$ref": "#/components/schemas/Model103" },
-          "data": { "$ref": "#/components/schemas/Model146" }
+          "meta": { "$ref": "#/components/schemas/Model91" },
+          "jsonapi": { "$ref": "#/components/schemas/Model91" },
+          "data": { "$ref": "#/components/schemas/Model134" }
         },
         "required": ["data"]
       },
-      "Model148": {
+      "Model136": {
         "type": "object",
         "properties": {
           "supportingInformation": { "type": "string", "maxLength": 2000 },
@@ -3572,7 +3611,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model121" }
+              "schema": { "$ref": "#/components/schemas/Model109" }
             }
           }
         },
@@ -3581,7 +3620,7 @@
             "description": "Created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model100" }
+                "schema": { "$ref": "#/components/schemas/Model88" }
               }
             }
           }
@@ -4225,7 +4264,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model44" }
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
+                }
               }
             }
           }
@@ -4260,7 +4301,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model45" }
+                "schema": { "$ref": "#/components/schemas/Model35" }
               }
             }
           }
@@ -4295,7 +4336,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model51" }
+                "schema": { "$ref": "#/components/schemas/Model41" }
               }
             }
           }
@@ -4403,7 +4444,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model54" }
+                "schema": { "$ref": "#/components/schemas/Model44" }
               }
             }
           }
@@ -4439,7 +4480,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model60" }
+                "schema": { "$ref": "#/components/schemas/Model49" }
               }
             }
           }
@@ -4475,7 +4516,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model78" }
+                "schema": { "$ref": "#/components/schemas/Model67" }
               }
             }
           }
@@ -4531,7 +4572,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model81" }
+                "schema": { "$ref": "#/components/schemas/Model70" }
               }
             }
           }
@@ -4605,7 +4646,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model91" }
+                "schema": { "$ref": "#/components/schemas/Model79" }
               }
             }
           }
@@ -4636,7 +4677,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model136" }
+              "schema": { "$ref": "#/components/schemas/Model124" }
             }
           }
         },
@@ -4645,7 +4686,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model89" }
+                "schema": { "$ref": "#/components/schemas/Model77" }
               }
             }
           }
@@ -4680,7 +4721,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model51" }
+                "schema": { "$ref": "#/components/schemas/Model41" }
               }
             }
           }
@@ -4720,7 +4761,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model97" }
+                "schema": { "$ref": "#/components/schemas/Model85" }
               }
             }
           }
@@ -4755,7 +4796,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model45" }
+                "schema": { "$ref": "#/components/schemas/Model35" }
               }
             }
           }
@@ -4790,7 +4831,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model98" }
+                "schema": { "$ref": "#/components/schemas/Model86" }
               }
             }
           }
@@ -4825,7 +4866,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model44" }
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
+                }
               }
             }
           }
@@ -4987,7 +5030,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model100" }
+                "schema": { "$ref": "#/components/schemas/Model88" }
               }
             }
           }
@@ -5044,7 +5087,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model147" }
+              "schema": { "$ref": "#/components/schemas/Model135" }
             }
           }
         },
@@ -5053,7 +5096,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model100" }
+                "schema": { "$ref": "#/components/schemas/Model88" }
               }
             }
           }
@@ -5098,7 +5141,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model78" }
+                "schema": { "$ref": "#/components/schemas/Model67" }
               }
             }
           }
@@ -5143,7 +5186,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model89" }
+                "schema": { "$ref": "#/components/schemas/Model77" }
               }
             }
           }
@@ -5240,7 +5283,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model101" }
+                "schema": { "$ref": "#/components/schemas/Model89" }
               }
             }
           }
@@ -5493,7 +5536,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model148" }
+              "schema": { "$ref": "#/components/schemas/Model136" }
             }
           }
         },
@@ -5717,7 +5760,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model148" }
+              "schema": { "$ref": "#/components/schemas/Model136" }
             }
           }
         },
@@ -5785,7 +5828,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model102" }
+                "schema": { "$ref": "#/components/schemas/Model90" }
               }
             }
           }
@@ -5839,7 +5882,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model102" }
+                "schema": { "$ref": "#/components/schemas/Model90" }
               }
             }
           }
@@ -5853,7 +5896,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model107" }
+              "schema": { "$ref": "#/components/schemas/Model95" }
             }
           }
         },
@@ -5862,7 +5905,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model115" }
+                "schema": { "$ref": "#/components/schemas/Model103" }
               }
             }
           }
@@ -5876,7 +5919,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model107" }
+              "schema": { "$ref": "#/components/schemas/Model95" }
             }
           }
         },
@@ -5885,7 +5928,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model117" }
+                "schema": { "$ref": "#/components/schemas/Model105" }
               }
             }
           }
@@ -5898,7 +5941,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model122" }
+              "schema": { "$ref": "#/components/schemas/Model110" }
             }
           }
         },
@@ -5930,7 +5973,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model124" }
+                "schema": { "$ref": "#/components/schemas/Model112" }
               }
             }
           }
@@ -6007,7 +6050,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model128" }
+              "schema": { "$ref": "#/components/schemas/Model116" }
             }
           }
         },
@@ -6038,7 +6081,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model129" }
+              "schema": { "$ref": "#/components/schemas/Model117" }
             }
           }
         },
@@ -6060,7 +6103,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model130" }
+              "schema": { "$ref": "#/components/schemas/Model118" }
             }
           }
         },
@@ -6130,7 +6173,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model131" }
+                "schema": { "$ref": "#/components/schemas/Model119" }
               }
             }
           }
@@ -6144,7 +6187,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model132" }
+              "schema": { "$ref": "#/components/schemas/Model120" }
             }
           }
         },
@@ -6177,7 +6220,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model133" }
+              "schema": { "$ref": "#/components/schemas/Model121" }
             }
           }
         },
@@ -6256,7 +6299,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model135" }
+                "schema": { "$ref": "#/components/schemas/Model123" }
               }
             }
           }
@@ -6289,7 +6332,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model133" }
+              "schema": { "$ref": "#/components/schemas/Model121" }
             }
           }
         },
@@ -6340,7 +6383,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model138" }
+              "schema": { "$ref": "#/components/schemas/Model126" }
             }
           }
         },
@@ -6421,7 +6464,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model89" }
+                "schema": { "$ref": "#/components/schemas/Model77" }
               }
             }
           }
@@ -6464,7 +6507,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model140" }
+              "schema": { "$ref": "#/components/schemas/Model128" }
             }
           }
         },
@@ -6473,7 +6516,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model89" }
+                "schema": { "$ref": "#/components/schemas/Model77" }
               }
             }
           }
@@ -6513,7 +6556,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model138" }
+              "schema": { "$ref": "#/components/schemas/Model126" }
             }
           }
         },
@@ -6622,7 +6665,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model142" }
+              "schema": { "$ref": "#/components/schemas/Model130" }
             }
           }
         },
@@ -6804,7 +6847,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model142" }
+              "schema": { "$ref": "#/components/schemas/Model130" }
             }
           }
         },
@@ -6906,7 +6949,7 @@
             "description": "No Content",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model143" }
+                "schema": { "$ref": "#/components/schemas/Model131" }
               }
             }
           }

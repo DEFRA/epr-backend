@@ -222,20 +222,45 @@ describe('GET a summary log upload window', () => {
     expect(response.headers['cache-control']).toContain('no-store')
   })
 
-  it('serves the window of a suspended accreditation', async () => {
-    const response = await get(accreditedWindow(SUSPENDED_NUMBER))
+  it.each([
+    ['suspended', SUSPENDED_NUMBER],
+    ['cancelled', CANCELLED_NUMBER]
+  ])(
+    'serves an open window for an accreditation %s during the year, as uploads still correct it',
+    async (_status, registrationNumber) => {
+      const response = await get(accreditedWindow(registrationNumber))
 
-    expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(documentOf(response).data.attributes).toEqual({
+        status: 'open',
+        period: { to: '2027-02-27' }
+      })
+    }
+  )
+
+  it('is not found for an open year with no summary log templates', async () => {
+    requestOn('2028-01-10T09:00:00.000Z')
+
+    const response = await get(
+      registeredOnlyWindow(REGISTERED_ONLY_NUMBER, 2028)
+    )
+
+    expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+    expect(documentOf(response)).toEqual({
+      errors: [
+        expect.objectContaining({
+          status: '404',
+          code: 'not-found',
+          title: 'There are no summary log templates for 2028'
+        })
+      ]
+    })
   })
 
   it.each([
     [
       'an accredited window for a year the registration holds no accreditation in',
       accreditedWindow(REGISTERED_ONLY_NUMBER)
-    ],
-    [
-      'an accredited window for an accreditation that is not approved or suspended',
-      accreditedWindow(CANCELLED_NUMBER)
     ],
     [
       'a registered-only window for a year the registration was not approved in',
