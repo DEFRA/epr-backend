@@ -78,7 +78,10 @@ export const moduleRoutePlugins = (config) => {
     },
     incompleteLoadsRoutesPlugin,
     openapiRoutesPlugin,
-    overseasSiteMatchDecisionsRoutesPlugin,
+    {
+      plugin: overseasSiteMatchDecisionsRoutesPlugin,
+      options: { regAccredApi: config.get('regAccredApi') }
+    },
     {
       plugin: overseasSitesRoutesPlugin,
       options: {
