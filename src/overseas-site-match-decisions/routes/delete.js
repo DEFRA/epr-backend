@@ -10,6 +10,7 @@ import {
   noDecision,
   refuseInvalidRequest
 } from './resource.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
@@ -23,9 +24,7 @@ export const overseasSiteMatchDecisionDelete = {
     tags: ['api', 'admin'],
     plugins: {
       'hapi-swagger': {
-        responses: {
-          [StatusCodes.NO_CONTENT]: { description: 'No content' }
-        }
+        responses: noContentResponse
       }
     },
     /** @type {RouteOptionsValidate} */
