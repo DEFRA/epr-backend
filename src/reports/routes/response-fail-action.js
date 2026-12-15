@@ -1,25 +1,11 @@
 import { internal } from '#common/helpers/logging/cdp-boom.js'
 import { LOGGING_EVENT_ACTIONS } from '#common/enums/event.js'
+import { summariseViolations } from '#common/helpers/log-response-violation.js'
 
 /**
  * @import { ValidationError } from 'joi'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  */
-
-const MAX_LOGGED_VIOLATIONS = 5
-
-/**
- * Summarises a Joi validation error into PII-safe descriptors: the failing
- * field path and the rule type it broke, never the offending value.
- *
- * @param {ValidationError} err
- * @returns {string}
- */
-const summariseViolations = (err) =>
-  err.details
-    .slice(0, MAX_LOGGED_VIOLATIONS)
-    .map((detail) => `${detail.path.join('.')}:${detail.type}`)
-    .join(' ')
 
 /**
  * Response-validation failAction for the report routes. Hapi's built-in

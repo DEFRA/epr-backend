@@ -36,7 +36,10 @@ export const LOGGING_EVENT_ACTIONS = {
   SUMMARY_LOG_VALIDATION_ISSUE: 'summary_log_validation_issue',
   SUMMARY_LOG_VALIDATION_COMPLETED: 'summary_log_validation_completed',
   WASTE_BALANCE_UPDATED: 'waste_balance_updated',
+  // Report routes: the violation fails the request with a 500
   REPORT_RESPONSE_SCHEMA_VIOLATION: 'report_response_schema_violation',
+  // Every other route: the violation is logged and the response still served
+  RESPONSE_SCHEMA_VIOLATION: 'response_schema_violation',
   LEGACY_STALE_SHAPE_NORMALISED: 'legacy_stale_shape_normalised'
 }
 
