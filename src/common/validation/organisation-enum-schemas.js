@@ -7,6 +7,8 @@ import {
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 
+import { materialSchema } from './material-schema.js'
+
 // Each is labelled once, so the OpenAPI document names it once
 
 /**
@@ -32,6 +34,9 @@ export const accreditationStatusSchema = enumOf(
   ACCREDITATION_STATUS,
   'AccreditationStatus'
 )
+
+/** The resolved material, with glass split by recycling process. */
+export const resolvedMaterialSchema = materialSchema.label('ResolvedMaterial')
 
 export const wasteProcessingTypeSchema = enumOf(
   WASTE_PROCESSING_TYPE,

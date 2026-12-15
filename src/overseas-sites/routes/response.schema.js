@@ -1,6 +1,16 @@
 import Joi from 'joi'
 
+import { resolvedMaterialSchema } from '#common/validation/organisation-enum-schemas.js'
+
+import {
+  ORS_FILE_RESULT_STATUS,
+  ORS_IMPORT_STATUS
+} from '../domain/import-status.js'
 import { addressSchema, overseasSiteReadSchema } from '../repository/schema.js'
+
+const orsImportStatusValueSchema = Joi.string()
+  .valid(...Object.values(ORS_IMPORT_STATUS))
+  .label('OrsImportStatusValue')
 
 /** An overseas site as stored and served on creation. */
 export const overseasSiteResponseSchema = overseasSiteReadSchema
@@ -21,7 +31,7 @@ const adminListRow = Joi.object({
   registrationNumber: Joi.string().required(),
   accreditationNumber: Joi.string().allow(null).required(),
   orsId: Joi.string().required(),
-  packagingWasteCategory: Joi.string().required(),
+  packagingWasteCategory: resolvedMaterialSchema.required(),
   destinationCountry: Joi.string().required(),
   overseasReprocessorName: Joi.string().required(),
   addressLine1: Joi.string().required(),
@@ -45,7 +55,7 @@ export const adminOverseasSitesListResponseSchema = Joi.object({
 const registrationServiceRow = Joi.object({
   orgId: Joi.number().integer().required(),
   registrationNumber: Joi.string().required(),
-  packagingWasteCategory: Joi.string().required(),
+  packagingWasteCategory: resolvedMaterialSchema.required(),
   year: Joi.number().integer().required(),
   applicationReference: Joi.string().allow(null).required(),
   applicationStatus: Joi.string().required(),
@@ -73,13 +83,18 @@ export const registrationServiceOverseasSitesResponseSchema = Joi.object({
 
 /** The status of an ORS import and the result for each file. */
 export const orsImportStatusResponseSchema = Joi.object({
-  status: Joi.string().required(),
+  status: orsImportStatusValueSchema.required(),
   files: Joi.array()
     .items(
       Joi.object({
         fileId: Joi.string().required(),
         fileName: Joi.string().required(),
-        result: Joi.object()
+        result: Joi.object({
+          status: Joi.string()
+            .valid(...Object.values(ORS_FILE_RESULT_STATUS))
+            .label('OrsFileResultStatus')
+            .required()
+        })
           .unknown()
           .label('OrsImportFileResult')
           .allow(null)
@@ -94,7 +109,7 @@ export const orsImportStatusResponseSchema = Joi.object({
 export const orsImportCreatedResponseSchema = Joi.object({
   id: Joi.string().required(),
   uploadId: Joi.string().required(),
-  status: Joi.string().required(),
+  status: orsImportStatusValueSchema.required(),
   uploadUrl: Joi.string().required(),
   statusUrl: Joi.string().required()
 }).label('OrsImportCreated')
