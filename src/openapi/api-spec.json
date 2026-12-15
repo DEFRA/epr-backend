@@ -405,6 +405,19 @@
         "properties": { "scopes": { "$ref": "#/components/schemas/scopes" } },
         "required": ["scopes"]
       },
+      "ResolvedMaterial": {
+        "type": "string",
+        "enum": [
+          "aluminium",
+          "fibre",
+          "paper",
+          "plastic",
+          "steel",
+          "wood",
+          "glass_re_melt",
+          "glass_other"
+        ]
+      },
       "AdminOverseasSiteRow": {
         "type": "object",
         "properties": {
@@ -412,7 +425,9 @@
           "registrationNumber": { "type": "string" },
           "accreditationNumber": { "type": "string", "nullable": true },
           "orsId": { "type": "string" },
-          "packagingWasteCategory": { "type": "string" },
+          "packagingWasteCategory": {
+            "$ref": "#/components/schemas/ResolvedMaterial"
+          },
           "destinationCountry": { "type": "string" },
           "overseasReprocessorName": { "type": "string" },
           "addressLine1": { "type": "string" },
@@ -880,7 +895,9 @@
         "properties": {
           "orgId": { "type": "integer" },
           "registrationNumber": { "type": "string" },
-          "packagingWasteCategory": { "type": "string" },
+          "packagingWasteCategory": {
+            "$ref": "#/components/schemas/ResolvedMaterial"
+          },
           "year": { "type": "integer" },
           "applicationReference": { "type": "string", "nullable": true },
           "applicationStatus": { "type": "string" },
@@ -1091,7 +1108,22 @@
         },
         "required": ["generatedAt", "reportSubmissions"]
       },
-      "OrsImportFileResult": { "type": "object" },
+      "OrsImportStatusValue": {
+        "type": "string",
+        "enum": ["preprocessing", "processing", "completed", "failed"]
+      },
+      "OrsFileResultStatus": {
+        "type": "string",
+        "enum": ["success", "failure"]
+      },
+      "OrsImportFileResult": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "status": { "$ref": "#/components/schemas/OrsFileResultStatus" }
+        },
+        "required": ["status"]
+      },
       "OrsImportFile": {
         "type": "object",
         "properties": {
@@ -1108,7 +1140,7 @@
       "OrsImportStatus": {
         "type": "object",
         "properties": {
-          "status": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/OrsImportStatusValue" },
           "files": { "$ref": "#/components/schemas/OrsImportFiles" }
         },
         "required": ["status", "files"]
@@ -2699,7 +2731,7 @@
         "properties": {
           "id": { "type": "string" },
           "uploadId": { "type": "string" },
-          "status": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/OrsImportStatusValue" },
           "uploadUrl": { "type": "string" },
           "statusUrl": { "type": "string" }
         },
