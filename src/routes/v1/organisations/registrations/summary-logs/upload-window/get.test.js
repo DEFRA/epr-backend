@@ -289,17 +289,33 @@ describe('GET a summary log upload window', () => {
 
   it.each([
     [
-      'a year that is not a year',
-      registeredOnlyWindow(ACCREDITED_NUMBER, 'abc')
+      'a registered-only year that is not a year',
+      registeredOnlyWindow(ACCREDITED_NUMBER, 'abc'),
+      '"year" must be a number'
     ],
-    ['a year that is not a year', accreditedWindow(ACCREDITED_NUMBER, 'abc')],
-    ['a malformed registration number', accreditedWindow('not-a-number')]
-  ])('refuses a path with %s', async (_what, url) => {
+    [
+      'an accredited year that is not a year',
+      accreditedWindow(ACCREDITED_NUMBER, 'abc'),
+      '"year" must be a number'
+    ],
+    [
+      'a malformed registration number',
+      accreditedWindow('not-a-number'),
+      '"registrationNumber" with value "not-a-number" fails to match the required pattern: /^[A-Z0-9]+$/'
+    ]
+  ])('refuses a path with %s', async (_what, url, detail) => {
     const response = await get(url)
 
     expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
     expect(documentOf(response)).toEqual({
-      errors: [expect.objectContaining({ status: '400', code: 'invalid-path' })]
+      errors: [
+        {
+          status: '400',
+          code: 'invalid-path',
+          title: 'The path does not name a registration and a year',
+          detail
+        }
+      ]
     })
   })
 

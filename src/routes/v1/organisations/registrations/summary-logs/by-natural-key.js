@@ -21,6 +21,7 @@ import {
 } from './summary-log-matches-path.js'
 import { summaryLogsUploadCompletedYear } from './upload-completed/year-post.js'
 import { summaryLogUploadWindowGet } from './upload-window/get.js'
+import { windowPath } from './upload-window/resource.js'
 import { summaryLogsYearCreate } from './year-post.js'
 
 /**
@@ -47,12 +48,12 @@ const summaryLog = `${summaryLogs}/{summaryLogId}`
 const uploadAddresses = [
   {
     address: `${summaryLogs}/{year}`,
-    window: `${registrationPath}/summary-log-upload-windows/{year}`,
+    window: windowPath(false),
     accredited: false
   },
   {
     address: `${accreditationPath}/summary-log`,
-    window: `${accreditationPath}/summary-log-upload-window`,
+    window: windowPath(true),
     accredited: true
   }
 ]

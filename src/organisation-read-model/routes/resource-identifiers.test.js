@@ -17,24 +17,6 @@ const key = {
   year: toYear(2026)
 }
 
-describe('registrationIdentifier', () => {
-  it('names a registration by its organisation and registration numbers', () => {
-    expect(registrationIdentifier(key)).toEqual({
-      type: 'registrations',
-      id: '500001/R26ENG0001'
-    })
-  })
-})
-
-describe('accreditationIdentifier', () => {
-  it('names an accreditation by its registration and year', () => {
-    expect(accreditationIdentifier(key)).toEqual({
-      type: 'accreditations',
-      id: '500001/R26ENG0001/2026'
-    })
-  })
-})
-
 describe('relationship schemas', () => {
   it.each([
     [

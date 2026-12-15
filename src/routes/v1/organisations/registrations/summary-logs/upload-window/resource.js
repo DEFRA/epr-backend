@@ -30,9 +30,13 @@ import {
 export const RESOURCE_TYPE = 'summaryLogUploadWindows'
 
 /**
- * Beside the upload address of each kind (ADR 0064).
+ * Beside the upload address of each kind (ADR 0064). It takes placeholders
+ * too, to give the routes' paths.
  *
- * @param {SummaryLogUploadWindowKey} key
+ * @param {Record<'organisationNumber' | 'registrationNumber', string> & {
+ *   accredited: boolean,
+ *   year: number | string
+ * }} key
  */
 export const addressOf = ({
   organisationNumber,
@@ -45,6 +49,15 @@ export const addressOf = ({
     ? `${registration}/accreditations/${year}/summary-log-upload-window`
     : `${registration}/summary-log-upload-windows/${year}`
 }
+
+/** @param {boolean} accredited */
+export const windowPath = (accredited) =>
+  addressOf({
+    organisationNumber: '{organisationNumber}',
+    registrationNumber: '{registrationNumber}',
+    accredited,
+    year: '{year}'
+  })
 
 /**
  * Names the accreditation slot, as incomplete loads does, so the two windows
