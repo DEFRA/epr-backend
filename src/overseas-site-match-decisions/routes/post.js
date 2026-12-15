@@ -18,10 +18,7 @@ import {
   decisionMakerOf,
   refuseInvalidWrite
 } from './write.js'
-import {
-  DECISION_MAKER_ATTRIBUTES,
-  createDocumentSchema
-} from './write.schema.js'
+import { SERVER_SET_ATTRIBUTES, createDocumentSchema } from './write.schema.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
@@ -86,7 +83,7 @@ export const overseasSiteMatchDecisionPost = {
     const { data } = payload
     assertIsDecision(data)
     assertHasNoId(data)
-    assertSetsNone(data.attributes, DECISION_MAKER_ATTRIBUTES)
+    assertSetsNone(data.attributes, SERVER_SET_ATTRIBUTES)
 
     const { counterpart, reason } = data.attributes
     const key = keyOf(data.attributes)
