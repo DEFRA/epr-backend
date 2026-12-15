@@ -74,13 +74,16 @@ const makeStatusHistoryItemSchema = (statuses) =>
     updatedBy: idSchema.optional()
   })
 
-// Generic item schema: validateStatusHistory guards server-computed histories
-// for organisations, registrations and accreditations alike, so this accepts
-// the union of all three status sets.
-export const statusHistoryItemSchema = makeStatusHistoryItemSchema([
+// validateStatusHistory guards server-computed histories for organisations,
+// registrations and accreditations alike, so this is the union of all three.
+export const STATUS_HISTORY_STATUSES = [
   ...Object.values(ACCREDITATION_STATUS),
   ORGANISATION_STATUS.ACTIVE
-])
+]
+
+export const statusHistoryItemSchema = makeStatusHistoryItemSchema(
+  STATUS_HISTORY_STATUSES
+)
 
 // A registration can never have held suspended (PAE-1705); the admin raw-JSON
 // editor derives its per-entity schemas from these.

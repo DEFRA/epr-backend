@@ -1,15 +1,11 @@
 import Joi from 'joi'
 
-import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
+import { wasteProcessingTypeSchema } from '#common/validation/organisation-enum-schemas.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 
 const prnStatusValueSchema = Joi.string()
   .valid(...Object.values(PRN_STATUS))
   .label('PrnStatusValue')
-
-const wasteProcessingTypeSchema = Joi.string()
-  .valid(...Object.values(WASTE_PROCESSING_TYPE))
-  .label('WasteProcessingType')
 
 const pageFields = {
   hasMore: Joi.boolean().required(),

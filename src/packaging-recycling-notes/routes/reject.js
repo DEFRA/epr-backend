@@ -1,4 +1,3 @@
-import { StatusCodes } from 'http-status-codes'
 import Joi from 'joi'
 
 import {
@@ -7,6 +6,7 @@ import {
 } from '#packaging-recycling-notes/domain/model.js'
 import { EXTERNAL_API_TAG } from '#plugins/external-api-error-formatter.js'
 import { createExternalTransitionHandler } from './external-transition-handler.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 export const packagingRecyclingNotesRejectPath =
   '/v1/packaging-recycling-notes/{prnNumber}/reject'
@@ -25,9 +25,7 @@ export const packagingRecyclingNotesReject = {
     tags: ['api', EXTERNAL_API_TAG],
     plugins: {
       'hapi-swagger': {
-        responses: {
-          [StatusCodes.NO_CONTENT]: { description: 'No content' }
-        }
+        responses: noContentResponse
       }
     },
     validate: {

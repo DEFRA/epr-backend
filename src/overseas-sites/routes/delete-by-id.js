@@ -8,6 +8,7 @@ import {
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { OverseasSitesRepository } from '#overseas-sites/repository/port.js' */
@@ -23,9 +24,7 @@ export const overseasSiteDelete = {
     tags: ['api'],
     plugins: {
       'hapi-swagger': {
-        responses: {
-          [StatusCodes.NO_CONTENT]: { description: 'No content' }
-        }
+        responses: noContentResponse
       }
     }
   },
