@@ -31,6 +31,12 @@ export const testCreateBehaviour = (it) => {
       expect(result.id.length).toBeGreaterThan(0)
     })
 
+    it('returns the site without the database _id', async () => {
+      const result = await repository.create(buildOverseasSite())
+
+      expect(result).not.toHaveProperty('_id')
+    })
+
     it('stores the site so it can be retrieved', async () => {
       const input = buildOverseasSite({
         name: 'Acme Reprocessing Ltd',
