@@ -1,6 +1,6 @@
 import { internal } from '#common/helpers/logging/cdp-boom.js'
 import { LOGGING_EVENT_ACTIONS } from '#common/enums/event.js'
-import { summariseViolations } from '#common/helpers/validated-response.js'
+import { summariseViolations } from '#common/helpers/log-response-violation.js'
 
 /**
  * @import { ValidationError } from 'joi'
