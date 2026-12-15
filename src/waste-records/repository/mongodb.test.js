@@ -1,8 +1,9 @@
-import { describe, beforeEach, expect } from 'vitest'
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
-import { MongoBulkWriteError, MongoClient } from 'mongodb'
+import { MongoBulkWriteError, MongoClient, MongoServerError } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
+import { logger } from '#common/helpers/logging/logger.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import { recordKey } from '#waste-records/domain/record-key.js'
 import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
@@ -24,6 +25,8 @@ import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 const DATABASE_NAME = 'epr-backend'
+
+const CONCURRENT_WRITERS = 20
 
 const it = mongoIt.extend({
   mongoClient: async (/** @type {*} */ { db }, use) => {
@@ -289,8 +292,6 @@ describe('summary-log row states repository - mongodb implementation', () => {
   })
 
   describe('concurrent same-ledger writes', () => {
-    const CONCURRENT_WRITERS = 20
-
     it('collapses concurrent identical submissions into a single document with all memberships accreted', async (/** @type {*} */ {
       summaryLogRowStatesRepository
     }) => {
@@ -435,7 +436,10 @@ describe('summary-log row states repository - mongodb implementation', () => {
         bulkWrite: () => Promise.reject(upstream),
         find: () => ({ toArray: () => Promise.resolve([]) })
       }
-      const stubDb = { collection: () => stubCollection }
+      const stubDb = {
+        collection: () => stubCollection,
+        command: () => Promise.resolve()
+      }
       const repository = (
         await createMongoSummaryLogRowStatesRepository(
           /** @type {*} */ (stubDb)
@@ -471,7 +475,11 @@ describe('one state per row in a summary log, held by the database', () => {
           : Reflect.get(target, property, target)
     })
     return /** @type {import('mongodb').Db} */ (
-      /** @type {unknown} */ ({ collection: () => lagging })
+      /** @type {unknown} */ ({
+        collection: () => lagging,
+        command: (/** @type {import('mongodb').Document} */ command) =>
+          database.command(command)
+      })
     )
   }
 
@@ -524,6 +532,7 @@ describe('one state per row in a summary log, held by the database', () => {
       ['row-2', 10]
     ])
   })
+
   it('reports a write that failed for another reason, even when the same write gave a row a second state', async (/** @type {*} */ {
     mongoClient,
     summaryLogRowStatesRepository,
@@ -563,6 +572,234 @@ describe('one state per row in a summary log, held by the database', () => {
     await expect(failure).rejects.not.toBeInstanceOf(
       SummaryLogRowStateConflictError
     )
+  })
+
+  describe('as the index is set up', () => {
+    const INDEX_NAME = 'one_state_per_row_per_summary_log'
+
+    const heldState = (/** @type {number} */ tonnage) => ({
+      ...DEFAULT_LEDGER_ID,
+      wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
+      rowId: 'row-1',
+      contentHash: `hash-${tonnage}`,
+      data: { tonnage },
+      summaryLogIds: ['log-1']
+    })
+
+    const emptyDatabase = async (/** @type {MongoClient} */ mongoClient) => {
+      const database = mongoClient.db('one-state-per-row-index-set-up')
+      await database.dropDatabase()
+      return {
+        database,
+        collection: database.collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
+      }
+    }
+
+    const oneStatePerRowIndex = async (
+      /** @type {import('mongodb').Collection} */ collection
+    ) => (await collection.indexes()).find(({ name }) => name === INDEX_NAME)
+
+    const spyOnLogger = () => ({
+      info: vi.spyOn(logger, 'info').mockImplementation(() => undefined),
+      warn: vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+    })
+
+    const saysUnique = {
+      message: `Index ${INDEX_NAME} is unique`,
+      event: {
+        category: 'database',
+        action: 'process_success',
+        reference: INDEX_NAME
+      }
+    }
+
+    const saysBlocked = {
+      message: `Index ${INDEX_NAME} refuses new duplicates but is not unique yet: rows stored with more than one state under one summary log = 1`,
+      event: {
+        category: 'database',
+        action: 'process_failure',
+        reference: INDEX_NAME
+      }
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('makes the index unique, and says so, when no row holds two states', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      await collection.insertOne(heldState(10))
+      const { info, warn } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(database)
+
+      expect((await oneStatePerRowIndex(collection))?.unique).toBe(true)
+      expect(info.mock.calls).toEqual([[saysUnique]])
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('completes over a row that already holds two states, says so, and refuses every new second state', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      await collection.insertMany([heldState(10), heldState(20)])
+      const { info, warn } = spyOnLogger()
+
+      const repository = (
+        await createMongoSummaryLogRowStatesRepository(
+          withReadsThatMissEveryWrite(database)
+        )
+      )()
+
+      expect(warn.mock.calls).toEqual([[saysBlocked]])
+      expect(info).not.toHaveBeenCalled()
+
+      const writeRow2 = (/** @type {number} */ tonnage) =>
+        repository.upsertSummaryLogRowStates(
+          DEFAULT_LEDGER_ID,
+          [buildSummaryLogRowStateEntry({ rowId: 'row-2', data: { tonnage } })],
+          toSummaryLogFileId('log-1')
+        )
+      await writeRow2(10)
+      await expect(writeRow2(20)).rejects.toBeInstanceOf(
+        SummaryLogRowStateConflictError
+      )
+      expect(await collection.countDocuments({ rowId: 'row-2' })).toBe(1)
+    })
+
+    it('makes the index unique at the first set-up after the second state has gone', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      await collection.insertMany([heldState(10), heldState(20)])
+      const { info, warn } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(database)
+      await ensureSummaryLogRowStatesCollection(database)
+      expect(warn).toHaveBeenCalledTimes(2)
+      expect((await oneStatePerRowIndex(collection))?.unique).toBeUndefined()
+
+      await collection.deleteOne({ contentHash: 'hash-20' })
+      await ensureSummaryLogRowStatesCollection(database)
+
+      expect((await oneStatePerRowIndex(collection))?.unique).toBe(true)
+      expect(info.mock.calls).toEqual([[saysUnique]])
+    })
+
+    it('leaves an index that is already unique as it is', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      const { info } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(database)
+      await ensureSummaryLogRowStatesCollection(database)
+
+      expect((await oneStatePerRowIndex(collection))?.unique).toBe(true)
+      expect(info.mock.calls).toEqual([[saysUnique], [saysUnique]])
+    })
+
+    it.for([
+      { stored: 'one state', tonnages: [10] },
+      { stored: 'two states', tonnages: [10, 20] }
+    ])(
+      'completes for every instance that starts at once over a row with $stored',
+      async ({ tonnages }, /** @type {*} */ { mongoClient }) => {
+        const { database, collection } = await emptyDatabase(mongoClient)
+        await collection.insertMany(tonnages.map(heldState))
+        spyOnLogger()
+
+        const outcomes = await Promise.allSettled(
+          Array.from({ length: CONCURRENT_WRITERS }, () =>
+            ensureSummaryLogRowStatesCollection(database)
+          )
+        )
+
+        expect(outcomes.filter(({ status }) => status === 'rejected')).toEqual(
+          []
+        )
+      }
+    )
+
+    /**
+     * A database that answers the first attempts to make the index unique
+     * with these errors, and passes every other command on.
+     *
+     * @param {import('mongodb').Db} database
+     * @param {MongoServerError[]} errors
+     */
+    const withFailedConversions = (database, errors) => {
+      const remaining = [...errors]
+      return /** @type {import('mongodb').Db} */ (
+        /** @type {unknown} */ ({
+          collection: (/** @type {string} */ name) => database.collection(name),
+          command: async (
+            /** @type {import('mongodb').Document} */ command
+          ) => {
+            const error = command.index.unique ? remaining.shift() : undefined
+            if (error) {
+              throw error
+            }
+            return database.command(command)
+          }
+        })
+      )
+    }
+
+    const modifiedByAnotherInstance = () =>
+      new MongoServerError({
+        code: 125,
+        codeName: 'CommandFailed',
+        message: 'The index was modified by another thread.'
+      })
+
+    it('tries again when another instance changes the index first', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      const { info } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(
+        withFailedConversions(database, [modifiedByAnotherInstance()])
+      )
+
+      expect((await oneStatePerRowIndex(collection))?.unique).toBe(true)
+      expect(info.mock.calls).toEqual([[saysUnique]])
+    })
+
+    it('fails when the index cannot be made unique for any other reason', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database } = await emptyDatabase(mongoClient)
+      const error = new MongoServerError({
+        code: 13,
+        codeName: 'Unauthorized',
+        message: 'not authorised'
+      })
+
+      await expect(
+        ensureSummaryLogRowStatesCollection(
+          withFailedConversions(database, [error])
+        )
+      ).rejects.toBe(error)
+    })
+
+    it('fails when the index cannot be built', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      await collection.insertOne({
+        ...heldState(10),
+        rowId: ['row-1', 'row-2'],
+        summaryLogIds: ['log-1', 'log-2']
+      })
+
+      await expect(
+        ensureSummaryLogRowStatesCollection(database)
+      ).rejects.toMatchObject({ codeName: 'CannotIndexParallelArrays' })
+    })
   })
 })
 

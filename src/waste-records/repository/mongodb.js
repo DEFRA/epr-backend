@@ -26,6 +26,10 @@ import { MongoBulkWriteError } from 'mongodb'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import {
+  ensureOneStatePerRowIndex,
+  ONE_STATE_PER_ROW_INDEX_NAME
+} from './one-state-per-row-index.js'
 import { monthPrefixBounds } from './period-filter.js'
 import { SummaryLogRowStateConflictError } from './port.js'
 import {
@@ -39,8 +43,6 @@ const RETIRED_ROW_HISTORY_INDEX_NAMES = ['row_history', 'row_history_by_number']
 
 const RETIRED_MEMBERSHIP_INDEX_NAME = 'summary_log_membership'
 
-const ONE_STATE_PER_ROW_INDEX_NAME = 'one_state_per_row_per_summary_log'
-
 const RETIRED_IDENTITY_INDEX_NAMES = [
   'summary_log_row_state_identity',
   'summary_log_row_state_identity_by_number'
@@ -53,8 +55,8 @@ const RETIRED_IDENTITY_INDEX_NAMES = [
  * so the planner never prefers walking the whole collection by `_id`, a
  * unique index on the summary-log-row-state identity (ledger identity and
  * year + content hash) that makes the content-addressed dedup atomic under
- * concurrent writers, and a unique multikey index on the ledger identity, row
- * and summary log that refuses a second state for a row in a summary log.
+ * concurrent writers, and a multikey index on the ledger identity, row and
+ * summary log that refuses a second state for a row in a summary log.
  *
  * Safe to call multiple times — MongoDB `createIndex` is idempotent for
  * matching specifications.
@@ -95,19 +97,7 @@ export async function ensureSummaryLogRowStatesCollection(db) {
     )
   )
 
-  await collection.createIndex(
-    {
-      organisationNumber: 1,
-      registrationNumber: 1,
-      accreditationNumber: 1,
-      year: 1,
-      wasteRecordType: 1,
-      rowId: 1,
-      summaryLogIds: 1
-    },
-    { name: ONE_STATE_PER_ROW_INDEX_NAME, unique: true },
-    undefined
-  )
+  await ensureOneStatePerRowIndex(db, collection)
 
   return collection
 }
