@@ -85,7 +85,17 @@ const recordsAt = (accredited) => ({
         query: noQuerySchema
       },
       refuseInvalidRequest
-    )
+    ),
+    plugins: {
+      'hapi-swagger': {
+        produces: ['text/csv'],
+        responses: {
+          [StatusCodes.OK]: {
+            description: 'CSV of incomplete loads for the year'
+          }
+        }
+      }
+    }
   },
   /**
    * @param {HapiRequest & {

@@ -10,6 +10,7 @@ import {
   noDecision,
   refuseInvalidRequest
 } from './resource.js'
+import { noContentResponse } from '#common/helpers/documented-responses.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
@@ -21,6 +22,11 @@ export const overseasSiteMatchDecisionDelete = {
   options: {
     auth: getAuthConfig([SCOPES.adminOverseasSiteMatchDecisions]),
     tags: ['api', 'admin'],
+    plugins: {
+      'hapi-swagger': {
+        responses: noContentResponse
+      }
+    },
     /** @type {RouteOptionsValidate} */
     validate: validatedByJoi(
       { params: decisionKeySchema, query: noQuerySchema },
