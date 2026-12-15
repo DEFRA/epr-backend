@@ -2,10 +2,10 @@ import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 
 import {
   createSummaryLogsValidator,
@@ -24,7 +24,7 @@ import {
 } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   toAccreditationNumber,

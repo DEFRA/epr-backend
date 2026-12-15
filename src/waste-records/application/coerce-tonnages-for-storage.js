@@ -2,7 +2,7 @@ import {
   roundToTwoDecimalPlaces,
   subtract
 } from '#common/helpers/decimal-utils.js'
-import { STORED_TONNAGE_FIELDS } from '#domain/summary-logs/stored-tonnage-fields.js'
+import { STORED_TONNAGE_FIELDS } from '#summary-logs/domain/stored-tonnage-fields.js'
 
 const NET_WEIGHT_COMPONENT_FIELDS = Object.freeze([
   'GROSS_WEIGHT',

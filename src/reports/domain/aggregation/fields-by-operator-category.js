@@ -1,4 +1,4 @@
-import { REPORTING_DATE_FIELDS } from '#domain/summary-logs/reporting-date-fields.js'
+import { REPORTING_DATE_FIELDS } from '#summary-logs/domain/reporting-date-fields.js'
 
 /**
  * @import { ExporterCategory, OperatorCategory } from '../operator-category.js'

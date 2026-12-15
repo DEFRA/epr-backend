@@ -6,7 +6,7 @@ import {
   calculateExpiresAt,
   SUMMARY_LOG_FAILURE_STATUS,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import Boom from '@hapi/boom'
@@ -174,10 +174,10 @@ const update = (db, logger) => async (id, version, updates) => {
 
 /**
  * @import { Collection, Db, Filter } from 'mongodb'
- * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
+ * @import { SummaryLogKey } from '#summary-logs/domain/numbers.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { SummaryLogVersion, SummaryLogWithId } from './port.js'
- * @import { SummaryLogFileId, SummaryLogId } from '#domain/summary-logs/ids.js'
+ * @import { SummaryLogFileId, SummaryLogId } from '#summary-logs/domain/ids.js'
  *
  * @import { StoredSummaryLog } from './port.js'
  * @import { TypedLogger } from '#common/hapi-types.js'

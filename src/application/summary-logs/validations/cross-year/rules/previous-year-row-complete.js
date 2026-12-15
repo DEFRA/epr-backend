@@ -1,5 +1,5 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
-import { COMPLETE_CONDITION } from '#domain/summary-logs/linked-row.js'
+import { COMPLETE_CONDITION } from '#summary-logs/domain/linked-row.js'
 
 import {
   valueEnteredOnLinkedRow,
@@ -7,7 +7,7 @@ import {
 } from '../previous-year-link-issue.js'
 
 /** @import {ValidationCode} from '#common/enums/validation.js' */
-/** @import {CompleteCondition} from '#domain/summary-logs/linked-row.js' */
+/** @import {CompleteCondition} from '#summary-logs/domain/linked-row.js' */
 /** @import {LinkedRowRule} from './index.js' */
 
 /** @type {Readonly<Record<CompleteCondition, ValidationCode>>} */

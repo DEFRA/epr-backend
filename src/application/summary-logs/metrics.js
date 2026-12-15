@@ -5,7 +5,7 @@ import {
   timed
 } from '#common/helpers/metrics.js'
 
-/** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
+/** @import {ProcessingType} from '#summary-logs/domain/meta-fields.js' */
 
 /**
  * @typedef {string} SummaryLogStatus

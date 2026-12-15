@@ -9,10 +9,10 @@ import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /** @typedef {import('#waste-records/index.js').WasteRecord} WasteRecord */
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { CLASSIFICATION_REASON } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { toYear } from '#common/helpers/dates/year.js'
 /** @import {AccreditationValidity} from '#domain/organisations/accreditation.js' */
 

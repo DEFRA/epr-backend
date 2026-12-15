@@ -23,7 +23,7 @@ import {
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 import { readRepositoryHolding } from './issuing-accreditation-test-helpers.js'
 

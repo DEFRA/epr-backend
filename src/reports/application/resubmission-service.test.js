@@ -19,7 +19,7 @@ import {
   canRequestResubmission,
   requestOperatorResubmission
 } from './resubmission-service.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /** @type {LaggingStores} */
 let laggingStores

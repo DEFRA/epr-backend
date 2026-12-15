@@ -2,11 +2,11 @@ import ExcelJS from 'exceljs'
 import unzipper from 'unzipper'
 
 import { columnLetterToNumber } from '#common/helpers/spreadsheet/columns.js'
-import { SKIP_EXAMPLE_ROW_TEXT } from '#domain/summary-logs/markers.js'
+import { SKIP_EXAMPLE_ROW_TEXT } from '#summary-logs/domain/markers.js'
 
 import { extractCellValue } from './cell-extractor.js'
 
-/** @import { ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
+/** @import { ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
 
 /**
  * @typedef {{ table: string, field: string, cells: string, values: unknown[] }} TemplateDropdown

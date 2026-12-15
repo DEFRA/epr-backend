@@ -1,10 +1,10 @@
-import { findSchemaByWasteRecordType } from '#domain/summary-logs/table-schemas/index.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { findSchemaByWasteRecordType } from '#summary-logs/domain/table-schemas/index.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 /**
- * @import {TableSchemas} from '#domain/summary-logs/table-schemas/index.js'
- * @import {ClassificationContext} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
- * @import {WasteBalanceClassificationReason} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+ * @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js'
+ * @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js'
+ * @import {WasteBalanceClassificationReason} from '#summary-logs/domain/table-schemas/validation-pipeline.js'
  * @import {WasteRecord} from '#waste-records/index.js'
  */
 

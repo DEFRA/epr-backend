@@ -11,7 +11,7 @@ import { safeAudit } from '#root/auditing/helpers.js'
  * @param {number} params.amount
  * @param {number} params.availableAmount
  * @param {Array<Object>} params.events
- * @param {import('#domain/summary-logs/worker/port.js').SubmitUser} params.user
+ * @param {import('#summary-logs/domain/worker/port.js').SubmitUser} params.user
  */
 export const recordWasteBalanceUpdateAudit = async ({
   systemLogsRepository,

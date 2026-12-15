@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 /**
  * Storage-level port for summary-log row states (ADR-0037 Stage 1).
  *

@@ -1,4 +1,4 @@
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { EXPORTER_POLICY } from './policy/exporter.js'
 import { EXPORTER_REGISTERED_ONLY_POLICY } from './policy/exporter-registered-only.js'
 import { REPROCESSOR_INPUT_POLICY } from './policy/reprocessor-input.js'
@@ -21,7 +21,7 @@ import { REPROCESSOR_REGISTERED_ONLY_POLICY } from './policy/reprocessor-registe
  * whether a row contributes to the waste balance). The two answer different
  * questions (can this report be created vs does this tonnage count) and their
  * field sets and consequences diverge, so they are kept as separate concepts
- * rather than unified. See the classify helpers under `#domain/summary-logs`.
+ * rather than unified. See the classify helpers under `#summary-logs/domain`.
  *
  * @typedef {object} ReportMandatoryRule
  * @property {RequiredByCode} requiredBy - Why the fields are required (for the FE payload).

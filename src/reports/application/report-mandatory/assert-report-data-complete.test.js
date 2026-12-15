@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 import { summariseIncompleteData } from './assert-report-data-complete.js'

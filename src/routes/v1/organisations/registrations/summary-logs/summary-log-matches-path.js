@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId, SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId, SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 
 /**

@@ -1,13 +1,13 @@
 import { accreditationHeldIn } from '#application/summary-logs/classification-context.js'
 import { nextYear } from '#common/helpers/dates/year.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {
   hasTemplate,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
+} from '#summary-logs/domain/table-schemas/index.js'
 
 /**
- * @import { YearLinking } from '#domain/summary-logs/table-schemas/index.js'
+ * @import { YearLinking } from '#summary-logs/domain/table-schemas/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @import { IncompleteLoadsKey } from './status.js'

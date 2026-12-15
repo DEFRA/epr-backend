@@ -20,7 +20,7 @@
  */
 
 import { toYear } from '#common/helpers/dates/year.js'
-import { validationOptionsIn } from '#domain/summary-logs/table-schemas/validation-options-test-helpers.js'
+import { validationOptionsIn } from '#summary-logs/domain/table-schemas/validation-options-test-helpers.js'
 import ExcelJS from 'exceljs'
 import Joi from 'joi'
 import { parse } from './exceljs-parser.js'
@@ -28,12 +28,12 @@ import { createDataSyntaxValidator } from '#application/summary-logs/validations
 import {
   classifyRow,
   isFilled
-} from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 /**
  * @import { ObjectSchema } from 'joi'
- * @import { MetadataEntry } from '#domain/summary-logs/extractor/port.js'
- * @import { ClassifyForWasteBalance } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+ * @import { MetadataEntry } from '#summary-logs/domain/extractor/port.js'
+ * @import { ClassifyForWasteBalance } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
  */
 
 /**

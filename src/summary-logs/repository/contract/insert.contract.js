@@ -5,7 +5,7 @@ import {
   calculateExpiresAt,
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import {
   generateFileId,
   buildPendingFile,

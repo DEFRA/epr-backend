@@ -1,4 +1,4 @@
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { isExporterCategory } from '../operator-category.js'
 import { periodBounds } from '../reporting-period.js'

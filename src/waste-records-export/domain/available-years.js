@@ -1,5 +1,5 @@
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
-import { yearsWithTemplates } from '#domain/summary-logs/table-schemas/index.js'
+import { yearsWithTemplates } from '#summary-logs/domain/table-schemas/index.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
 

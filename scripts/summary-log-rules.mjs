@@ -24,10 +24,10 @@
 import {
   findSchemaByWasteRecordType,
   getTemplate
-} from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { ORS_VALIDATION_DISABLED } from '#domain/summary-logs/table-schemas/shared/classification-reason.js'
+} from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { ORS_VALIDATION_DISABLED } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { reportMandatoryPolicyFor } from '#reports/domain/report-mandatory/index.js'
 
 export const TOOL_PATH = 'scripts/generate-summary-log-rules.mjs'

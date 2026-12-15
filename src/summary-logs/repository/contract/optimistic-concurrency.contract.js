@@ -3,7 +3,7 @@ import { describe, beforeEach, expect, vi } from 'vitest'
 import {
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { buildFile, buildPendingFile, summaryLogFactory } from './test-data.js'
 import { seedSummaryLog } from './test-helpers.js'
 

@@ -1,5 +1,5 @@
 import { toYear } from '#common/helpers/dates/year.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { validateMetaSyntax } from './meta-syntax.js'
 import {
   VALIDATION_CATEGORY,

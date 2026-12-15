@@ -1,5 +1,5 @@
 /**
- * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
+ * @import { SummaryLogKey } from '#summary-logs/domain/numbers.js'
  * @import { KeyedSummaryLogWithId, KeyedSubmittedSummaryLogWithId, SummaryLogWithId } from './port.js'
  */
 

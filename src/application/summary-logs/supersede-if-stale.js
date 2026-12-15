@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -8,22 +8,22 @@ import {
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
-import { savedCommitOf } from '#domain/summary-logs/commit.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
-import { summaryLogKeyOf } from '#domain/summary-logs/numbers.js'
+} from '#summary-logs/domain/status.js'
+import { savedCommitOf } from '#summary-logs/domain/commit.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
+import { summaryLogKeyOf } from '#summary-logs/domain/numbers.js'
 import { summaryLogContextOf } from './classification-context.js'
 import { hashClassificationContext } from './classification-context-hash.js'
 import { summaryLogMetrics } from './metrics.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
 
 /** @import { TypedLogger } from '#common/hapi-types.js' */
-/** @import { SummaryLogCommit } from '#domain/summary-logs/commit.js' */
-/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLogCommit } from '#summary-logs/domain/commit.js' */
+/** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
-/** @import { ProcessingType } from '#domain/summary-logs/meta-fields.js' */
+/** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 
 /**

@@ -1,7 +1,7 @@
 import {
   RECEIVED_LOADS_FIELDS,
   SENT_ON_LOADS_FIELDS
-} from '#domain/summary-logs/table-schemas/reprocessor-registered-only/fields.js'
+} from '#summary-logs/domain/table-schemas/reprocessor-registered-only/fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { REQUIRED_BY } from '../reason-codes.js'
 import { tonnageOverZero } from '../triggers.js'

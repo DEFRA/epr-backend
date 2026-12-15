@@ -1,5 +1,5 @@
 import { classifyRecordForWasteBalance } from '#waste-balances/domain/waste-balance-classification.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 
 /**
  * @import {WasteRecordState} from '#waste-records/index.js'

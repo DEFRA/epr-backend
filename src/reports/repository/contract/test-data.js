@@ -9,7 +9,7 @@ import {
 } from '#domain/organisations/numbers.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { ObjectId } from 'mongodb'
 import { MONTHLY_PERIODS } from '#root/reports/domain/period-labels.js'
 import {

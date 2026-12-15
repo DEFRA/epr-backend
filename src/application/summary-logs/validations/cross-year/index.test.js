@@ -9,12 +9,12 @@ import { toYear } from '#common/helpers/dates/year.js'
 import {
   PREVIOUS_YEAR_LINK_STATUS,
   COMPLETE_CONDITION
-} from '#domain/summary-logs/linked-row.js'
+} from '#summary-logs/domain/linked-row.js'
 import {
   createDateFieldSchema,
   isDateNoLaterThan
-} from '#domain/summary-logs/table-schemas/shared/field-schemas.js'
-import { SKIP_HEADER_ROW_TEXT } from '#domain/summary-logs/markers.js'
+} from '#summary-logs/domain/table-schemas/shared/field-schemas.js'
+import { SKIP_HEADER_ROW_TEXT } from '#summary-logs/domain/markers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 import { checkCrossYearRules } from './index.js'
@@ -22,8 +22,8 @@ import { checkCrossYearRules } from './index.js'
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 /** @import {PeriodRef} from '#reports/domain/period-key.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
-/** @import {YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
+/** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
+/** @import {YearLinking} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {CrossYearTableSchema} from './index.js' */
 /** @import {PreviousSubmissionRows} from './row-holding-the-link.js' */
 
