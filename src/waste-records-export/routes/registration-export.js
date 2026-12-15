@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import {
@@ -37,6 +38,16 @@ export const registrationWasteRecordsExportByNumber = {
     validate: {
       params: Joi.object(registrationParams),
       query: exportYearQuery
+    },
+    plugins: {
+      'hapi-swagger': {
+        produces: ['text/csv'],
+        responses: {
+          [StatusCodes.OK]: {
+            description: 'CSV of waste records for the registration and year'
+          }
+        }
+      }
     }
   },
   /**

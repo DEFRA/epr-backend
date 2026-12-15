@@ -20,7 +20,14 @@ export const overseasSiteDelete = {
   path: overseasSiteDeletePath,
   options: {
     auth: getAuthConfig([SCOPES.adminWrite]),
-    tags: ['api']
+    tags: ['api'],
+    plugins: {
+      'hapi-swagger': {
+        responses: {
+          [StatusCodes.NO_CONTENT]: { description: 'No content' }
+        }
+      }
+    }
   },
   /**
    * @param {HapiRequest & {
