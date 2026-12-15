@@ -4,12 +4,19 @@ import { StatusCodes } from 'http-status-codes'
 import { asServiceMaintainerRead } from '#test/inject-auth.js'
 import { invalidArg } from '#test/type-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildOverseasSiteMatchDecision } from '../repository/contract/test-data.js'
 import {
-  createServerWithDecisions,
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+import {
+  buildOverseasSiteMatchDecision,
+  buildPendingApplication
+} from '../repository/contract/test-data.js'
+import {
   jsonApiBodyOf,
   testWhatReachesTheRoute
-} from './route-test-helpers.js'
+} from '#test/json-api-route-tests.js'
+import { createServerWithDecisions } from './route-test-helpers.js'
 
 const url =
   '/organisations/500001/registrations/R26EX0000000001PL/overseas-sites/001/match-decision'
@@ -56,6 +63,76 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       },
       links: { self: url }
     })
+  })
+
+  it('returns what applying did to a site, with no decision where no person decided it', async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const application = buildPendingApplication()
+    await repository.recordApplication(
+      {
+        organisationNumber: toOrganisationNumber('500001'),
+        registrationNumber: toRegistrationNumber('R26EX0000000001PL'),
+        orsId: '001'
+      },
+      application
+    )
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data.attributes).toEqual({
+      organisationNumber: '500001',
+      registrationNumber: 'R26EX0000000001PL',
+      orsId: '001',
+      application: {
+        ...application,
+        appliedAt: '2026-12-14T10:00:00.000Z'
+      }
+    })
+  })
+
+  it("returns a person's decision with what applying did to the site", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const decision = buildOverseasSiteMatchDecision()
+    await repository.create(decision)
+    await repository.recordApplication(decision, {
+      ...buildPendingApplication(),
+      status: 'applied',
+      pairs: [{ from: '101', to: '001', outcome: 'corrected', years: [2027] }]
+    })
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.OK)
+    expect(jsonApiBodyOf(response).data.attributes).toMatchObject({
+      decidedBy: decision.decidedBy,
+      application: { status: 'applied' }
+    })
+  })
+
+  it("refuses to serve a refused application with no problems, which isn't the shape the route declares", async () => {
+    const { server, repository } = await createServerWithDecisions()
+    const decision = buildOverseasSiteMatchDecision()
+    await repository.recordApplication(
+      decision,
+      invalidArg({ ...buildPendingApplication(), status: 'refused' })
+    )
+
+    const response = await server.inject({
+      method: 'GET',
+      url,
+      ...asServiceMaintainerRead()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
   })
 
   it('returns 404 for a site with no decision', async () => {
@@ -120,7 +197,8 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       change: async () => ({ outcome: 'no-decision' }),
       find: async () => invalidArg(broken),
       list: async () => [],
-      remove: async () => ({ removed: false })
+      remove: async () => ({ removed: false }),
+      recordApplication: async () => invalidArg(null)
     }))
 
     const response = await server.inject({

@@ -1,6 +1,6 @@
 import { isSameCopy } from '../domain/counterpart.js'
 
-/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory } from './port.js' */
+/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
 
 /** @param {DecisionKey} key */
 const storageKeyOf = ({ organisationNumber, registrationNumber, orsId }) =>
@@ -24,13 +24,35 @@ const byKey = (a, b) =>
   compareText(a.orsId, b.orsId)
 
 /**
+ * The site's key and application, without a person's decision.
+ *
+ * @param {OverseasSiteRecord} record
+ * @returns {OverseasSiteRecord | null}
+ */
+const withoutDecision = ({
+  organisationNumber,
+  registrationNumber,
+  orsId,
+  application
+}) =>
+  application
+    ? { organisationNumber, registrationNumber, orsId, application }
+    : null
+
+/**
+ * @param {OverseasSiteRecord | undefined} record
+ * @returns {record is OverseasSiteMatchDecision}
+ */
+const isDecided = (record) => record !== undefined && 'decidedBy' in record
+
+/**
  * An in-memory overseas site match decisions repository. Every repository the
  * factory makes shares one store.
  *
  * @returns {OverseasSiteMatchDecisionsRepositoryFactory}
  */
 export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
-  /** @type {Map<string, OverseasSiteMatchDecision>} */
+  /** @type {Map<string, OverseasSiteRecord>} */
   const decisions = new Map()
 
   /**
@@ -44,7 +66,7 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
     [...decisions].some(
       ([otherKey, other]) =>
         otherKey !== storageKey &&
-        (other.counterpart ?? []).some((held) =>
+        ((isDecided(other) && other.counterpart) || []).some((held) =>
           counterpart.some((copy) => isSameCopy(held, copy))
         )
     )
@@ -52,20 +74,21 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
   return () => ({
     create: async (decision) => {
       const storageKey = storageKeyOf(decision)
-      if (decisions.has(storageKey)) {
+      const record = decisions.get(storageKey)
+      if (isDecided(record)) {
         return { outcome: 'decision-exists' }
       }
       if (isChosenElsewhere(storageKey, decision.counterpart ?? [])) {
         return { outcome: 'counterpart-already-chosen' }
       }
-      decisions.set(storageKey, structuredClone(decision))
+      decisions.set(storageKey, structuredClone({ ...record, ...decision }))
       return { outcome: 'created' }
     },
 
     change: async (key, change) => {
       const storageKey = storageKeyOf(key)
       const decision = decisions.get(storageKey)
-      if (!decision) {
+      if (!isDecided(decision)) {
         return { outcome: 'no-decision' }
       }
       if (
@@ -84,8 +107,34 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
       return decision ? structuredClone(decision) : null
     },
 
-    remove: async (key) => ({ removed: decisions.delete(storageKeyOf(key)) }),
+    remove: async (key) => {
+      const storageKey = storageKeyOf(key)
+      const record = decisions.get(storageKey)
+      if (!isDecided(record)) {
+        return { removed: false }
+      }
+      const kept = withoutDecision(record)
+      if (kept) {
+        decisions.set(storageKey, kept)
+      } else {
+        decisions.delete(storageKey)
+      }
+      return { removed: true }
+    },
 
-    list: async () => structuredClone([...decisions.values()].sort(byKey))
+    list: async () => structuredClone([...decisions.values()].sort(byKey)),
+
+    recordApplication: async (key, application) => {
+      const storageKey = storageKeyOf(key)
+      const record = {
+        organisationNumber: key.organisationNumber,
+        registrationNumber: key.registrationNumber,
+        orsId: key.orsId,
+        ...decisions.get(storageKey),
+        application: structuredClone(application)
+      }
+      decisions.set(storageKey, record)
+      return structuredClone(record)
+    }
   })
 }
