@@ -10,7 +10,6 @@
     "#application/*": "./src/application/*",
     "#auditing/*": "./src/auditing/*",
     "#auth/*": "./src/common/helpers/auth/*",
-    "#character-limits-diagnostic/*": "./src/character-limits-diagnostic/*",
     "#common/*": "./src/common/*",
     "#data/*": "./src/data/*",
     "#domain/*": "./src/domain/*",
