@@ -28,6 +28,7 @@ import {
 import { keepTheClockIn2026 } from '#routes/v1/organisations/registrations/summary-logs/clock-test-helpers.js'
 
 const ACCREDITED_YEAR = toYear(2026)
+const ONE_MINUTE_IN_MS = 60 * 1000
 
 const DEV_ENDPOINTS_ON = { featureFlags: { devEndpoints: true } }
 
@@ -586,9 +587,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
   it('answers 500 and leaves the log submission-failed when the submit step throws', async () => {
     const env = await createEnvironment()
     const minted = beforeTransitionToSubmitting(env, () => {
-      // The faked clock does not move within a tick; the report must be
-      // submitted after the log was created to make it stale.
-      vi.advanceTimersByTime(1)
+      vi.advanceTimersByTime(ONE_MINUTE_IN_MS)
       return createAndSubmitReport(
         env.server.app.reportsRepository,
         env.server.laggingStores,
