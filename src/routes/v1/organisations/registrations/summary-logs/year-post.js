@@ -6,8 +6,12 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { checkSummaryLogUploadEligibility } from '#domain/summary-logs/upload-eligibility.js'
 import { findOrganisationAndRegistrationReadModels } from '#routes/organisations/natural-keys.js'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { createSummaryLogUpload } from './create-summary-log-upload.js'
-import { summaryLogsYearCreatePayloadSchema } from './year-post.schema.js'
+import {
+  summaryLogsYearCreatePayloadSchema,
+  summaryLogsYearCreateResponseSchema
+} from './year-post.schema.js'
 
 /** @import { HapiRequest } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -29,7 +33,11 @@ export const summaryLogsYearCreate = {
     tags: ['api'],
     validate: {
       payload: summaryLogsYearCreatePayloadSchema
-    }
+    },
+    response: loggedResponse(
+      summaryLogsYearCreateResponseSchema,
+      StatusCodes.CREATED
+    )
   },
   /**
    * @param {HapiRequest<SummaryLogsYearCreatePayload> & {
