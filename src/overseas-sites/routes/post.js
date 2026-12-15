@@ -1,5 +1,7 @@
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { overseasSiteResponseSchema } from './response.schema.js'
 
 import { auditOverseasSiteCreate } from '../auditing.js'
 import {
@@ -24,7 +26,8 @@ export const overseasSitesCreate = {
     tags: ['api'],
     validate: {
       payload: overseasSiteCreatePayloadSchema
-    }
+    },
+    response: loggedResponse(overseasSiteResponseSchema, StatusCodes.CREATED)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest<Omit<OverseasSite, 'id' | 'createdAt' | 'updatedAt'>> & {overseasSitesRepository: OverseasSitesRepository, systemLogsRepository: SystemLogsRepository}} request
