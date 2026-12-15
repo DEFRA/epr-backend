@@ -107,7 +107,7 @@ describe('findCharacterLimitBreaches', () => {
     })
   })
 
-  it('reports test organisations’ breaches but leaves them out of the counts', async () => {
+  it("reports test organisations' breaches but leaves them out of the counts", async () => {
     const testLedgerId = buildLedgerId()
     await submit(testLedgerId, 1, 'log-1', [
       exportedLoad('row-1', { YOUR_REFERENCE: 'R'.repeat(25) })
