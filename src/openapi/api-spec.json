@@ -560,6 +560,10 @@
           "$ref": "#/components/schemas/AdminOrganisationAccreditation"
         }
       },
+      "BusinessType": {
+        "type": "string",
+        "enum": ["individual", "unincorporated", "partnership"]
+      },
       "AdminOrganisationCompanyDetails": {
         "type": "object",
         "properties": { "name": { "type": "string" } },
@@ -631,7 +635,14 @@
           "$ref": "#/components/schemas/AdminOrganisationRegistration"
         }
       },
-      "ReprocessingNations": { "type": "array", "items": { "type": "string" } },
+      "ReprocessingNation": {
+        "type": "string",
+        "enum": ["england", "wales", "scotland", "northern_ireland"]
+      },
+      "ReprocessingNations": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/ReprocessingNation" }
+      },
       "OrganisationStatus": {
         "type": "string",
         "enum": ["created", "approved", "active", "rejected"]
@@ -664,6 +675,7 @@
           "$ref": "#/components/schemas/OrganisationStatusHistoryItem"
         }
       },
+      "Regulator": { "type": "string", "enum": ["ea", "nrw", "sepa", "niea"] },
       "AdminOrganisationSubmitterContact": { "type": "object" },
       "AdminOrganisationUser": { "type": "object" },
       "AdminOrganisationUsers": {
@@ -684,7 +696,7 @@
           "accreditations": {
             "$ref": "#/components/schemas/AdminOrganisationAccreditations"
           },
-          "businessType": { "type": "string" },
+          "businessType": { "$ref": "#/components/schemas/BusinessType" },
           "companyDetails": {
             "$ref": "#/components/schemas/AdminOrganisationCompanyDetails"
           },
@@ -713,7 +725,7 @@
           "statusHistory": {
             "$ref": "#/components/schemas/OrganisationStatusHistoryItems"
           },
-          "submittedToRegulator": { "type": "string" },
+          "submittedToRegulator": { "$ref": "#/components/schemas/Regulator" },
           "submitterContactDetails": {
             "$ref": "#/components/schemas/AdminOrganisationSubmitterContact"
           },

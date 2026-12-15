@@ -4,6 +4,7 @@ import {
   ACCREDITATION_STATUS,
   ORGANISATION_STATUS,
   REGISTRATION_STATUS,
+  REGULATOR,
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
 
@@ -32,6 +33,8 @@ export const accreditationStatusSchema = enumOf(
   ACCREDITATION_STATUS,
   'AccreditationStatus'
 )
+
+export const regulatorSchema = enumOf(REGULATOR, 'Regulator')
 
 export const wasteProcessingTypeSchema = enumOf(
   WASTE_PROCESSING_TYPE,
