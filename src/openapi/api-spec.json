@@ -1034,6 +1034,42 @@
         },
         "required": ["id", "orgId", "version"]
       },
+      "SystemLogActor": { "type": "object" },
+      "SystemLogEvent": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string" },
+          "subCategory": { "type": "string" },
+          "action": { "type": "string" }
+        },
+        "required": ["category", "subCategory", "action"]
+      },
+      "SystemLogContext": { "type": "object" },
+      "SystemLog": {
+        "type": "object",
+        "properties": {
+          "createdAt": { "type": "string", "format": "date" },
+          "createdBy": { "$ref": "#/components/schemas/SystemLogActor" },
+          "event": { "$ref": "#/components/schemas/SystemLogEvent" },
+          "context": { "$ref": "#/components/schemas/SystemLogContext" }
+        },
+        "required": ["createdAt", "createdBy", "event", "context"]
+      },
+      "SystemLogs": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/SystemLog" }
+      },
+      "SystemLogsSearchResponse": {
+        "type": "object",
+        "properties": {
+          "systemLogs": { "$ref": "#/components/schemas/SystemLogs" },
+          "hasNext": { "type": "boolean" },
+          "hasPrev": { "type": "boolean" },
+          "nextCursor": { "type": "string" },
+          "prevCursor": { "type": "string" }
+        },
+        "required": ["systemLogs", "hasNext", "hasPrev"]
+      },
       "Model19": {
         "type": "string",
         "enum": [
@@ -3130,6 +3166,22 @@
           "obligationYear": { "type": "integer" }
         }
       },
+      "PublicRegisterGenerationStatus": {
+        "type": "string",
+        "enum": ["generated"]
+      },
+      "GeneratePublicRegisterResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PublicRegisterGenerationStatus"
+          },
+          "downloadUrl": { "type": "string" },
+          "generatedAt": { "type": "string", "x-format": { "isoDate": true } },
+          "expiresAt": { "type": "string" }
+        },
+        "required": ["status", "downloadUrl", "generatedAt", "expiresAt"]
+      },
       "AdminPrnCancelled": {
         "type": "object",
         "properties": {
@@ -3169,6 +3221,16 @@
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
+      },
+      "SummaryLogUploadInitiated": {
+        "type": "object",
+        "properties": {
+          "summaryLogId": { "type": "string" },
+          "uploadId": { "type": "string" },
+          "uploadUrl": { "type": "string" },
+          "statusUrl": { "type": "string" }
+        },
+        "required": ["summaryLogId", "uploadId", "uploadUrl", "statusUrl"]
       },
       "RegistrationStatusChange": {
         "type": "object",
@@ -3815,10 +3877,14 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemLogsSearchResponse"
+                }
+              }
             }
           }
         }
@@ -5871,10 +5937,14 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratePublicRegisterResponse"
+                }
+              }
             }
           }
         }
@@ -5969,10 +6039,14 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadInitiated"
+                }
+              }
             }
           }
         }
@@ -6077,10 +6151,14 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadInitiated"
+                }
+              }
             }
           }
         }
