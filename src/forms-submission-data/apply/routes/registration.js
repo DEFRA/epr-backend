@@ -1,6 +1,10 @@
 import { registrationAndAccreditationHandler } from '#forms-submission-data/apply/handler.js'
-import { registrationAndAccreditationPayload } from '#forms-submission-data/apply/payload.js'
+import {
+  formSubmissionDocumentation,
+  registrationAndAccreditationPayload
+} from '#forms-submission-data/apply/payload.js'
 import { registrationFactory } from '#forms-submission-data/apply/collections/factories/index.js'
+import { noAuth } from '#openapi/index.js'
 
 const registrationPath = '/v1/apply/registration'
 
@@ -14,6 +18,12 @@ const registration = {
   options: {
     auth: false,
     tags: ['api'],
+    plugins: {
+      'hapi-swagger': {
+        security: noAuth,
+        validate: { payload: formSubmissionDocumentation }
+      }
+    },
     validate: {
       payload: registrationAndAccreditationPayload
     }
