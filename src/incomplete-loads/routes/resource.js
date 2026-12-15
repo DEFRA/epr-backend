@@ -1,15 +1,9 @@
 import Joi from 'joi'
-import { StatusCodes } from 'http-status-codes'
 
-import {
-  failedPartOf,
-  jsonApiFailure,
-  unsupportedQuery
-} from '#common/helpers/json-api.js'
+import { invalidRequestRefusal } from '#common/helpers/json-api.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 
 /**
- * @import { ValidationFailure } from '#common/helpers/json-api.js'
  * @import { IncompleteLoadsKey } from '../application/status.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
  */
@@ -103,20 +97,6 @@ export const checkResponseSchema = Joi.object({
   links: Joi.object({ self: Joi.string().required() }).required()
 })
 
-/**
- * @param {unknown} _request
- * @param {unknown} _h
- * @param {ValidationFailure} failure
- * @returns {never}
- */
-export const refuseInvalidRequest = (_request, _h, failure) => {
-  throw failedPartOf(failure) === 'query'
-    ? unsupportedQuery(failure)
-    : jsonApiFailure(StatusCodes.BAD_REQUEST, [
-        {
-          code: 'invalid-path',
-          title: "The path does not name a registration's stream for a year",
-          detail: failure.message
-        }
-      ])
-}
+export const refuseInvalidRequest = invalidRequestRefusal(
+  "The path does not name a registration's stream for a year"
+)
