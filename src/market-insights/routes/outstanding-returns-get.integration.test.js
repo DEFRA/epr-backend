@@ -53,7 +53,7 @@ const januaryToFebruary2026 = marketInsightsOutstandingReturnsPath
  * adapters, over one in-memory Mongo that the test also seeds.
  */
 const it =
-  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb }>} */ (
+  /** @type {import('vitest').TestAPI<{ server: TestServerWithRealDb, laggingStores: Pick<LaggingStores, 'settled'> }>} */ (
     mongoIt.extend({
       server: [
         async (/** @type {{ db: string }} */ { db }, use) => {
@@ -99,11 +99,12 @@ const { regulatorToken, nonServiceMaintainerUserToken } = entraIdMockAuthTokens
  * for 2026, which has submitted its January report and no other.
  *
  * @param {TestServerWithRealDb['repositories']} repositories
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repositories' stores
  */
-const seedOperatorOwingFebruary = async ({
-  organisationAdministrationRepository,
-  reportsRepository
-}) => {
+const seedOperatorOwingFebruary = async (
+  { organisationAdministrationRepository, reportsRepository },
+  laggingStores
+) => {
   const accreditationId = new ObjectId().toString()
   const registration = buildRegistration({
     accreditationId,
@@ -126,7 +127,7 @@ const seedOperatorOwingFebruary = async ({
     { VALID_FROM: '2026-01-01', VALID_TO: '2026-12-31' }
   )
 
-  await buildSubmittedReport(reportsRepository, {
+  await buildSubmittedReport(reportsRepository, laggingStores, {
     ...reportKeyOf(organisation, organisation.registrations[0]),
     year: toYear(2026),
     cadence: 'monthly',
@@ -146,9 +147,10 @@ describe(`GET ${marketInsightsOutstandingReturnsPath} (integration)`, () => {
   )
 
   it('serves the outstanding returns up to the requested period to a regulator holding market-data.read', async ({
-    server
+    server,
+    laggingStores
   }) => {
-    await seedOperatorOwingFebruary(server.repositories)
+    await seedOperatorOwingFebruary(server.repositories, laggingStores)
 
     const response = await server.inject({
       method: 'GET',
@@ -184,3 +186,5 @@ describe(`GET ${marketInsightsOutstandingReturnsPath} (integration)`, () => {
     expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
   })
 })
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto'
 /**
  * @import {
  *   ExportActivitySummary,
+ *   FlaggedReport,
  *   PeriodicReport,
  *   PrnData,
  *   RecyclingActivitySummary,
@@ -122,6 +123,22 @@ export const latestSubmissionPerPeriod = (reports) => [
     }, /** @type {Map<string, T>} */ (new Map()))
     .values()
 ]
+
+/**
+ * The audit reference to a report that a flagging write flagged. Shared by the
+ * in-memory and mongodb adapters.
+ *
+ * @param {Pick<Report, 'id' | 'accreditationNumber' | 'year' | 'cadence' | 'period' | 'submissionNumber'>} report
+ * @returns {FlaggedReport}
+ */
+export const toFlaggedReport = (report) => ({
+  reportId: report.id,
+  accreditationNumber: report.accreditationNumber,
+  year: report.year,
+  cadence: report.cadence,
+  period: report.period,
+  submissionNumber: report.submissionNumber
+})
 
 /**
  * Groups `arr` by `keyFn`, then maps each group through `valueFn`.

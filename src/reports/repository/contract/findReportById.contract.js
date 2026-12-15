@@ -16,14 +16,16 @@ import {
 export const testFindReportByIdBehaviour = (it) => {
   describe('findReportById', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
     beforeEach(
-      async (
-        /** @type {{ reportsRepository: import('../port.js').ReportsRepositoryFactory }} */ {
-          reportsRepository
-        }
-      ) => {
+      /** @param {{ reportsRepository: import('../port.js').ReportsRepositoryFactory, laggingStores: Pick<LaggingStores, 'settled'> }} fixture */ async ({
+        reportsRepository,
+        laggingStores: testLaggingStores
+      }) => {
         repository = reportsRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -32,6 +34,7 @@ export const testFindReportByIdBehaviour = (it) => {
       const { id: reportId } = await repository.createReport(
         buildCreateReportParams({ changedBy })
       )
+      await laggingStores.settled()
 
       const result = await repository.findReportById(reportId)
 
@@ -96,3 +99,5 @@ export const testFindReportByIdBehaviour = (it) => {
     })
   })
 }
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */

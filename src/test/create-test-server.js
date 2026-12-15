@@ -191,6 +191,11 @@ const laggingRepositoryConfigs = (laggingStores) => [
   {
     name: 'orsImportsRepository',
     createDefault: () => createInMemoryOrsImportsRepositoryPlugin(laggingStores)
+  },
+  {
+    name: 'reportsRepository',
+    createDefault: () =>
+      createInMemoryReportsRepositoryPlugin(undefined, laggingStores)
   }
 ]
 
@@ -231,10 +236,6 @@ const repositoryConfigs = [
   {
     name: 'packagingRecyclingNotesRepository',
     createDefault: createInMemoryPackagingRecyclingNotesRepositoryPlugin
-  },
-  {
-    name: 'reportsRepository',
-    createDefault: createInMemoryReportsRepositoryPlugin
   },
   {
     name: 'overseasSiteMatchDecisionsRepository',
