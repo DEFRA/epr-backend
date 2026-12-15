@@ -92,6 +92,9 @@ const generateValidDefraIdToken = (tokenPayload) => {
  *  lastName?: string
  *  currentRelationshipId?: string
  *  relationships?: string[]
+ *  iat?: number
+ *  nbf?: number
+ *  exp?: number
  * }} TokenOverrides
  *
  * Token generation, so tests can specify token contents (instead of coupling to the default values declared in this file)

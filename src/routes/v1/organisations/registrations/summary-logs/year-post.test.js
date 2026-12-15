@@ -28,20 +28,21 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { asOperator } from '#test/inject-auth.js'
 import { partialMock } from '#test/type-helpers.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
-import { currentUtcYear, nextYear, toYear } from '#common/helpers/dates/year.js'
+import { nextYear, toYear } from '#common/helpers/dates/year.js'
 import { createActiveOrgBuilder } from '#vite/helpers/build-active-org.js'
 import {
   COMPANY_2_ID,
-  defraIdMockAuthTokens,
   generateValidTokenWith
 } from '#vite/helpers/create-defra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 const organisationBuilders = createOrganisationBuilders()
 const { buildOrganisation } = organisationBuilders
 const buildActiveOrg = createActiveOrgBuilder(organisationBuilders)
 
 /** @import { Organisation } from '#domain/organisations/model.js' */
+/** @import { TokenOverrides } from '#vite/helpers/create-defra-id-test-tokens.js' */
 
 const mockLogger = createMockLogger()
 
@@ -203,6 +204,26 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   })
 
   describe('an operator signed in with Defra ID', () => {
+    keepTheClockIn2026()
+
+    const ONE_HOUR_IN_SECONDS = 3600
+
+    /**
+     * A token issued on the pinned clock: one built when the file loads would
+     * not be valid yet, or no longer valid, at the pinned time.
+     *
+     * @param {TokenOverrides} [claims]
+     */
+    const tokenIssuedNow = (claims = {}) => {
+      const issuedAt = Math.floor(Date.now() / 1000)
+      return generateValidTokenWith({
+        iat: issuedAt,
+        nbf: issuedAt,
+        exp: issuedAt + ONE_HOUR_IN_SECONDS,
+        ...claims
+      })
+    }
+
     /** @type {Organisation} */
     let linkedOrganisation
     /** @type {Organisation} */
@@ -247,16 +268,13 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     /**
-     * Today's year: real tokens are minted when this file loads, so these
-     * tests cannot move the clock to keep a fixed year open.
-     *
      * @param {Organisation} organisation
      * @param {string} [token]
      */
-    const uploadTo = (organisation, token = defraIdMockAuthTokens.validToken) =>
+    const uploadTo = (organisation, token = tokenIssuedNow()) =>
       server.inject({
         method: 'POST',
-        url: buildUrl(organisation, currentUtcYear()),
+        url: buildUrl(organisation, YEAR),
         headers: {
           Authorization: `Bearer ${token}`
         },
@@ -278,7 +296,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 403 when the operator signed in for a Defra organisation linked to no organisation', async () => {
       const relationshipId = randomUUID()
-      const token = generateValidTokenWith({
+      const token = tokenIssuedNow({
         currentRelationshipId: relationshipId,
         relationships: [`${relationshipId}:${randomUUID()}:Unlinked Ltd`]
       })

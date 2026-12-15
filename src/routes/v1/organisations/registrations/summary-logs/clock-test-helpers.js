@@ -20,7 +20,11 @@ export const setTheClockTo = (instant) => {
 }
 
 const startTheClockOn1December2026 = () => {
-  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
+  vi.useFakeTimers({
+    toFake: ['Date'],
+    shouldAdvanceTime: true,
+    advanceTimeDelta: 1
+  })
   vi.setSystemTime(new Date(ON_1_DECEMBER_2026))
 }
 
