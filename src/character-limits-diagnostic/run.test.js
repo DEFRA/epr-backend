@@ -100,7 +100,7 @@ describe('runCharacterLimitsDiagnostic', () => {
       [
         {
           message:
-            'Character limits diagnostic: year=2026 ledgers=1 rows=1 columnsOverLimit=1'
+            'Character limits diagnostic: year=2026 ledgers=1 rows=1 columnsOverLimit=1 excludingTestOrganisations=true'
         }
       ]
     ])
@@ -111,7 +111,7 @@ describe('runCharacterLimitsDiagnostic', () => {
 
     expect(server.logger.info).toHaveBeenCalledExactlyOnceWith({
       message:
-        'Character limits diagnostic: year=2026 ledgers=0 rows=0 columnsOverLimit=0'
+        'Character limits diagnostic: year=2026 ledgers=0 rows=0 columnsOverLimit=0 excludingTestOrganisations=true'
     })
   })
 

@@ -11,7 +11,7 @@ const formatBreachLine = (breach) =>
   [
     '2026 value over 2027 character limit:',
     `organisationNumber=${breach.organisationNumber}`,
-    `testOrganisation=${TEST_ORGANISATION_NUMBERS.has(breach.organisationNumber)}`,
+    `testOrganisation=${breach.testOrganisation}`,
     `registrationNumber=${breach.registrationNumber}`,
     `accreditationNumber=${breach.accreditationNumber}`,
     `processingType=${breach.processingType}`,
@@ -23,18 +23,22 @@ const formatBreachLine = (breach) =>
   ].join(' ')
 
 /** @param {CharacterLimitBreaches} result */
-const formatSummaryLine = ({ ledgers, rows, breaches }) =>
+const formatSummaryLine = ({ ledgers, rows, columnsOverLimit }) =>
   [
     'Character limits diagnostic:',
     'year=2026',
     `ledgers=${ledgers}`,
     `rows=${rows}`,
-    `columnsOverLimit=${breaches.length}`
+    `columnsOverLimit=${columnsOverLimit}`,
+    'excludingTestOrganisations=true'
   ].join(' ')
 
 /** @param {StartedServer} server */
 const runDiagnostic = async (server) => {
-  const result = await findCharacterLimitBreaches(server.app)
+  const result = await findCharacterLimitBreaches({
+    ...server.app,
+    testOrganisationNumbers: TEST_ORGANISATION_NUMBERS
+  })
 
   for (const breach of result.breaches) {
     server.logger.info({ message: formatBreachLine(breach) })

@@ -74,10 +74,11 @@ describe('findCharacterLimitBreaches', () => {
     ])
   }
 
-  const find = () =>
+  const find = (testOrganisationNumbers = new Set()) =>
     findCharacterLimitBreaches({
       ledgerRepository,
-      summaryLogRowStatesRepository
+      summaryLogRowStatesRepository,
+      testOrganisationNumbers
     })
 
   it('flags a 2026 value longer than its column allows in the 2027 template', async () => {
@@ -90,16 +91,39 @@ describe('findCharacterLimitBreaches', () => {
     expect(await find()).toStrictEqual({
       ledgers: 1,
       rows: 2,
+      columnsOverLimit: 1,
       breaches: [
         {
           ...ledgerId,
           processingType: PROCESSING_TYPES.EXPORTER,
           tableName: 'RECEIVED_LOADS_FOR_EXPORT',
           field: 'YOUR_REFERENCE',
+          testOrganisation: false,
           limit: 20,
           longest: 25,
           rowCount: 1
         }
+      ]
+    })
+  })
+
+  it('reports test organisations’ breaches but leaves them out of the counts', async () => {
+    const testLedgerId = buildLedgerId()
+    await submit(testLedgerId, 1, 'log-1', [
+      exportedLoad('row-1', { YOUR_REFERENCE: 'R'.repeat(25) })
+    ])
+
+    expect(
+      await find(new Set([testLedgerId.organisationNumber]))
+    ).toStrictEqual({
+      ledgers: 0,
+      rows: 0,
+      columnsOverLimit: 0,
+      breaches: [
+        expect.objectContaining({
+          field: 'YOUR_REFERENCE',
+          testOrganisation: true
+        })
       ]
     })
   })
@@ -169,7 +193,12 @@ describe('findCharacterLimitBreaches', () => {
       exportedLoad('row-1', { YOUR_REFERENCE: 'short' })
     ])
 
-    expect(await find()).toStrictEqual({ ledgers: 1, rows: 1, breaches: [] })
+    expect(await find()).toStrictEqual({
+      ledgers: 1,
+      rows: 1,
+      columnsOverLimit: 0,
+      breaches: []
+    })
   })
 
   it('checks registered-only ledgers too', async () => {
@@ -199,6 +228,11 @@ describe('findCharacterLimitBreaches', () => {
       exportedLoad('row-1', { YOUR_REFERENCE: 'R'.repeat(25) })
     ])
 
-    expect(await find()).toStrictEqual({ ledgers: 0, rows: 0, breaches: [] })
+    expect(await find()).toStrictEqual({
+      ledgers: 0,
+      rows: 0,
+      columnsOverLimit: 0,
+      breaches: []
+    })
   })
 })

@@ -19,6 +19,7 @@ const LIMITS_YEAR = utcYearOf('2027-01-01')
  *   processingType: string,
  *   tableName: string,
  *   field: string,
+ *   testOrganisation: boolean,
  *   limit: number,
  *   longest: number,
  *   rowCount: number
@@ -26,7 +27,7 @@ const LIMITS_YEAR = utcYearOf('2027-01-01')
  */
 
 /**
- * @typedef {{ ledgers: number, rows: number, breaches: CharacterLimitBreach[] }} CharacterLimitBreaches
+ * @typedef {{ ledgers: number, rows: number, columnsOverLimit: number, breaches: CharacterLimitBreach[] }} CharacterLimitBreaches
  */
 
 /**
@@ -68,16 +69,19 @@ const overLimitColumnsOf = ({ processingType, wasteRecordType, data }) => {
 /**
  * Every 2026 value, in each ledger's latest submitted summary log, longer than
  * its column allows in the 2027 template, grouped by ledger, table and column.
+ * The ledger and row counts leave out test organisations.
  *
  * @param {{
  *   ledgerRepository: Pick<WasteBalanceLedgerRepository, 'findLatestSubmittedSummaryLogPerLedger'>,
- *   summaryLogRowStatesRepository: Pick<SummaryLogRowStatesRepository, 'streamRowStatesForSummaryLogs'>
- * }} repositories
+ *   summaryLogRowStatesRepository: Pick<SummaryLogRowStatesRepository, 'streamRowStatesForSummaryLogs'>,
+ *   testOrganisationNumbers: ReadonlySet<string>
+ * }} dependencies
  * @returns {Promise<CharacterLimitBreaches>}
  */
 export const findCharacterLimitBreaches = async ({
   ledgerRepository,
-  summaryLogRowStatesRepository
+  summaryLogRowStatesRepository,
+  testOrganisationNumbers
 }) => {
   const latest = (
     await ledgerRepository.findLatestSubmittedSummaryLogPerLedger()
@@ -90,7 +94,10 @@ export const findCharacterLimitBreaches = async ({
   for await (const rowState of summaryLogRowStatesRepository.streamRowStatesForSummaryLogs(
     latest.map(({ summaryLogId }) => summaryLogId)
   )) {
-    rows += 1
+    const testOrganisation = testOrganisationNumbers.has(
+      rowState.organisationNumber
+    )
+    rows += testOrganisation ? 0 : 1
     for (const { tableName, field, limit, length } of overLimitColumnsOf(
       rowState
     )) {
@@ -104,6 +111,7 @@ export const findCharacterLimitBreaches = async ({
         processingType: rowState.processingType,
         tableName,
         field,
+        testOrganisation,
         limit,
         longest: Math.max(existing?.longest ?? 0, length),
         rowCount: (existing?.rowCount ?? 0) + 1
@@ -112,8 +120,14 @@ export const findCharacterLimitBreaches = async ({
   }
 
   return {
-    ledgers: latest.length,
+    ledgers: latest.filter(
+      ({ ledgerId }) =>
+        !testOrganisationNumbers.has(ledgerId.organisationNumber)
+    ).length,
     rows,
+    columnsOverLimit: [...breaches.values()].filter(
+      ({ testOrganisation }) => !testOrganisation
+    ).length,
     breaches: [...breaches.values()]
   }
 }
