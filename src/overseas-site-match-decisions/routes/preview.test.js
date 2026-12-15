@@ -175,6 +175,31 @@ describe('POST /ors-id-correction-previews', () => {
     ])
   })
 
+  it('shows no brackets on a refusal that names no ORS ID', async () => {
+    serveOrsIds(mswServer, () =>
+      problemResponse(404, {
+        title: 'The ORS IDs could not be corrected',
+        errors: [
+          {
+            code: 'registration_not_found',
+            detail: 'No registration has this as its current number.',
+            orsIds: []
+          }
+        ]
+      })
+    )
+    const { server } = await createServerWithRecords()
+
+    const response = await server.inject({
+      ...previewRequest(document),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(jsonApiBodyOf(response).errors[0].detail).toBe(
+      'registration_not_found: No registration has this as its current number.'
+    )
+  })
+
   it('answers 502 when the registration service fails, with no doubt about whether it changed anything', async () => {
     serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
     const { server } = await createServerWithRecords()

@@ -248,7 +248,7 @@ export const correctionOf = (asked) => {
 }
 
 /** @param {string[] | undefined} orsIds - the ORS IDs a problem is about */
-const naming = (orsIds) => (orsIds ? ` (${orsIds.join(', ')})` : '')
+const naming = (orsIds) => (orsIds?.length ? ` (${orsIds.join(', ')})` : '')
 
 /**
  * The 422 that says why the registration service refused a request.
