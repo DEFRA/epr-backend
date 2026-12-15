@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { orsImportCreatedResponseSchema } from './response.schema.js'
 
 import { auditOverseasSiteImport } from '../auditing.js'
 import { extractUserDetails } from '#root/auditing/helpers.js'
@@ -36,7 +38,11 @@ export const orsImportCreate = {
     tags: ['api'],
     validate: {
       payload: orsImportCreatePayloadSchema
-    }
+    },
+    response: loggedResponse(
+      orsImportCreatedResponseSchema,
+      StatusCodes.CREATED
+    )
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest<OrsImportCreatePayload> & {orsImportsRepository: OrsImportsRepository, uploadsRepository: UploadsRepository, systemLogsRepository: SystemLogsRepository}} request
