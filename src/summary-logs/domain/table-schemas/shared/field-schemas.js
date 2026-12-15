@@ -101,12 +101,11 @@ const rejectOpenEarlierYear = (dateStr, helpers) => {
     return dateStr
   }
   const dateYear = utcYearOf(dateStr)
-  const registration = { registeredOnly: options.registeredOnly }
   return dateYear < options.summaryLogYear &&
-    isStillCorrectable(dateYear, registration, options.createdAt)
+    isStillCorrectable(dateYear, options.registeredOnly, options.createdAt)
     ? helpers.error(BEFORE_SUMMARY_LOG_YEAR_ERROR, {
         expected: options.summaryLogYear,
-        deadline: lastCorrectionDay(dateYear, registration)
+        deadline: lastCorrectionDay(dateYear, options.registeredOnly)
       })
     : dateStr
 }

@@ -145,10 +145,10 @@ const comparedLinkedRow = (linkedRow, table) => {
     correctionDeadline: {
       isStillCorrectable: isStillCorrectable(
         link.year,
-        options,
+        options.registeredOnly,
         options.createdAt
       ),
-      lastCorrectionDay: lastCorrectionDay(link.year, options)
+      lastCorrectionDay: lastCorrectionDay(link.year, options.registeredOnly)
     }
   }
 }
