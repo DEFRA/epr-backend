@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { expectedSignature, headerText } from './reg-accred-api-test-helpers.js'
 import { signedHeaders } from './reg-accred-api.js'
 
 const config = { clientId: 'epr-ReEx-Client', sharedSecret: 'secret' }
@@ -23,6 +24,21 @@ describe('signedHeaders', () => {
       'x-cdp-auth-signature': 'mJPc+QOEbTNBzB60Pj2NjSOy8bOYmvoCjCwPQS2CSTk=' // gitleaks:allow
     })
   })
+
+  it.for(['An Admin', 'Siân Lloyd', 'Łukasz Żak'])(
+    'names the user %s in its headers and signs for them',
+    (name) => {
+      const headers = new Headers(
+        signedHeaders(config, { user: { id: 'user-1', name } })
+      )
+
+      expect(headers.get('x-cdp-user-id')).toBe('user-1')
+      expect(headerText(headers, 'x-cdp-user-name')).toBe(name)
+      expect(headers.get('x-cdp-auth-signature')).toBe(
+        expectedSignature(headers, config.sharedSecret)
+      )
+    }
+  )
 
   it('leaves the milliseconds out of the timestamp', () => {
     const headers = signedHeaders(config, {
