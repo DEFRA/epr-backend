@@ -112,10 +112,12 @@ describe('the production server loading external accreditations from Reg Accred'
               accreditationYear: 2027,
               material: 'Paper',
               wasteProcessingType: 'reprocessor',
-              latestStatus: {
-                status: 'approved',
-                recordedAt: '2026-11-19T09:48:05.144Z'
-              },
+              statusHistory: [
+                {
+                  status: 'approved',
+                  recordedAt: '2026-11-19T09:48:05.144Z'
+                }
+              ],
               statusTimeline: [
                 { status: 'approved', effectiveFromDate: '2027-01-01' }
               ],
