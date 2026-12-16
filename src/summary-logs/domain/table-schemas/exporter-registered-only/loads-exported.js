@@ -19,7 +19,7 @@ import {
   isNo,
   isYes,
   ANSWERED_LATER_ON_LINKED_ROW,
-  CHARACTER_LIMIT,
+  LOADS_EXPORTED_CHARACTER_LIMITS_2027,
   characterLimitSchemas
 } from '../shared/index.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
@@ -185,15 +185,9 @@ export const LOADS_EXPORTED_2027 = {
     ).optional(),
     [LOADS_EXPORTED_FIELDS_2027.EXIT_PORT]: createFreeTextFieldSchema(),
     [LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID]: createFreeTextFieldSchema(),
-    ...characterLimitSchemas(
-      {
-        [FIELDS.CUSTOMS_CODES]: CHARACTER_LIMIT.CUSTOMS_CODE,
-        [FIELDS.CONTAINER_NUMBER]: CHARACTER_LIMIT.REFERENCE
-      },
-      {
-        [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
-        [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
-      }
-    )
+    ...characterLimitSchemas(LOADS_EXPORTED_CHARACTER_LIMITS_2027, {
+      [FIELDS.CUSTOMS_CODES]: createFreeTextFieldSchema(),
+      [FIELDS.CONTAINER_NUMBER]: createFreeTextFieldSchema()
+    })
   })
 }

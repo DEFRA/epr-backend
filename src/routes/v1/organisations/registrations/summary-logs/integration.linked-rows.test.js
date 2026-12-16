@@ -248,7 +248,7 @@ describe('2027 rows linked to a 2026 row', () => {
         env,
         PREVIOUS_YEAR,
         'log-2026',
-        accredited2026Log({ yourReference: 'PO-2026-000123456789-A' })
+        accredited2026Log({ yourReference: 'x'.repeat(101) })
       )
 
       const validated = await upload(
