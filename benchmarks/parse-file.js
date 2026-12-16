@@ -10,10 +10,7 @@
  * Useful for debugging performance issues with user-submitted files.
  */
 import { readFile, stat } from 'node:fs/promises'
-import {
-  parse,
-  PARSE_DEFAULTS
-} from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { parse, PARSE_DEFAULTS } from '#summary-logs/parsers/exceljs-parser.js'
 
 const filePath = process.argv[2]
 

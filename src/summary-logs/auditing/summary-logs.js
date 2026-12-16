@@ -2,7 +2,11 @@ import {
   SUMMARY_LOG_SUB_CATEGORY,
   SUMMARY_LOG_SUBMIT_ACTION
 } from '#system-logs/index.js'
-import { extractUserDetails, recordSystemLog, safeAudit } from './helpers.js'
+import {
+  extractUserDetails,
+  recordSystemLog,
+  safeAudit
+} from '#auditing/helpers.js'
 
 /**
  * @import {SystemLogsRepository} from '#system-logs/index.js'
