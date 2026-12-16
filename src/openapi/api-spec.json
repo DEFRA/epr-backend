@@ -6563,9 +6563,9 @@
         "responses": { "202": { "description": "Accepted, with no body" } }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/request-resubmission": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/unsubmit": {
       "post": {
-        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberRequestresubmission",
+        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberUnsubmit",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -6604,6 +6604,7 @@
             "required": true
           }
         ],
+        "tags": ["admin"],
         "responses": {
           "200": {
             "description": "Successful",
@@ -6686,9 +6687,9 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/unsubmit": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/reports/{year}/{cadence}/{period}/submissions/{submissionNumber}/request-resubmission": {
       "post": {
-        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberUnsubmit",
+        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberReportsYearCadencePeriodSubmissionsSubmissionnumberRequestresubmission",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -6727,7 +6728,6 @@
             "required": true
           }
         ],
-        "tags": ["admin"],
         "responses": {
           "200": {
             "description": "Successful",
@@ -6745,9 +6745,9 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/reports/{cadence}/{period}/submissions/{submissionNumber}/request-resubmission": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/reports/{cadence}/{period}/submissions/{submissionNumber}/unsubmit": {
       "post": {
-        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumberRequestresubmission",
+        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumberUnsubmit",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -6786,6 +6786,7 @@
             "required": true
           }
         ],
+        "tags": ["admin"],
         "responses": {
           "200": {
             "description": "Successful",
@@ -6868,9 +6869,9 @@
         }
       }
     },
-    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/reports/{cadence}/{period}/submissions/{submissionNumber}/unsubmit": {
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/reports/{cadence}/{period}/submissions/{submissionNumber}/request-resubmission": {
       "post": {
-        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumberUnsubmit",
+        "operationId": "postOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearReportsCadencePeriodSubmissionsSubmissionnumberRequestresubmission",
         "parameters": [
           {
             "name": "organisationNumber",
@@ -6909,7 +6910,6 @@
             "required": true
           }
         ],
-        "tags": ["admin"],
         "responses": {
           "200": {
             "description": "Successful",

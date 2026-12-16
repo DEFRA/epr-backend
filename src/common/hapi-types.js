@@ -3,7 +3,7 @@
  * @typedef {import('./helpers/logging/logger.js').IndexedLogProperties} IndexedLogProperties
  * @import {Db} from 'mongodb'
  * @import {LockManager} from 'mongo-locks'
- * @import {PublicRegisterRepository} from '#public-register/repository/port.js'
+ * @import {PublicRegisterRepository} from '#public-register/index.js'
  * @import {UploadsRepository} from '#domain/uploads/repository/port.js'
  * @import {ExternalAccreditationsRepository} from '#organisation-read-model/index.js'
  * @import {NonProdDataReset} from '#non-prod-data-reset/mongodb.js'

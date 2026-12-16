@@ -1,7 +1,7 @@
 import Hapi from '@hapi/hapi'
 
 import { dlqAdminPlugin } from '#plugins/dlq-admin.js'
-import { s3PublicRegisterRepositoryPlugin } from '#public-register/index.js'
+import { s3PublicRegisterRepositoryPlugin } from '#public-register/plugin.js'
 import { s3UploadsRepositoryPlugin } from '#adapters/repositories/uploads/s3.plugin.js'
 import { sqsCommandExecutorPlugin } from '#adapters/sqs-command-executor/sqs-command-executor.plugin.js'
 import { failAction } from '#common/helpers/fail-action.js'
