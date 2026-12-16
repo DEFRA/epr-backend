@@ -219,7 +219,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         status: 'submitted'
       })
 
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.status.submitted?.declaredBy).toBe('Jane Smith')
     })

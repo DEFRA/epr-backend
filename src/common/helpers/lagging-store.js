@@ -89,7 +89,7 @@ export const createLaggingStores = () => {
 
   /**
    * Catches every one of these stores up with the writes made so far.
-   * A unit or contract test waits for it to arrange set-up that had already
+   * A unit, contract or route test waits for it to arrange set-up that had already
    * settled before the behaviour under test, or to check what a write stored
    * where the write does not return what the test needs. Production code never
    * calls it: it waits for the version it needs, as it must against MongoDB.
@@ -144,8 +144,8 @@ export const createLaggingStores = () => {
     settled,
     /**
      * Stands for time passing between two requests, which a test through the
-     * server needs before a later request, or the test itself, can see what
-     * an earlier request wrote. Production code never calls it.
+     * server needs before a later request can see what an earlier request
+     * wrote. Production code never calls it.
      */
     timePassesBetweenRequests: settled
   }

@@ -605,7 +605,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await laggingStores.timePassesBetweenRequests()
+      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10
@@ -648,7 +648,7 @@ describe('GET /v1/me/organisations', () => {
 
       expect(response.statusCode).toBe(StatusCodes.FORBIDDEN)
 
-      await laggingStores.timePassesBetweenRequests()
+      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({
         subCategory: 'defra-id-reconciliation',
         limit: 10

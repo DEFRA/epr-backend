@@ -95,7 +95,7 @@ describe('DELETE /organisations/{organisationNumber}/registrations/{registration
 
       expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
 
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       const periodicReport = await reportsRepository.findPeriodicReport({
         ...key,
         year: YEAR
