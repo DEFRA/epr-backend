@@ -1,10 +1,9 @@
-import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
-
 /**
  * The current waste balance for a registration or accreditation, read from its
  * ledger. The ledger is the sole record of the balance: the latest event's
  * closing balance is the resolved amount, its `number` is the head, and the
- * latest `summary-log-submitted` event supplies the running credit total. A
+ * latest `summary-log-submitted` event supplies the running credit total. One
+ * read returns both events, so the credit total is the one the head counts. A
  * registration or accreditation with no events yet has no balance, so this
  * resolves to `null`.
  *
@@ -17,16 +16,14 @@ import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
  * @returns {Promise<import('../domain/model.js').WasteBalance | null>}
  */
 export const currentWasteBalance = async (ledgerRepository, ledgerId) => {
-  const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+  const found =
+    await ledgerRepository.findLatestWithSubmissionInLedger(ledgerId)
 
-  if (!latest) {
+  if (!found) {
     return null
   }
 
-  const latestSubmission = await ledgerRepository.findLatestInLedgerByKind(
-    ledgerId,
-    LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
-  )
+  const { latest, latestSubmission } = found
 
   const submissionPayload =
     /** @type {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload} */ (

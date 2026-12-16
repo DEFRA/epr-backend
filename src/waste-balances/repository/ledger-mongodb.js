@@ -1,4 +1,5 @@
 /** @import { Collection, Db } from 'mongodb' */
+/** @import { ConsistencyBudget } from '#common/helpers/polling/read-at-minimum-version.js' */
 
 /**
  * @typedef {import('./ledger-schema.js').LedgerEventInsert} LedgerEventInsert
@@ -17,6 +18,7 @@
  */
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
 import {
   LEDGER_EVENT_KIND,
@@ -207,19 +209,118 @@ const performFindLatestInLedgerByKind =
   }
 
 /**
+ * The stages that read a ledger's highest-numbered event, for a query that goes
+ * on to look up other events of the same ledger.
+ *
+ * The head has to be read first. One query stays on one secondary, but it can
+ * yield and carry on over newer data, so events read before the head could miss
+ * one that the head counts. Events read after it hold every event up to it,
+ * because slots are filled in order.
+ *
+ * @param {WasteBalanceLedgerId} ledgerId
+ */
+const headOfLedger = (ledgerId) => [
+  { $match: ledgerFilter(ledgerId) },
+  { $sort: { number: -1 } },
+  { $limit: 1 }
+]
+
+/**
  * @param {Collection} collection
- * @returns {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number) => Promise<LedgerEvent[]>}
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestWithSubmissionInLedger']}
+ */
+const performFindLatestWithSubmissionInLedger =
+  (collection) => async (ledgerId) => {
+    const [read] = await collection
+      .aggregate([
+        ...headOfLedger(ledgerId),
+        { $project: { _id: 0, latest: '$$ROOT' } },
+        {
+          $lookup: {
+            from: collection.collectionName,
+            let: { head: '$latest.number' },
+            pipeline: [
+              {
+                $match: {
+                  ...ledgerFilter(ledgerId),
+                  kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
+                  $expr: { $lte: ['$number', '$$head'] }
+                }
+              },
+              { $sort: { number: -1 } },
+              { $limit: 1 }
+            ],
+            as: 'submissions'
+          }
+        }
+      ])
+      .toArray()
+
+    if (!read) {
+      return null
+    }
+
+    const [latestSubmission] = read.submissions
+    return {
+      latest: toLedgerEvent(read.latest),
+      latestSubmission: latestSubmission
+        ? toLedgerEvent(latestSubmission)
+        : null
+    }
+  }
+
+/**
+ * A note's events, with the head of the ledger they were read from as the
+ * `version` the read reached.
+ *
+ * @param {Collection} collection
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {string} prnId
+ * @param {number} afterNumber
+ * @returns {Promise<{ version: number, docs: object[] }>}
+ */
+const readPrnEvents = async (collection, ledgerId, prnId, afterNumber) => {
+  const [read] = await collection
+    .aggregate([
+      ...headOfLedger(ledgerId),
+      { $project: { _id: 0, version: '$number' } },
+      {
+        $lookup: {
+          from: collection.collectionName,
+          pipeline: [
+            {
+              $match: {
+                ...ledgerFilter(ledgerId),
+                'payload.prnId': prnId,
+                number: { $gt: afterNumber }
+              }
+            },
+            { $sort: { number: 1 } }
+          ],
+          as: 'docs'
+        }
+      }
+    ])
+    .toArray()
+
+  return /** @type {{ version: number, docs: object[] }} */ (
+    read ?? { version: 0, docs: [] }
+  )
+}
+
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findEventsByPrnIdAfter']}
  */
 const performFindEventsByPrnIdAfter =
-  (collection) => async (ledgerId, prnId, afterNumber) => {
-    const docs = await collection
-      .find({
-        ...ledgerFilter(ledgerId),
-        'payload.prnId': prnId,
-        number: { $gt: afterNumber }
-      })
-      .sort({ number: 1 })
-      .toArray()
+  (collection, consistencyBudget) =>
+  async (ledgerId, prnId, afterNumber, minimumNumber = 0) => {
+    const { docs } = await readAtMinimumVersion(
+      () => readPrnEvents(collection, ledgerId, prnId, afterNumber),
+      minimumNumber,
+      consistencyBudget
+    )
 
     return docs.map(toLedgerEvent)
   }
@@ -339,16 +440,26 @@ const performAppendEvents = (collection) => async (events) => {
  * Creates a MongoDB-backed ledger repository.
  *
  * @param {Db} db
+ * @param {ConsistencyBudget} [consistencyBudget] - how long a read waits for
+ *   an event to reach the secondary
  * @returns {Promise<import('./ledger-port.js').WasteBalanceLedgerRepositoryFactory>}
  */
-export const createMongoLedgerRepository = async (db) => {
+export const createMongoLedgerRepository = async (
+  db,
+  consistencyBudget = {}
+) => {
   const collection = await ensureLedgerCollection(db)
 
   return () => ({
     findLatestInLedger: performFindLatestInLedger(collection),
+    findLatestWithSubmissionInLedger:
+      performFindLatestWithSubmissionInLedger(collection),
     findLatestInLedgers: performFindLatestInLedgers(collection),
     findLatestInLedgerByKind: performFindLatestInLedgerByKind(collection),
-    findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(collection),
+    findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(
+      collection,
+      consistencyBudget
+    ),
     findAllInLedger: performFindAllInLedger(collection),
     findLatestSubmittedSummaryLogPerLedger:
       performFindLatestSubmittedSummaryLogPerLedger(collection),
