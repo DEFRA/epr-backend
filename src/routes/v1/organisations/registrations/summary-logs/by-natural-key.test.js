@@ -731,6 +731,22 @@ describe('summary-log routes by natural key', () => {
           const stored = await summaryLogsRepository.findById(summaryLogId)
           expect(stored?.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
         })
+
+        it('lets the operator view their 2026 summary log the day after its last correction day', async () => {
+          const summaryLogId = await seedReadyToSubmit(log)
+          requestOn(`${dayAfter}T00:00:00.000Z`)
+
+          const response = await server.inject({
+            method: 'GET',
+            url: `${registrations}/${log.registrationNumber}/summary-logs/${summaryLogId}`,
+            ...asOperator()
+          })
+
+          expect(response.statusCode).toBe(StatusCodes.OK)
+          expect(JSON.parse(response.payload).status).toBe(
+            SUMMARY_LOG_STATUS.VALIDATED
+          )
+        })
       }
     )
 
