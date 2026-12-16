@@ -103,7 +103,8 @@ vi.mock('#common/helpers/plugins/mongo-db-plugin.js', () => ({
           indexes: vi.fn().mockResolvedValue([])
         }
         server.decorate('server', 'db', {
-          collection: vi.fn().mockReturnValue(mockCollection)
+          collection: vi.fn().mockReturnValue(mockCollection),
+          command: vi.fn().mockResolvedValue(undefined)
         })
         server.decorate('server', 'mongoClient', {})
         server.decorate('server', 'locker', {})
