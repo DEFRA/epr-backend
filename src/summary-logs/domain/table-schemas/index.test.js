@@ -280,18 +280,12 @@ describe('table-schemas', () => {
       ).toThrow()
     })
 
-    it.each([
-      [PROCESSING_TYPES.EXPORTER, 2027.03],
-      [PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY, 2027.02],
-      [PROCESSING_TYPES.REPROCESSOR_INPUT, 2027.03],
-      [PROCESSING_TYPES.REPROCESSOR_OUTPUT, 2027.03],
-      [PROCESSING_TYPES.REPROCESSOR_REGISTERED_ONLY, 2027.02]
-    ])(
-      'has a 2027 %s template accepting versions 2027.02 to %s',
-      (processingType, maxVersion) => {
+    it.each(Object.values(PROCESSING_TYPES))(
+      'has a 2027 %s template accepting versions 2027.02 to 2027.03',
+      (processingType) => {
         expect(getTemplate(toYear(2027), processingType)).toMatchObject({
           minVersion: 2027.02,
-          maxVersion
+          maxVersion: 2027.03
         })
       }
     )

@@ -472,7 +472,8 @@ describe('validateMetaSyntax', () => {
     it.each([
       [2027.02, 'REPROCESSOR_INPUT'],
       [2027.03, 'REPROCESSOR_INPUT'],
-      [2027.02, 'EXPORTER_REGISTERED_ONLY']
+      [2027.02, 'EXPORTER_REGISTERED_ONLY'],
+      [2027.03, 'EXPORTER_REGISTERED_ONLY']
     ])(
       'accepts the 2027 template version %s for %s in a 2027 summary log',
       (version, processingType) => {
@@ -485,22 +486,16 @@ describe('validateMetaSyntax', () => {
       }
     )
 
-    it.each([
-      [2027.04, 'REPROCESSOR_INPUT', 2027.03],
-      [2027.1, 'REPROCESSOR_INPUT', 2027.03],
-      [2027.03, 'EXPORTER_REGISTERED_ONLY', 2027.02]
-    ])(
-      'rejects %s for %s, beyond its 2027 template versions, as TEMPLATE_VERSION_INVALID',
-      (version, processingType, maxVersion) => {
-        const fatals = fatalsFor(version, {
-          processingType,
-          year: toYear(2027)
-        })
+    it.each([2027.04, 2027.1])(
+      'rejects %s, beyond the 2027 template versions, as TEMPLATE_VERSION_INVALID',
+      (version) => {
+        const fatals = fatalsFor(version, { year: toYear(2027) })
 
         expect(fatals).toHaveLength(1)
         expect(fatals[0]).toMatchObject({
           code: 'TEMPLATE_VERSION_INVALID',
-          message: `Invalid meta field 'TEMPLATE_VERSION': must be at most ${maxVersion}`
+          message:
+            "Invalid meta field 'TEMPLATE_VERSION': must be at most 2027.03"
         })
       }
     )

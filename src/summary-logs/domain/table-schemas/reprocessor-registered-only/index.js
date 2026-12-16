@@ -14,7 +14,7 @@ export const REPROCESSOR_REGISTERED_ONLY_TEMPLATES = {
   },
   2027: {
     minVersion: 2027.02,
-    maxVersion: 2027.02,
+    maxVersion: 2027.03,
     tableSchemas: {
       RECEIVED_LOADS_FOR_REPROCESSING,
       SENT_ON_LOADS
