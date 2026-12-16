@@ -5,6 +5,8 @@ import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 
 import { tableSchemasOf } from './index.js'
 import {
+  LOADS_EXPORTED_CHARACTER_LIMITS_2027,
+  RECEIVED_LOADS_FOR_EXPORT_CHARACTER_LIMITS_2027,
   RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
   REPROCESSED_LOADS_CHARACTER_LIMITS_2027,
   SENT_ON_LOADS_CHARACTER_LIMITS_2027
@@ -402,6 +404,26 @@ describe('2027 character limits', () => {
           expect.arrayContaining(Object.keys(characterLimits))
         )
       }
+    }
+  )
+
+  it.each([
+    [
+      PROCESSING_TYPES.EXPORTER,
+      'RECEIVED_LOADS_FOR_EXPORT',
+      RECEIVED_LOADS_FOR_EXPORT_CHARACTER_LIMITS_2027
+    ],
+    [
+      PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,
+      'LOADS_EXPORTED',
+      LOADS_EXPORTED_CHARACTER_LIMITS_2027
+    ]
+  ])(
+    'limits only columns the 2027 %s %s table requires',
+    (processingType, tableName, characterLimits) => {
+      expect(tableOf(2027, processingType, tableName).requiredHeaders).toEqual(
+        expect.arrayContaining(Object.keys(characterLimits))
+      )
     }
   )
 
