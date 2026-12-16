@@ -78,7 +78,7 @@ describe(`${overseasSiteDeletePath} route`, () => {
           ...asServiceMaintainer()
         })
 
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const found = await overseasSitesRepository.findById(created.id)
         expect(found).toBeNull()
       })

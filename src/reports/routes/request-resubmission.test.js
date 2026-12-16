@@ -122,7 +122,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await server.inject({ method: 'POST', url, ...asOperator() })
 
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       const updated = await reportsRepository.findReportById(
         /** @type {string} */ (reportId)
       )

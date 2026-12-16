@@ -293,7 +293,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.OK)
 
-    await server.laggingStores.timePassesBetweenRequests()
+    await server.laggingStores.settled()
     const updatedReport = await reportsRepository.findReportById(reportId)
     expect(updatedReport.stale).toEqual({
       prnCancelled: {
@@ -610,7 +610,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
 
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       const updatedReport = await reportsRepository.findReportById(reportId)
       expect(updatedReport.stale).toEqual({
         prnCancelled: {

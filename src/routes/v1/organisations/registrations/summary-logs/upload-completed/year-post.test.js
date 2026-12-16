@@ -242,7 +242,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       const response = await completeAccreditedUpload(2028, summaryLogId)
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
-      await accreditedServer.laggingStores.timePassesBetweenRequests()
+      await accreditedServer.laggingStores.settled()
       expect(
         await accreditedSummaryLogsRepository.findById(summaryLogId)
       ).toBeNull()
@@ -266,7 +266,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
-      await server.laggingStores.timePassesBetweenRequests()
+      await server.laggingStores.settled()
       expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     }
   )
@@ -418,7 +418,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     expect(response.statusCode).toBe(StatusCodes.UNAUTHORIZED)
-    await server.laggingStores.timePassesBetweenRequests()
+    await server.laggingStores.settled()
     expect(await summaryLogsRepository.findById(summaryLogId)).toBeNull()
     expect(summaryLogsWorker.validate).not.toHaveBeenCalled()
   })

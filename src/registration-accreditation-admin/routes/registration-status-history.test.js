@@ -809,7 +809,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
       })
       expect(grantResponse.statusCode).toBe(StatusCodes.OK)
 
-      await integrationServer.laggingStores.timePassesBetweenRequests()
+      await integrationServer.laggingStores.settled()
       // findRegistrationById is the join point that hydrates a registration
       // with its linked accreditation (repositories/organisations/inmemory.js);
       // granting never sets accreditationId, so it stays absent.
