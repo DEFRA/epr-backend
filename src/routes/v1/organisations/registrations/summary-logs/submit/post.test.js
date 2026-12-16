@@ -43,6 +43,7 @@ import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { keepTheClockIn2026 } from '../clock-test-helpers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -101,6 +102,8 @@ const seedSubmittedSummaryLog = (repository, id, overrides = {}) =>
   seedSummaryLog(repository, id, summaryLogFactory.submitted(overrides))
 
 describe('POST /organisations/{organisationNumber}/registrations/{registrationNumber}/summary-logs/{summaryLogId}/submit', () => {
+  keepTheClockIn2026()
+
   setupAuthContext()
   let server
   let summaryLogsRepository

@@ -27,6 +27,7 @@ import {
 } from '#domain/organisations/numbers.js'
 
 const ACCREDITED_YEAR = toYear(2026)
+const ONE_MINUTE_IN_MS = 60 * 1000
 
 const DEV_ENDPOINTS_ON = { featureFlags: { devEndpoints: true } }
 
@@ -582,8 +583,10 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
 
   it('answers 500 and leaves the log submission-failed when the submit step throws', async () => {
     const env = await createEnvironment()
-    const minted = beforeTransitionToSubmitting(env, () =>
-      createAndSubmitReport(
+    const minted = beforeTransitionToSubmitting(env, () => {
+      // Inside one request the running clock does not move, and the report must be later than the log.
+      vi.advanceTimersByTime(ONE_MINUTE_IN_MS)
+      return createAndSubmitReport(
         env.server.app.reportsRepository,
         env.server.laggingStores,
         {
@@ -591,7 +594,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
           year: ACCREDITED_YEAR
         }
       )
-    )
+    })
 
     const response = await submit(
       env,

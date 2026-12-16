@@ -14,9 +14,9 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   tableOf,
   uploadAndValidate,
-  uploadOn,
   withTemplateYear
 } from './integration-test-helpers.js'
+import { setTheClockTo } from './clock-test-helpers.js'
 
 const YEAR_2027 = toYear(2027)
 
@@ -91,7 +91,7 @@ describe('summary logs with a date in an earlier year', () => {
     ])(
       'is rejected for a 2026 date of export when uploaded %s, with nothing stored',
       async (_label, uploadedAt) => {
-        uploadOn(uploadedAt)
+        setTheClockTo(uploadedAt)
 
         const { validated, storedRows } = await uploadWith2026DateOfExport(
           'accredited-open-2026'
@@ -109,7 +109,7 @@ describe('summary logs with a date in an earlier year', () => {
     )
 
     it('accepts a 2026 date of export from 28 February 2027, after the correction deadline', async () => {
-      uploadOn('2027-02-28T00:00:00.000Z')
+      setTheClockTo('2027-02-28T00:00:00.000Z')
 
       const { validated } = await uploadWith2026DateOfExport(
         'accredited-closed-2026'
@@ -168,7 +168,7 @@ describe('summary logs with a date in an earlier year', () => {
     }
 
     it('is rejected for a 2026 date of export at 23:59:59 on 20 March 2027, the correction deadline, with nothing stored', async () => {
-      uploadOn('2027-03-20T23:59:59.000Z')
+      setTheClockTo('2027-03-20T23:59:59.000Z')
 
       const { validated, storedRows } = await uploadWith2026DateOfExport(
         'registered-only-open-2026'
@@ -185,7 +185,7 @@ describe('summary logs with a date in an earlier year', () => {
     })
 
     it('accepts a 2026 date of export from 21 March 2027, after the correction deadline', async () => {
-      uploadOn('2027-03-21T00:00:00.000Z')
+      setTheClockTo('2027-03-21T00:00:00.000Z')
 
       const { validated } = await uploadWith2026DateOfExport(
         'registered-only-closed-2026'
@@ -234,7 +234,7 @@ describe('summary logs with a date in an earlier year', () => {
     }
 
     it('is rejected for a December 2026 month received at 23:59:59 on 20 March 2027, the correction deadline, with nothing stored', async () => {
-      uploadOn('2027-03-20T23:59:59.000Z')
+      setTheClockTo('2027-03-20T23:59:59.000Z')
 
       const { validated, storedRows } = await uploadWithDecember2026Received(
         'reprocessor-registered-only-open-2026'

@@ -21,6 +21,7 @@ import {
   COMPLETE_REGISTERED_ONLY_2026_LOAD,
   setupAccreditedInBothYears
 } from './records-test-helpers.js'
+import { setTheClockBeforeThe2026AccreditedDeadline } from '#routes/v1/organisations/registrations/summary-logs/clock-test-helpers.js'
 
 const PREVIOUS_YEAR = toYear(2026)
 
@@ -45,6 +46,8 @@ const check2026 = async (env) => {
 }
 
 describe('GET the incomplete loads check of a submitted 2026 log', () => {
+  beforeEach(setTheClockBeforeThe2026AccreditedDeadline)
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

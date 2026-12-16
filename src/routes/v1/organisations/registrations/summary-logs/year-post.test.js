@@ -32,10 +32,10 @@ import { nextYear, toYear } from '#common/helpers/dates/year.js'
 import { createActiveOrgBuilder } from '#vite/helpers/build-active-org.js'
 import {
   COMPANY_2_ID,
-  defraIdMockAuthTokens,
   generateValidTokenWith
 } from '#vite/helpers/create-defra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 const organisationBuilders = createOrganisationBuilders()
 const { buildOrganisation } = organisationBuilders
@@ -203,6 +203,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   })
 
   describe('an operator signed in with Defra ID', () => {
+    keepTheClockIn2026()
+
     /** @type {Organisation} */
     let linkedOrganisation
     /** @type {Organisation} */
@@ -250,7 +252,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
      * @param {Organisation} organisation
      * @param {string} [token]
      */
-    const uploadTo = (organisation, token = defraIdMockAuthTokens.validToken) =>
+    const uploadTo = (organisation, token = generateValidTokenWith()) =>
       server.inject({
         method: 'POST',
         url: buildUrl(organisation, YEAR),
