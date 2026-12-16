@@ -18,9 +18,9 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   tableOf,
   uploadAndValidate,
-  uploadOn,
   withTemplateYear
 } from './integration-test-helpers.js'
+import { setTheClockTo } from './clock-test-helpers.js'
 
 const YEAR_2027 = toYear(2027)
 
@@ -124,7 +124,7 @@ describe('summary logs with a date in a later year', () => {
     })
 
     it('accepts dates up to 31 December 2027 and from closed earlier years', async () => {
-      uploadOn('2027-03-01T09:00:00.000Z')
+      setTheClockTo('2027-03-01T09:00:00.000Z')
       allowFutureDates()
       const env = await setup()
 

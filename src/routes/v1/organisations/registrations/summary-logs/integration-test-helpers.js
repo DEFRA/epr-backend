@@ -47,6 +47,7 @@ import { createOnSummaryLogUploaded } from '#reports/application/summary-log-eve
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
+import { keepTheClockIn } from './clock-test-helpers.js'
 import { createTestServer } from '#test/create-test-server.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -786,19 +787,6 @@ export const allowFutureDates = () => {
   onTestFinished(() => config.reset('featureFlags.rejectFutureDates'))
 }
 
-/**
- * Fakes only `Date`, so the summary log's upload date is `uploadedAt` while
- * timers still run.
- * @param {string} uploadedAt
- */
-export const uploadOn = (uploadedAt) => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(uploadedAt))
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
-}
-
 export const EXPORTER_2027_HEADERS = [
   ...EXPORTER_HEADERS,
   'PREVIOUS_YEAR_ROW_ID',
@@ -898,29 +886,26 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
 
 /**
  * Submits a summary log on 10 January of the next year, while its year is
- * still open, then puts the clock back, faked or real, so a test can upload
- * the next year's log after this one's year has closed.
+ * still open, then puts the faked clock back, so a test can upload the next
+ * year's log after this one's year has closed.
  *
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  * @param {Year} year
  * @param {string} summaryLogId
  * @param {object} parsed
  */
-export const submittedWhileOpen = async (env, year, summaryLogId, parsed) => {
-  const clockWasFaked = vi.isFakeTimers()
+export const submittedBeforeItsCorrectionDeadline = async (
+  env,
+  year,
+  summaryLogId,
+  parsed
+) => {
   const now = new Date()
-  if (!clockWasFaked) {
-    vi.useFakeTimers({ toFake: ['Date'] })
-  }
   vi.setSystemTime(new Date(`${nextYear(year)}-01-10T09:00:00.000Z`))
   try {
     await submitted(env, year, summaryLogId, parsed)
   } finally {
-    if (clockWasFaked) {
-      vi.setSystemTime(now)
-    } else {
-      vi.useRealTimers()
-    }
+    vi.setSystemTime(now)
   }
 }
 
@@ -1188,7 +1173,7 @@ export const setupRegisteredOnlyWith2026Row = async (previousYearRow = {}) => {
     accredited: false,
     year: toYear(2027)
   })
-  await submittedWhileOpen(
+  await submittedBeforeItsCorrectionDeadline(
     env,
     toYear(2026),
     'log-2026',
@@ -1295,7 +1280,12 @@ export const createTestInfrastructure = async (
  * }} WasteBalanceEnvironmentOptions
  */
 
-/** @param {WasteBalanceEnvironmentOptions} [options] */
+/**
+ * Also keeps `year` open on the clock for the test, unless the test has set
+ * its own (`keepTheClockIn`).
+ *
+ * @param {WasteBalanceEnvironmentOptions} [options]
+ */
 export const setupWasteBalanceIntegrationEnvironment = async ({
   processingType = 'exporter',
   reprocessingType = 'input',
@@ -1312,6 +1302,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   ledgerRepository = createInMemoryLedgerRepository()(),
   summaryLogRowStatesRepository: givenRowStatesRepository
 } = {}) => {
+  keepTheClockIn(year)
   const accreditationId = 'ACC-123'
   const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =

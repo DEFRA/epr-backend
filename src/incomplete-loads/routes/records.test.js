@@ -5,7 +5,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { currentUtcYear, toYear } from '#common/helpers/dates/year.js'
+import { toYear } from '#common/helpers/dates/year.js'
 import { JSON_API_MEDIA_TYPE } from '#common/helpers/json-api.js'
 import {
   toAccreditationNumber,
@@ -480,7 +480,7 @@ describe('GET the incomplete loads records access control', () => {
     const organisationsRepositoryFactory =
       createInMemoryOrganisationsRepository([])
     const repository = organisationsRepositoryFactory()
-    const year = currentUtcYear()
+    const year = YEAR
     /** @param {{ organisationNumber: OrganisationNumber }} org */
     const recordsOf = ({ organisationNumber }) =>
       `/organisations/${organisationNumber}/registrations/REG${organisationNumber}/accreditations/${year}/incomplete-loads/records.csv`
