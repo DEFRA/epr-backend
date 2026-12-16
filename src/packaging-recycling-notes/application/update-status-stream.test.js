@@ -435,6 +435,32 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     expect(all.at(-1)?.number).toBe(SEED_NUMBER)
   })
 
+  it('throws Boom.badImplementation when the number write returns the note without its number', async () => {
+    const persistProjection = vi
+      .fn()
+      .mockImplementation(async ({ projection }) => ({
+        ...projection,
+        prnNumber: undefined
+      }))
+    const prnRepository = { findById: vi.fn(), persistProjection }
+
+    await expect(
+      callUpdate({
+        prnRepository,
+        ledgerRepository: buildSeededLedgerRepository(),
+        organisationReadRepository: buildOrganisationReadRepository(),
+        providedPrn: buildPrn({
+          status: {
+            currentStatus: PRN_STATUS.AWAITING_AUTHORISATION,
+            history: []
+          }
+        }),
+        newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
+        actor: PRN_ACTOR.SIGNATORY
+      })
+    ).rejects.toThrow(/Failed to write the PRN's number/)
+  })
+
   it('throws Boom.badImplementation when the number write returns null on issuance', async () => {
     const persistProjection = vi.fn().mockResolvedValue(null)
     const prnRepository = { findById: vi.fn(), persistProjection }
