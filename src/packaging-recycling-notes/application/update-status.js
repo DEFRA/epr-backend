@@ -275,9 +275,7 @@ async function applyPrnTransition(ctx) {
  * Phase 1 — gather. The balance is read for update first and every other read
  * follows it. The reads of the PRN's events go through it, so none of them is
  * older than the head the events would land on. That ordering is why the PRN is
- * loaded here rather than handed in, and why the accreditation is read here too
- * — on the issuance path only, which is the one transition that stamps the PRN
- * number from it.
+ * loaded here rather than handed in.
  *
  * @param {PrnTransitionContext} ctx
  * @returns {Promise<Pick<BalanceForUpdate, 'balance' | 'append'> & {
@@ -302,8 +300,7 @@ async function gatherTransitionState(ctx) {
   // of that PRN resolves its pool from the raise event, so the issue's read
   // serves the number alone and a reversal reads none; a PRN that never
   // declared December waste draws the general balance, so it reads none
-  // either. Read after the balance, so nothing the ruling uses predates the
-  // head.
+  // either.
   const needsAccreditation =
     newStatus === PRN_STATUS.AWAITING_ACCEPTANCE ||
     (prn.isDecemberWaste && newStatus === PRN_STATUS.AWAITING_AUTHORISATION)

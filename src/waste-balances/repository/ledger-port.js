@@ -132,10 +132,11 @@ export class LedgerSequenceError extends Error {
  * reporting query, which scans partitions rather than naming one.
  *
  * Two reads of a ledger can go to different secondaries, so the second can lack
- * an event the first one saw. Whatever decides an append reads the ledger's
- * latest event first. Every other read of the ledger it decides on comes from
- * the same query or waits for that event's number. An append decided on less
- * can still take the next slot, so the slot index does not catch it.
+ * an event the first one saw. A caller that decides an append must read the
+ * ledger's latest event first. It must then take every other ledger read it
+ * decides on from the same query, or wait for that event's number. An append
+ * decided on less can still take the next slot, so the slot index does not
+ * catch it.
  *
  * @typedef {Object} WasteBalanceLedgerRepository
  * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>} findLatestInLedger
