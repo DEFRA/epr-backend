@@ -59,7 +59,7 @@ const userSchema = Joi.object({
   role: Joi.string().allow(null).required()
 })
 
-/** @import { CommandHandler } from './consumer.js' */
+/** @import { CommandHandler } from '#server/queue-consumer/consumer.js' */
 /** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 
 /** @type {CommandHandler<SummaryLogVersion>} */

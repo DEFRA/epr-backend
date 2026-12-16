@@ -5,7 +5,7 @@ import {
 } from '@aws-sdk/client-sqs'
 
 import { createCommandQueueConsumer } from './consumer.js'
-import { summaryLogCommandHandlers } from './summary-log-commands.js'
+import { summaryLogCommandHandlers } from '#summary-logs/application/summary-log-commands.js'
 import {
   calculateExpiresAt,
   SUMMARY_LOG_STATUS

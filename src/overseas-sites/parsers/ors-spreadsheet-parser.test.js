@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import ExcelJS from 'exceljs'
 
-import { SpreadsheetValidationError } from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { SpreadsheetValidationError } from '#summary-logs/parsers/exceljs-parser.js'
 import { parse } from './ors-spreadsheet-parser.js'
 
 const FIXTURES_DIR = join(

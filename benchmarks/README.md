@@ -31,7 +31,7 @@ Useful for debugging performance issues with user-submitted files.
 For automated performance regression testing, see:
 
 ```
-src/adapters/parsers/summary-logs/exceljs-parser.performance.test.js
+src/summary-logs/parsers/exceljs-parser.performance.test.js
 ```
 
 These tests run as part of the normal test suite and verify that spreadsheet templates parse within acceptable time

@@ -9,7 +9,7 @@ import {
 } from '@aws-sdk/client-sqs'
 import { it } from '#vite/fixtures/sqs.js'
 import { createCommandQueueConsumer } from './consumer.js'
-import { summaryLogCommandHandlers } from './summary-log-commands.js'
+import { summaryLogCommandHandlers } from '#summary-logs/application/summary-log-commands.js'
 import { createSqsCommandExecutor } from '#adapters/sqs-command-executor/sqs-command-executor.js'
 import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
 import { submitSummaryLog } from '#summary-logs/application/submit.js'

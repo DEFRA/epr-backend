@@ -4,7 +4,7 @@ import Joi from 'joi'
 import {
   SpreadsheetValidationError,
   extractCellValue
-} from '#adapters/parsers/summary-logs/exceljs-parser.js'
+} from '#summary-logs/parsers/exceljs-parser.js'
 import {
   ORGANISATION_NUMBER_PATTERN,
   toOrganisationNumber,
