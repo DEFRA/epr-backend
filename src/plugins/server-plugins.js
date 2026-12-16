@@ -48,6 +48,7 @@ function getSwaggerPlugins() {
         },
         documentationPath: '/swagger',
         grouping: 'tags',
+        sortPaths: 'path-method',
         tags: [{ name: 'admin', description: 'Admin UI endpoints' }],
         securityDefinitions: securitySchemes,
         security: [{ Bearer: [] }]
