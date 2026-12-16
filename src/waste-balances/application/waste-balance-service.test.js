@@ -17,6 +17,7 @@ import {
   PRN_COMMAND_STATUS,
   PRN_COMMAND_REJECTION
 } from '../domain/commands.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { createWasteBalanceService } from './waste-balance-service.js'
@@ -45,6 +46,32 @@ const committedEvents = (decision) => {
     throw new Error(`expected a committed decision, got ${decision.reason}`)
   }
   return decision.events
+}
+
+/**
+ * A ledger whose successive reads each reach a different secondary. Each read
+ * takes the next number from `appliedByRead` and sees the events up to it.
+ * Once those run out, a read sees every event.
+ *
+ * @param {import('../repository/ledger-port.js').LedgerEvent[]} committed
+ * @param {number[]} appliedByRead
+ * @returns {import('../repository/ledger-port.js').WasteBalanceLedgerRepository}
+ */
+const ledgerReadFromSecondaries = (committed, appliedByRead) => {
+  const remaining = [...appliedByRead]
+
+  return new Proxy(createInMemoryLedgerRepository(committed)(), {
+    get: (ledger, property) => {
+      if (!String(property).startsWith('find')) {
+        return Reflect.get(ledger, property)
+      }
+      const applied = remaining.shift() ?? Infinity
+      const secondary = createInMemoryLedgerRepository(
+        committed.filter(({ number }) => number <= applied)
+      )()
+      return Reflect.get(secondary, property)
+    }
+  })
 }
 
 describe('createWasteBalanceService', () => {
@@ -128,6 +155,75 @@ describe('createWasteBalanceService', () => {
 
       const all = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
+    })
+  })
+
+  describe('a submission whose ledger reads reach different points', () => {
+    /** @type {import('../repository/ledger-port.js').LedgerEvent[]} */
+    let committed
+
+    const firstLog = {
+      summaryLogId: toSummaryLogFileId('log-A'),
+      creditTotal: 150,
+      decemberCreditTotal: 50
+    }
+    const secondLog = {
+      summaryLogId: toSummaryLogFileId('log-B'),
+      creditTotal: 200,
+      decemberCreditTotal: 80
+    }
+
+    /**
+     * @param {typeof firstLog} submission
+     * @param {number[]} appliedByRead
+     */
+    const submit = (submission, appliedByRead) =>
+      createWasteBalanceService(
+        ledgerReadFromSecondaries(committed, appliedByRead)
+      ).commitSummaryLogSubmittedEvent(ledgerId, submission, createdBy)
+
+    const closingBalance = () => committed.at(-1)?.closingBalance
+
+    beforeEach(async () => {
+      committed = []
+      await submit(firstLog, [])
+    })
+
+    it('credits only what a second submission adds', async () => {
+      await submit(secondLog, [1, 0])
+
+      expect(closingBalance()).toEqual({
+        amount: 200,
+        availableAmount: 200,
+        decemberAmount: 80,
+        decemberAvailableAmount: 80
+      })
+    })
+
+    it('credits a redelivered submission once', async () => {
+      await submit(firstLog, [1, 0])
+
+      expect(closingBalance()).toEqual({
+        amount: 150,
+        availableAmount: 150,
+        decemberAmount: 50,
+        decemberAvailableAmount: 50
+      })
+    })
+
+    it('refuses a redelivered submission that reads none of the ledger, and credits it once when it is delivered again', async () => {
+      await expect(submit(firstLog, [0, 0])).rejects.toBeInstanceOf(
+        LedgerSlotConflictError
+      )
+
+      await submit(firstLog, [])
+
+      expect(closingBalance()).toEqual({
+        amount: 150,
+        availableAmount: 150,
+        decemberAmount: 50,
+        decemberAvailableAmount: 50
+      })
     })
   })
 

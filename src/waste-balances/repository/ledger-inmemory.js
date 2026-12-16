@@ -1,3 +1,4 @@
+import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
 import {
   LEDGER_EVENT_KIND,
@@ -25,6 +26,12 @@ import { validateLedgerEventInsert } from './ledger-validation.js'
 /**
  * @typedef {import('./ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  */
+
+/**
+ * Every read sees every event, so one that still misses the event it waits for
+ * would never see it, however long it waited.
+ */
+const CAUGHT_UP = { budgetMs: 0 }
 
 /**
  * Migration PAE-1382: delete all events for a ledgerId.
@@ -137,6 +144,26 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
     },
 
     /**
+     * @param {WasteBalanceLedgerId} ledgerId
+     */
+    findLatestWithSubmissionInLedger: async (ledgerId) => {
+      const matches = storage.filter((event) => isSameLedger(event, ledgerId))
+      const latest = matches.at(-1)
+
+      if (!latest) {
+        return null
+      }
+
+      return structuredClone({
+        latest,
+        latestSubmission:
+          matches.findLast(
+            ({ kind }) => kind === LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
+          ) ?? null
+      })
+    },
+
+    /**
      * @param {WasteBalanceLedgerId[]} ledgerIds
      */
     findLatestInLedgers: async (ledgerIds) =>
@@ -167,16 +194,33 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
      * @param {WasteBalanceLedgerId} ledgerId
      * @param {string} prnId
      * @param {number} afterNumber
+     * @param {number} [minimumNumber]
      */
-    findEventsByPrnIdAfter: async (ledgerId, prnId, afterNumber) => {
-      const matches = storage
-        .filter(
-          (event) =>
-            isSameLedger(event, ledgerId) &&
-            /** @type {*} */ (event.payload).prnId === prnId &&
-            event.number > afterNumber
-        )
-        .sort((a, b) => a.number - b.number)
+    findEventsByPrnIdAfter: async (
+      ledgerId,
+      prnId,
+      afterNumber,
+      minimumNumber = 0
+    ) => {
+      const { matches } = await readAtMinimumVersion(
+        async () => {
+          const ledgerEvents = storage.filter((event) =>
+            isSameLedger(event, ledgerId)
+          )
+          return {
+            version: ledgerEvents.at(-1)?.number ?? 0,
+            matches: ledgerEvents
+              .filter(
+                (event) =>
+                  /** @type {*} */ (event.payload).prnId === prnId &&
+                  event.number > afterNumber
+              )
+              .sort((a, b) => a.number - b.number)
+          }
+        },
+        minimumNumber,
+        CAUGHT_UP
+      )
 
       return structuredClone(matches)
     },

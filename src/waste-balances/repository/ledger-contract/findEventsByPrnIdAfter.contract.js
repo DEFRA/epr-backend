@@ -2,6 +2,8 @@ import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
+import { errorCodes } from '#common/enums/error-codes.js'
+
 import { LEDGER_EVENT_KIND } from '../ledger-schema.js'
 import {
   buildLedgerId,
@@ -153,6 +155,59 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
       expect(result).toHaveLength(1)
       expect(result[0].registrationNumber).toBe('REG-a')
       expect(result[0].accreditationNumber).toBe('ACC-a')
+    })
+
+    describe('with a minimum event number', () => {
+      const ledgerId = buildLedgerId({
+        registrationNumber: 'REG-minimum',
+        accreditationNumber: 'ACC-minimum'
+      })
+
+      it("returns the note's events once the ledger has reached the minimum, whichever note that event concerns", async () => {
+        const [noteEvent] = await repository.appendEvents([
+          buildPrnCreatedEvent({
+            ...ledgerId,
+            number: 1,
+            payload: { prnId: 'prn-minimum', amount: 50 }
+          }),
+          buildPrnCreatedEvent({
+            ...ledgerId,
+            number: 2,
+            payload: { prnId: 'prn-other', amount: 50 }
+          })
+        ])
+
+        expect(
+          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 2)
+        ).toEqual([noteEvent])
+        expect(
+          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 1, 2)
+        ).toEqual([])
+      })
+
+      it('returns an empty array from an empty ledger when the minimum is zero', async () => {
+        expect(
+          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 0)
+        ).toEqual([])
+      })
+
+      it('throws a consistency timeout when the ledger does not reach the minimum', async () => {
+        await repository.appendEvents([
+          buildPrnCreatedEvent({
+            ...ledgerId,
+            number: 1,
+            payload: { prnId: 'prn-minimum', amount: 50 }
+          })
+        ])
+
+        await expect(
+          repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 2)
+        ).rejects.toMatchObject({
+          isBoom: true,
+          code: errorCodes.consistencyTimeout,
+          output: { statusCode: 500 }
+        })
+      })
     })
 
     it('does not read a ledger named under a different organisation', async () => {

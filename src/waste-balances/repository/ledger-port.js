@@ -116,6 +116,15 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
+ * A ledger's highest-numbered event, and its latest `summary log submitted`
+ * event at or before that one, or `null` when it has none.
+ *
+ * @typedef {Object} LatestWithSubmission
+ * @property {LedgerEvent} latest
+ * @property {LedgerEvent | null} latestSubmission
+ */
+
+/**
  * Every per-ledger read names its ledger with a complete `WasteBalanceLedgerId`,
  * and every adapter filters on all three of its numbers. A read that names a
  * registration or accreditation under the wrong organisation matches nothing.
@@ -126,16 +135,23 @@ export class LedgerSequenceError extends Error {
  * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>} findLatestInLedger
  *   Return the highest-numbered event for the ledger, or `null`
  *   if none exist.
+ * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LatestWithSubmission | null>} findLatestWithSubmissionInLedger
+ *   Return the ledger's highest-numbered event and its latest submission as of
+ *   that event, or `null` if the ledger has no events. Both come from one
+ *   read, so the submission is never older or newer than the event says.
  * @property {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LedgerEvent[]>} findLatestInLedgers
  *   Return the highest-numbered event of each named ledger that has events.
  *   Order is unspecified.
  * @property {(ledgerId: WasteBalanceLedgerId, kind: import('./ledger-schema.js').LedgerEventKind) => Promise<LedgerEvent | null>} findLatestInLedgerByKind
  *   Return the highest-numbered event of the given kind for the ledger,
  *   or `null` if none of that kind exist.
- * @property {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number) => Promise<LedgerEvent[]>} findEventsByPrnIdAfter
+ * @property {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number, minimumNumber?: number) => Promise<LedgerEvent[]>} findEventsByPrnIdAfter
  *   Return events referencing the given `prnId` in `payload.prnId` within
  *   the specified ledger, with `number > afterNumber`, ordered by
- *   `number` ascending.
+ *   `number` ascending. With a `minimumNumber`, wait until the read has
+ *   reached that event of the ledger, whichever note it concerns, so none of
+ *   the note's events up to it is missing. Throws a consistency timeout when
+ *   the ledger does not reach it in time.
  * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent[]>} findAllInLedger
  *   Return all events for the given ledger, ordered by `number`
  *   ascending. Returns an empty array if the ledger has no events.

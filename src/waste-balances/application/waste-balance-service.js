@@ -24,6 +24,10 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
  * ledger with no events — and the commit that appends the decision at the head
  * that state was folded from.
  *
+ * `prnCatchupEvents` is the service's read of the same name, on the ledger read
+ * for update and never older than that head. A decision reads the note's events
+ * through it, so it cannot rule on a note without an event the head counts.
+ *
  * `append` commits once: it is bound to the stream tip its fold observed, and
  * the attempt consumes it whether or not it succeeded. The captured head means
  * a second call would be refused by the slot index anyway, but as the conflict
@@ -34,6 +38,7 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
  * @typedef {Object} BalanceForUpdate
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot | null} balance
  * @property {(events: import('../domain/commands.js').BalanceEvent[]) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} append
+ * @property {(note: { prnId: string, afterEventNumber: number }) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} prnCatchupEvents
  */
 
 /**
@@ -117,13 +122,13 @@ const createLedgerCommands = (ledgerRepository) => {
    *
    * The caller deciding in between is what separates this from
    * `commitSummaryLogSubmittedEvent`, which folds and appends in one go and so
-   * has no gap to pin. Everything the decision reads must be read after this
-   * call, so nothing it rules on is older than the head those events land on.
-   * The slot index alone only settles writers contending for the same slot; a
-   * writer that folds after a competitor's append sees the moved head, takes
-   * the next free slot, and commits a second time with every guard satisfied
-   * (PAE-1844). Both halves assume the decision's reads go to the same node as
-   * the fold, which the driver's default primary read preference gives us.
+   * has no gap to pin. The slot index alone only settles writers contending for
+   * the same slot; a writer that folds after a competitor's append sees the
+   * moved head, takes the next free slot, and commits a second time with every
+   * guard satisfied. So every ledger read the decision makes must have reached
+   * the head those events follow. Each read can go to a different secondary, so
+   * being made after this call does not show that it has, and a read made
+   * through the result waits for the head.
    *
    * `balance` is `null` for a ledger with no events, handed back like any other
    * state: whether that is a client error or corruption depends on the
@@ -147,7 +152,14 @@ const createLedgerCommands = (ledgerRepository) => {
         }
         appendAttempted = true
         return append(ledgerId, head, events, createdBy)
-      }
+      },
+      prnCatchupEvents: ({ prnId, afterEventNumber }) =>
+        ledgerRepository.findEventsByPrnIdAfter(
+          ledgerId,
+          prnId,
+          afterEventNumber,
+          head
+        )
     }
   }
 

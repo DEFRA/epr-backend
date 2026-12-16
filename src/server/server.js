@@ -137,7 +137,10 @@ function getProductionPlugins(config) {
       plugin: formsFileUploadsRepositoryPlugin,
       options: formsFileUploadsOptions(config)
     },
-    mongoLedgerRepositoryPlugin,
+    {
+      plugin: mongoLedgerRepositoryPlugin,
+      options: { eventualConsistency }
+    },
     mongoWasteBalanceServicePlugin,
     systemLogsRepositoryPlugin,
     s3UploadsRepositoryPlugin,
