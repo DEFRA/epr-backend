@@ -4,7 +4,7 @@ import unzipper from 'unzipper'
 import { columnLetterToNumber } from '#common/helpers/spreadsheet/columns.js'
 import { SKIP_EXAMPLE_ROW_TEXT } from '#summary-logs/domain/markers.js'
 
-import { extractCellValue } from './cell-extractor.js'
+import { extractCellValue } from '#common/helpers/spreadsheet/cell-extractor.js'
 
 /** @import { ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
 

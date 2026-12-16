@@ -1059,7 +1059,7 @@ describe('SummaryLogsValidator', () => {
 
   it('should return SPREADSHEET_INVALID_ERROR code when spreadsheet validation fails with default code', async () => {
     const { SpreadsheetValidationError } =
-      await import('#summary-logs/parsers/exceljs-parser.js')
+      await import('#common/helpers/spreadsheet/spreadsheet-validation-error.js')
     summaryLogExtractor.extract.mockRejectedValue(
       new SpreadsheetValidationError("Missing required 'Cover' worksheet")
     )
@@ -1087,7 +1087,7 @@ describe('SummaryLogsValidator', () => {
 
   it('should use error code from SpreadsheetValidationError when provided', async () => {
     const { SpreadsheetValidationError } =
-      await import('#summary-logs/parsers/exceljs-parser.js')
+      await import('#common/helpers/spreadsheet/spreadsheet-validation-error.js')
 
     summaryLogExtractor.extract.mockRejectedValue(
       new SpreadsheetValidationError(
@@ -1136,7 +1136,7 @@ describe('SummaryLogsValidator', () => {
 
   it('should log at warn level when validation fails with a spreadsheet error', async () => {
     const { SpreadsheetValidationError } =
-      await import('#summary-logs/parsers/exceljs-parser.js')
+      await import('#common/helpers/spreadsheet/spreadsheet-validation-error.js')
     summaryLogExtractor.extract.mockRejectedValue(
       new SpreadsheetValidationError("Missing required 'Cover' worksheet")
     )

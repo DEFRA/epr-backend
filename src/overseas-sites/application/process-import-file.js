@@ -1,5 +1,5 @@
 import { parse } from '../parsers/ors-spreadsheet-parser.js'
-import { SpreadsheetValidationError } from '#summary-logs/parsers/exceljs-parser.js'
+import { SpreadsheetValidationError } from '#common/helpers/spreadsheet/spreadsheet-validation-error.js'
 import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
 
 /**

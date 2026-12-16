@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { processImportFile } from './process-import-file.js'
 import { ORS_FILE_RESULT_STATUS } from '#overseas-sites/domain/import-status.js'
-import { SpreadsheetValidationError } from '#summary-logs/parsers/exceljs-parser.js'
+import { SpreadsheetValidationError } from '#common/helpers/spreadsheet/spreadsheet-validation-error.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 
