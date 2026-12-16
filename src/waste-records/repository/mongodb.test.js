@@ -737,6 +737,21 @@ describe('one state per row in a summary log, held by the database', () => {
       expect(info.mock.calls).toEqual([[saysUnique]])
     })
 
+    it('completes when the second attempt finds a row that holds two states, and says so', async (/** @type {*} */ {
+      mongoClient
+    }) => {
+      const { database, collection } = await emptyDatabase(mongoClient)
+      await collection.insertMany([heldState(10), heldState(20)])
+      const { info, warn } = spyOnLogger()
+
+      await ensureSummaryLogRowStatesCollection(
+        withFailedConversions(database, [modifiedByAnotherInstance()])
+      )
+
+      expect(warn.mock.calls).toEqual([[saysBlocked(1)]])
+      expect(info).not.toHaveBeenCalled()
+    })
+
     it('fails when the index cannot be made unique for any other reason', async (/** @type {*} */ {
       mongoClient
     }) => {
@@ -753,6 +768,40 @@ describe('one state per row in a summary log, held by the database', () => {
         )
       ).rejects.toBe(error)
     })
+
+    it.for([
+      { change: 'a field fewer', key: { rowId: 1, summaryLogIds: 1 } },
+      {
+        change: 'the same fields in another order',
+        key: {
+          summaryLogIds: 1,
+          organisationNumber: 1,
+          registrationNumber: 1,
+          accreditationNumber: 1,
+          year: 1,
+          wasteRecordType: 1,
+          rowId: 1
+        }
+      }
+    ])(
+      'fails when the stored index of that name has $change',
+      async ({ key }, /** @type {*} */ { mongoClient }) => {
+        const { database, collection } = await emptyDatabase(mongoClient)
+        await collection.createIndex(
+          /** @type {import('mongodb').IndexSpecification} */ (key),
+          { name: INDEX_NAME }
+        )
+        const { info } = spyOnLogger()
+
+        await expect(
+          ensureSummaryLogRowStatesCollection(database)
+        ).rejects.toThrow(
+          `Index ${INDEX_NAME} is stored with a different key. Rename the index whenever its key changes.`
+        )
+        expect(info).not.toHaveBeenCalled()
+        expect((await oneStatePerRowIndex(collection))?.key).toEqual(key)
+      }
+    )
 
     it('fails when the index cannot be built', async (/** @type {*} */ {
       mongoClient
@@ -819,7 +868,7 @@ describe('write round-trip count', () => {
 describe('row-state write reads', () => {
   // A standalone server ignores read preference, so only a replica set shows
   // where each read was sent. The driver leaves primary, the default, unstated.
-  it('checks the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
+  it('checks the stored index and the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
     const replicaSet = await MongoMemoryReplSet.create({
       replSet: { count: 1 }
     })
@@ -827,10 +876,10 @@ describe('row-state write reads', () => {
       monitorCommands: true,
       readPreference: 'secondaryPreferred'
     })
-    const readPreferences = []
+    const reads = []
     client.on('commandStarted', ({ commandName, command }) => {
-      if (commandName === 'find') {
-        readPreferences.push(command.$readPreference?.mode ?? 'primary')
+      if (['listIndexes', 'find'].includes(commandName)) {
+        reads.push([commandName, command.$readPreference?.mode ?? 'primary'])
       }
     })
 
@@ -852,7 +901,10 @@ describe('row-state write reads', () => {
       await replicaSet.stop()
     }
 
-    expect(readPreferences).toEqual(['primary'])
+    expect(reads).toEqual([
+      ['listIndexes', 'primary'],
+      ['find', 'primary']
+    ])
   }, 60_000)
 })
 
