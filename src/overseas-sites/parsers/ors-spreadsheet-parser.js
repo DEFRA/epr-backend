@@ -1,10 +1,8 @@
 import ExcelJS from 'exceljs'
 import Joi from 'joi'
 
-import {
-  SpreadsheetValidationError,
-  extractCellValue
-} from '#summary-logs/parsers/exceljs-parser.js'
+import { extractCellValue } from '#common/helpers/spreadsheet/cell-extractor.js'
+import { SpreadsheetValidationError } from '#common/helpers/spreadsheet/spreadsheet-validation-error.js'
 import {
   ORGANISATION_NUMBER_PATTERN,
   toOrganisationNumber,
