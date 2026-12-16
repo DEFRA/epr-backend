@@ -1,3 +1,4 @@
+import { CAUGHT_UP } from '#common/helpers/lagging-store.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
 import {
@@ -26,12 +27,6 @@ import { validateLedgerEventInsert } from './ledger-validation.js'
 /**
  * @typedef {import('./ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  */
-
-/**
- * Every read sees every event, so one that still misses the event it waits for
- * would never see it, however long it waited.
- */
-const CAUGHT_UP = { budgetMs: 0 }
 
 /**
  * Migration PAE-1382: delete all events for a ledgerId.
