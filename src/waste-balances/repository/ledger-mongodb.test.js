@@ -1,6 +1,7 @@
 import { describe, beforeEach, expect } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
+import { config } from '#root/config.js'
 
 import {
   createMongoLedgerRepository,
@@ -9,7 +10,12 @@ import {
 } from './ledger-mongodb.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { LedgerSlotConflictError } from './ledger-port.js'
-import { buildLedgerEvent } from './ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  buildPrnCreatedEvent,
+  buildPrnIssuedEvent
+} from './ledger-test-helpers.js'
 import { testLedgerRepositoryContract } from './ledger-port.contract.js'
 
 const DATABASE_NAME = 'epr-backend'
@@ -32,7 +38,10 @@ const it = mongoIt.extend({
     await database
       .collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME)
       .deleteMany({})
-    const factory = await createMongoLedgerRepository(database)
+    const factory = await createMongoLedgerRepository(
+      database,
+      config.get('mongo.eventualConsistency')
+    )
     await use(factory)
   }
 })
@@ -72,6 +81,65 @@ const databaseHoldingInsert = (/** @type {*} */ database, release) => {
   }
 
   return { view, reachedInsert: reached.promise }
+}
+
+/**
+ * A view of a real database whose aggregates find the ledger's head as it was
+ * at `head`, while anything they look up afterwards sees every event. That is
+ * what a query reads when more events land just after it has read the head.
+ */
+const databaseWithHeadReadAt = (
+  /** @type {*} */ database,
+  /** @type {number} */ head
+) => ({
+  collection: (/** @type {string} */ name) =>
+    new Proxy(database.collection(name), {
+      get: (target, property) => {
+        if (property === 'aggregate') {
+          return (/** @type {object[]} */ stages) =>
+            target.aggregate([
+              { $match: { number: { $lte: head } } },
+              ...stages
+            ])
+        }
+        const value = Reflect.get(target, property)
+        return typeof value === 'function' ? value.bind(target) : value
+      }
+    })
+})
+
+/**
+ * A view of a real database that makes `write` land between its first
+ * aggregate and the next. That is what a reader sees when the secondary lacks
+ * an event on the first read and has it on the second.
+ */
+const databaseWrittenToAfterFirstRead = (
+  /** @type {*} */ database,
+  /** @type {() => Promise<void>} */ write
+) => {
+  let written = false
+
+  return {
+    collection: (/** @type {string} */ name) =>
+      new Proxy(database.collection(name), {
+        get: (target, property) => {
+          if (property === 'aggregate') {
+            return (/** @type {object[]} */ stages) => ({
+              toArray: async () => {
+                const found = await target.aggregate(stages).toArray()
+                if (!written) {
+                  written = true
+                  await write()
+                }
+                return found
+              }
+            })
+          }
+          const value = Reflect.get(target, property)
+          return typeof value === 'function' ? value.bind(target) : value
+        }
+      })
+  }
 }
 
 const indexKeyFor = (indexes, name) =>
@@ -254,6 +322,52 @@ describe('MongoDB ledger repository', () => {
 
   describe('ledger repository contract', () => {
     testLedgerRepositoryContract(it)
+  })
+
+  describe('reads that state the head they reached', () => {
+    it('leaves out a submission that lands after the head is read', async (/** @type {*} */ {
+      mongoClient,
+      ledgerRepository
+    }) => {
+      const [first] = await ledgerRepository().appendEvents([
+        buildLedgerEvent({ number: 1 }),
+        buildLedgerEvent({ number: 2 })
+      ])
+      const view = databaseWithHeadReadAt(mongoClient.db(DATABASE_NAME), 1)
+      const repository = (
+        await createMongoLedgerRepository(/** @type {*} */ (view))
+      )()
+
+      expect(
+        await repository.findLatestWithSubmissionInLedger(buildLedgerId())
+      ).toEqual({ latest: first, latestSubmission: first })
+    })
+
+    it("waits for the minimum event to reach the secondary before it returns a note's events", async (/** @type {*} */ {
+      mongoClient,
+      ledgerRepository
+    }) => {
+      const writer = ledgerRepository()
+      await writer.appendEvents([buildPrnCreatedEvent({ number: 1 })])
+      const view = databaseWrittenToAfterFirstRead(
+        mongoClient.db(DATABASE_NAME),
+        async () => {
+          await writer.appendEvents([buildPrnIssuedEvent({ number: 2 })])
+        }
+      )
+      const reader = (
+        await createMongoLedgerRepository(/** @type {*} */ (view))
+      )()
+
+      const events = await reader.findEventsByPrnIdAfter(
+        buildLedgerId(),
+        'prn-1',
+        0,
+        2
+      )
+
+      expect(events.map(({ number }) => number)).toEqual([1, 2])
+    })
   })
 
   describe('appendEvents error translation', () => {

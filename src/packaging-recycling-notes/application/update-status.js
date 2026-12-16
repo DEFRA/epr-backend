@@ -21,12 +21,12 @@ import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { toIssuingAccreditation } from '#packaging-recycling-notes/domain/issuing-accreditation.js'
 import { reservePrnNumber } from './reserve-prn-number.js'
-import { catchUpPrnProjection } from './get-projected-prn.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
  * @typedef {ReturnType<typeof createWasteBalanceService>} WasteBalanceService
+ * @typedef {import('#waste-balances/application/waste-balance-service.js').BalanceForUpdate} BalanceForUpdate
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#packaging-recycling-notes/repository/port.js').AccreditationNumbers} AccreditationNumbers
  * @typedef {import('#packaging-recycling-notes/domain/issuing-accreditation.js').IssuingAccreditation} IssuingAccreditation
@@ -273,14 +273,12 @@ async function applyPrnTransition(ctx) {
 
 /**
  * Phase 1 — gather. The balance is read for update first and every other read
- * follows it, so nothing the ruling is made against is older than the head the
- * events would land on (PAE-1844). That ordering is why the PRN is loaded here
- * rather than handed in, and why the accreditation is read here too — on the
- * issuance path only, which is the one transition that stamps the PRN number
- * from it.
+ * follows it. The reads of the PRN's events go through it, so none of them is
+ * older than the head the events would land on. That ordering is why the PRN is
+ * loaded here rather than handed in.
  *
  * @param {PrnTransitionContext} ctx
- * @returns {Promise<import('#waste-balances/application/waste-balance-service.js').BalanceForUpdate & {
+ * @returns {Promise<Pick<BalanceForUpdate, 'balance' | 'append'> & {
  *   prn: PackagingRecyclingNote,
  *   issuance: { accreditation: IssuingAccreditation } | undefined,
  *   pool: import('#waste-balances/repository/ledger-schema.js').Pool | undefined
@@ -289,9 +287,10 @@ async function applyPrnTransition(ctx) {
 async function gatherTransitionState(ctx) {
   const { service, organisationReadRepository, newStatus, ledgerId, user } = ctx
 
-  const { balance, append } = await service.readBalanceForUpdate(ledgerId, user)
+  const balanceForUpdate = await service.readBalanceForUpdate(ledgerId, user)
+  const { balance, append } = balanceForUpdate
 
-  const prn = await loadPrn(ctx)
+  const prn = await loadPrn(ctx, balanceForUpdate)
 
   // The accreditation is read when the transition needs it, keyed on the
   // transition's target status: `awaiting_acceptance` is the issue, which
@@ -301,8 +300,7 @@ async function gatherTransitionState(ctx) {
   // of that PRN resolves its pool from the raise event, so the issue's read
   // serves the number alone and a reversal reads none; a PRN that never
   // declared December waste draws the general balance, so it reads none
-  // either. Read after the balance, so nothing the ruling uses predates the
-  // head.
+  // either.
   const needsAccreditation =
     newStatus === PRN_STATUS.AWAITING_ACCEPTANCE ||
     (prn.isDecemberWaste && newStatus === PRN_STATUS.AWAITING_AUTHORISATION)
@@ -315,7 +313,10 @@ async function gatherTransitionState(ctx) {
       ? { accreditation }
       : undefined
 
-  const pool = await resolveTransitionPool(ctx, { prn, accreditation })
+  const pool = await resolveTransitionPool(newStatus, balanceForUpdate, {
+    prn,
+    accreditation
+  })
 
   return { balance, append, prn, issuance, pool }
 }
@@ -358,18 +359,20 @@ async function findIssuingAccreditation(organisationReadRepository, prn) {
  * recorded even if the accreditation has since changed, which is what ADR-0049
  * mandates (PAE-1977). Accept and reject move no balance, so they resolve none.
  *
- * @param {PrnTransitionContext} ctx
+ * @param {PrnStatus} newStatus
+ * @param {BalanceForUpdate} balanceForUpdate
  * @param {Object} gathered
  * @param {PackagingRecyclingNote} gathered.prn
  * @param {IssuingAccreditation} [gathered.accreditation]
  * @returns {Promise<import('#waste-balances/repository/ledger-schema.js').Pool | undefined>}
  */
 async function resolveTransitionPool(
-  { service, ledgerId, newStatus },
+  newStatus,
+  balanceForUpdate,
   { prn, accreditation }
 ) {
   if (FOLLOW_RAISE_POOL_STATUSES.has(newStatus)) {
-    return readRaisePool(service, ledgerId, prn.id)
+    return readRaisePool(balanceForUpdate, prn.id)
   }
   if (newStatus === PRN_STATUS.AWAITING_AUTHORISATION) {
     return prn.isDecemberWaste && accreditation !== undefined
@@ -389,14 +392,12 @@ async function resolveTransitionPool(
  * general pool, as the closing-balance reader coalesces an absent pool to
  * general.
  *
- * @param {WasteBalanceService} service
- * @param {WasteBalanceLedgerId & { accreditationNumber: AccreditationNumber }} ledgerId
+ * @param {BalanceForUpdate} balanceForUpdate
  * @param {string} prnId
  * @returns {Promise<import('#waste-balances/repository/ledger-schema.js').Pool | undefined>}
  */
-async function readRaisePool(service, ledgerId, prnId) {
-  const events = await service.prnCatchupEvents({
-    ...ledgerId,
+async function readRaisePool(balanceForUpdate, prnId) {
+  const events = await balanceForUpdate.prnEventsAtHead({
     prnId,
     afterEventNumber: 0
   })
@@ -411,20 +412,25 @@ async function readRaisePool(service, ledgerId, prnId) {
 }
 
 /**
- * The PRN the transition rules against, re-read after the balance so no read
- * predates the head, and brought current by folding on the events it has not
- * yet seen.
+ * The PRN the transition rules against, brought current with the head by folding
+ * on the events it has not yet seen.
  *
  * @param {PrnTransitionContext} ctx
+ * @param {BalanceForUpdate} balanceForUpdate
  * @returns {Promise<PackagingRecyclingNote>}
  */
-async function loadPrn({ prnRepository, service, id, providedPrn }) {
+async function loadPrn({ prnRepository, id, providedPrn }, balanceForUpdate) {
   // Found by buildTransitionContext; PRNs are never removed.
   const stored = /** @type {PackagingRecyclingNote} */ (
     providedPrn ?? (await prnRepository.findById(id))
   )
 
-  return catchUpPrnProjection(stored, service)
+  const unseenEvents = await balanceForUpdate.prnEventsAtHead({
+    prnId: stored.id,
+    afterEventNumber: stored.lastAppliedEventNumber ?? 0
+  })
+
+  return applyCatchupEventsToPrn(stored, unseenEvents)
 }
 
 /**
