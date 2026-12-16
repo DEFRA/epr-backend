@@ -885,6 +885,7 @@ describe('updatePrnStatus concurrency', () => {
     // The refused note keeps its number for its next attempt, and its issue
     // event states that number.
     const kept = notes.find((note) => note?.id === refusedId)?.prnNumber
+    await laggingStores.timePassesBetweenRequests()
     const reissued = await issue(refusedId)
 
     expect(reissued.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
@@ -910,6 +911,7 @@ describe('updatePrnStatus concurrency', () => {
     const kept = (await prnRepository.findById(refusedId))?.prnNumber
     expect(kept).toEqual(expect.any(String))
 
+    await laggingStores.timePassesBetweenRequests()
     const reissued = await issue(refusedId)
 
     expect(reissued.prnNumber).toBe(kept)
