@@ -25,12 +25,12 @@ import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { toSummaryLogResponse } from '#routes/v1/organisations/registrations/summary-logs/summary-log-response.js'
 import { assertSummaryLogUploadsOpen } from '#routes/v1/organisations/registrations/summary-logs/upload-window/uploads-closed.js'
-import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
-import { buildSummaryLogHandlerDeps } from '#server/queue-consumer/summary-log-handler-deps.js'
+import { auditSummaryLogSubmit } from '#summary-logs/auditing/summary-logs.js'
+import { buildSummaryLogHandlerDeps } from '#summary-logs/application/summary-log-handler-deps.js'
 import {
   submitSummaryLogCommand,
   validateSummaryLogCommand
-} from '#server/queue-consumer/summary-log-commands.js'
+} from '#summary-logs/application/summary-log-commands.js'
 import {
   summaryLogContentParamsSchema,
   summaryLogContentPayloadSchema
@@ -45,8 +45,8 @@ import {
 /** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 /** @import { CommandHandler } from '#server/queue-consumer/consumer.js' */
-/** @import { SubmitCommandPayload, SummaryLogHandlerDeps, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js' */
-/** @import { SummaryLogHandlerSources } from '#server/queue-consumer/summary-log-handler-deps.js' */
+/** @import { SubmitCommandPayload, SummaryLogHandlerDeps, ValidateCommandPayload } from '#summary-logs/application/summary-log-commands.js' */
+/** @import { SummaryLogHandlerSources } from '#summary-logs/application/summary-log-handler-deps.js' */
 /** @import { SystemLogsRepository } from '#system-logs/index.js' */
 /** @import { SummaryLogContentPayload } from './post.schema.js' */
 

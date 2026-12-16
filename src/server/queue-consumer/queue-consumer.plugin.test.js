@@ -13,7 +13,7 @@ vi.mock('#common/helpers/sqs/sqs-client.js')
 vi.mock('#summary-logs/application/extractor.js')
 vi.mock('#reports/application/summary-log-events.js')
 vi.mock('./consumer.js')
-vi.mock('./summary-log-commands.js', () => ({
+vi.mock('#summary-logs/application/summary-log-commands.js', () => ({
   summaryLogCommandHandlers: [{ command: 'summary-log-sentinel' }]
 }))
 vi.mock('#overseas-sites/plugin.js', async (importOriginal) => ({

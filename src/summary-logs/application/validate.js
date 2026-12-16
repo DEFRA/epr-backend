@@ -1,5 +1,5 @@
 /** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
-import { SpreadsheetValidationError } from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { SpreadsheetValidationError } from '#summary-logs/parsers/exceljs-parser.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES,

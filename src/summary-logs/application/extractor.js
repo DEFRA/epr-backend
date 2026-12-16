@@ -1,7 +1,4 @@
-import {
-  parse,
-  PARSE_DEFAULTS
-} from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { parse, PARSE_DEFAULTS } from '#summary-logs/parsers/exceljs-parser.js'
 import { unfilledValuesForYear } from '#summary-logs/domain/table-schemas/index.js'
 
 /**

@@ -12,7 +12,7 @@ import {
   registrationParams,
   registrationPath
 } from '#routes/organisations/natural-keys.js'
-import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
+import { auditSummaryLogDownload } from '#summary-logs/auditing/summary-logs.js'
 import { streamSubmissionCsvToReadable } from '#waste-records-export/index.js'
 
 /** @import { HapiRequest } from '#common/hapi-types.js' */

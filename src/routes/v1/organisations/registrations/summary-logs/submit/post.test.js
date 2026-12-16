@@ -49,7 +49,7 @@ const { buildOrganisation } = createOrganisationBuilders()
 const mockAuditSummaryLogSubmit = vi.fn()
 const mockRecordStatusTransition = vi.fn()
 
-vi.mock('#root/auditing/summary-logs.js', () => ({
+vi.mock('#summary-logs/auditing/summary-logs.js', () => ({
   auditSummaryLogSubmit: (...args) => mockAuditSummaryLogSubmit(...args)
 }))
 

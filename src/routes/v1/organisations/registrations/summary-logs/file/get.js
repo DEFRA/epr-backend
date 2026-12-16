@@ -4,7 +4,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
+import { auditSummaryLogDownload } from '#summary-logs/auditing/summary-logs.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 /** @import { HapiRequest, HapiResponseToolkit, HapiResponseObject } from '#common/hapi-types.js' */

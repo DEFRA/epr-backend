@@ -32,7 +32,7 @@ import {
   summaryLogFactory,
   createInMemorySummaryLogsRepository
 } from '#summary-logs/test-support.js'
-import { auditSummaryLogDownload } from '#root/auditing/summary-logs.js'
+import { auditSummaryLogDownload } from '#summary-logs/auditing/summary-logs.js'
 import { config } from '#root/config.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
@@ -46,7 +46,7 @@ const { buildOrganisation } = createOrganisationBuilders()
 
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
-vi.mock('#root/auditing/summary-logs.js', () => ({
+vi.mock('#summary-logs/auditing/summary-logs.js', () => ({
   auditSummaryLogSubmit: vi.fn(),
   auditSummaryLogDownload: vi.fn()
 }))
