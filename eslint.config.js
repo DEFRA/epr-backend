@@ -12,6 +12,7 @@ const REPOSITORIES = './src/repositories'
 const OUTER_LAYERS = [
   './src/adapters',
   './src/application',
+  './src/summary-logs/application',
   './src/plugins',
   REPOSITORIES,
   './src/summary-logs/repository',

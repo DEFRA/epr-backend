@@ -18,7 +18,7 @@ const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })
 
 /** @typedef {typeof PERIOD_STATUS[keyof typeof PERIOD_STATUS]} PeriodStatus */
 
-/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {PeriodicReport} from '#reports/repository/port.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */

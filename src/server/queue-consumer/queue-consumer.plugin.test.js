@@ -10,7 +10,7 @@ import { commandQueueConsumerPlugin } from './queue-consumer.plugin.js'
 /** @import { Consumer } from 'sqs-consumer' */
 
 vi.mock('#common/helpers/sqs/sqs-client.js')
-vi.mock('#application/summary-logs/extractor.js')
+vi.mock('#summary-logs/application/extractor.js')
 vi.mock('#reports/application/summary-log-events.js')
 vi.mock('./consumer.js')
 vi.mock('./summary-log-commands.js', () => ({
@@ -23,7 +23,7 @@ vi.mock('#overseas-sites/plugin.js', async (importOriginal) => ({
 
 const { createSqsClient } = await import('#common/helpers/sqs/sqs-client.js')
 const { createSummaryLogExtractor } =
-  await import('#application/summary-logs/extractor.js')
+  await import('#summary-logs/application/extractor.js')
 const { createOnSummaryLogUploaded } =
   await import('#reports/application/summary-log-events.js')
 const { createCommandQueueConsumer } = await import('./consumer.js')

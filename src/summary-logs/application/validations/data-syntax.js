@@ -28,7 +28,7 @@ import {
   ROW_OUTCOME
 } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
-/** @import {ValidatedSummaryLog, ValidatedTableSection} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {ValidatedSummaryLog, ValidatedTableSection} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {ValidationCode} from '#common/enums/validation.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {CellLocation, DataSection, ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */

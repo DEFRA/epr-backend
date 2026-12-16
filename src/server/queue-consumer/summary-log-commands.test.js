@@ -2,15 +2,15 @@ import Joi from 'joi'
 
 import { summaryLogCommandHandlers } from './summary-log-commands.js'
 
-vi.mock('#application/summary-logs/validate.js')
-vi.mock('#application/summary-logs/submit.js')
-vi.mock('#application/summary-logs/mark-as-failed.js')
+vi.mock('#summary-logs/application/validate.js')
+vi.mock('#summary-logs/application/submit.js')
+vi.mock('#summary-logs/application/mark-as-failed.js')
 
 const { createSummaryLogsValidator } =
-  await import('#application/summary-logs/validate.js')
-const { submitSummaryLog } = await import('#application/summary-logs/submit.js')
+  await import('#summary-logs/application/validate.js')
+const { submitSummaryLog } = await import('#summary-logs/application/submit.js')
 const { markAsValidationFailed, markAsSubmissionFailed } =
-  await import('#application/summary-logs/mark-as-failed.js')
+  await import('#summary-logs/application/mark-as-failed.js')
 
 /**
  * @param {string} command

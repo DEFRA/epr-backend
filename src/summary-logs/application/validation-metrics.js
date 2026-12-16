@@ -1,11 +1,11 @@
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import {
   errorCodeOf,
   isFatalIssue
 } from '#common/validation/validation-issues.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
-/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */
 /** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
@@ -38,11 +38,11 @@ const recordValidationIssueMetrics = async (issues, processingType) => {
       return summaryLogMetrics.recordValidationIssues(
         {
           severity:
-            /** @type {import('#application/summary-logs/metrics.js').ValidationSeverity} */ (
+            /** @type {import('#summary-logs/application/metrics.js').ValidationSeverity} */ (
               severity
             ),
           category:
-            /** @type {import('#application/summary-logs/metrics.js').ValidationCategory} */ (
+            /** @type {import('#summary-logs/application/metrics.js').ValidationCategory} */ (
               category
             ),
           processingType: /** @type {ProcessingType} */ (processingType)
@@ -84,7 +84,7 @@ const recordRowOutcomeMetrics = async (wasteRecords, processingType) => {
         summaryLogMetrics.recordRowOutcome(
           {
             outcome:
-              /** @type {import('#application/summary-logs/metrics.js').RowOutcome} */ (
+              /** @type {import('#summary-logs/application/metrics.js').RowOutcome} */ (
                 outcome
               ),
             processingType: /** @type {ProcessingType} */ (processingType)

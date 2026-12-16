@@ -1,4 +1,4 @@
-import { createSummaryLogExtractor } from '#application/summary-logs/extractor.js'
+import { createSummaryLogExtractor } from '#summary-logs/application/extractor.js'
 import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
 import { createReportsService } from '#reports/application/report-service.js'
 
