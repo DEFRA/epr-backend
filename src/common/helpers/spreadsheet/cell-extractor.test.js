@@ -1,4 +1,4 @@
-import { extractCellValue } from './cell-extractor.js'
+import { extractCellValue, isCellEmpty } from './cell-extractor.js'
 
 describe('extractCellValue', () => {
   it('returns primitive values unchanged', () => {
@@ -213,5 +213,25 @@ describe('extractCellValue', () => {
         })
       ).toBe('2025-06-15')
     })
+  })
+})
+
+describe('isCellEmpty', () => {
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty string', ''],
+    ['a formula with no result', { formula: '=A1' }],
+    ['an error cell', { error: '#N/A' }]
+  ])('treats %s as empty', (_description, cellValue) => {
+    expect(isCellEmpty(cellValue)).toBe(true)
+  })
+
+  it.each([
+    ['text', 'hello'],
+    ['zero', 0],
+    ['false', false]
+  ])('treats %s as not empty', (_description, cellValue) => {
+    expect(isCellEmpty(cellValue)).toBe(false)
   })
 })
