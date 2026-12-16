@@ -26,7 +26,7 @@ import {
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { creditedTonnageGetPath } from './credited-tonnage-get.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const SUMMARY_LOG_ID = 'sl-credited-1'
 

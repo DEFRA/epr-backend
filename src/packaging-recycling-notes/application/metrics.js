@@ -2,7 +2,7 @@ import { buildDimensions, incrementCounter } from '#common/helpers/metrics.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PrnStatus} PrnStatus
- * @typedef {import('#domain/summary-logs/meta-fields.js').ProcessingType} ProcessingType
+ * @typedef {import('#summary-logs/domain/meta-fields.js').ProcessingType} ProcessingType
  */
 
 /**

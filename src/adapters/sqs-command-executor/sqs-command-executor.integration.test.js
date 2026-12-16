@@ -3,7 +3,7 @@ import { GetQueueUrlCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
 import { getTraceId } from '@defra/hapi-tracing'
 import { it } from '#vite/fixtures/sqs.js'
 import { createSqsCommandExecutor } from './sqs-command-executor.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 vi.mock(import('@defra/hapi-tracing'), () => ({
   getTraceId: vi.fn(() => null),

@@ -2,20 +2,20 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { summaryLogFactory } from './test-data.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { seedSummaryLog } from './test-helpers.js'
 
 /**
  * @import { TestAPI } from 'vitest'
- * @import { SummaryLogKey } from '#domain/summary-logs/numbers.js'
- * @import { SummaryLog } from '#domain/summary-logs/model.js'
+ * @import { SummaryLogKey } from '#summary-logs/domain/numbers.js'
+ * @import { SummaryLog } from '#summary-logs/domain/model.js'
  * @import { KeyedSummaryLogWithId, SummaryLogsRepository } from '../port.js'
  *
  * @typedef {{ summaryLogsRepository: SummaryLogsRepository }} NaturalKeyFixtures

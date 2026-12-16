@@ -67,7 +67,10 @@ const performFindById = async (db, id) => {
  */
 const performCreate = async (db, site) => {
   const validated = validateOverseasSiteInsert(site)
-  const result = await db.collection(COLLECTION_NAME).insertOne(validated)
+  // insertOne adds _id to the document it is given, so give it a copy
+  const result = await db
+    .collection(COLLECTION_NAME)
+    .insertOne({ ...validated })
 
   return {
     ...validated,

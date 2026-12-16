@@ -1,7 +1,7 @@
 import { addRounded, toNumber } from '#common/helpers/decimal-utils.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {
   WASTE_PROCESSING_TYPE,
   REPROCESSING_TYPE
@@ -9,9 +9,9 @@ import {
 import {
   RECEIVED_LOADS_FOR_REPROCESSING_FIELDS,
   SENT_ON_LOADS_FIELDS
-} from '#domain/summary-logs/table-schemas/shared/fields.js'
-import { REPROCESSED_LOADS_FIELDS } from '#domain/summary-logs/table-schemas/reprocessor-output/fields.js'
-import { RECEIVED_LOADS_FIELDS as EXPORTER_RECEIVED_FIELDS } from '#domain/summary-logs/table-schemas/exporter/fields.js'
+} from '#summary-logs/domain/table-schemas/shared/fields.js'
+import { REPROCESSED_LOADS_FIELDS } from '#summary-logs/domain/table-schemas/reprocessor-output/fields.js'
+import { RECEIVED_LOADS_FIELDS as EXPORTER_RECEIVED_FIELDS } from '#summary-logs/domain/table-schemas/exporter/fields.js'
 import { monthKeyForDate } from '#common/helpers/dates/year-month.js'
 
 /**
@@ -27,7 +27,7 @@ import { monthKeyForDate } from '#common/helpers/dates/year-month.js'
 /**
  * @typedef {import('#domain/organisations/model.js').WasteProcessingTypeValue} WasteProcessingTypeValue
  * @typedef {import('#domain/organisations/model.js').ReprocessingType} ReprocessingType
- * @typedef {import('#domain/summary-logs/meta-fields.js').ProcessingType} ProcessingType
+ * @typedef {import('#summary-logs/domain/meta-fields.js').ProcessingType} ProcessingType
  */
 
 const YES = 'Yes'

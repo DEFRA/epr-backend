@@ -9,20 +9,22 @@ import {
 import { extractUser } from '#adapters/sqs-command-executor/sqs-command-executor.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import {
   calculateExpiresAt,
   NO_PRIOR_SUBMISSION,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
-import { summaryLogKeyOf } from '#domain/summary-logs/numbers.js'
-import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+} from '#summary-logs/domain/status.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
+import { summaryLogKeyOf } from '#summary-logs/domain/numbers.js'
+import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { templateForRegistration } from '#domain/summary-logs/template-for-registration.js'
-import { checkSummaryLogUploadEligibility } from '#domain/summary-logs/upload-eligibility.js'
+import { templateForRegistration } from '#summary-logs/domain/template-for-registration.js'
+import { checkSummaryLogUploadEligibility } from '#summary-logs/domain/upload-eligibility.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { toSummaryLogResponse } from '#routes/v1/organisations/registrations/summary-logs/summary-log-response.js'
+import { assertSummaryLogUploadsOpen } from '#routes/v1/organisations/registrations/summary-logs/upload-window/uploads-closed.js'
 import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
 import { buildSummaryLogHandlerDeps } from '#server/queue-consumer/summary-log-handler-deps.js'
 import {
@@ -38,9 +40,9 @@ import {
 /** @import { Registration } from '#domain/organisations/registration.js' */
 /** @import { OrganisationNumber, RequiredNumbers } from '#domain/organisations/numbers.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { ParsedSummaryLog } from '#domain/summary-logs/extractor/port.js' */
-/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
-/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
+/** @import { ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
+/** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
+/** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
 /** @import { CommandHandler } from '#server/queue-consumer/consumer.js' */
 /** @import { SubmitCommandPayload, SummaryLogHandlerDeps, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js' */
@@ -128,7 +130,8 @@ const naming = (error, summaryLogId) => {
 /**
  * The numbers a summary log for the year is stored with: the registration's,
  * and its accreditation's for the year as the organisation read model holds
- * it. Refuses a year the upload route would refuse.
+ * it. Refuses a year the upload route would refuse, including one whose
+ * uploads have closed.
  *
  * @param {SubmitRequest} request
  * @param {OrganisationNumber} organisationNumber
@@ -163,12 +166,10 @@ const numbersForYear = async (
   if (!eligibility.eligible) {
     throw Boom.badData(eligibility.reason)
   }
-  return {
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber:
-      accreditationForYear(registration, year)?.accreditationNumber ?? null
-  }
+  const accreditationNumber =
+    accreditationForYear(registration, year)?.accreditationNumber ?? null
+  assertSummaryLogUploadsOpen({ year, accreditationNumber })
+  return { organisationNumber, registrationNumber, accreditationNumber }
 }
 
 /**
@@ -284,6 +285,7 @@ export const devSummaryLogsSubmit = {
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
     tags: ['api'],
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     payload: { maxBytes: MAX_PAYLOAD_BYTES },
     validate: {
       params: summaryLogContentParamsSchema,

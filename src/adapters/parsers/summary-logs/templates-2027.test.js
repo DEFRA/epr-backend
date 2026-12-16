@@ -1,19 +1,19 @@
 import { readFile } from 'node:fs/promises'
 
 import { toYear } from '#common/helpers/dates/year.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import {
   unfilledValuesForYear,
   tableSchemasOf
-} from '#domain/summary-logs/table-schemas/index.js'
-import { validationOptionsIn } from '#domain/summary-logs/table-schemas/validation-options-test-helpers.js'
+} from '#summary-logs/domain/table-schemas/index.js'
+import { validationOptionsIn } from '#summary-logs/domain/table-schemas/validation-options-test-helpers.js'
 
 import { parse, PARSE_DEFAULTS } from './exceljs-parser.js'
 import { templateDropdowns } from './template-dropdowns-test-helpers.js'
 
 /** @import { TemplateDropdown } from './template-dropdowns-test-helpers.js' */
-/** @import { TableSchemas } from '#domain/summary-logs/table-schemas/index.js' */
-/** @import { SummaryLogValidationOptions } from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import { TableSchemas } from '#summary-logs/domain/table-schemas/index.js' */
+/** @import { SummaryLogValidationOptions } from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 
 /**
  * Each dropdown value the service would refuse, as "TABLE.FIELD (cells): value".

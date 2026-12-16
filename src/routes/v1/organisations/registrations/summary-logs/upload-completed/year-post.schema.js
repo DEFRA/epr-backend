@@ -1,8 +1,8 @@
 import Joi from 'joi'
 
-import { UPLOAD_STATUS } from '#domain/summary-logs/status.js'
+import { UPLOAD_STATUS } from '#summary-logs/domain/status.js'
 
-/** @import {SummaryLogFileId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 
 /**
  * @typedef {Object} SummaryLogUpload

@@ -45,8 +45,6 @@ export default defineConfig({
         'coverage',
         'src/common/hapi-types.js',
         'src/config.js',
-        'src/domain/**/model.js',
-        'src/domain/**/port.js',
         'src/index.js',
         'src/repositories/**/port.js',
         'src/test/**'

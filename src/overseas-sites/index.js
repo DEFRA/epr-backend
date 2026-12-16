@@ -10,6 +10,7 @@
 
 export { ORS_IMPORT_COMMAND } from './domain/import-status.js'
 export { isOrsApprovedAtDate } from './domain/approval.js'
+export { addressSchema as overseasSiteAddressSchema } from './repository/schema.js'
 
 /** @typedef {import('./imports/repository/port.js').OrsImportsRepository} OrsImportsRepository */
 /** @typedef {import('./imports/worker/port.js').OrsImportsCommandExecutor} OrsImportsCommandExecutor */

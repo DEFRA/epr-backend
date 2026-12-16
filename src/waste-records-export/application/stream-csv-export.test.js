@@ -9,8 +9,8 @@ import {
   OSR_NAME_REVISED
 } from '../domain/csv-columns.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { everyTemplateTable } from '#domain/summary-logs/table-schemas/index.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { everyTemplateTable } from '#summary-logs/domain/table-schemas/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import {
   buildLedgerEvent,

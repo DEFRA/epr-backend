@@ -36,6 +36,13 @@ export const storedOrgIdSchema = Joi.number()
   .min(1)
   .required()
 
+export const reprocessingNationSchema = Joi.string().valid(
+  NATION.ENGLAND,
+  NATION.WALES,
+  NATION.SCOTLAND,
+  NATION.NORTHERN_IRELAND
+)
+
 export const organisationInsertSchema = Joi.object({
   accreditations: Joi.array()
     .items(accreditationSchema)
@@ -59,16 +66,7 @@ export const organisationInsertSchema = Joi.object({
     .items(registrationSchema)
     .unique('registrationNumber', { ignoreUndefined: true })
     .optional(),
-  reprocessingNations: Joi.array()
-    .items(
-      Joi.string().valid(
-        NATION.ENGLAND,
-        NATION.WALES,
-        NATION.SCOTLAND,
-        NATION.NORTHERN_IRELAND
-      )
-    )
-    .optional(),
+  reprocessingNations: Joi.array().items(reprocessingNationSchema).optional(),
   status: Joi.string()
     .valid(...Object.values(ORGANISATION_STATUS))
     .forbidden(),

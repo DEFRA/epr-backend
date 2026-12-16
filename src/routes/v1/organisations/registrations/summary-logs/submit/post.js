@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import Boom from '@hapi/boom'
 import { StatusCodes } from 'http-status-codes'
 
@@ -6,21 +6,23 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogSubmitResponseSchema } from '../response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
 import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
 import {
   staleSubmissionConflict,
   supersedeIfStale
 } from '#application/summary-logs/supersede-if-stale.js'
+import { assertSummaryLogUploadsOpen } from '../upload-window/uploads-closed.js'
 
-/** @import { SummaryLog } from '#domain/summary-logs/model.js' */
+/** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { HapiRequest } from '#common/hapi-types.js' */
-/** @import { SummaryLogsCommandExecutor } from '#domain/summary-logs/worker/port.js' */
+/** @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { SystemLogsRepository } from '#system-logs/index.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
@@ -41,8 +43,9 @@ import {
 const FAILURE_MESSAGE = 'Failure submitting summary log'
 
 /**
- * Moves the summary log to submitting, unless another submission is in
- * progress or it can no longer be committed as validated.
+ * Moves the summary log to submitting, unless its year's uploads have closed,
+ * another submission is in progress or it can no longer be committed as
+ * validated.
  *
  * @param {Pick<SummaryLogsSubmitRequest, 'summaryLogsRepository' | 'organisationReadRepository' | 'ledgerRepository' | 'logger'>} request
  * @param {SummaryLogId} summaryLogId
@@ -58,6 +61,11 @@ const startSubmitting = async (
   },
   summaryLogId
 ) => {
+  const stored = await summaryLogsRepository.findById(summaryLogId)
+  if (stored) {
+    assertSummaryLogUploadsOpen(stored.summaryLog)
+  }
+
   // Atomically transition to submitting - fails if another submission in progress
   const result =
     await summaryLogsRepository.transitionToSubmittingExclusive(summaryLogId)
@@ -92,6 +100,7 @@ export const summaryLogsSubmit = {
     response: {
       schema: summaryLogSubmitResponseSchema
     },
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     tags: ['api']
   },
   /**

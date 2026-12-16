@@ -11,7 +11,7 @@ import {
   registrationOf,
   servedOrganisations
 } from '#organisation-read-model/test-support.js'
-import { DEFAULT_TEMPLATE_YEAR as YEAR } from '#domain/summary-logs/template-year.js'
+import { DEFAULT_TEMPLATE_YEAR as YEAR } from '#summary-logs/domain/template-year.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { ObjectId } from 'mongodb'
 import { logger } from '#common/helpers/logging/logger.js'

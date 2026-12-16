@@ -7,7 +7,7 @@ import {
 import {
   REGISTERED_ONLY_PROCESSING_TYPES,
   SUMMARY_LOG_META_FIELDS
-} from '#domain/summary-logs/meta-fields.js'
+} from '#summary-logs/domain/meta-fields.js'
 import {
   buildMetaFieldLocation,
   extractMetaField,

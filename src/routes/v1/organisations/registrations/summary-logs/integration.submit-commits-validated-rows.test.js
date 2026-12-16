@@ -3,11 +3,11 @@ import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
 
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 

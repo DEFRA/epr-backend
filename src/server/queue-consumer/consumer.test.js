@@ -9,7 +9,7 @@ import { summaryLogCommandHandlers } from './summary-log-commands.js'
 import {
   calculateExpiresAt,
   SUMMARY_LOG_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -33,11 +33,11 @@ import {
 import { createReportsService } from '#reports/application/report-service.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { nextYear, toYear } from '#common/helpers/dates/year.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import {
   PROCESSING_TYPES,
   SUMMARY_LOG_META_FIELDS
-} from '#domain/summary-logs/meta-fields.js'
+} from '#summary-logs/domain/meta-fields.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 

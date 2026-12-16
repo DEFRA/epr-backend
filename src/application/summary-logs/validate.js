@@ -1,4 +1,4 @@
-/** @import {SummaryLogId} from '#domain/summary-logs/ids.js' */
+/** @import {SummaryLogId} from '#summary-logs/domain/ids.js' */
 import { SpreadsheetValidationError } from '#adapters/parsers/summary-logs/exceljs-parser.js'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -10,10 +10,10 @@ import { createValidationIssues } from '#common/validation/validation-issues.js'
 import {
   SUMMARY_LOG_STATUS,
   transitionStatus
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 
-import { SUMMARY_LOG_META_FIELDS } from '#domain/summary-logs/meta-fields.js'
+import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogContextOf } from './classification-context.js'
 import { summaryLogRowIssuesOf } from './summary-log-row-checks.js'
 import {
@@ -42,21 +42,21 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
-/** @import {ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
+/** @import {ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
 /** @import {OrganisationReadRepository} from '#organisation-read-model/index.js' */
-/** @import {SummaryLog} from '#domain/summary-logs/model.js' */
-/** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
+/** @import {SummaryLog} from '#summary-logs/domain/model.js' */
+/** @import {SummaryLogStatus} from '#summary-logs/domain/status.js' */
 /** @import {SummaryLogsRepository, SummaryLogVersion} from '#summary-logs/repository/port.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {SummaryLogExtractor} from './extractor.js' */
-/** @import {Loads} from '#domain/summary-logs/loads-schema.js' */
-/** @import {LoadsByReportingPeriod} from '#domain/summary-logs/loads-by-period-status-schema.js' */
+/** @import {Loads} from '#summary-logs/domain/loads-schema.js' */
+/** @import {LoadsByReportingPeriod} from '#summary-logs/domain/loads-by-period-status-schema.js' */
 /** @import {ReportsService} from '#reports/application/report-service.js' */
 /** @import {SummaryLogContext} from './classification-context.js' */
-/** @import {SummaryLogCommit} from '#domain/summary-logs/commit.js' */
-/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import {SummaryLogCommit} from '#summary-logs/domain/commit.js' */
+/** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */
 /** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 
 /**

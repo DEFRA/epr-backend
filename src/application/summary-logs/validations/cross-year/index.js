@@ -2,14 +2,14 @@ import { createValidationIssues } from '#common/validation/validation-issues.js'
 import {
   isStillCorrectable,
   lastCorrectionDay
-} from '#domain/summary-logs/correction-deadline.js'
+} from '#summary-logs/domain/correction-deadline.js'
 import {
   compareEachColumn,
   PREVIOUS_YEAR_LINK_STATUS
-} from '#domain/summary-logs/linked-row.js'
-import { isHeaderDescriptionRow } from '#domain/summary-logs/markers.js'
-import { toRowId } from '#domain/summary-logs/table-schemas/shared/row-id.schema.js'
-import { isFilled } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+} from '#summary-logs/domain/linked-row.js'
+import { isHeaderDescriptionRow } from '#summary-logs/domain/markers.js'
+import { toRowId } from '#summary-logs/domain/table-schemas/shared/row-id.schema.js'
+import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 import { buildHeaderToIndexMap, toRowObject } from '../data-syntax.js'
 import { checkAgainstPreviousYearRow } from './rules/index.js'
@@ -20,10 +20,10 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
 /** @import {Schema} from 'joi' */
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
 /** @import {ValidationIssue, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {CellLocation, ParsedSummaryLog} from '#domain/summary-logs/extractor/port.js' */
-/** @import {ColumnComparison, CompleteConditionMet} from '#domain/summary-logs/linked-row.js' */
-/** @import {TableSchema, YearLinking} from '#domain/summary-logs/table-schemas/index.js' */
-/** @import {SummaryLogValidationOptions} from '#domain/summary-logs/table-schemas/validation-pipeline.js' */
+/** @import {CellLocation, ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
+/** @import {ColumnComparison, CompleteConditionMet} from '#summary-logs/domain/linked-row.js' */
+/** @import {TableSchema, YearLinking} from '#summary-logs/domain/table-schemas/index.js' */
+/** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {FilledInRow, FoundPreviousYearLink, PreviousYearLink} from '../../fill-in-linked-rows.js' */
 /** @import {RowThatCanHoldTheLink, PreviousSubmissionRows} from './row-holding-the-link.js' */
 
@@ -145,10 +145,10 @@ const comparedLinkedRow = (linkedRow, table) => {
     correctionDeadline: {
       isStillCorrectable: isStillCorrectable(
         link.year,
-        options,
+        options.registeredOnly,
         options.createdAt
       ),
-      lastCorrectionDay: lastCorrectionDay(link.year, options)
+      lastCorrectionDay: lastCorrectionDay(link.year, options.registeredOnly)
     }
   }
 }

@@ -3,14 +3,14 @@ import {
   errorCodeOf,
   isFatalIssue
 } from '#common/validation/validation-issues.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
-/** @import {AffectedLaterYearRows} from '#domain/summary-logs/affected-later-year-rows-schema.js' */
+/** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */
 /** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
-/** @import {ProcessingType} from '#domain/summary-logs/meta-fields.js' */
-/** @import {SummaryLogStatus} from '#domain/summary-logs/status.js' */
+/** @import {ProcessingType} from '#summary-logs/domain/meta-fields.js' */
+/** @import {SummaryLogStatus} from '#summary-logs/domain/status.js' */
 
 /**
  * Records validation issue metrics grouped by severity × category

@@ -5,7 +5,7 @@ import { RECORD_CHANGE } from './record-change.js'
 import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
 import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { buildRowStateLink } from '#waste-records/test-support.js'
 

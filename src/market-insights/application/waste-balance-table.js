@@ -7,7 +7,7 @@ import {
   ledgerClassificationContextOf
 } from '#waste-balances/application/read-model-accreditations.js'
 import { classifyRecordForWasteBalance } from '#waste-balances/domain/waste-balance-classification.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import {
   TONNAGE_MONITORING_MATERIALS,
   WASTE_PROCESSING_TYPE

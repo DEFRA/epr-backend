@@ -1,8 +1,32 @@
+import Joi from 'joi'
+import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 
 /** @import { HapiRequest } from '#common/hapi-types.js' */
 /** @import { FormSubmissionsRepository } from '#forms-submission-data/repository/port.js' */
+
+const submissionSchema = Joi.object({
+  id: Joi.string().required(),
+  orgId: Joi.number(),
+  referenceNumber: Joi.string(),
+  rawSubmissionData: Joi.object().unknown().label('RawFormSubmissionData')
+})
+  .unknown()
+  .label('StoredFormSubmission')
+
+const storedFormSubmissionsSchema = Joi.array()
+  .items(submissionSchema)
+  .label('StoredFormSubmissions')
+
+const formSubmissionsResponseSchema = Joi.object({
+  organisation: submissionSchema
+    .label('StoredOrganisationFormSubmission')
+    .allow(null)
+    .required(),
+  registrations: storedFormSubmissionsSchema.required(),
+  accreditations: storedFormSubmissionsSchema.required()
+}).label('FormSubmissions')
 
 export const formSubmissionsDataGet = {
   method: 'GET',
@@ -11,7 +35,8 @@ export const formSubmissionsDataGet = {
     auth: {
       scope: [SCOPES.adminRead]
     },
-    tags: ['api', 'admin']
+    tags: ['api', 'admin'],
+    response: loggedResponse(formSubmissionsResponseSchema)
   },
   /**
    * @param {HapiRequest & {

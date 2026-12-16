@@ -20,6 +20,11 @@
       }
     },
     "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } },
+        "required": ["message"]
+      },
       "defraOrganisation": {
         "type": "object",
         "properties": {
@@ -252,6 +257,139 @@
         },
         "required": ["role", "scopes"]
       },
+      "PrnStatusValue": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "awaiting_authorisation",
+          "awaiting_acceptance",
+          "accepted",
+          "awaiting_cancellation",
+          "cancelled",
+          "deleted",
+          "discarded"
+        ]
+      },
+      "PrnUserSummary": {
+        "type": "object",
+        "properties": {
+          "fullName": { "type": "string" },
+          "jobTitle": { "type": "string" }
+        }
+      },
+      "PrnStatus": {
+        "type": "object",
+        "properties": {
+          "currentStatus": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "authorisedBy": { "$ref": "#/components/schemas/PrnUserSummary" },
+          "authorisedAt": { "type": "string", "format": "date" },
+          "acceptedAt": { "type": "string", "format": "date" },
+          "rejectedAt": { "type": "string", "format": "date" },
+          "cancelledAt": { "type": "string", "format": "date" }
+        },
+        "required": ["currentStatus"]
+      },
+      "IssuedByOrganisation": {
+        "type": "object",
+        "properties": {
+          "organisationNumber": { "type": "string" },
+          "name": { "type": "string" },
+          "tradingName": { "type": "string" },
+          "registrationType": { "type": "string" }
+        },
+        "required": ["organisationNumber", "name"]
+      },
+      "IssuedToOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "tradingName": { "type": "string" },
+          "registrationType": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "Material": {
+        "type": "string",
+        "enum": [
+          "aluminium",
+          "fibre",
+          "glass",
+          "paper",
+          "plastic",
+          "steel",
+          "wood"
+        ]
+      },
+      "Regulator": { "type": "string", "enum": ["ea", "nrw", "sepa", "niea"] },
+      "GlassRecyclingProcess": {
+        "type": "string",
+        "enum": ["glass_re_melt", "glass_other"]
+      },
+      "PrnSiteAddress": { "type": "object" },
+      "PrnAccreditation": {
+        "type": "object",
+        "properties": {
+          "accreditationNumber": { "type": "string" },
+          "accreditationYear": { "type": "integer" },
+          "material": { "$ref": "#/components/schemas/Material" },
+          "submittedToRegulator": { "$ref": "#/components/schemas/Regulator" },
+          "glassRecyclingProcess": {
+            "$ref": "#/components/schemas/GlassRecyclingProcess"
+          },
+          "siteAddress": { "$ref": "#/components/schemas/PrnSiteAddress" }
+        },
+        "required": [
+          "accreditationNumber",
+          "accreditationYear",
+          "material",
+          "submittedToRegulator"
+        ]
+      },
+      "ExternalPrn": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/PrnStatus" },
+          "issuedByOrganisation": {
+            "$ref": "#/components/schemas/IssuedByOrganisation"
+          },
+          "issuedToOrganisation": {
+            "$ref": "#/components/schemas/IssuedToOrganisation"
+          },
+          "accreditation": { "$ref": "#/components/schemas/PrnAccreditation" },
+          "isDecemberWaste": { "type": "boolean" },
+          "isExport": { "type": "boolean" },
+          "obligationYear": { "type": "integer" },
+          "tonnageValue": { "type": "number" },
+          "issuerNotes": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "status",
+          "issuedByOrganisation",
+          "issuedToOrganisation",
+          "accreditation",
+          "isDecemberWaste",
+          "isExport",
+          "obligationYear",
+          "tonnageValue"
+        ]
+      },
+      "ExternalPrns": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/ExternalPrn" }
+      },
+      "ExternalPrnList": {
+        "type": "object",
+        "properties": {
+          "items": { "$ref": "#/components/schemas/ExternalPrns" },
+          "hasMore": { "type": "boolean" },
+          "nextCursor": { "type": "string" }
+        },
+        "required": ["items", "hasMore"]
+      },
       "registrationType": {
         "type": "string",
         "enum": ["REPROCESSOR_INPUT", "REPROCESSOR_OUTPUT", "EXPORTER"]
@@ -399,6 +537,539 @@
         "properties": { "scopes": { "$ref": "#/components/schemas/scopes" } },
         "required": ["scopes"]
       },
+      "ResolvedMaterial": {
+        "type": "string",
+        "enum": [
+          "aluminium",
+          "fibre",
+          "paper",
+          "plastic",
+          "steel",
+          "wood",
+          "glass_re_melt",
+          "glass_other"
+        ]
+      },
+      "AdminOverseasSiteRow": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "integer" },
+          "registrationNumber": { "type": "string" },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "orsId": { "type": "string" },
+          "packagingWasteCategory": {
+            "$ref": "#/components/schemas/ResolvedMaterial"
+          },
+          "destinationCountry": { "type": "string" },
+          "overseasReprocessorName": { "type": "string" },
+          "addressLine1": { "type": "string" },
+          "addressLine2": { "type": "string", "nullable": true },
+          "cityOrTown": { "type": "string" },
+          "stateProvinceOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": {
+            "type": "string",
+            "nullable": true,
+            "x-format": { "isoDate": true }
+          }
+        },
+        "required": [
+          "orgId",
+          "registrationNumber",
+          "accreditationNumber",
+          "orsId",
+          "packagingWasteCategory",
+          "destinationCountry",
+          "overseasReprocessorName",
+          "addressLine1",
+          "addressLine2",
+          "cityOrTown",
+          "stateProvinceOrRegion",
+          "postcode",
+          "coordinates",
+          "validFrom"
+        ]
+      },
+      "AdminOverseasSiteRows": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminOverseasSiteRow" }
+      },
+      "AdminOverseasSitesPagination": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalItems": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "hasNextPage": { "type": "boolean" },
+          "hasPreviousPage": { "type": "boolean" }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "totalItems",
+          "totalPages",
+          "hasNextPage",
+          "hasPreviousPage"
+        ]
+      },
+      "AdminOverseasSitesList": {
+        "type": "object",
+        "properties": {
+          "rows": { "$ref": "#/components/schemas/AdminOverseasSiteRows" },
+          "pagination": {
+            "$ref": "#/components/schemas/AdminOverseasSitesPagination"
+          }
+        },
+        "required": ["rows", "pagination"]
+      },
+      "PrnIssuedBy": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "position": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "AdminPrnRegulator": {
+        "type": "string",
+        "enum": ["ea", "nrw", "sepa", "niea"],
+        "nullable": true
+      },
+      "WasteProcessingType": {
+        "type": "string",
+        "enum": ["reprocessor", "exporter"]
+      },
+      "AdminPrn": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "issuedToOrganisation": {
+            "$ref": "#/components/schemas/IssuedToOrganisation"
+          },
+          "tonnage": { "type": "number" },
+          "material": { "$ref": "#/components/schemas/Material" },
+          "processToBeUsed": { "type": "string", "nullable": true },
+          "isDecemberWaste": { "type": "boolean" },
+          "obligationYear": { "type": "integer" },
+          "notes": { "type": "string", "nullable": true },
+          "issuedAt": { "type": "string", "format": "date", "nullable": true },
+          "issuedBy": { "$ref": "#/components/schemas/PrnIssuedBy" },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "accreditationYear": { "type": "integer" },
+          "submittedToRegulator": {
+            "$ref": "#/components/schemas/AdminPrnRegulator"
+          },
+          "wasteProcessingType": {
+            "$ref": "#/components/schemas/WasteProcessingType"
+          },
+          "organisationName": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date" },
+          "regulatorCancellable": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "prnNumber",
+          "status",
+          "issuedToOrganisation",
+          "tonnage",
+          "material",
+          "processToBeUsed",
+          "isDecemberWaste",
+          "obligationYear",
+          "notes",
+          "issuedAt",
+          "issuedBy",
+          "accreditationNumber",
+          "accreditationYear",
+          "submittedToRegulator",
+          "wasteProcessingType",
+          "organisationName",
+          "createdAt",
+          "regulatorCancellable"
+        ]
+      },
+      "AdminPrns": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminPrn" }
+      },
+      "AdminPrnList": {
+        "type": "object",
+        "properties": {
+          "items": { "$ref": "#/components/schemas/AdminPrns" },
+          "hasMore": { "type": "boolean" },
+          "nextCursor": { "type": "string" }
+        },
+        "required": ["items", "hasMore"]
+      },
+      "RawFormSubmissionData": { "type": "object" },
+      "StoredOrganisationFormSubmission": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "rawSubmissionData": {
+            "$ref": "#/components/schemas/RawFormSubmissionData"
+          }
+        },
+        "required": ["id"]
+      },
+      "StoredFormSubmission": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "rawSubmissionData": {
+            "$ref": "#/components/schemas/RawFormSubmissionData"
+          }
+        },
+        "required": ["id"]
+      },
+      "StoredFormSubmissions": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/StoredFormSubmission" }
+      },
+      "FormSubmissions": {
+        "type": "object",
+        "properties": {
+          "organisation": {
+            "$ref": "#/components/schemas/StoredOrganisationFormSubmission"
+          },
+          "registrations": {
+            "$ref": "#/components/schemas/StoredFormSubmissions"
+          },
+          "accreditations": {
+            "$ref": "#/components/schemas/StoredFormSubmissions"
+          }
+        },
+        "required": ["organisation", "registrations", "accreditations"]
+      },
+      "CurrentDefraOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" }
+        },
+        "required": ["id", "name"]
+      },
+      "UserOrganisationLinkedBy": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "id": { "type": "string" }
+        },
+        "required": ["email", "id"]
+      },
+      "LinkedEprOrganisation": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" },
+          "linkedBy": {
+            "$ref": "#/components/schemas/UserOrganisationLinkedBy"
+          },
+          "linkedAt": { "type": "string", "format": "date" }
+        },
+        "required": [
+          "id",
+          "name",
+          "orgId",
+          "referenceNumber",
+          "linkedBy",
+          "linkedAt"
+        ]
+      },
+      "UnlinkedEprOrganisation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "orgId": { "type": "number" },
+          "referenceNumber": { "type": "string" }
+        },
+        "required": ["id", "name", "orgId", "referenceNumber"]
+      },
+      "UnlinkedEprOrganisations": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/UnlinkedEprOrganisation" }
+      },
+      "UserOrganisationsByLink": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/CurrentDefraOrganisation"
+          },
+          "linked": { "$ref": "#/components/schemas/LinkedEprOrganisation" },
+          "unlinked": {
+            "$ref": "#/components/schemas/UnlinkedEprOrganisations"
+          }
+        },
+        "required": ["current", "linked", "unlinked"]
+      },
+      "UserOrganisations": {
+        "type": "object",
+        "properties": {
+          "organisations": {
+            "$ref": "#/components/schemas/UserOrganisationsByLink"
+          }
+        },
+        "required": ["organisations"]
+      },
+      "AccreditationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "cancelled", "rejected", "suspended"]
+      },
+      "AccreditationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "AccreditationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AccreditationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationAccreditation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/AccreditationStatusHistoryItems"
+          }
+        },
+        "required": ["id"]
+      },
+      "AdminOrganisationAccreditations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdminOrganisationAccreditation"
+        }
+      },
+      "BusinessType": {
+        "type": "string",
+        "enum": ["individual", "unincorporated", "partnership"]
+      },
+      "AdminOrganisationCompanyDetails": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "required": ["name"]
+      },
+      "AdminOrganisationFormSubmission": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "time": { "type": "string", "format": "date" }
+        },
+        "required": ["id", "time"]
+      },
+      "LinkedDefraOrganisationLinkedBy": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "x-format": { "email": true } },
+          "id": { "type": "string", "x-format": { "guid": true } }
+        },
+        "required": ["email", "id"]
+      },
+      "LinkedDefraOrganisation": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "string", "x-format": { "guid": true } },
+          "orgName": { "type": "string" },
+          "linkedAt": { "type": "string", "format": "date-time" },
+          "linkedBy": {
+            "$ref": "#/components/schemas/LinkedDefraOrganisationLinkedBy"
+          }
+        },
+        "required": ["orgId", "orgName", "linkedAt", "linkedBy"]
+      },
+      "AdminOrganisationManagementContact": { "type": "object" },
+      "AdminOrganisationPartnership": { "type": "object" },
+      "RegistrationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "cancelled", "rejected"]
+      },
+      "RegistrationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "RegistrationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RegistrationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationRegistration": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/RegistrationStatusHistoryItems"
+          }
+        },
+        "required": ["id"]
+      },
+      "AdminOrganisationRegistrations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AdminOrganisationRegistration"
+        }
+      },
+      "ReprocessingNation": {
+        "type": "string",
+        "enum": ["england", "wales", "scotland", "northern_ireland"]
+      },
+      "ReprocessingNations": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/ReprocessingNation" }
+      },
+      "OrganisationStatus": {
+        "type": "string",
+        "enum": ["created", "approved", "active", "rejected"]
+      },
+      "OrganisationStatusHistoryStatus": {
+        "type": "string",
+        "enum": [
+          "created",
+          "approved",
+          "cancelled",
+          "rejected",
+          "suspended",
+          "active"
+        ]
+      },
+      "OrganisationStatusHistoryItem": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "string" },
+          "status": {
+            "$ref": "#/components/schemas/OrganisationStatusHistoryStatus"
+          }
+        },
+        "required": ["updatedAt", "status"]
+      },
+      "OrganisationStatusHistoryItems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrganisationStatusHistoryItem"
+        }
+      },
+      "AdminOrganisationSubmitterContact": { "type": "object" },
+      "AdminOrganisationUser": { "type": "object" },
+      "AdminOrganisationUsers": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/AdminOrganisationUser" }
+      },
+      "WasteProcessingTypes": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/WasteProcessingType" }
+      },
+      "AdminOrganisation": {
+        "type": "object",
+        "properties": {
+          "accreditations": {
+            "$ref": "#/components/schemas/AdminOrganisationAccreditations"
+          },
+          "businessType": { "$ref": "#/components/schemas/BusinessType" },
+          "companyDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationCompanyDetails"
+          },
+          "formSubmission": {
+            "$ref": "#/components/schemas/AdminOrganisationFormSubmission"
+          },
+          "id": { "type": "string" },
+          "linkedDefraOrganisation": {
+            "$ref": "#/components/schemas/LinkedDefraOrganisation"
+          },
+          "managementContactDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationManagementContact"
+          },
+          "orgId": { "type": "integer" },
+          "partnership": {
+            "$ref": "#/components/schemas/AdminOrganisationPartnership"
+          },
+          "registrations": {
+            "$ref": "#/components/schemas/AdminOrganisationRegistrations"
+          },
+          "reprocessingNations": {
+            "$ref": "#/components/schemas/ReprocessingNations"
+          },
+          "schemaVersion": { "type": "number" },
+          "status": { "$ref": "#/components/schemas/OrganisationStatus" },
+          "statusHistory": {
+            "$ref": "#/components/schemas/OrganisationStatusHistoryItems"
+          },
+          "submittedToRegulator": { "$ref": "#/components/schemas/Regulator" },
+          "submitterContactDetails": {
+            "$ref": "#/components/schemas/AdminOrganisationSubmitterContact"
+          },
+          "users": { "$ref": "#/components/schemas/AdminOrganisationUsers" },
+          "version": { "type": "number" },
+          "wasteProcessingTypes": {
+            "$ref": "#/components/schemas/WasteProcessingTypes"
+          }
+        },
+        "required": ["id", "orgId", "version"]
+      },
+      "SystemLogActor": { "type": "object" },
+      "SystemLogEvent": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string" },
+          "subCategory": { "type": "string" },
+          "action": { "type": "string" }
+        },
+        "required": ["category", "subCategory", "action"]
+      },
+      "SystemLogContext": { "type": "object" },
+      "SystemLog": {
+        "type": "object",
+        "properties": {
+          "createdAt": { "type": "string", "format": "date" },
+          "createdBy": { "$ref": "#/components/schemas/SystemLogActor" },
+          "event": { "$ref": "#/components/schemas/SystemLogEvent" },
+          "context": { "$ref": "#/components/schemas/SystemLogContext" }
+        },
+        "required": ["createdAt", "createdBy", "event", "context"]
+      },
+      "SystemLogs": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/SystemLog" }
+      },
+      "SystemLogsSearchResponse": {
+        "type": "object",
+        "properties": {
+          "systemLogs": { "$ref": "#/components/schemas/SystemLogs" },
+          "hasNext": { "type": "boolean" },
+          "hasPrev": { "type": "boolean" },
+          "nextCursor": { "type": "string" },
+          "prevCursor": { "type": "string" }
+        },
+        "required": ["systemLogs", "hasNext", "hasPrev"]
+      },
       "Model19": {
         "type": "string",
         "enum": [
@@ -476,6 +1147,66 @@
           "nonDecemberAvailableAmount": { "type": "number" }
         },
         "required": ["amount", "availableAmount"]
+      },
+      "RegistrationServiceOverseasSite": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "integer" },
+          "registrationNumber": { "type": "string" },
+          "packagingWasteCategory": {
+            "$ref": "#/components/schemas/ResolvedMaterial"
+          },
+          "year": { "type": "integer" },
+          "applicationReference": { "type": "string", "nullable": true },
+          "applicationStatus": { "type": "string" },
+          "applicationCreatedAt": { "type": "string", "nullable": true },
+          "accreditationNumber": { "type": "string", "nullable": true },
+          "siteId": { "type": "integer" },
+          "orsId": { "type": "string", "nullable": true },
+          "selected": { "type": "boolean" },
+          "overseasReprocessorName": { "type": "string" },
+          "formattedAddress": { "type": "string", "nullable": true },
+          "destinationCountry": { "type": "string", "nullable": true },
+          "addressLine1": { "type": "string", "nullable": true },
+          "addressLine2": { "type": "string", "nullable": true },
+          "cityOrTown": { "type": "string", "nullable": true },
+          "coordinates": { "type": "string", "nullable": true }
+        },
+        "required": [
+          "orgId",
+          "registrationNumber",
+          "packagingWasteCategory",
+          "year",
+          "applicationReference",
+          "applicationStatus",
+          "applicationCreatedAt",
+          "accreditationNumber",
+          "siteId",
+          "orsId",
+          "selected",
+          "overseasReprocessorName",
+          "formattedAddress",
+          "destinationCountry",
+          "addressLine1",
+          "addressLine2",
+          "cityOrTown",
+          "coordinates"
+        ]
+      },
+      "RegistrationServiceOverseasSiteRows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RegistrationServiceOverseasSite"
+        }
+      },
+      "RegistrationServiceOverseasSites": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "$ref": "#/components/schemas/RegistrationServiceOverseasSiteRows"
+          }
+        },
+        "required": ["rows"]
       },
       "meta": {
         "type": "object",
@@ -637,6 +1368,43 @@
         },
         "required": ["generatedAt", "reportSubmissions"]
       },
+      "OrsImportStatusValue": {
+        "type": "string",
+        "enum": ["preprocessing", "processing", "completed", "failed"]
+      },
+      "OrsFileResultStatus": {
+        "type": "string",
+        "enum": ["success", "failure"]
+      },
+      "OrsImportFileResult": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "status": { "$ref": "#/components/schemas/OrsFileResultStatus" }
+        },
+        "required": ["status"]
+      },
+      "OrsImportFile": {
+        "type": "object",
+        "properties": {
+          "fileId": { "type": "string" },
+          "fileName": { "type": "string" },
+          "result": { "$ref": "#/components/schemas/OrsImportFileResult" }
+        },
+        "required": ["fileId", "fileName", "result"]
+      },
+      "OrsImportFiles": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/OrsImportFile" }
+      },
+      "OrsImportStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/OrsImportStatusValue" },
+          "files": { "$ref": "#/components/schemas/OrsImportFiles" }
+        },
+        "required": ["status", "files"]
+      },
       "Model30": {
         "type": "string",
         "enum": [
@@ -710,6 +1478,118 @@
           "messages": { "$ref": "#/components/schemas/messages" }
         },
         "required": ["approximateMessageCount", "messages"]
+      },
+      "SummaryLogUploadWindowType": {
+        "type": "string",
+        "enum": ["summaryLogUploadWindows"]
+      },
+      "SummaryLogUploadWindowStatus": {
+        "type": "string",
+        "enum": ["open", "closed"]
+      },
+      "SummaryLogUploadWindowClosedReason": {
+        "type": "string",
+        "enum": ["deadlinePassed"]
+      },
+      "SummaryLogUploadPeriod": {
+        "type": "object",
+        "properties": {
+          "to": { "type": "string", "x-format": { "isoDate": true } }
+        },
+        "required": ["to"]
+      },
+      "SummaryLogUploadWindowAttributes": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowClosedReason"
+          },
+          "period": { "$ref": "#/components/schemas/SummaryLogUploadPeriod" }
+        },
+        "required": ["status", "reason", "period"]
+      },
+      "RegistrationType": { "type": "string", "enum": ["registrations"] },
+      "RegistrationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/RegistrationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "RegistrationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/RegistrationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
+      "AccreditationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AccreditationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "AccreditationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "SummaryLogUploadWindowRelationships": {
+        "type": "object",
+        "properties": {
+          "registration": {
+            "$ref": "#/components/schemas/RegistrationRelationship"
+          },
+          "accreditation": {
+            "$ref": "#/components/schemas/AccreditationRelationship"
+          }
+        }
+      },
+      "SummaryLogUploadWindowLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindow": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/SummaryLogUploadWindowType" },
+          "id": { "type": "string" },
+          "attributes": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowAttributes"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowRelationships"
+          },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowLinks"
+          }
+        },
+        "required": ["type", "id", "attributes", "relationships", "links"]
+      },
+      "SummaryLogUploadWindowDocumentLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "SummaryLogUploadWindowDocument": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/SummaryLogUploadWindow" },
+          "links": {
+            "$ref": "#/components/schemas/SummaryLogUploadWindowDocumentLinks"
+          }
+        },
+        "required": ["data", "links"]
       },
       "events": {
         "type": "array",
@@ -1596,6 +2476,30 @@
         },
         "required": ["summaryLogUploads", "generatedAt"]
       },
+      "RegistrationOverseasSiteAddress": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "line1": { "type": "string" },
+          "line2": { "type": "string", "nullable": true },
+          "townOrCity": { "type": "string" },
+          "stateOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true }
+        },
+        "required": ["line1", "townOrCity"]
+      },
+      "registrationOrsId": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "address": {
+            "$ref": "#/components/schemas/RegistrationOverseasSiteAddress"
+          },
+          "coordinates": { "type": "string", "nullable": true }
+        },
+        "required": ["name", "country", "address", "coordinates"]
+      },
       "Model71": {
         "type": "string",
         "enum": [
@@ -1959,6 +2863,19 @@
         },
         "required": ["mode", "windowOpen"]
       },
+      "accreditationOrsId": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "address": {
+            "$ref": "#/components/schemas/RegistrationOverseasSiteAddress"
+          },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": { "type": "string", "format": "date", "nullable": true }
+        },
+        "required": ["name", "country", "address", "coordinates", "validFrom"]
+      },
       "summaryLog": {
         "type": "object",
         "properties": {
@@ -2236,6 +3153,38 @@
         },
         "required": ["name", "address", "country"]
       },
+      "OverseasSiteAddress": {
+        "type": "object",
+        "properties": {
+          "line1": { "type": "string" },
+          "line2": { "type": "string", "nullable": true },
+          "townOrCity": { "type": "string" },
+          "stateOrRegion": { "type": "string", "nullable": true },
+          "postcode": { "type": "string", "nullable": true }
+        },
+        "required": ["line1", "townOrCity"]
+      },
+      "OverseasSite": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "country": { "type": "string" },
+          "coordinates": { "type": "string", "nullable": true },
+          "validFrom": { "type": "string", "format": "date", "nullable": true },
+          "createdAt": { "type": "string", "format": "date" },
+          "updatedAt": { "type": "string", "format": "date" },
+          "id": { "type": "string" },
+          "address": { "$ref": "#/components/schemas/OverseasSiteAddress" }
+        },
+        "required": [
+          "name",
+          "country",
+          "createdAt",
+          "updatedAt",
+          "id",
+          "address"
+        ]
+      },
       "Model111": {
         "type": "string",
         "enum": ["created", "approved", "active", "rejected"]
@@ -2289,10 +3238,30 @@
           "data": { "$ref": "#/components/schemas/Model115" }
         }
       },
+      "OrganisationApplied": {
+        "type": "object",
+        "properties": {
+          "orgId": { "type": "number" },
+          "orgName": { "type": "string" },
+          "referenceNumber": { "type": "string" }
+        },
+        "required": ["orgId", "orgName", "referenceNumber"]
+      },
       "Model116": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
+      },
+      "OrsImportCreated": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "uploadId": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/OrsImportStatusValue" },
+          "uploadUrl": { "type": "string" },
+          "statusUrl": { "type": "string" }
+        },
+        "required": ["id", "uploadId", "status", "uploadUrl", "statusUrl"]
       },
       "Model117": {
         "type": "object",
@@ -2308,6 +3277,34 @@
           "acceptedAt": { "type": "string", "x-format": { "isoDate": true } },
           "obligationYear": { "type": "integer" }
         }
+      },
+      "PublicRegisterGenerationStatus": {
+        "type": "string",
+        "enum": ["generated"]
+      },
+      "GeneratePublicRegisterResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PublicRegisterGenerationStatus"
+          },
+          "downloadUrl": { "type": "string" },
+          "generatedAt": { "type": "string", "x-format": { "isoDate": true } },
+          "expiresAt": { "type": "string" }
+        },
+        "required": ["status", "downloadUrl", "generatedAt", "expiresAt"]
+      },
+      "AdminPrnCancelled": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "prnNumber": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/PrnStatusValue" },
+          "tonnage": { "type": "number" },
+          "obligationYear": { "type": "integer" },
+          "updatedAt": { "type": "string", "format": "date" }
+        },
+        "required": ["id", "status", "tonnage", "obligationYear", "updatedAt"]
       },
       "Model119": {
         "type": "object",
@@ -2336,6 +3333,23 @@
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
+      },
+      "SummaryLogUploadInitiated": {
+        "type": "object",
+        "properties": {
+          "summaryLogId": { "type": "string" },
+          "uploadId": { "type": "string" },
+          "uploadUrl": { "type": "string" },
+          "statusUrl": { "type": "string" }
+        },
+        "required": ["summaryLogId", "uploadId", "uploadUrl", "statusUrl"]
+      },
+      "RegistrationStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/RegistrationStatus" }
+        },
+        "required": ["status"]
       },
       "Model122": { "type": "string", "enum": ["submitting"] },
       "Model123": {
@@ -2385,6 +3399,13 @@
         "type": "object",
         "properties": { "form": { "$ref": "#/components/schemas/Model125" } },
         "required": ["form"]
+      },
+      "AccreditationStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/AccreditationStatus" }
+        },
+        "required": ["status"]
       },
       "Model127": {
         "type": "string",
@@ -2490,10 +3511,12 @@
         "operationId": "getHealth",
         "security": [],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Health" }
+              }
             }
           }
         }
@@ -2698,10 +3721,12 @@
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ExternalPrnList" }
+              }
             }
           }
         }
@@ -2829,10 +3854,14 @@
           }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverseasSitesList"
+                }
+              }
             }
           }
         }
@@ -2856,10 +3885,12 @@
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPrnList" }
+              }
             }
           }
         }
@@ -2870,10 +3901,12 @@
         "operationId": "getV1FormsubmissionsDocumentid",
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormSubmissions" }
+              }
             }
           }
         }
@@ -2883,10 +3916,12 @@
       "get": {
         "operationId": "getV1MeOrganisations",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserOrganisations" }
+              }
             }
           }
         }
@@ -2898,10 +3933,12 @@
         "tags": ["admin"],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminOrganisation" }
+              }
             }
           }
         }
@@ -2952,10 +3989,14 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemLogsSearchResponse"
+                }
+              }
             }
           }
         }
@@ -3023,10 +4064,14 @@
       "get": {
         "operationId": "getV1AdminRegistrationserviceOverseassites",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationServiceOverseasSites"
+                }
+              }
             }
           }
         }
@@ -3088,10 +4133,12 @@
       "get": {
         "operationId": "getV1OverseassitesImportsId",
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrsImportStatus" }
+              }
             }
           }
         }
@@ -3182,6 +4229,43 @@
                     { "$ref": "#/x-alt-definitions/Model28" },
                     { "$ref": "#/x-alt-definitions/Model37" }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/summary-log-upload-windows/{year}": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberSummaryloguploadwindowsYear",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
                 }
               }
             }
@@ -3514,10 +4598,19 @@
         ],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registrationOrsId": {
+                      "$ref": "#/components/schemas/registrationOrsId"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -3739,6 +4832,43 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Model86" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/summary-log-upload-window": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearSummaryloguploadwindow",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadWindowDocument"
+                }
               }
             }
           }
@@ -4185,10 +5315,19 @@
         ],
         "security": [{ "Bearer": [] }, { "Basic": [] }],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accreditationOrsId": {
+                      "$ref": "#/components/schemas/accreditationOrsId"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -4807,10 +5946,12 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OverseasSite" }
+              }
             }
           }
         }
@@ -4878,10 +6019,12 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrganisationApplied" }
+              }
             }
           }
         }
@@ -4912,10 +6055,12 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrsImportCreated" }
+              }
             }
           }
         }
@@ -4978,10 +6123,14 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratePublicRegisterResponse"
+                }
+              }
             }
           }
         }
@@ -5004,10 +6153,12 @@
         ],
         "tags": ["admin"],
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPrnCancelled" }
+              }
             }
           }
         }
@@ -5074,10 +6225,14 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadInitiated"
+                }
+              }
             }
           }
         }
@@ -5103,10 +6258,14 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStatusChange"
+                }
+              }
             }
           }
         }
@@ -5178,10 +6337,14 @@
           }
         },
         "responses": {
-          "default": {
-            "description": "Successful",
+          "201": {
+            "description": "Created",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryLogUploadInitiated"
+                }
+              }
             }
           }
         }
@@ -5249,10 +6412,14 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccreditationStatusChange"
+                }
+              }
             }
           }
         }
@@ -5801,10 +6968,12 @@
           }
         },
         "responses": {
-          "default": {
+          "200": {
             "description": "Successful",
             "content": {
-              "application/json": { "schema": { "type": "string" } }
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminOrganisation" }
+              }
             }
           }
         }

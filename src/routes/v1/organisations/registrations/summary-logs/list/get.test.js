@@ -17,7 +17,7 @@ import {
   createInMemorySummaryLogsRepository,
   summaryLogFactory
 } from '#summary-logs/test-support.js'
-import { SUMMARY_LOG_STATUS } from '#domain/summary-logs/status.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

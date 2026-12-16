@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#domain/summary-logs/table-schemas/exporter/received-loads-for-export.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#summary-logs/domain/table-schemas/exporter/received-loads-for-export.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import {
   accreditationsByYear,
   approvedStatusFrom,

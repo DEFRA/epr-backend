@@ -9,12 +9,10 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import {
-  failedPartOf,
-  jsonApiFailure,
-  unsupportedQuery
+  invalidRequestRefusal,
+  jsonApiFailure
 } from '#common/helpers/json-api.js'
 
-/** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 /** @import { Application, DecisionKey, OverseasSiteRecord } from '../repository/port.js' */
 
 export const RESOURCE_TYPE = 'overseasSiteMatchDecisions'
@@ -120,27 +118,6 @@ export const noDecision = () =>
     }
   ])
 
-/** @param {ValidationFailure} failure */
-const invalidKey = (failure) =>
-  jsonApiFailure(StatusCodes.BAD_REQUEST, [
-    {
-      code: 'invalid-path',
-      title: 'The path does not name a 2026 overseas site',
-      detail: failure.message
-    }
-  ])
-
-/**
- * Refuses a request that carries a query parameter, or whose path names no
- * 2026 overseas site.
- *
- * @param {unknown} _request
- * @param {unknown} _h
- * @param {ValidationFailure} failure
- * @returns {never}
- */
-export const refuseInvalidRequest = (_request, _h, failure) => {
-  throw failedPartOf(failure) === 'query'
-    ? unsupportedQuery(failure)
-    : invalidKey(failure)
-}
+export const refuseInvalidRequest = invalidRequestRefusal(
+  'The path does not name a 2026 overseas site'
+)

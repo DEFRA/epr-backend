@@ -4,12 +4,12 @@ import {
   VALIDATION_SEVERITY
 } from '#common/enums/validation.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { PROCESSING_TYPES } from '#domain/summary-logs/meta-fields.js'
-import { ROW_OUTCOME } from '#domain/summary-logs/table-schemas/validation-pipeline.js'
+import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { toSummaryLogFileId } from '#domain/summary-logs/ids.js'
-import { tableSchemasOf } from '#domain/summary-logs/table-schemas/index.js'
-import { DEFAULT_TEMPLATE_YEAR } from '#domain/summary-logs/template-year.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
+import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 
 /** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
 /** @import {WasteRecordType} from '#waste-records/index.js' */

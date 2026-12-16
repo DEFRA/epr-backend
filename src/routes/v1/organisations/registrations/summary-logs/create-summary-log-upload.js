@@ -6,12 +6,12 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { UploadsRepository } from '#domain/uploads/repository/port.js' */
-/** @import { SummaryLogId } from '#domain/summary-logs/ids.js' */
+/** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
 
 const FAILURE_MESSAGE = 'Failure initiating summary log upload'
 

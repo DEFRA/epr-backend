@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
 
-import { toSummaryLogFileId, toSummaryLogId } from '#domain/summary-logs/ids.js'
+import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
-} from '#domain/summary-logs/status.js'
+} from '#summary-logs/domain/status.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 

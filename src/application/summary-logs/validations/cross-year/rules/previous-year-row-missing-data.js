@@ -2,7 +2,7 @@ import { VALIDATION_CODE } from '#common/enums/validation.js'
 import {
   columnsMissingOnPreviousYearRow,
   LINKED_COLUMN_CHECK
-} from '#domain/summary-logs/linked-row.js'
+} from '#summary-logs/domain/linked-row.js'
 
 import {
   valueEnteredOnLinkedRow,
