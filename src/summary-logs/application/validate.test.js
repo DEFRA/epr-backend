@@ -388,10 +388,12 @@ describe('SummaryLogsValidator', () => {
   let served
 
   const serve = () =>
-    organisationReadRepository.findByOrganisationNumber.mockResolvedValue({
-      organisationNumber: FIXTURE_LEDGER.organisationNumber,
-      registrations: { [served.registrationNumber]: served.registration }
-    })
+    organisationReadRepository.findByOrganisationNumberInYear.mockResolvedValue(
+      {
+        organisationNumber: FIXTURE_LEDGER.organisationNumber,
+        registrations: { [served.registrationNumber]: served.registration }
+      }
+    )
 
   /**
    * The registration's accreditations: one for `year`, approved from
@@ -486,7 +488,7 @@ describe('SummaryLogsValidator', () => {
       })
     }
 
-    organisationReadRepository = { findByOrganisationNumber: vi.fn() }
+    organisationReadRepository = { findByOrganisationNumberInYear: vi.fn() }
     givenRegistration({
       id: 'reg-123',
       registrationNumber: 'REG12345',
@@ -819,7 +821,7 @@ describe('SummaryLogsValidator', () => {
   ])(
     'marks the summary log invalid when the read model does not serve its $missing',
     async ({ organisation, message }) => {
-      organisationReadRepository.findByOrganisationNumber.mockResolvedValue(
+      organisationReadRepository.findByOrganisationNumberInYear.mockResolvedValue(
         organisation
       )
 
@@ -847,17 +849,19 @@ describe('SummaryLogsValidator', () => {
 
   it('marks the summary log invalid when it has no registration number, rather than matching a record with none', async () => {
     delete summaryLog.registrationNumber
-    organisationReadRepository.findByOrganisationNumber.mockResolvedValue({
-      organisationNumber: '500123',
-      registrations: {
-        undefined: {
-          ...served.registration,
-          accreditations: {
-            2026: { status: { current: 'approved', timeline: [] } }
+    organisationReadRepository.findByOrganisationNumberInYear.mockResolvedValue(
+      {
+        organisationNumber: '500123',
+        registrations: {
+          undefined: {
+            ...served.registration,
+            accreditations: {
+              2026: { status: { current: 'approved', timeline: [] } }
+            }
           }
         }
       }
-    })
+    )
 
     await validateSummaryLog(summaryLogId, QUEUED_VERSION)
 
@@ -1265,7 +1269,7 @@ describe('SummaryLogsValidator', () => {
 
       // Should NOT fetch registration (Level 2 meta business validation skipped)
       expect(
-        organisationReadRepository.findByOrganisationNumber
+        organisationReadRepository.findByOrganisationNumberInYear
       ).not.toHaveBeenCalled()
 
       // Should have meta syntax error only
@@ -1343,7 +1347,7 @@ describe('SummaryLogsValidator', () => {
 
       // Should fetch registration (Level 2 ran)
       expect(
-        organisationReadRepository.findByOrganisationNumber
+        organisationReadRepository.findByOrganisationNumberInYear
       ).toHaveBeenCalled()
 
       // Should have data syntax errors

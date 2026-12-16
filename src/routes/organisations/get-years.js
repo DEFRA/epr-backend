@@ -33,7 +33,7 @@ export const organisationYearsGet = {
    */
   handler: async (request, h) => {
     const organisation =
-      await request.organisationReadRepository.findByOrganisationNumber(
+      await request.organisationReadRepository.findByOrganisationNumberInAllYears(
         request.params.organisationNumber
       )
     if (!organisation) {

@@ -205,7 +205,9 @@ const run = ({
       /** @type {{ accreditationNumber: string }} */ ledgerId
     ) => rowStatesByAccreditationNumber[ledgerId.accreditationNumber] ?? []
   }
-  const organisationReadRepository = { findAll: async () => organisations }
+  const organisationReadRepository = {
+    findAllInAllYears: async () => organisations
+  }
 
   return {
     logger,

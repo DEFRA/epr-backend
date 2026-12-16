@@ -79,7 +79,9 @@ const asReadOnce = (
 ) => ({
   organisationReadRepository: {
     ...organisationReadRepository,
-    findAll: readOnce(() => organisationReadRepository.findAll())
+    findAllInAllYears: readOnce(() =>
+      organisationReadRepository.findAllInAllYears()
+    )
   },
   reportsRepository: {
     ...reportsRepository,

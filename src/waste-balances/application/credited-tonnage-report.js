@@ -129,7 +129,7 @@ export const buildCreditedTonnageReport = async ({
 
   const [entries, organisations] = await Promise.all([
     ledgerRepository.findLatestSubmittedSummaryLogPerLedger(),
-    organisationReadRepository.findAll()
+    organisationReadRepository.findAllInAllYears()
   ])
 
   // Credits only exist for accredited partitions; registered-only entries

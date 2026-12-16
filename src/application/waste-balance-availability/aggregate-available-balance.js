@@ -23,7 +23,7 @@ export const aggregateAvailableBalance = async (
   year
 ) => {
   const accreditations = indexByLedger(
-    await organisationReadRepository.findAll({ year })
+    await organisationReadRepository.findAllInYear(year)
   )
 
   const latestEvents = await ledgerRepository.findLatestInLedgers(

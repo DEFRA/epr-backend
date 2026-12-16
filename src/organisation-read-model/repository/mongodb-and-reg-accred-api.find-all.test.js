@@ -41,7 +41,7 @@ describe('findAll', () => {
       logger
     })
 
-    const organisations = await repository.findAll()
+    const organisations = await repository.findAllInAllYears()
 
     expect(organisations.map(({ name }) => name)).toStrictEqual([
       'Zeta Recycling'

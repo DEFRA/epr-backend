@@ -41,9 +41,9 @@ export const registrationForSummaryLog = async (
     throw new Error('Summary log has no registration number')
   }
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInYear(
       organisationNumber,
-      { year }
+      year
     )
   if (!organisation) {
     throw Boom.notFound(

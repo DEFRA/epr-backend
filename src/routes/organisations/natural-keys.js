@@ -97,7 +97,7 @@ export async function findOrganisationReadModel({
   params: { organisationNumber }
 }) {
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInAllYears(
       organisationNumber
     )
   if (!organisation) {

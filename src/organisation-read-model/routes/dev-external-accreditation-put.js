@@ -52,7 +52,7 @@ const registrationOf = async (
   registrationNumber
 ) => {
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInAllYears(
       organisationNumber
     )
   return organisation?.registrations[registrationNumber] ?? null

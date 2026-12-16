@@ -177,7 +177,7 @@ describe('in-memory organisation read repository', () => {
       const repository = repositoryOf([buildReadOrganisation(), organisation])
 
       expect(
-        await repository.findByOrganisationNumber(
+        await repository.findByOrganisationNumberInAllYears(
           organisation.organisationNumber
         )
       ).toStrictEqual(organisation)
@@ -200,7 +200,7 @@ describe('in-memory organisation read repository', () => {
       const organisations = [held(), buildReadOrganisation()]
       const repository = repositoryOf(organisations)
 
-      expect(await repository.findAll()).toStrictEqual(organisations)
+      expect(await repository.findAllInAllYears()).toStrictEqual(organisations)
     })
   })
 
@@ -211,7 +211,9 @@ describe('in-memory organisation read repository', () => {
         method: 'findByOrganisationNumber',
         served: async (repository, organisationNumber) =>
           /** @type {Organisation} */ (
-            await repository.findByOrganisationNumber(organisationNumber)
+            await repository.findByOrganisationNumberInAllYears(
+              organisationNumber
+            )
           )
       },
       {
@@ -227,7 +229,7 @@ describe('in-memory organisation read repository', () => {
       },
       {
         method: 'findAll',
-        served: async (repository) => (await repository.findAll())[0]
+        served: async (repository) => (await repository.findAllInAllYears())[0]
       }
     ]
 
@@ -253,7 +255,9 @@ describe('in-memory organisation read repository', () => {
       held.name = 'Changed'
 
       expect(
-        await repository.findByOrganisationNumber(held.organisationNumber)
+        await repository.findByOrganisationNumberInAllYears(
+          held.organisationNumber
+        )
       ).toHaveProperty('name', 'ACME ltd')
     })
   })

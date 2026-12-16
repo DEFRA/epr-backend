@@ -329,7 +329,7 @@ export async function generateReportSubmissions(
   reportsRepository
 ) {
   const [organisations, allPeriodicReports] = await Promise.all([
-    organisationReadRepository.findAll(),
+    organisationReadRepository.findAllInAllYears(),
     reportsRepository.findAllPeriodicReports()
   ])
 
