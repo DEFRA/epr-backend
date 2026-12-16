@@ -26,7 +26,9 @@ export const testFindByOrganisationNumberBehaviour = (it) => {
       ])
 
       expect(
-        await repository.findByOrganisationNumber(nextSeedOrganisationNumber())
+        await repository.findByOrganisationNumberInAllYears(
+          nextSeedOrganisationNumber()
+        )
       ).toBeNull()
     })
 

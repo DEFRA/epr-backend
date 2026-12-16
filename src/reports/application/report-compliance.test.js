@@ -131,7 +131,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -161,7 +161,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -199,7 +199,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -240,7 +240,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -270,7 +270,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -300,7 +300,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -338,7 +338,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -375,7 +375,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -424,7 +424,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -460,7 +460,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -530,7 +530,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -566,7 +566,7 @@ describe('generateReportCompliance', () => {
 
     await laggingStores.settled()
     const result = await generateReportCompliance(
-      await orgs.repository().findAll(),
+      await orgs.repository().findAllInAllYears(),
       reportsRepo,
       toYear(2026)
     )
@@ -613,7 +613,7 @@ describe('generateReportCompliance', () => {
       generateReportCompliance(
         await createInMemoryOrganisationReadRepository([
           organisation
-        ])().findAll(),
+        ])().findAllInAllYears(),
         createInMemoryReportsRepository(undefined, laggingStores)(),
         toYear(2026)
       )

@@ -189,13 +189,13 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     const env = await createEnvironment()
     const insert = vi.spyOn(env.summaryLogsRepository, 'insert')
     const { organisationReadRepository } = env
-    const findByOrganisationNumber =
-      organisationReadRepository.findByOrganisationNumber
+    const findByOrganisationNumberInAllYears =
+      organisationReadRepository.findByOrganisationNumberInAllYears
     vi.spyOn(
       organisationReadRepository,
-      'findByOrganisationNumber'
+      'findByOrganisationNumberInAllYears'
     ).mockImplementation(async (...args) => {
-      const organisation = await findByOrganisationNumber(...args)
+      const organisation = await findByOrganisationNumberInAllYears(...args)
       for (const registration of Object.values(
         organisation?.registrations ?? {}
       )) {
@@ -272,7 +272,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
     const env = await createEnvironment()
     vi.spyOn(
       env.organisationReadRepository,
-      'findByOrganisationNumber'
+      'findByOrganisationNumberInAllYears'
     ).mockResolvedValue(null)
 
     const response = await submit(
@@ -415,13 +415,13 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
    */
   const withReadModelAccreditations = (env, accreditationsOf) => {
     const { organisationReadRepository } = env
-    const findByOrganisationNumber =
-      organisationReadRepository.findByOrganisationNumber
+    const findByOrganisationNumberInAllYears =
+      organisationReadRepository.findByOrganisationNumberInAllYears
     vi.spyOn(
       organisationReadRepository,
-      'findByOrganisationNumber'
+      'findByOrganisationNumberInAllYears'
     ).mockImplementation(async (...args) => {
-      const organisation = await findByOrganisationNumber(...args)
+      const organisation = await findByOrganisationNumberInAllYears(...args)
       assert(organisation)
       const registration =
         organisation.registrations[toRegistrationNumber('REG123')]

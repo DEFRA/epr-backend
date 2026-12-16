@@ -32,6 +32,8 @@ import { classificationContextOf } from '#waste-balances/application/read-model-
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
 /** @import { OrganisationReadRepositoryOptions } from './mongodb-and-reg-accred-api.js' */
+/** @import { OrganisationReadRepository } from './port.js' */
+/** @import { Organisation } from '#organisation-read-model/domain/model.js' */
 
 const { buildOrganisation } = createOrganisationBuilders()
 
@@ -660,7 +662,7 @@ describe('loading external accreditations', () => {
       await organisationReadRepositoryWith({ organisations: [] })
       const repository = await repositoryWith(mongoClient, options)
 
-      const organisations = await repository.findAll()
+      const organisations = await repository.findAllInAllYears()
 
       expect(organisations).toStrictEqual([])
       expect(requested).toStrictEqual([])
@@ -676,9 +678,10 @@ describe('loading external accreditations', () => {
       )
       const repository = await repositoryWith(mongoClient, options)
 
-      await repository.findByOrganisationNumber(stored.organisationNumber, {
-        year: toYear(2026)
-      })
+      await repository.findByOrganisationNumberInYear(
+        stored.organisationNumber,
+        toYear(2026)
+      )
 
       expect(requested).toStrictEqual([])
     })
@@ -695,19 +698,19 @@ describe('loading external accreditations', () => {
       })
       const repository = await repositoryWith(mongoClient, options)
 
-      await repository.findAll({ year: toYear(2026) })
+      await repository.findAllInYear(toYear(2026))
 
       expect(requested).toStrictEqual([])
     })
 
     it.for(
-      /** @type {[string, Year | undefined][]} */ ([
-        ['no year', undefined],
-        ['2027', toYear(2027)]
+      /** @type {[string, (repository: OrganisationReadRepository) => Promise<Organisation[]>][]} */ ([
+        ['all years', (repository) => repository.findAllInAllYears()],
+        ['2027', (repository) => repository.findAllInYear(toYear(2027))]
       ])
     )(
-      "requests every organisation's 2027 accreditations from Reg Accred at once in findAll, with %s",
-      async ([, year], { organisationReadRepositoryWith, mongoClient }) => {
+      "requests every organisation's 2027 accreditations from Reg Accred at once when finding all in %s",
+      async ([, findAll], { organisationReadRepositoryWith, mongoClient }) => {
         const stored = await storeReprocessorWithExternalAccreditation(
           organisationReadRepositoryWith
         )
@@ -716,7 +719,7 @@ describe('loading external accreditations', () => {
         })
         const repository = await repositoryWith(mongoClient, options)
 
-        const [organisation] = await repository.findAll({ year })
+        const [organisation] = await findAll(repository)
 
         expect(accreditationNumber2027(organisation)).toBe(
           REG_ACCRED_ACCREDITATION_NUMBER
@@ -747,7 +750,9 @@ describe('loading external accreditations', () => {
       )
       const repository = await repositoryWith(mongoClient, { regAccredApi })
 
-      await repository.findByOrganisationNumber(stored.organisationNumber)
+      await repository.findByOrganisationNumberInAllYears(
+        stored.organisationNumber
+      )
 
       expect(requested).toStrictEqual([])
     })
@@ -764,7 +769,7 @@ describe('loading external accreditations', () => {
       })
       const repository = await repositoryWith(mongoClient, { regAccredApi })
 
-      await repository.findAll()
+      await repository.findAllInAllYears()
 
       expect(requested).toStrictEqual([])
     })
@@ -782,7 +787,7 @@ describe('loading external accreditations', () => {
       })
       const repository = await repositoryWith(mongoClient, { regAccredApi })
 
-      const [organisation] = await repository.findAll()
+      const [organisation] = await repository.findAllInAllYears()
 
       expect(requested).toHaveLength(1)
       expect(accreditationNumber2027(organisation)).toBe(

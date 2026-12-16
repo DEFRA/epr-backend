@@ -138,7 +138,7 @@ describe('building the market insights export archive', () => {
   it('reads the register once and gives every builder the same reading', async () => {
     const organisationReadRepository = emptyOrganisationReadRepository()
     const reportsRepository = createInMemoryReportsRepository()()
-    const findAll = vi.spyOn(organisationReadRepository, 'findAll')
+    const findAll = vi.spyOn(organisationReadRepository, 'findAllInAllYears')
     const findReports = vi.spyOn(
       reportsRepository,
       'findPeriodicReportsForYear'

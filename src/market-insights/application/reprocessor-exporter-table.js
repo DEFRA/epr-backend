@@ -409,7 +409,7 @@ export const buildReprocessorExporterTable = async ({
   now
 }) => {
   const [organisations, periodicReports] = await Promise.all([
-    organisationReadRepository.findAll(),
+    organisationReadRepository.findAllInAllYears(),
     reportsRepository.findPeriodicReportsForYear({ year })
   ])
 

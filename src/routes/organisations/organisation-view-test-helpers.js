@@ -147,7 +147,7 @@ export const body = (response) => JSON.parse(response.payload)
 
 /**
  * A test server whose organisation read repository holds the organisations
- * given to `serve`, with `findByOrganisationNumber` spied on.
+ * given to `serve`, with its reads by organisation number spied on.
  */
 export const useViewServer = () => {
   let server
@@ -162,7 +162,8 @@ export const useViewServer = () => {
    */
   const serve = async (...organisations) => {
     const repository = createInMemoryOrganisationReadRepository(organisations)()
-    vi.spyOn(repository, 'findByOrganisationNumber')
+    vi.spyOn(repository, 'findByOrganisationNumberInAllYears')
+    vi.spyOn(repository, 'findByOrganisationNumberInYear')
     server = await createTestServer({
       repositories: { organisationReadRepository: () => repository }
     })

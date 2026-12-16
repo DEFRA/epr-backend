@@ -90,7 +90,7 @@ export const buildOutstandingReturnsTable = async ({
   now
 }) => {
   const [organisations, periodicReports] = await Promise.all([
-    organisationReadRepository.findAll(),
+    organisationReadRepository.findAllInAllYears(),
     reportsRepository.findPeriodicReportsForYear({ year })
   ])
   const outstanding = countOutstandingReturns({
