@@ -36,6 +36,7 @@ import {
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
+import { seedPrns } from '#packaging-recycling-notes/repository/contract/seed-prns.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import {
   buildLedgerEvent,
@@ -232,8 +233,11 @@ describe('PRN routes by natural key', () => {
    * @param {Omit<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote, 'id'>} prn
    */
   const seedPrn = async (prn) => {
-    const seeded = await packagingRecyclingNotesRepository.create(prn)
-    await server.laggingStores.settled()
+    const [seeded] = await seedPrns(
+      packagingRecyclingNotesRepository,
+      server.laggingStores,
+      prn
+    )
     return seeded
   }
 

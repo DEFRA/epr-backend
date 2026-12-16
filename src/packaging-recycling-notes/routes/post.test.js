@@ -210,7 +210,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     return call[0]
   }
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     laggingStores = createLaggingStores()
     packagingRecyclingNotesRepository =
       createInMemoryPackagingRecyclingNotesRepository(
@@ -219,9 +219,6 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         laggingStores
       )(createMockLogger())
     createSpy = vi.spyOn(packagingRecyclingNotesRepository, 'create')
-  })
-
-  beforeEach(async () => {
     vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
     ledgerRepository = seedStream()
     await useAccreditation()

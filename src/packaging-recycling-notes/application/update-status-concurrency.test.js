@@ -75,6 +75,7 @@ const LEDGER = {
   year: PRN_YEAR
 }
 const TONNAGE = 50
+const HELD_NUMBER = 'ER2600001'
 const RINGFENCED_AVAILABLE = 950
 const ISSUED_AMOUNT = 950
 
@@ -514,10 +515,8 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('rules on the accreditation against a read taken after the fold, not before it', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { laggingStores, prnRepository } =
+      prnRepositoryHolding(buildIssuableSeed())
 
     const seeded = createInMemoryLedgerRepository()()
     await seedClosingBalance(seeded, buildBalanceSeed())
@@ -540,6 +539,7 @@ describe('updatePrnStatus concurrency', () => {
       })
     ).rejects.toBeInstanceOf(AccreditationStatusError)
 
+    await laggingStores.settled()
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_AUTHORISATION)
     expect(await ledgerRepository.findLatestInLedger(LEDGER)).toMatchObject({
@@ -659,10 +659,8 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('refuses a discard whose creation event is already on the ledger but not yet projected', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildDraftSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { laggingStores, prnRepository } =
+      prnRepositoryHolding(buildDraftSeed())
 
     const ledgerRepository = createInMemoryLedgerRepository()()
     await seedClosingBalance(ledgerRepository, {
@@ -704,6 +702,7 @@ describe('updatePrnStatus concurrency', () => {
       })
     ).rejects.toBeInstanceOf(StatusConflictError)
 
+    await laggingStores.settled()
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.DRAFT)
   })
@@ -934,11 +933,13 @@ describe('updatePrnStatus concurrency', () => {
     },
     {
       transition: 'issue',
-      seed: () => ({ ...buildIssuableSeed(), prnNumber: 'ER2600001' }),
-      committedEvent: (/** @type {object} */ overrides) =>
+      seed: () => ({ ...buildIssuableSeed(), prnNumber: HELD_NUMBER }),
+      committedEvent: (
+        /** @type {Parameters<typeof buildPrnIssuedEvent>[0]} */ overrides
+      ) =>
         buildPrnIssuedEvent({
           ...overrides,
-          payload: { prnId: PRN_ID, amount: TONNAGE, prnNumber: 'ER2600001' }
+          payload: { prnId: PRN_ID, amount: TONNAGE, prnNumber: HELD_NUMBER }
         }),
       newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
       actor: PRN_ACTOR.SIGNATORY

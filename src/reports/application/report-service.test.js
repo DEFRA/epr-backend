@@ -20,7 +20,8 @@ import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
   buildAwaitingAcceptancePrn,
   underAccreditation,
-  createInMemoryPackagingRecyclingNotesRepository
+  createInMemoryPackagingRecyclingNotesRepository,
+  seedPrns
 } from '#packaging-recycling-notes/test-support.js'
 import {
   fetchOrGenerateReportForPeriod,
@@ -187,10 +188,7 @@ const seedPrnRepo = async (...prns) => {
     [],
     laggingStores
   )(/** @type {any} */ (null))
-  for (const prn of prns) {
-    await prnRepo.create(prn)
-  }
-  await laggingStores.settled()
+  await seedPrns(prnRepo, laggingStores, ...prns)
   return prnRepo
 }
 

@@ -1038,13 +1038,22 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     describe('through the lifecycle', () => {
+      let requested = false
+
+      beforeEach(() => {
+        requested = false
+      })
+
       /**
        * Requests the transition, some time after any request before it.
        *
        * @param {string} status
        */
       const transitionTo = async (status) => {
-        await laggingStores.timePassesBetweenRequests()
+        if (requested) {
+          await laggingStores.timePassesBetweenRequests()
+        }
+        requested = true
         const response = await server.inject({
           method: 'POST',
           url: `${prns}/${prnId}/status`,
