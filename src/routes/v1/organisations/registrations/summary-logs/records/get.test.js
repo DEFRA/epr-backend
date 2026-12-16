@@ -10,7 +10,8 @@ import {
 } from '#summary-logs/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import {
   buildDataFieldColumns,
@@ -26,7 +27,6 @@ import {
   buildReadOrganisation
 } from '#organisation-read-model/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber
@@ -104,7 +104,9 @@ const createServer = async ({
   const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
     createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     {
       ...DEFAULT_LEDGER_ID,
       organisationNumber: organisation.organisationNumber,
@@ -112,7 +114,7 @@ const createServer = async ({
       accreditationNumber
     },
     rows,
-    toSummaryLogFileId(FILE_ID)
+    FILE_ID
   )
 
   const summaryLogsRepository =
@@ -278,16 +280,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
     const before = await download()
 
     organisation.registrations[REGISTRATION_NUMBER].material = 'wood'
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      server.laggingStores,
       {
         ...DEFAULT_LEDGER_ID,
         registrationNumber: toRegistrationNumber('REG-other'),
         accreditationNumber: null
       },
       [receivedRowState({ data: { A_KEY_ADDED_LATER: 'x' } })],
-      toSummaryLogFileId('file-other')
+      'file-other'
     )
-    await server.laggingStores.settled()
 
     const after = await download()
 

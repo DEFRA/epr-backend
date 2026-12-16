@@ -181,7 +181,8 @@ describe('Validation saves what submission will commit', () => {
     expect(pending.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
     // Assumes the redelivery reads a secondary that has caught up with the rows
-    // the first attempt wrote. One that has not would let the retry succeed.
+    // the first attempt wrote. Production does not wait for that, and a retry
+    // that misses these rows succeeds.
     await env.server.laggingStores.timePassesBetweenRequests()
     await expect(
       env.redeliverValidation(toSummaryLogId('sl-retried'))
