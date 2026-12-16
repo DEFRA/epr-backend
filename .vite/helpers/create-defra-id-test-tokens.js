@@ -121,23 +121,23 @@ export const generateValidTokenWith = (overrides = {}) =>
     ...overrides
   })
 
-const generateDefraIdTokenWithWrongSignature = () => {
-  // Generate a different key pair to create an invalid signature
-  // @ts-ignore - @types/node is missing generateKeyPairSync overloads for jwk format
-  const wrongKeyPair = generateKeyPairSync('rsa', {
-    modulusLength: 2048,
-    publicKeyEncoding: {
-      type: 'spki',
-      format: 'jwk'
-    },
-    privateKeyEncoding: {
-      type: 'pkcs8',
-      format: 'pem'
-    }
-  })
+// Generate a different key pair to create an invalid signature
+// @ts-ignore - @types/node is missing generateKeyPairSync overloads for jwk format
+const wrongKeyPair = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: {
+    type: 'spki',
+    format: 'jwk'
+  },
+  privateKeyEncoding: {
+    type: 'pkcs8',
+    format: 'pem'
+  }
+})
 
+const generateDefraIdTokenWithWrongSignature = () => {
   const mockDefraIdToken = Jwt.token.generate(
-    userPresentInOrg1DefraIdTokenPayload,
+    { ...userPresentInOrg1DefraIdTokenPayload, ...validFromNow() },
     { key: wrongKeyPair.privateKey, algorithm: 'RS256' },
     validGenerateTokenOptions
   )
@@ -149,6 +149,7 @@ const generateDefraIdTokenWithWrongAudience = () => {
   const mockDefraIdToken = Jwt.token.generate(
     {
       ...userPresentInOrg1DefraIdTokenPayload,
+      ...validFromNow(),
       aud: 'random-wrong-audience'
     },
     validJwtSecretObject,
@@ -162,6 +163,7 @@ const generateDefraIdTokenWithWrongIssuer = () => {
   const mockDefraIdToken = Jwt.token.generate(
     {
       ...userPresentInOrg1DefraIdTokenPayload,
+      ...validFromNow(),
       iss: `https://wrong-issuer.com/v2.0`
     },
     validJwtSecretObject,
@@ -175,6 +177,7 @@ const generateDefraIdTokenForUnknownButAuthorisedUser = () => {
   const mockDefraIdToken = Jwt.token.generate(
     {
       ...userPresentInOrg1DefraIdTokenPayload,
+      ...validFromNow(),
       id: 'unknownId',
       email: 'unknown.email@example.com'
     },
@@ -189,6 +192,7 @@ const generateDefraIdTokenForUnauthorisedUser = () => {
   const mockDefraIdToken = Jwt.token.generate(
     {
       ...userPresentInOrg1DefraIdTokenPayload,
+      ...validFromNow(),
       id: 'unknownId',
       email: 'unknown.email@example.com',
       currentRelationshipId: DEFRA_TOKEN_SECOND_RELATIONSHIP_ID,
@@ -210,6 +214,7 @@ const generateDefraIdTokenWithoutRelationship = () => {
   const mockDefraIdToken = Jwt.token.generate(
     {
       ...restPayload,
+      ...validFromNow(),
       iss: `https://wrong-issuer.com/v2.0`
     },
     validJwtSecretObject,
@@ -223,14 +228,28 @@ export const defraIdMockAuthTokens = {
   get validToken() {
     return generateValidTokenWith()
   },
-  absentUserToken: generateValidDefraIdToken(
-    userAbsentInOrg1DefraIdTokenPayload
-  ),
-  wrongSignatureToken: generateDefraIdTokenWithWrongSignature(),
-  wrongIssuerToken: generateDefraIdTokenWithWrongIssuer(),
-  wrongAudienceToken: generateDefraIdTokenWithWrongAudience(),
-  missingRelationshipToken: generateDefraIdTokenWithoutRelationship(),
-  unknownUnauthorisedUserToken: generateDefraIdTokenForUnauthorisedUser(),
-  unknownButAuthorisedUserToken:
-    generateDefraIdTokenForUnknownButAuthorisedUser()
+  get absentUserToken() {
+    return generateValidDefraIdToken({
+      ...userAbsentInOrg1DefraIdTokenPayload,
+      ...validFromNow()
+    })
+  },
+  get wrongSignatureToken() {
+    return generateDefraIdTokenWithWrongSignature()
+  },
+  get wrongIssuerToken() {
+    return generateDefraIdTokenWithWrongIssuer()
+  },
+  get wrongAudienceToken() {
+    return generateDefraIdTokenWithWrongAudience()
+  },
+  get missingRelationshipToken() {
+    return generateDefraIdTokenWithoutRelationship()
+  },
+  get unknownUnauthorisedUserToken() {
+    return generateDefraIdTokenForUnauthorisedUser()
+  },
+  get unknownButAuthorisedUserToken() {
+    return generateDefraIdTokenForUnknownButAuthorisedUser()
+  }
 }
