@@ -280,12 +280,18 @@ describe('table-schemas', () => {
       ).toThrow()
     })
 
-    it.each(Object.values(PROCESSING_TYPES))(
-      'has a 2027 %s template accepting only version 2027.02',
-      (processingType) => {
+    it.each([
+      [PROCESSING_TYPES.EXPORTER, 2027.03],
+      [PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY, 2027.02],
+      [PROCESSING_TYPES.REPROCESSOR_INPUT, 2027.03],
+      [PROCESSING_TYPES.REPROCESSOR_OUTPUT, 2027.03],
+      [PROCESSING_TYPES.REPROCESSOR_REGISTERED_ONLY, 2027.02]
+    ])(
+      'has a 2027 %s template accepting versions 2027.02 to %s',
+      (processingType, maxVersion) => {
         expect(getTemplate(toYear(2027), processingType)).toMatchObject({
           minVersion: 2027.02,
-          maxVersion: 2027.02
+          maxVersion
         })
       }
     )
@@ -361,16 +367,16 @@ describe('table-schemas', () => {
       })
     })
 
-    it('accepts version 2027.02 for 2027', () => {
-      expect(check(2027.02, toYear(2027))).toBeNull()
+    it.each([2027.02, 2027.03])('accepts version %s for 2027', (version) => {
+      expect(check(version, toYear(2027))).toBeNull()
     })
 
-    it.each([2027.03, 2027.1])(
+    it.each([2027.04, 2027.1])(
       'rejects version %s for 2027 with the maximum',
       (version) => {
         expect(check(version, toYear(2027))).toEqual({
           error: 'number.max',
-          context: { limit: 2027.02 }
+          context: { limit: 2027.03 }
         })
       }
     )
