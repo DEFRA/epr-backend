@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from '#test/create-test-server.js'
@@ -15,7 +16,8 @@ import {
 import { createInMemoryLedgerRepository } from '#waste-balances/repository/ledger-inmemory.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  buildSummaryLogRowStateEntry
+  buildSummaryLogRowStateEntry,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
 import {
@@ -26,7 +28,6 @@ import {
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { creditedTonnageGetPath } from './credited-tonnage-get.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 const SUMMARY_LOG_ID = 'sl-credited-1'
 
@@ -81,9 +82,12 @@ const serverWithFebruarySubmission = async ({
   organisationReadRepository,
   ledgerId
 }) => {
+  const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     ledgerId,
     [
       buildSummaryLogRowStateEntry({
@@ -114,7 +118,7 @@ const serverWithFebruarySubmission = async ({
         }
       })
     ],
-    toSummaryLogFileId(SUMMARY_LOG_ID)
+    SUMMARY_LOG_ID
   )
 
   const ledgerRepository = createInMemoryLedgerRepository([
@@ -128,6 +132,7 @@ const serverWithFebruarySubmission = async ({
   ])()
 
   return createTestServer({
+    laggingStores,
     repositories: {
       organisationReadRepository,
       ledgerRepository,

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   coerceForExport,
   streamCsvExport,
@@ -18,7 +19,8 @@ import {
 } from '#waste-balances/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  DEFAULT_YEAR
+  DEFAULT_YEAR,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { toYear } from '#common/helpers/dates/year.js'
@@ -272,10 +274,13 @@ const buildDeps = async ({
     /** @type {LedgerEvent[]} */ (ledgerEvents)
   )()
 
+  const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
   for (const seed of seeds) {
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       ledgerIdOf(seed),
       seed.rows ?? [],
       seed.summaryLogId ?? DEFAULT_SUMMARY_LOG_FILE_ID

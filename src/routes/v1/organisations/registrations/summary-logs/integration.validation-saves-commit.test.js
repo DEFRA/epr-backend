@@ -180,6 +180,9 @@ describe('Validation saves what submission will commit', () => {
     assert(pending)
     expect(pending.summaryLog.status).toBe(SUMMARY_LOG_STATUS.VALIDATING)
 
+    // Assumes the redelivery reads a secondary that has caught up with the rows
+    // the first attempt wrote. One that has not would let the retry succeed.
+    await env.server.laggingStores.timePassesBetweenRequests()
     await expect(
       env.redeliverValidation(toSummaryLogId('sl-retried'))
     ).rejects.toBeInstanceOf(PermanentError)

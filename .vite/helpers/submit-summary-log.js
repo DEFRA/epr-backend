@@ -46,8 +46,10 @@ export const emptySummaryLogStores = () => {
     laggingStores,
     summaryLogsRepository:
       createInMemorySummaryLogsRepository(laggingStores)(createMockLogger()),
-    summaryLogRowStatesRepository:
-      createInMemorySummaryLogRowStatesRepository()()
+    summaryLogRowStatesRepository: createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )()
   }
 }
 

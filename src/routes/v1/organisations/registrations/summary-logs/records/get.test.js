@@ -101,8 +101,9 @@ const createServer = async ({
     }
   })
 
+  const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
   await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
     {
       ...DEFAULT_LEDGER_ID,
@@ -114,7 +115,6 @@ const createServer = async ({
     toSummaryLogFileId(FILE_ID)
   )
 
-  const laggingStores = createLaggingStores()
   const summaryLogsRepository =
     createInMemorySummaryLogsRepository(laggingStores)(createMockLogger())
   for (const { id, summaryLog } of summaryLogs) {

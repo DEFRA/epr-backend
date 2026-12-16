@@ -185,7 +185,7 @@ const buildTestOrg = (organisationId, registrationId) => {
  * SUBMITTING summary log, and returns everything needed to invoke and assert.
  *
  * @param {object} options
- * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs and reports repositories
+ * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs, row states and reports repositories
  * @param {import('#reports/repository/port.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
  * @param {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
@@ -294,8 +294,10 @@ const setupSubmit = async ({
     logger,
     summaryLogsRepository,
     organisationReadRepository,
-    summaryLogRowStatesRepository:
-      createInMemorySummaryLogRowStatesRepository()(),
+    summaryLogRowStatesRepository: createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )(),
     ledgerRepository,
     wasteBalanceService: createWasteBalanceService(ledgerRepository),
     summaryLogExtractor,
@@ -480,6 +482,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       submittingVersion,
       deps
     )
+    await laggingStores.settled()
 
     const rowStates = await summaryLogRowStatesForLedger({
       ...reportKey,
@@ -742,13 +745,15 @@ describe('submitSummaryLog row-state numbers', () => {
         submittingVersion,
         summaryLog,
         organisation,
-        reportKey
+        reportKey,
+        laggingStores
       } = await setupSubmit({
         accreditationId,
         accreditationNumber
       })
 
       await submitSummaryLog(summaryLogId, submittingVersion, deps)
+      await laggingStores.settled()
 
       const rowStates =
         await deps.summaryLogRowStatesRepository.findRowStatesForSummaryLogFile(
@@ -775,12 +780,19 @@ describe('submitSummaryLog row-state numbers', () => {
 describe('submitSummaryLog for an accreditation held outside epr-backend', () => {
   /** @param {boolean} accreditationHeldExternally */
   const submitAndRead = async (accreditationHeldExternally) => {
-    const { deps, summaryLogId, submittingVersion, summaryLog, reportKey } =
-      await setupSubmit({
-        accreditationHeldExternally
-      })
+    const {
+      deps,
+      summaryLogId,
+      submittingVersion,
+      summaryLog,
+      reportKey,
+      laggingStores
+    } = await setupSubmit({
+      accreditationHeldExternally
+    })
 
     await submitSummaryLog(summaryLogId, submittingVersion, deps)
+    await laggingStores.settled()
 
     const balance = await deps.wasteBalanceService.currentBalance({
       organisationNumber: reportKey.organisationNumber,

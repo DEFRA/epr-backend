@@ -318,7 +318,7 @@ describe('Submission and placeholder tests', () => {
       // so both paths must share one ledger and one row-state repository.
       ledgerRepository = createInMemoryLedgerRepository()()
       summaryLogRowStatesRepository =
-        createInMemorySummaryLogRowStatesRepository()()
+        createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
       const organisationReadRepository =
         createInMemoryOrganisationReadRepository([
           servedTestReadOrganisation({
@@ -692,7 +692,10 @@ describe('Submission and placeholder tests', () => {
         summaryLogsRepository: testSummaryLogsRepository,
         organisationReadRepository,
         summaryLogRowStatesRepository:
-          createInMemorySummaryLogRowStatesRepository()(),
+          createInMemorySummaryLogRowStatesRepository(
+            undefined,
+            laggingStores
+          )(),
         ledgerRepository: createInMemoryLedgerRepository()(),
         summaryLogExtractor,
         logger: mockLogger,

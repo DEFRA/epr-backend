@@ -3,13 +3,16 @@ import { describe, beforeEach, expect } from 'vitest'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  anotherOrganisationNumber
+  anotherOrganisationNumber,
+  seedSummaryLogRowStates
 } from '../test-data.js'
 import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const REGISTERED_ONLY = { ...DEFAULT_LEDGER_ID, accreditationNumber: null }
 const OTHER_ACCREDITATION = {
@@ -28,10 +31,20 @@ const OTHER_REGISTRATION = {
 export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
   describe('findRowStatesForSummaryLogFile', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     /**
      * @param {string} fileId
@@ -49,7 +62,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns every row state of the submission', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1' }),
@@ -69,7 +84,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns the full row state, carrying the partition that wrote it', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         REGISTERED_ONLY,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'file-1'
@@ -89,7 +106,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns the rows of whichever partition wrote them without being told which', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         OTHER_ACCREDITATION,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'file-1'
@@ -104,7 +123,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns an empty list for that file id under a different registration', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'file-1'
@@ -114,7 +135,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns an empty list for that file id under a different organisation', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'file-1'
@@ -124,14 +147,18 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns the rows of an earlier submission, not only the latest', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 1 } })
         ],
         'file-old'
       )
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 2 } })
@@ -147,14 +174,18 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
 
     it('returns a copy that a later write to the same row does not change', async () => {
       const entry = buildSummaryLogRowStateEntry({ rowId: 'row-1' })
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [entry],
         'file-1'
       )
 
       const [rowState] = await find('file-1')
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [entry],
         'file-2'
@@ -164,7 +195,9 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
     })
 
     it('returns a copy, so changing it does not change what is stored', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'file-1'
