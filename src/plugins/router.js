@@ -4,7 +4,6 @@ import * as meRoutes from '#routes/v1/me/index.js'
 import * as devRoutes from '#routes/v1/dev/index.js'
 import * as wasteBalanceRoutes from '#waste-balances/routes/index.js'
 import { wasteBalanceRoutesByNaturalKey } from '#waste-balances/routes/by-natural-key.js'
-import { generateLatestPublicRegister } from '#public-register/index.js'
 import * as tonnageMonitoringRoutes from '#routes/v1/tonnage-monitoring/index.js'
 import * as wasteBalanceAvailabilityRoutes from '#routes/v1/waste-balance-availability/index.js'
 import * as marketInsightsRoutes from '#market-insights/routes/index.js'
@@ -35,7 +34,6 @@ const router = {
         ...Object.values(organisationViewRoutes),
         ...Object.values(wasteBalanceRoutes),
         ...wasteBalanceRoutesByNaturalKey,
-        generateLatestPublicRegister,
         ...Object.values(tonnageMonitoringRoutes),
         ...Object.values(wasteBalanceAvailabilityRoutes),
         ...Object.values(linkedOrganisationsRoutes),
