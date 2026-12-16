@@ -5,7 +5,12 @@ import WorkbookXform from 'exceljs/lib/xlsx/xform/book/workbook-xform.js'
 import RelationshipsXform from 'exceljs/lib/xlsx/xform/core/relationships-xform.js'
 import SharedStringsXform from 'exceljs/lib/xlsx/xform/strings/shared-strings-xform.js'
 import StylesXform from 'exceljs/lib/xlsx/xform/style/styles-xform.js'
+import {
+  extractCellValue,
+  isCellEmpty
+} from '#common/helpers/spreadsheet/cell-extractor.js'
 import { columnNumberToLetter } from '#common/helpers/spreadsheet/columns.js'
+import { SpreadsheetValidationError } from '#common/helpers/spreadsheet/spreadsheet-validation-error.js'
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 import {
   DATA_PREFIX,
@@ -13,32 +18,9 @@ import {
   SKIP_COLUMN,
   SKIP_EXAMPLE_ROW_TEXT
 } from '#summary-logs/domain/markers.js'
-import { extractCellValue, isCellEmpty } from './cell-extractor.js'
 
 /** @typedef {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog} ParsedSummaryLog */
 /** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogParser} SummaryLogParser */
-
-/**
- * Error thrown when spreadsheet structure validation fails.
- * This allows callers to distinguish structural issues from other errors.
- */
-export class SpreadsheetValidationError extends Error {
-  /**
-   * @param {string} message - Error message
-   * @param {string} [code] - Validation code for i18n/translation on the client side
-   * @param {ErrorOptions} [options] - Standard Error options (e.g. `{ cause }`)
-   */
-  constructor(
-    message,
-    code = VALIDATION_CODE.SPREADSHEET_INVALID_ERROR,
-    options = {}
-  ) {
-    super(message, options)
-    this.name = 'SpreadsheetValidationError'
-    /** @type {string} */
-    this.code = code
-  }
-}
 
 /**
  * Error message thrown by exceljs when it dereferences a missing XML
@@ -631,9 +613,6 @@ const assertWorksheetColumnsWithinLimit = (worksheet, row, max) => {
     assertColumnWithinLimit(worksheet.name, colNumber, max)
   })
 }
-
-// Exported for testing - allows direct unit testing of cell value extraction
-export { extractCellValue } from './cell-extractor.js'
 
 /**
  * @typedef {Object} ParseOptions

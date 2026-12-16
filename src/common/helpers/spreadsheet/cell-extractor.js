@@ -90,7 +90,6 @@ export const extractCellValue = (cellValue) => {
 
 /**
  * Checks if a cell value is considered empty.
- * Used for phantom column detection.
  */
 export const isCellEmpty = (cellValue) => {
   const value = extractCellValue(cellValue)
