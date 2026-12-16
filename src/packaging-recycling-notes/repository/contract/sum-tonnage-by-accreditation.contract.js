@@ -10,6 +10,7 @@ import {
   buildDraftPrn,
   underAccreditation
 } from './test-data.js'
+import { seedPrns } from './seed-prns.js'
 
 /** @import { AccreditationNumbers, AccreditationTonnage, PackagingRecyclingNotesRepository as PrnRepository } from '../port.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -37,31 +38,33 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
   describe('sumTonnageByAccreditation', () => {
     /** @type {PrnRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: PrnRepository }} */ { prnRepository }
+        /** @type {{ prnRepository: PrnRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
+        }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
     it('totals an accreditation’s tonnage by current status', async () => {
       const accreditation = buildAccreditationKeys()
-      await repository.create(
-        buildDraftPrn(underAccreditation(accreditation, { tonnage: 10 }))
-      )
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
+        buildDraftPrn(underAccreditation(accreditation, { tonnage: 10 })),
         buildAwaitingAcceptancePrn(
           underAccreditation(accreditation, { tonnage: 20 })
-        )
-      )
-      await repository.create(
+        ),
         buildAwaitingAcceptancePrn(
           underAccreditation(accreditation, { tonnage: 30 })
-        )
-      )
-      await repository.create(
+        ),
         buildCancelledPrn(underAccreditation(accreditation, { tonnage: 40 }))
       )
 
@@ -84,10 +87,10 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
 
     it('leaves out PRNs in an excluded status', async () => {
       const accreditation = buildAccreditationKeys()
-      await repository.create(
-        buildDraftPrn(underAccreditation(accreditation, { tonnage: 10 }))
-      )
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
+        buildDraftPrn(underAccreditation(accreditation, { tonnage: 10 })),
         buildDeletedPrn(underAccreditation(accreditation, { tonnage: 99 }))
       )
 
@@ -100,7 +103,9 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
 
     it('omits an accreditation whose PRNs are all excluded', async () => {
       const accreditation = buildAccreditationKeys()
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
         buildDeletedPrn(underAccreditation(accreditation, { tonnage: 99 }))
       )
 
@@ -112,10 +117,10 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
     it('keeps accreditations apart', async () => {
       const first = buildAccreditationKeys()
       const second = buildAccreditationKeys()
-      await repository.create(
-        buildDraftPrn(underAccreditation(first, { tonnage: 10 }))
-      )
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
+        buildDraftPrn(underAccreditation(first, { tonnage: 10 })),
         buildDraftPrn(underAccreditation(second, { tonnage: 20 }))
       )
 
@@ -132,7 +137,9 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
     it('names the year of the accreditation the PRNs were raised under', async () => {
       const accreditation = buildAccreditationKeys()
       const nextYear = toYear(PRN_YEAR + 1)
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
         buildDraftPrn(
           underAccreditation(
             { ...accreditation, year: nextYear },
@@ -152,7 +159,9 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
 
     it('keys on numbers, not on the names a PRN snapshots', async () => {
       const accreditation = buildAccreditationKeys()
-      await repository.create(
+      await seedPrns(
+        repository,
+        laggingStores,
         buildDraftPrn(
           underAccreditation(accreditation, {
             organisation: {
@@ -161,9 +170,7 @@ export const testSumTonnageByAccreditationBehaviour = (it) => {
             },
             tonnage: 10
           })
-        )
-      )
-      await repository.create(
+        ),
         buildDraftPrn(
           underAccreditation(accreditation, {
             organisation: {

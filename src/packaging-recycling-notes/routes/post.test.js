@@ -16,6 +16,7 @@ import {
 import { StatusCodes } from 'http-status-codes'
 
 import { createTestServer } from '#test/create-test-server.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { partialMock } from '#test/type-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -41,6 +42,7 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
 const { buildOrganisation } = createOrganisationBuilders()
 
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import { MockInstance } from 'vitest' */
 /** @import { Material } from '#domain/organisations/model.js' */
 /** @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js' */
@@ -116,6 +118,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   let server
   /** @type {PackagingRecyclingNotesRepository} */
   let packagingRecyclingNotesRepository
+  /** @type {LaggingStores} */
+  let laggingStores
   /** @type {MockInstance<PackagingRecyclingNotesRepository['create']>} */
   let createSpy
   /** @type {WasteBalanceLedgerRepository} */
@@ -181,6 +185,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
     await server?.stop()
     server = await createTestServer({
+      laggingStores,
       repositories: {
         packagingRecyclingNotesRepository: () =>
           packagingRecyclingNotesRepository,
@@ -206,8 +211,13 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   }
 
   beforeAll(async () => {
+    laggingStores = createLaggingStores()
     packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
+      createInMemoryPackagingRecyclingNotesRepository(
+        [],
+        [],
+        laggingStores
+      )(createMockLogger())
     createSpy = vi.spyOn(packagingRecyclingNotesRepository, 'create')
   })
 
@@ -305,6 +315,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     it('stores the organisation, registration and accreditation by number, with no database ids', async () => {
       const response = await createPrn()
 
+      await server.laggingStores.settled()
+
       const stored = await packagingRecyclingNotesRepository.findById(
         JSON.parse(response.payload).id
       )
@@ -321,6 +333,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       await useAccreditation({ tradingName: 'ACME Trading' })
 
       const response = await createPrn()
+
+      await server.laggingStores.settled()
 
       const stored = await packagingRecyclingNotesRepository.findById(
         JSON.parse(response.payload).id

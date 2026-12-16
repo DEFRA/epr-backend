@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import assert from 'node:assert/strict'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,10 +93,12 @@ const draftPrnFor = (year) => ({
 
 const setup = async () => {
   const logger = createMockLogger()
-  const prnRepository = createInMemoryPackagingRecyclingNotesRepository([
-    draftPrnFor(2026),
-    draftPrnFor(2027)
-  ])(logger)
+  const laggingStores = createLaggingStores()
+  const prnRepository = createInMemoryPackagingRecyclingNotesRepository(
+    [draftPrnFor(2026), draftPrnFor(2027)],
+    [],
+    laggingStores
+  )(logger)
 
   const ledgerRepository = createInMemoryLedgerRepository()()
   for (const year of [2026, 2027]) {
@@ -145,7 +148,7 @@ const setup = async () => {
     return latest.closingBalance
   }
 
-  return { moveTo, balanceOf }
+  return { laggingStores, moveTo, balanceOf }
 }
 
 describe("a PRN draws only on its own year's waste balance", () => {
@@ -168,7 +171,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
     ])(
       'raising and issuing a $year PRN leaves $other alone',
       async ({ year, other }) => {
-        const { moveTo, balanceOf } = await setup()
+        const { laggingStores, moveTo, balanceOf } = await setup()
         const opening = YEARS[year].opening
         const untouched = {
           amount: YEARS[other].opening,
@@ -187,6 +190,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
         })
         expect(await balanceOf(other)).toEqual(untouched)
 
+        await laggingStores.timePassesBetweenRequests()
         await moveTo(year, PRN_STATUS.AWAITING_ACCEPTANCE, PRN_ACTOR.SIGNATORY)
 
         expect(await balanceOf(year)).toEqual({

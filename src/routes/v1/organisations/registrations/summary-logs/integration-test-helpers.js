@@ -1374,7 +1374,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   }
 
   const packagingRecyclingNotesRepositoryFactory =
-    createInMemoryPackagingRecyclingNotesRepository()
+    createInMemoryPackagingRecyclingNotesRepository([], [], laggingStores)
   const packagingRecyclingNotesRepository =
     packagingRecyclingNotesRepositoryFactory(mockLogger)
 

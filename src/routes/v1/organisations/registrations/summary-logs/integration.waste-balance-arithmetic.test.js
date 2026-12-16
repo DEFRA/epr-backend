@@ -124,7 +124,9 @@ describe('Waste balance arithmetic integration tests', () => {
       await env.wasteBalanceService.readBalanceForUpdate(ledgerIdOf(env), {
         id: 'test-user'
       })
-    const decision = decideIssuePrn(balance, { prnId, amount })
+    /** @type {import('#waste-balances/repository/ledger-schema.js').PrnIssuedPayload} */
+    const issued = { prnId, amount, prnNumber: `ER26-${prnId}` }
+    const decision = decideIssuePrn(balance, issued)
     if (decision.status === PRN_COMMAND_STATUS.REJECTED) {
       throw new Error(`expected a committed decision, got ${decision.reason}`)
     }
@@ -152,6 +154,7 @@ describe('Waste balance arithmetic integration tests', () => {
   const createPrn = async (env, tonnage) => {
     const { server } = env
 
+    await server.laggingStores.timePassesBetweenRequests()
     const response = await server.inject({
       method: 'POST',
       url: `${accreditationUrl}/packaging-recycling-notes`,
@@ -172,6 +175,7 @@ describe('Waste balance arithmetic integration tests', () => {
   const transitionPrnStatus = async (env, prnId, status) => {
     const { server } = env
 
+    await server.laggingStores.timePassesBetweenRequests()
     const response = await server.inject({
       method: 'POST',
       url: `${accreditationUrl}/packaging-recycling-notes/${prnId}/status`,
@@ -1034,6 +1038,7 @@ describe('Waste balance arithmetic integration tests', () => {
         transitionPrnStatus(env, prnB.id, PRN_STATUS.AWAITING_ACCEPTANCE)
       ])
 
+      await env.server.laggingStores.settled()
       const refetchedA = await packagingRecyclingNotesRepository.findById(
         prnA.id
       )
@@ -1198,6 +1203,7 @@ describe('Waste balance arithmetic integration tests', () => {
 
       // The document watermark is the event the raise appended, not just any number.
       const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
+      await env.server.laggingStores.settled()
       const stored = await packagingRecyclingNotesRepository.findById(prn.id)
       assert(stored)
       expect(stored.lastAppliedEventNumber).toBe(latest?.number)

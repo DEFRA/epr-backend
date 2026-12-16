@@ -99,6 +99,15 @@ export const ZERO_BALANCE = Object.freeze({ amount: 0, availableAmount: 0 })
  */
 
 /**
+ * The issue event carries the number the note was issued under, so a ledger
+ * read states it however far the note's own document lags. Every issue event
+ * is appended with one. An issue event stored before the ledger carried the
+ * number has none, and is read as a plain `PrnPayload`.
+ *
+ * @typedef {PrnPayload & { prnNumber: string }} PrnIssuedPayload
+ */
+
+/**
  * The acceptance event may also carry the year selected by the accepter. It
  * belongs in the event so a PRN projection can be recovered after an
  * event-first write succeeds but its projection persistence fails.
@@ -123,7 +132,7 @@ export const ZERO_BALANCE = Object.freeze({ amount: 0, availableAmount: 0 })
 /**
  * @typedef {LedgerPosition & {
  *   kind: LedgerEventKind,
- *   payload: SummaryLogSubmittedPayload | PrnPayload | PrnAcceptedPayload,
+ *   payload: SummaryLogSubmittedPayload | PrnPayload | PrnIssuedPayload | PrnAcceptedPayload,
  *   openingBalance: LedgerBalanceSnapshot,
  *   closingBalance: LedgerBalanceSnapshot,
  *   createdAt: Date,
@@ -184,7 +193,13 @@ export const summaryLogSubmittedTotalsSchema = summaryLogPayloadSchema
 const prnPayloadSchema = Joi.object({
   prnId: Joi.string().required(),
   amount: Joi.number().required(),
-  pool: Joi.string().valid(...poolValues)
+  pool: Joi.string().valid(...poolValues),
+  // `stripUnknown` would otherwise drop a misplaced number in silence.
+  prnNumber: Joi.forbidden()
+})
+
+const prnIssuedPayloadSchema = prnPayloadSchema.keys({
+  prnNumber: Joi.string().alter({ insert: (schema) => schema.required() })
 })
 
 const prnAcceptedPayloadSchema = prnPayloadSchema.keys({
@@ -267,13 +282,16 @@ const ledgerEventBaseSchema = Joi.object({
     then: summaryLogPayloadSchema.required()
   })
     .when('kind', {
+      is: LEDGER_EVENT_KIND.PRN_ISSUED,
+      then: prnIssuedPayloadSchema.required()
+    })
+    .when('kind', {
       is: LEDGER_EVENT_KIND.PRN_ACCEPTED,
       then: prnAcceptedPayloadSchema.required()
     })
     .when('kind', {
       is: Joi.string().valid(
         LEDGER_EVENT_KIND.PRN_CREATED,
-        LEDGER_EVENT_KIND.PRN_ISSUED,
         LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED,
         LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE,
         LEDGER_EVENT_KIND.PRN_REJECTED
@@ -294,6 +312,8 @@ const ledgerEventBaseSchema = Joi.object({
   return value
 })
 
-export const ledgerEventInsertSchema = ledgerEventBaseSchema.keys(ledgerIdKeys)
+export const ledgerEventInsertSchema = ledgerEventBaseSchema
+  .keys(ledgerIdKeys)
+  .tailor('insert')
 
 export const ledgerEventReadSchema = ledgerEventBaseSchema.keys(ledgerIdKeys)

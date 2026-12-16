@@ -40,11 +40,6 @@ import {
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
 } from '#waste-balances/repository/ledger-test-helpers.js'
-import {
-  buildAccreditationSnapshot,
-  createInMemoryPackagingRecyclingNotesRepository,
-  createMockIssuedPrn
-} from '#packaging-recycling-notes/test-support.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
@@ -111,19 +106,6 @@ const numbered = (registrationNumber, accreditationNumber) => ({
 
 const accreditedLedgerId = numbered(REPROCESSOR_NUMBER, ACCREDITATION_NUMBER)
 
-const issuedNote = createMockIssuedPrn({
-  id: 'prn-numbered',
-  prnNumber: 'ER26000123',
-  organisation: {
-    organisationNumber: accreditedLedgerId.organisationNumber,
-    name: 'A reprocessor'
-  },
-  registration: { registrationNumber: accreditedLedgerId.registrationNumber },
-  accreditation: buildAccreditationSnapshot({
-    accreditationNumber: ACCREDITATION_NUMBER
-  })
-})
-
 /** @param {{ payload: string }} response */
 const body = (response) => JSON.parse(response.payload)
 
@@ -146,9 +128,7 @@ describe('ledger and waste balance routes by natural key', () => {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation,
           otherOrganisation
-        ]),
-        packagingRecyclingNotesRepository:
-          createInMemoryPackagingRecyclingNotesRepository([issuedNote], [])
+        ])
       }
     })
   })
@@ -322,7 +302,11 @@ describe('ledger and waste balance routes by natural key', () => {
           ...accreditedLedgerId,
           number: 3,
           createdAt: new Date('2027-01-11T10:00:00.000Z'),
-          payload: { prnId: 'prn-numbered', amount: 50 }
+          payload: {
+            prnId: 'prn-numbered',
+            amount: 50,
+            prnNumber: 'ER26000123'
+          }
         })
       ])
 

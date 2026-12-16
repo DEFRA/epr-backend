@@ -2,7 +2,12 @@ import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  buildPrnAcceptedEvent,
+  buildPrnIssuedEvent
+} from '../ledger-test-helpers.js'
 import { LedgerSequenceError, LedgerSlotConflictError } from '../ledger-port.js'
 
 export const testAppendEventsBehaviour = (it) => {
@@ -36,6 +41,40 @@ export const testAppendEventsBehaviour = (it) => {
       expect(stored.payload).toEqual(event.payload)
       expect(stored.openingBalance).toEqual(event.openingBalance)
       expect(stored.closingBalance).toEqual(event.closingBalance)
+    })
+
+    it('stores the number on a prn-issued event', async () => {
+      const ledger = {
+        registrationNumber: 'REG-issued',
+        accreditationNumber: 'ACC-issued'
+      }
+      const event = buildPrnIssuedEvent({
+        ...ledger,
+        payload: { prnId: 'prn-1', amount: 50, prnNumber: 'ER2612345' }
+      })
+
+      const [appended] = await repository.appendEvents([event])
+      const [read] = await repository.findAllInLedger(buildLedgerId(ledger))
+
+      expect(appended.payload).toEqual(event.payload)
+      expect(read.payload).toEqual(event.payload)
+    })
+
+    it.for([
+      {
+        refused: 'a prn-issued event without a number',
+        event: buildPrnIssuedEvent({ payload: { prnId: 'prn-1', amount: 50 } })
+      },
+      {
+        refused: 'another PRN event with a number',
+        event: buildPrnAcceptedEvent({
+          payload: { prnId: 'prn-1', amount: 50, prnNumber: 'ER2612345' }
+        })
+      }
+    ])('refuses $refused', async ({ event }) => {
+      await expect(repository.appendEvents([event])).rejects.toThrow(
+        'payload.prnNumber'
+      )
     })
 
     it('inserts multiple events and returns them in order', async () => {

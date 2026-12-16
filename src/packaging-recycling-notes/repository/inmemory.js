@@ -5,6 +5,7 @@ import {
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import Boom from '@hapi/boom'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { ObjectId } from 'mongodb'
 import { PrnNumberConflictError, PRN_VERSION_CONFLICT } from './port.js'
 import { validatePrnInsert } from './validation.js'
@@ -18,14 +19,16 @@ import {
 /** @import { PackagingRecyclingNote } from '../domain/model.js' */
 /** @import { AccreditationNumbers, AccreditationTonnage, FindByIdsParams, FindByStatusParams, PackagingRecyclingNotesRepositoryFactory, PaginatedResult, SumTonnageByAccreditationParams, PersistProjectionParams, UpdateStatusParams, UpdateWatermarkParams } from './port.js' */
 
-/** @typedef {Map<string, PackagingRecyclingNote>} Storage */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
+
+/** @typedef {LaggingStore<Map<string, PackagingRecyclingNote>>} Storage */
 
 /**
  * @param {Storage} storage
  * @returns {(id: string) => Promise<PackagingRecyclingNote | null>}
  */
 const performFindById = (storage) => async (id) => {
-  const prn = storage.get(id)
+  const prn = storage.secondary().get(id)
   return prn ? structuredClone(prn) : null
 }
 
@@ -34,7 +37,7 @@ const performFindById = (storage) => async (id) => {
  * @returns {(prnNumber: string) => Promise<PackagingRecyclingNote | null>}
  */
 const performFindByPrnNumber = (storage) => async (prnNumber) => {
-  for (const prn of storage.values()) {
+  for (const prn of storage.secondary().values()) {
     if (prn.prnNumber === prnNumber) {
       return structuredClone(prn)
     }
@@ -50,7 +53,7 @@ const performCreate = (storage) => async (prn) => {
   const validated = validatePrnInsert(prn)
   const id = new ObjectId().toHexString()
   const prnWithId = { ...validated, id }
-  storage.set(id, structuredClone(prnWithId))
+  storage.write((primary) => primary.set(id, structuredClone(prnWithId)))
   return structuredClone(prnWithId)
 }
 
@@ -121,7 +124,7 @@ const performSumTonnageByAccreditation =
   async ({ excludeStatuses }) => {
     /** @type {Map<string, AccreditationTonnage>} */
     const totals = new Map()
-    for (const prn of storage.values()) {
+    for (const prn of storage.secondary().values()) {
       const status = prn.status.currentStatus
       if (excludeStatuses.includes(status)) {
         continue
@@ -154,7 +157,7 @@ const isLiveUnderAccreditation = (
  * @returns {(accreditation: AccreditationNumbers) => Promise<PackagingRecyclingNote[]>}
  */
 const performFindByAccreditation = (storage) => async (accreditation) =>
-  [...storage.values()]
+  [...storage.secondary().values()]
     .filter((prn) => isLiveUnderAccreditation(prn, accreditation))
     .map((prn) => structuredClone(prn))
 
@@ -166,7 +169,7 @@ const performFindByIds =
   (storage) =>
   async ({ ids, ...accreditation }) => {
     const wanted = new Set(ids)
-    return [...storage.values()]
+    return [...storage.secondary().values()]
       .filter(
         (prn) =>
           wanted.has(prn.id) && isLiveUnderAccreditation(prn, accreditation)
@@ -229,7 +232,7 @@ const performFindByStatus = (storage, excludeOrganisationNumbers) => {
   return async (params) => {
     const { limit } = params
 
-    const matching = [...storage.values()]
+    const matching = [...storage.secondary().values()]
       .filter(buildFilter(params))
       .map((prn) => structuredClone(prn))
       .sort((a, b) => a.id.localeCompare(b.id))
@@ -264,7 +267,7 @@ const performUpdateStatus =
     operation,
     lastAppliedEventNumber
   }) => {
-    const prn = storage.get(id)
+    const prn = storage.primary.get(id)
     if (!prn) {
       return null
     }
@@ -279,7 +282,7 @@ const performUpdateStatus =
     )
 
     if (prnNumber) {
-      for (const existing of storage.values()) {
+      for (const existing of storage.primary.values()) {
         if (existing.id !== id && existing.prnNumber === prnNumber) {
           throw new PrnNumberConflictError(prnNumber)
         }
@@ -313,7 +316,7 @@ const performUpdateStatus =
       updated.lastAppliedEventNumber = lastAppliedEventNumber
     }
 
-    storage.set(id, structuredClone(updated))
+    storage.write((primary) => primary.set(id, structuredClone(updated)))
     return structuredClone(updated)
   }
 
@@ -325,7 +328,7 @@ const performUpdateStatus =
 const performUpdateWatermark =
   (storage, logger) =>
   async ({ id, version, lastAppliedEventNumber }) => {
-    const prn = storage.get(id)
+    const prn = storage.primary.get(id)
     if (!prn) {
       return null
     }
@@ -345,7 +348,7 @@ const performUpdateWatermark =
       lastAppliedEventNumber
     }
 
-    storage.set(id, structuredClone(updated))
+    storage.write((primary) => primary.set(id, structuredClone(updated)))
     return structuredClone(updated)
   }
 
@@ -358,7 +361,7 @@ const performPersistProjection =
   (storage, logger) =>
   async ({ projection, expectedVersion }) => {
     const id = projection.id
-    const existing = storage.get(id)
+    const existing = storage.primary.get(id)
     if (!existing) {
       return null
     }
@@ -373,7 +376,7 @@ const performPersistProjection =
     )
 
     if (projection.prnNumber) {
-      for (const other of storage.values()) {
+      for (const other of storage.primary.values()) {
         if (other.id !== id && other.prnNumber === projection.prnNumber) {
           throw new PrnNumberConflictError(projection.prnNumber)
         }
@@ -381,26 +384,34 @@ const performPersistProjection =
     }
 
     const persisted = { ...projection, id, version: expectedVersion + 1 }
-    storage.set(id, structuredClone(persisted))
+    storage.write((primary) => primary.set(id, structuredClone(persisted)))
     return structuredClone(persisted)
   }
 
 /**
+ * Create an in-memory PRN repository, whose reads lag every write as reads
+ * from a MongoDB secondary do. `initialData` can be read straight away.
+ *
  * @param {PackagingRecyclingNote[]} [initialData]
  * @param {Iterable<OrganisationNumber>} [excludeOrganisationNumbers]
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {PackagingRecyclingNotesRepositoryFactory}
  */
 export function createInMemoryPackagingRecyclingNotesRepository(
   initialData = [],
-  excludeOrganisationNumbers = []
+  excludeOrganisationNumbers = [],
+  laggingStores = createLaggingStores()
 ) {
   /** @type {Storage} */
-  const storage = new Map()
-
-  for (const prn of initialData) {
-    const id = prn.id
-    storage.set(id, structuredClone({ ...prn, version: prn.version ?? 1, id }))
-  }
+  const storage = laggingStores.createStore(
+    new Map(
+      initialData.map((prn) => [
+        prn.id,
+        structuredClone({ ...prn, version: prn.version ?? 1, id: prn.id })
+      ])
+    )
+  )
 
   return (/** @type {TypedLogger} */ logger) => ({
     create: performCreate(storage),

@@ -5,6 +5,7 @@ import {
   buildLedgerEvent,
   buildLedgerId,
   buildPrnAcceptedEvent,
+  buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
 } from '../repository/ledger-test-helpers.js'
@@ -154,7 +155,7 @@ describe('reading a waste balance ledger', () => {
     ])
   })
 
-  it('gives every event of a note its number once the ledger has issued it', async () => {
+  it('gives every event of an issued note the number its issue event carries, and reads no note', async () => {
     await ledgerRepository.appendEvents([
       buildPrnCreatedEvent({
         number: 1,
@@ -162,10 +163,13 @@ describe('reading a waste balance ledger', () => {
       }),
       buildPrnIssuedEvent({
         number: 2,
+        payload: { prnId: 'prn-9', amount: 40, prnNumber: 'EX123456789' }
+      }),
+      buildPrnCancelledAfterIssueEvent({
+        number: 3,
         payload: { prnId: 'prn-9', amount: 40 }
       })
     ])
-    noteReader = noteReaderHolding([{ id: 'prn-9', prnNumber: 'EX123456789' }])
 
     const result = await readLedger(
       ledgerRepository,
@@ -175,8 +179,84 @@ describe('reading a waste balance ledger', () => {
 
     expect(result.events.map((event) => event.prn?.prnNumber)).toEqual([
       'EX123456789',
+      'EX123456789',
       'EX123456789'
     ])
+    expect(noteReader.findByIds).not.toHaveBeenCalled()
+  })
+
+  describe('with an issue event stored without a number', () => {
+    const storedWithoutNumber = buildPrnIssuedEvent({
+      number: 2,
+      payload: { prnId: 'prn-9', amount: 40 }
+    })
+
+    beforeEach(() => {
+      ledgerRepository = createInMemoryLedgerRepository([
+        buildPrnCreatedEvent({
+          number: 1,
+          payload: { prnId: 'prn-9', amount: 40 }
+        }),
+        storedWithoutNumber
+      ])()
+    })
+
+    it('gives every event of the note the number the note holds', async () => {
+      noteReader = noteReaderHolding([
+        { id: 'prn-9', prnNumber: 'EX123456789' }
+      ])
+
+      const result = await readLedger(
+        ledgerRepository,
+        noteReader,
+        buildLedgerId()
+      )
+
+      expect(result.events.map((event) => event.prn?.prnNumber)).toEqual([
+        'EX123456789',
+        'EX123456789'
+      ])
+    })
+
+    it('gives the note no number when the note reader does not hold it', async () => {
+      const result = await readLedger(
+        ledgerRepository,
+        noteReader,
+        buildLedgerId()
+      )
+
+      expect(result.events.map((event) => event.prn?.prnNumber)).toEqual([
+        null,
+        null
+      ])
+    })
+
+    it('reads only that note when another issue event carries its number', async () => {
+      await ledgerRepository.appendEvents([
+        buildPrnIssuedEvent({
+          number: 3,
+          payload: { prnId: 'prn-10', amount: 5, prnNumber: 'EX987654321' }
+        })
+      ])
+      noteReader = noteReaderHolding([
+        { id: 'prn-9', prnNumber: 'EX123456789' }
+      ])
+
+      const result = await readLedger(
+        ledgerRepository,
+        noteReader,
+        buildLedgerId()
+      )
+
+      expect(result.events.map((event) => event.prn?.prnNumber)).toEqual([
+        'EX123456789',
+        'EX123456789',
+        'EX987654321'
+      ])
+      expect(noteReader.findByIds).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ ids: ['prn-9'] })
+      )
+    })
   })
 
   it('reads no note for a ledger that has issued none', async () => {

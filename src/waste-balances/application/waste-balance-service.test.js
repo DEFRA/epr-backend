@@ -258,10 +258,11 @@ describe('createWasteBalanceService', () => {
 
     /**
      * A caller in miniature: read the balance for update, decide against what
-     * it folded, and commit the decision that comes back.
+     * it folded, and commit the decision that comes back. An issue's payload
+     * carries the note's number, as a real caller states it.
      *
      * @param {(balance: LedgerBalanceSnapshot, payload: PrnPayload & PrnAcceptedPayload) => PrnDecision} decide
-     * @param {PrnPayload & PrnAcceptedPayload} payload
+     * @param {PrnPayload & PrnAcceptedPayload & { prnNumber?: string }} payload
      */
     const runCommand = async (decide, payload) => {
       const { balance, append } = await service.readBalanceForUpdate(
@@ -335,7 +336,8 @@ describe('createWasteBalanceService', () => {
 
       const result = await runCommand(decideIssuePrn, {
         prnId: 'prn-1',
-        amount: 75
+        amount: 75,
+        prnNumber: 'ER2600001'
       })
 
       expect(result.status).toBe(PRN_COMMAND_STATUS.COMMITTED)
@@ -379,7 +381,11 @@ describe('createWasteBalanceService', () => {
 
     it('cancelIssuedPrn commits a credit of both balances', async () => {
       await seedLedger()
-      await runCommand(decideIssuePrn, { prnId: 'prn-1', amount: 100 })
+      await runCommand(decideIssuePrn, {
+        prnId: 'prn-1',
+        amount: 100,
+        prnNumber: 'ER2600001'
+      })
 
       const result = await runCommand(decideCancelIssuedPrn, {
         prnId: 'prn-1',
@@ -524,7 +530,8 @@ describe('createWasteBalanceService', () => {
 
       const issued = await runCommand(decideIssuePrn, {
         prnId: 'prn-2',
-        amount: 300
+        amount: 300,
+        prnNumber: 'ER2600002'
       })
       expect(issued.events[0].closingBalance).toMatchObject({
         amount: 700,
@@ -568,7 +575,7 @@ describe('createWasteBalanceService', () => {
       await ledgerRepository.appendEvents([
         buildPrnIssuedEvent({
           number: 2,
-          payload: { prnId: 'prn-1', amount: 10 }
+          payload: { prnId: 'prn-1', amount: 10, prnNumber: 'ER2600001' }
         })
       ])
 
