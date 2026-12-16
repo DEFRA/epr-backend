@@ -7,9 +7,16 @@ const leaksState =
 const leaksStateUndetected = new Set([
   '.vite/fixtures/server-with-mock-db.test.js',
   '.vite/setup-msw.test.js',
-  'src/application/waste-records/sync-from-summary-log.test.js',
-  'src/application/summary-logs/project-summary-log-row-state.test.js'
+  'src/summary-logs/application/project-summary-log-row-state.test.js'
 ])
+
+for (const file of leaksStateUndetected) {
+  if (!existsSync(file)) {
+    throw new Error(
+      `${file} is listed in leaksStateUndetected but does not exist`
+    )
+  }
+}
 
 const testSupport = /\.contract\.js$|test-helpers/
 

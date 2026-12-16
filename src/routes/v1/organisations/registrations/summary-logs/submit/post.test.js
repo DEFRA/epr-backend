@@ -53,7 +53,7 @@ vi.mock('#root/auditing/summary-logs.js', () => ({
   auditSummaryLogSubmit: (...args) => mockAuditSummaryLogSubmit(...args)
 }))
 
-vi.mock('#application/summary-logs/metrics.js', () => ({
+vi.mock('#summary-logs/application/metrics.js', () => ({
   summaryLogMetrics: {
     recordStatusTransition: (...args) => mockRecordStatusTransition(...args)
   }

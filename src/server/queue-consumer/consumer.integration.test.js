@@ -11,8 +11,8 @@ import { it } from '#vite/fixtures/sqs.js'
 import { createCommandQueueConsumer } from './consumer.js'
 import { summaryLogCommandHandlers } from './summary-log-commands.js'
 import { createSqsCommandExecutor } from '#adapters/sqs-command-executor/sqs-command-executor.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
-import { submitSummaryLog } from '#application/summary-logs/submit.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
+import { submitSummaryLog } from '#summary-logs/application/submit.js'
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
@@ -22,8 +22,8 @@ import {
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
-vi.mock('#application/summary-logs/validate.js')
-vi.mock('#application/summary-logs/submit.js')
+vi.mock('#summary-logs/application/validate.js')
+vi.mock('#summary-logs/application/submit.js')
 
 // Force the producer to emit envelope context so these tests exercise the
 // real message shape consumers see in production. Without this, getTraceId()

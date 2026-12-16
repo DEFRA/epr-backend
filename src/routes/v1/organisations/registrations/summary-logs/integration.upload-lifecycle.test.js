@@ -1,4 +1,4 @@
-import { createEmptyLoads } from '#application/summary-logs/load-counts.js'
+import { createEmptyLoads } from '#summary-logs/application/load-counts.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES

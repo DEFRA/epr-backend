@@ -4,9 +4,9 @@ import { http, HttpResponse } from 'msw'
 
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { parseS3Uri } from '#adapters/repositories/uploads/s3-uri.js'
-import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
-import { createSummaryLogExtractor } from '#application/summary-logs/extractor.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
+import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
+import { createSummaryLogExtractor } from '#summary-logs/application/extractor.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import {
   SUMMARY_LOG_STATUS,

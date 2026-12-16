@@ -1,7 +1,7 @@
 import { createValidationIssues } from '#common/validation/validation-issues.js'
 import { validateRowContinuity } from './row-continuity.js'
 
-/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {PreviousSubmission} from '#waste-records/index.js' */
 /** @import {TableSchema} from '#summary-logs/domain/table-schemas/index.js' */

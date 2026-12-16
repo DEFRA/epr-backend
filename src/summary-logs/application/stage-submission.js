@@ -1,10 +1,10 @@
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
-import { writeSummaryLogRowStates } from '#application/summary-logs/write-summary-log-row-states.js'
+import { writeSummaryLogRowStates } from '#summary-logs/application/write-summary-log-row-states.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 import { submissionCommitOf } from './submission-commit.js'
 
 /**
- * @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js'
+ * @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js'
  * @import {SummaryLogCommit} from '#summary-logs/domain/commit.js'
  * @import {SummaryLogContext} from './classification-context.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'

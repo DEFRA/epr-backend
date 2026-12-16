@@ -1,9 +1,9 @@
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
-import { createInMemorySummaryLogExtractor } from '#application/summary-logs/extractor-inmemory.js'
-import { createSummaryLogsValidator } from '#application/summary-logs/validate.js'
-import { submitSummaryLog } from '#application/summary-logs/submit.js'
+import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
+import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
+import { submitSummaryLog } from '#summary-logs/application/submit.js'
 import {
   nextYear,
   previousYear,

@@ -823,7 +823,7 @@ describe('POST /v1/organisations/{organisationId}/registrations/{registrationId}
 
       // Scenario 8: template selection treats the registration as
       // registered-only whenever it has no accreditation number
-      // (application/summary-logs/validations/processing-type.js:22-33).
+      // (summary-logs/application/validations/processing-type.js:22-33).
       expect(
         grantedRegistration.accreditation?.accreditationNumber
       ).toBeUndefined()
