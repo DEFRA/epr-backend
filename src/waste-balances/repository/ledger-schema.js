@@ -194,8 +194,10 @@ const prnPayloadSchema = Joi.object({
   prnId: Joi.string().required(),
   amount: Joi.number().required(),
   pool: Joi.string().valid(...poolValues),
-  // `stripUnknown` would otherwise drop a misplaced number in silence.
-  prnNumber: Joi.forbidden()
+  // `stripUnknown` would otherwise drop a misplaced number on insert in silence.
+  prnNumber: Joi.any()
+    .strip()
+    .alter({ insert: (schema) => schema.forbidden() })
 })
 
 const prnIssuedPayloadSchema = prnPayloadSchema.keys({

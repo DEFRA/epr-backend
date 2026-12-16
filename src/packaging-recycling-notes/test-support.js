@@ -13,5 +13,6 @@ export {
   underAccreditation
 } from './repository/contract/test-data.js'
 export { seedPrns } from './repository/contract/seed-prns.js'
+export { createMockIssuedPrn } from './routes/test-helpers.js'
 
 /** @typedef {import('./repository/contract/test-data.js').AccreditationKeys} AccreditationKeys */

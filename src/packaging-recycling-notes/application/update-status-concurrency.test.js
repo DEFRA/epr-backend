@@ -708,22 +708,22 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('states the note number on the issuing event to a read landing as it commits', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { prnRepository } = prnRepositoryHolding(buildIssuableSeed())
 
     const committedLedger = createInMemoryLedgerRepository()()
     await seedClosingBalance(committedLedger, buildBalanceSeed())
 
     /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
     const reads = []
+    /** @type {Array<string | null | undefined>} */
+    const storedNumbers = []
     const ledgerRepository = {
       ...committedLedger,
       appendEvents: async (
         /** @type {Parameters<typeof committedLedger.appendEvents>[0]} */ events
       ) => {
         const appended = await committedLedger.appendEvents(events)
+        storedNumbers.push((await prnRepository.findById(PRN_ID))?.prnNumber)
         reads.push(await readLedger(committedLedger, prnRepository, LEDGER))
         return appended
       }
@@ -746,6 +746,8 @@ describe('updatePrnStatus concurrency', () => {
       .flatMap((read) => read.events)
       .find((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
 
+    // The read lands before the PRN store has the note's number.
+    expect(storedNumbers).toEqual([undefined])
     expect(issuingEvent).toBeDefined()
     expect(issued.prnNumber).toEqual(expect.any(String))
     expect(issuingEvent?.prn?.prnNumber).toBe(issued.prnNumber)

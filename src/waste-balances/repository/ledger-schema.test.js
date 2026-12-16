@@ -324,6 +324,16 @@ describe('ledger event validation', () => {
       expect(validateLedgerEventRead(event)).toEqual(event)
     })
 
+    it('reads a PRN event of another kind stored with a number, without it', () => {
+      const event = buildPrnAcceptedEvent()
+      expect(
+        validateLedgerEventRead({
+          ...event,
+          payload: { ...event.payload, prnNumber: 'ER2612345' }
+        })
+      ).toEqual(event)
+    })
+
     it('reads a prn-issued event stored without a number', () => {
       const event = buildPrnIssuedEvent({
         payload: { prnId: 'prn-1', amount: 50 }

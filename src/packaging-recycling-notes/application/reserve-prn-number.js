@@ -47,10 +47,10 @@ export async function reservePrnNumber(prnRepository, { prn, accreditation }) {
         projection: { ...prn, prnNumber },
         expectedVersion: prn.version
       })
-      if (!result || !holdsNumber(result)) {
+      if (!result) {
         throw Boom.badImplementation("Failed to write the PRN's number")
       }
-      return result
+      return { ...result, prnNumber }
     } catch (error) {
       if (error instanceof PrnNumberConflictError) {
         continue

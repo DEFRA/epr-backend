@@ -40,6 +40,11 @@ import {
   buildPrnCreatedEvent,
   buildPrnIssuedEvent
 } from '#waste-balances/repository/ledger-test-helpers.js'
+import {
+  buildAccreditationSnapshot,
+  createInMemoryPackagingRecyclingNotesRepository,
+  createMockIssuedPrn
+} from '#packaging-recycling-notes/test-support.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
@@ -350,6 +355,52 @@ describe('ledger and waste balance routes by natural key', () => {
           }
         ]
       })
+    })
+
+    it('serves the number of a note whose issue event was stored without one', async () => {
+      const prnNumber = 'ER26000123'
+      const payload = { prnId: 'prn-numbered', amount: 50 }
+      server = await createTestServer({
+        repositories: {
+          organisationReadRepository: createInMemoryOrganisationReadRepository([
+            organisation
+          ]),
+          packagingRecyclingNotesRepository:
+            createInMemoryPackagingRecyclingNotesRepository(
+              [
+                createMockIssuedPrn({
+                  id: payload.prnId,
+                  prnNumber,
+                  organisation: {
+                    organisationNumber: accreditedLedgerId.organisationNumber,
+                    name: 'A reprocessor'
+                  },
+                  registration: {
+                    registrationNumber: accreditedLedgerId.registrationNumber
+                  },
+                  accreditation: buildAccreditationSnapshot({
+                    accreditationNumber: ACCREDITATION_NUMBER
+                  })
+                })
+              ],
+              []
+            ),
+          ledgerRepository: createInMemoryLedgerRepository([
+            buildPrnCreatedEvent({ ...accreditedLedgerId, number: 1, payload }),
+            buildPrnIssuedEvent({ ...accreditedLedgerId, number: 2, payload })
+          ])
+        }
+      })
+
+      const response = await get(`${accreditationPath(2026)}/ledger`)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(
+        body(response).events.map(
+          (/** @type {{ prn: { prnNumber: string } }} */ { prn }) =>
+            prn.prnNumber
+        )
+      ).toEqual([prnNumber, prnNumber])
     })
 
     it('returns 404 for a year the registration holds no accreditation', async () => {
