@@ -460,7 +460,10 @@ describe('Advanced validation scenarios', () => {
         summaryLogsRepository: testSummaryLogsRepository,
         organisationReadRepository,
         summaryLogRowStatesRepository:
-          createInMemorySummaryLogRowStatesRepository()(),
+          createInMemorySummaryLogRowStatesRepository(
+            undefined,
+            laggingStores
+          )(),
         ledgerRepository: createInMemoryLedgerRepository()(),
         summaryLogExtractor,
         logger: mockLogger,
@@ -631,7 +634,10 @@ describe('Advanced validation scenarios', () => {
         summaryLogsRepository: testSummaryLogsRepository,
         organisationReadRepository,
         summaryLogRowStatesRepository:
-          createInMemorySummaryLogRowStatesRepository()(),
+          createInMemorySummaryLogRowStatesRepository(
+            undefined,
+            laggingStores
+          )(),
         ledgerRepository: createInMemoryLedgerRepository()(),
         summaryLogExtractor,
         logger: mockLogger,

@@ -6,8 +6,11 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates,
   storedRowStates
 } from '../test-data.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const LEDGER_2026 = {
   ...DEFAULT_LEDGER_ID,
@@ -21,10 +24,20 @@ const LEDGER_2027 = { ...LEDGER_2026, year: toYear(2027) }
 export const testYearBehaviour = (it) => {
   describe('year', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     it('stores identical rows of two years as two row states', async () => {
       const entry = buildSummaryLogRowStateEntry()
@@ -41,11 +54,13 @@ export const testYearBehaviour = (it) => {
       )
       const [state2026] = await storedRowStates(
         repository,
+        laggingStores,
         LEDGER_2026,
         'log-2026'
       )
       const [state2027] = await storedRowStates(
         repository,
+        laggingStores,
         LEDGER_2027,
         'log-2027'
       )
@@ -63,8 +78,20 @@ export const testYearBehaviour = (it) => {
 
     it('reads each year back on its own', async () => {
       const entry = buildSummaryLogRowStateEntry()
-      await repository.upsertSummaryLogRowStates(LEDGER_2026, [entry], 'log-1')
-      await repository.upsertSummaryLogRowStates(LEDGER_2027, [entry], 'log-1')
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
+        LEDGER_2026,
+        [entry],
+        'log-1'
+      )
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
+        LEDGER_2027,
+        [entry],
+        'log-1'
+      )
 
       expect(
         await repository.findWasteRecordStatesForSummaryLog(
@@ -81,7 +108,9 @@ export const testYearBehaviour = (it) => {
     })
 
     it('streams each row state with its year', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         LEDGER_2027,
         [buildSummaryLogRowStateEntry()],
         'log-2027'

@@ -1,11 +1,18 @@
 import { describe, beforeEach, expect } from 'vitest'
+import {
+  toAccreditationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 
 import {
   buildRowStateLink,
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  anotherOrganisationNumber
+  anotherOrganisationNumber,
+  seedSummaryLogRowStates
 } from '../test-data.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const OTHER_ORGANISATION = {
   ...DEFAULT_LEDGER_ID,
@@ -13,21 +20,31 @@ const OTHER_ORGANISATION = {
 }
 const OTHER_REGISTRATION = {
   ...DEFAULT_LEDGER_ID,
-  registrationNumber: 'REG-2'
+  registrationNumber: toRegistrationNumber('REG-2')
 }
 const OTHER_ACCREDITATION = {
   ...DEFAULT_LEDGER_ID,
-  accreditationNumber: 'ACC-2'
+  accreditationNumber: toAccreditationNumber('ACC-2')
 }
 const REGISTERED_ONLY = { ...DEFAULT_LEDGER_ID, accreditationNumber: null }
 
 export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
   describe('findWasteRecordStatesForSummaryLog', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     it('returns an empty list for a summary log with no row states', async () => {
       expect(
@@ -39,7 +56,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
     })
 
     it('returns each row as a waste record state, carrying nothing of how it is stored', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'log-1'
@@ -61,7 +80,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
 
     it('returns where a linked row was filled in from', async () => {
       const link = buildRowStateLink({ suppliedFields: ['DATE_OF_EXPORT'] })
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1', link })],
         'log-1'
@@ -76,7 +97,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
     })
 
     it('returns every row of the summary log', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1' }),
@@ -99,7 +122,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
     })
 
     it('returns only the rows the summary log committed', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1' }),
@@ -107,7 +132,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
         ],
         'log-1'
       )
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({
@@ -135,7 +162,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
       ['registered-only phase', REGISTERED_ONLY]
     ])('the same summary log under a different %s', (_, otherLedgerId) => {
       beforeEach(async () => {
-        await repository.upsertSummaryLogRowStates(
+        await seedSummaryLogRowStates(
+          repository,
+          laggingStores,
           DEFAULT_LEDGER_ID,
           [
             buildSummaryLogRowStateEntry({
@@ -145,7 +174,9 @@ export const testFindWasteRecordStatesForSummaryLogBehaviour = (it) => {
           ],
           'log-1'
         )
-        await repository.upsertSummaryLogRowStates(
+        await seedSummaryLogRowStates(
+          repository,
+          laggingStores,
           otherLedgerId,
           [
             buildSummaryLogRowStateEntry({

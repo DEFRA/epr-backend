@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
@@ -5,7 +6,8 @@ import { partialMock } from '#test/type-helpers.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 
 import { PREVIOUS_YEAR_LINK_STATUS } from '#summary-logs/domain/linked-row.js'
@@ -77,8 +79,14 @@ const parsedWith = (
 })
 
 const setup = async () => {
-  const repository = createInMemorySummaryLogRowStatesRepository()()
-  await repository.upsertSummaryLogRowStates(
+  const laggingStores = createLaggingStores()
+  const repository = createInMemorySummaryLogRowStatesRepository(
+    undefined,
+    laggingStores
+  )()
+  await seedSummaryLogRowStates(
+    repository,
+    laggingStores,
     PREVIOUS_YEAR_LEDGER_ID,
     [
       buildSummaryLogRowStateEntry({

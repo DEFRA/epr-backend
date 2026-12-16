@@ -17,6 +17,8 @@ import {
   storedRowStates
 } from '../test-data.js'
 
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
+
 const LINK = buildRowStateLink()
 
 const excludedClassification = {
@@ -28,10 +30,20 @@ const excludedClassification = {
 export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
   describe('upsertSummaryLogRowStates', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     /**
      * The distinct state documents the default ledger's submissions hold, in
@@ -44,6 +56,7 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
       for (const summaryLogId of summaryLogIds) {
         const states = await storedRowStates(
           repository,
+          laggingStores,
           DEFAULT_LEDGER_ID,
           summaryLogId
         )
@@ -108,7 +121,12 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         'log-1'
       )
 
-      const [state] = await storedRowStates(repository, registeredOnly, 'log-1')
+      const [state] = await storedRowStates(
+        repository,
+        laggingStores,
+        registeredOnly,
+        'log-1'
+      )
       expect(state.accreditationNumber).toBeNull()
     })
 
@@ -297,6 +315,7 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
           [entry],
           'log-2'
         )
+        await laggingStores.settled()
 
         expect(
           await repository.findWasteRecordStatesForSummaryLog(
@@ -329,6 +348,7 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
           ],
           'log-1'
         )
+        await laggingStores.settled()
 
         expect(
           await repository.findWasteRecordStatesForSummaryLog(
@@ -446,6 +466,7 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
 
         const [other] = await storedRowStates(
           repository,
+          laggingStores,
           otherLedgerId,
           'log-1'
         )

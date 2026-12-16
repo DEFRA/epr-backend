@@ -4,6 +4,11 @@ import { StatusCodes } from 'http-status-codes'
 import { createTestServer } from './create-test-server.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
+import {
+  buildSummaryLogRowStateEntry,
+  DEFAULT_LEDGER_ID
+} from '#waste-records/test-support.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 
@@ -63,6 +68,27 @@ describe('createTestServer', () => {
       const server = await createTestServer({ laggingStores })
 
       expect(server.laggingStores).toBe(laggingStores)
+    })
+
+    it('holds the default row states repository, so a write stays unread until the test releases it', async () => {
+      const server = await createTestServer()
+      const { summaryLogRowStatesRepository } = server.app
+      const fileId = toSummaryLogFileId('log-1')
+      const read = () =>
+        summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+          DEFAULT_LEDGER_ID,
+          fileId
+        )
+
+      await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+        DEFAULT_LEDGER_ID,
+        [buildSummaryLogRowStateEntry()],
+        fileId
+      )
+      expect(await read()).toEqual([])
+
+      await server.laggingStores.settled()
+      expect(await read()).toHaveLength(1)
     })
   })
 

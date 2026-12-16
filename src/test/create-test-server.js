@@ -196,6 +196,11 @@ const laggingRepositoryConfigs = (laggingStores) => [
     name: 'reportsRepository',
     createDefault: () =>
       createInMemoryReportsRepositoryPlugin(undefined, laggingStores)
+  },
+  {
+    name: 'summaryLogRowStatesRepository',
+    createDefault: () =>
+      createInMemorySummaryLogRowStatesRepositoryPlugin(laggingStores)
   }
 ]
 
@@ -212,10 +217,6 @@ const repositoryConfigs = [
   {
     name: 'formsFileUploadsRepository',
     createDefault: createInMemoryFormsFileUploadsRepositoryPlugin
-  },
-  {
-    name: 'summaryLogRowStatesRepository',
-    createDefault: createInMemorySummaryLogRowStatesRepositoryPlugin
   },
   {
     name: 'ledgerRepository',

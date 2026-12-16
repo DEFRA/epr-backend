@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { describe, it, expect } from 'vitest'
 
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
@@ -11,14 +12,14 @@ import {
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
-  anotherOrganisationNumber
+  anotherOrganisationNumber,
+  seedSummaryLogRowStates
 } from '#waste-records/repository/test-data.js'
 import { partialMock } from '#test/type-helpers.js'
 import {
   latestSubmittedSummaryLogRowStates,
   summaryLogRowStatesForLedger
 } from './read-summary-log-row-states.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 
 /**
  * @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js'
@@ -54,23 +55,28 @@ describe('summaryLogRowStatesForLedger', () => {
   })
 
   it('returns the full committed snapshot at the head submission', async () => {
+    const laggingStores = createLaggingStores()
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+      createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [
         buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 10 } }),
         buildSummaryLogRowStateEntry({ rowId: 'row-2', data: { tonnage: 20 } })
       ],
-      toSummaryLogFileId('log-1')
+      'log-1'
     )
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [
         buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 99 } }),
         buildSummaryLogRowStateEntry({ rowId: 'row-2', data: { tonnage: 20 } })
       ],
-      toSummaryLogFileId('log-2')
+      'log-2'
     )
 
     const ledgerRepository = createInMemoryLedgerRepository([
@@ -94,17 +100,22 @@ describe('summaryLogRowStatesForLedger', () => {
   })
 
   it('reads the row states of its own ledger when another ledger shares the summary log id', async () => {
+    const laggingStores = createLaggingStores()
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+      createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 10 } })],
-      toSummaryLogFileId('log-1')
+      'log-1'
     )
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       { ...DEFAULT_LEDGER_ID, organisationNumber: anotherOrganisationNumber() },
       [buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 20 } })],
-      toSummaryLogFileId('log-1')
+      'log-1'
     )
     const ledgerRepository = createInMemoryLedgerRepository([
       submissionEvent(1, 'log-1')
@@ -122,12 +133,15 @@ describe('summaryLogRowStatesForLedger', () => {
   })
 
   it('projects to domain content, keeping the template the row reported under and dropping storage id, membership and ledger identity', async () => {
+    const laggingStores = createLaggingStores()
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+      createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 10 } })],
-      toSummaryLogFileId('log-1')
+      'log-1'
     )
     const ledgerRepository = createInMemoryLedgerRepository([
       submissionEvent(1, 'log-1')
@@ -166,20 +180,25 @@ describe('latestSubmittedSummaryLogRowStates', () => {
   })
 
   it('names the latest submitted summary log with when it was submitted and its row states', async () => {
+    const laggingStores = createLaggingStores()
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+      createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 10 } })],
-      toSummaryLogFileId('log-1')
+      'log-1'
     )
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       DEFAULT_LEDGER_ID,
       [
         buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 99 } }),
         buildSummaryLogRowStateEntry({ rowId: 'row-2', data: { tonnage: 20 } })
       ],
-      toSummaryLogFileId('log-2')
+      'log-2'
     )
 
     const submittedAt = new Date('2026-02-20T09:30:00.000Z')

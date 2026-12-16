@@ -211,7 +211,7 @@ describe('Repeated uploads of identical data', () => {
       // so both paths must share one ledger and one row-state repository.
       ledgerRepository = createInMemoryLedgerRepository()()
       summaryLogRowStatesRepository =
-        createInMemorySummaryLogRowStatesRepository()()
+        createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
       const organisationReadRepository =
         createInMemoryOrganisationReadRepository([
           servedTestReadOrganisation({

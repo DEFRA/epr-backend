@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 
 import {
@@ -25,14 +26,15 @@ import {
 import { summaryLogFactory } from '#summary-logs/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  DEFAULT_YEAR
+  DEFAULT_YEAR,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer, asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import { getWasteRecordsExportPath, wasteRecordsExportRoute } from './export.js'
-import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
 
@@ -128,13 +130,16 @@ const createServerWithRepos = async ({
     )
   )()
 
+  const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
   for (const seed of seeds) {
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       ledgerIdOf(seed),
       seed.rows ?? [],
-      toSummaryLogFileId(seed.summaryLogId ?? DEFAULT_SUMMARY_LOG_ID)
+      seed.summaryLogId ?? DEFAULT_SUMMARY_LOG_ID
     )
   }
 
@@ -147,6 +152,7 @@ const createServerWithRepos = async ({
     Promise.reject(new Error('read the legacy repository'))
 
   return createTestServer({
+    laggingStores,
     repositories: {
       organisationAdministrationRepository: () => ({ findAll: readsLegacy }),
       organisationReadRepository:

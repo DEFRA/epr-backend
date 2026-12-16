@@ -1240,7 +1240,7 @@ export const createTestInfrastructure = async (
   const summaryLogExtractor = createInMemorySummaryLogExtractor(extractorData)
   const ledgerRepository = createInMemoryLedgerRepository()()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
 
   const validateSummaryLog = createSummaryLogsValidator({
     summaryLogsRepository,
@@ -1301,10 +1301,13 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   previousYearAccreditationSuspendedOn,
   config,
   ledgerRepository = createInMemoryLedgerRepository()(),
-  summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository()()
+  summaryLogRowStatesRepository: givenRowStatesRepository
 } = {}) => {
   const accreditationId = 'ACC-123'
   const laggingStores = createLaggingStores()
+  const summaryLogRowStatesRepository =
+    givenRowStatesRepository ??
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
   const summaryLogsRepositoryFactory =
     createInMemorySummaryLogsRepository(laggingStores)
   const reportsRepository = createInMemoryReportsRepository(

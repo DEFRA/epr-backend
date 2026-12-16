@@ -17,7 +17,10 @@ import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import {
+  createInMemorySummaryLogRowStatesRepository,
+  seedSummaryLogRowStates
+} from '#waste-records/test-support.js'
 import {
   createInMemoryOrganisationReadRepository,
   accreditationsByYear,
@@ -714,10 +717,12 @@ const run = async ({
   }
 
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
 
   for (const { ledgerId, summaryLogId, rows } of submissions) {
-    await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    await seedSummaryLogRowStates(
+      summaryLogRowStatesRepository,
+      laggingStores,
       ledgerId,
       rows,
       summaryLogId

@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { describe, it, expect } from 'vitest'
 
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
@@ -8,7 +9,8 @@ import {
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import {
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates
 } from '#waste-records/repository/test-data.js'
 import { partialMock } from '#test/type-helpers.js'
 
@@ -27,12 +29,20 @@ const registeredOnlyLedgerId = {
 }
 const createdBy = { id: 'system', name: 'backfill' }
 
-const seedMembership = async (summaryLogRowStatesRepository, summaryLogId) =>
-  summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+/** @param {string} summaryLogId */
+const repositoryHoldingMembership = async (summaryLogId) => {
+  const laggingStores = createLaggingStores()
+  const summaryLogRowStatesRepository =
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     registeredOnlyLedgerId,
     [buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 10 } })],
     summaryLogId
   )
+  return summaryLogRowStatesRepository
+}
 
 const emitRegOnlyEvent = (ledgerRepository, summaryLogId) =>
   createWasteBalanceService(ledgerRepository).commitSummaryLogSubmittedEvent(
@@ -44,8 +54,7 @@ const emitRegOnlyEvent = (ledgerRepository, summaryLogId) =>
 describe('registered-only summary-log submitted event — read-through', () => {
   it('returns nothing for the registered-only ledger before an event exists (the gap)', async () => {
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await seedMembership(summaryLogRowStatesRepository, 'log-1')
+      await repositoryHoldingMembership('log-1')
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository: createInMemoryLedgerRepository()(),
@@ -58,8 +67,7 @@ describe('registered-only summary-log submitted event — read-through', () => {
 
   it('returns the membership once the reg-only event is emitted (gap closed)', async () => {
     const summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
-    await seedMembership(summaryLogRowStatesRepository, 'log-1')
+      await repositoryHoldingMembership('log-1')
     const ledgerRepository = createInMemoryLedgerRepository()()
 
     await emitRegOnlyEvent(ledgerRepository, 'log-1')

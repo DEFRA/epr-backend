@@ -9,6 +9,7 @@ import {
 
 import { buildSummaryLogRowStateEntry, storedRowStates } from '../test-data.js'
 
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 
 const NUMBERS = Object.freeze({
@@ -21,14 +22,29 @@ const NUMBERS = Object.freeze({
 export const testNumbersBehaviour = (it) => {
   describe('numbers', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     /** @param {WasteBalanceLedgerId} [ledgerId] */
     const storedState = async (ledgerId = NUMBERS) => {
-      const [state] = await storedRowStates(repository, ledgerId, 'log-1')
+      const [state] = await storedRowStates(
+        repository,
+        laggingStores,
+        ledgerId,
+        'log-1'
+      )
       return state
     }
 

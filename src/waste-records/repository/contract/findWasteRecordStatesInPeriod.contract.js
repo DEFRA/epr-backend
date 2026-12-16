@@ -1,10 +1,14 @@
 import { describe, beforeEach, expect } from 'vitest'
+import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import {
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates
 } from '../test-data.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const SEPTEMBER = {
   dateFields: ['DATE_RECEIVED', 'DATE_EXPORTED'],
@@ -31,13 +35,25 @@ const DECEMBER = {
 export const testFindWasteRecordStatesInPeriodBehaviour = (it) => {
   describe('findWasteRecordStatesInPeriod', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     const commit = (rows) =>
-      repository.upsertSummaryLogRowStates(
+      seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         rows.map(([rowId, data, overrides]) =>
           buildSummaryLogRowStateEntry({ rowId, data, ...overrides })
@@ -151,8 +167,13 @@ export const testFindWasteRecordStatesInPeriodBehaviour = (it) => {
 
     it('returns only the rows of the ledger and summary log asked for', async () => {
       await commit([['own', { DATE_RECEIVED: '2026-09-15' }]])
-      await repository.upsertSummaryLogRowStates(
-        { ...DEFAULT_LEDGER_ID, registrationNumber: 'REG-2' },
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
+        {
+          ...DEFAULT_LEDGER_ID,
+          registrationNumber: toRegistrationNumber('REG-2')
+        },
         [
           buildSummaryLogRowStateEntry({
             rowId: 'other-ledger',
@@ -161,7 +182,9 @@ export const testFindWasteRecordStatesInPeriodBehaviour = (it) => {
         ],
         'log-1'
       )
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({

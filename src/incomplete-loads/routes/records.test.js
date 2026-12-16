@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 
 import {
@@ -40,7 +41,8 @@ import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   buildSummaryLogRowStateEntry,
-  createInMemorySummaryLogRowStatesRepository
+  createInMemorySummaryLogRowStatesRepository,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import {
   ACCREDITED_HEADER,
@@ -49,6 +51,7 @@ import {
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
 
 const YEAR = toYear(2026)
@@ -143,12 +146,14 @@ const submitTo = (server, ledgerId) =>
  * Records a submission of a summary log holding one load with nothing filled
  * in, so nothing completes it.
  *
- * @param {{ app: { ledgerRepository: { appendEvents: Function } } }} server
+ * @param {{ app: { ledgerRepository: { appendEvents: Function } }, laggingStores: LaggingStores }} server
  * @param {SummaryLogRowStatesRepository} rowStates
  * @param {WasteBalanceLedgerId} ledgerId
  */
 const submitIncompleteLoadTo = async (server, rowStates, ledgerId) => {
-  await rowStates.upsertSummaryLogRowStates(
+  await seedSummaryLogRowStates(
+    rowStates,
+    server.laggingStores,
     ledgerId,
     [
       buildSummaryLogRowStateEntry({
@@ -174,8 +179,13 @@ describe('GET the incomplete loads records', () => {
   let rowStates
 
   beforeEach(async () => {
-    rowStates = createInMemorySummaryLogRowStatesRepository()()
+    const laggingStores = createLaggingStores()
+    rowStates = createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )()
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
@@ -488,8 +498,13 @@ describe('GET the incomplete loads records access control', () => {
     })
     own = recordsOf(ownOrganisation)
     other = recordsOf(otherOrganisation)
-    const rowStates = createInMemorySummaryLogRowStatesRepository()()
+    const laggingStores = createLaggingStores()
+    const rowStates = createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )()
     server = await createTestServer({
+      laggingStores,
       repositories: {
         summaryLogRowStatesRepository: rowStates,
         organisationAdministrationRepository: organisationsRepositoryFactory,
