@@ -53,7 +53,10 @@
  *   re-running the same submission adds no document and no membership entry.
  *   A summary log holds one state per row: a write that would give a row a
  *   second state under `summaryLogId` rejects with
- *   `SummaryLogRowStateConflictError` before anything is stored.
+ *   `SummaryLogRowStateConflictError`, and that second state is never stored.
+ *   A write that resolves leaves `summaryLogId` holding the incoming state of
+ *   every row it was given. A rejected write may already have stored its other
+ *   rows.
  * @property {(ledgerId: WasteBalanceLedgerId, summaryLogId: SummaryLogFileId) => Promise<WasteRecordState[]>} findWasteRecordStatesForSummaryLog
  *   Return the waste record states `ledgerId` holds at the summary log
  *   `summaryLogId`. A row state belongs to the ledger that wrote it, so the

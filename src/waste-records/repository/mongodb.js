@@ -1,7 +1,8 @@
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
-/** @import { Collection, Db } from 'mongodb' */
+/** @import { Collection, Db, WriteError } from 'mongodb' */
 
 import { createHash } from 'node:crypto'
+import { MongoBulkWriteError } from 'mongodb'
 
 /**
  * @typedef {import('./schema.js').SummaryLogRowState} SummaryLogRowState
@@ -25,6 +26,10 @@ import { createHash } from 'node:crypto'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import {
+  ensureOneStatePerRowIndex,
+  ONE_STATE_PER_ROW_INDEX_NAME
+} from './one-state-per-row-index.js'
 import { monthPrefixBounds } from './period-filter.js'
 import { SummaryLogRowStateConflictError } from './port.js'
 import {
@@ -47,13 +52,15 @@ const RETIRED_IDENTITY_INDEX_NAMES = [
  * Ensures the row-states collection exists with the indexes required by the
  * summary-log row state design: a multikey index on `summaryLogIds` then
  * `_id` for the committed-state membership query, which reads in `_id` order
- * so the planner never prefers walking the whole collection by `_id`, and a
+ * so the planner never prefers walking the whole collection by `_id`, a
  * unique index on the summary-log-row-state identity (ledger identity and
  * year + content hash) that makes the content-addressed dedup atomic under
- * concurrent writers.
+ * concurrent writers, and a multikey index on the ledger identity, row and
+ * summary log that refuses a second state for a row in a summary log.
  *
- * Safe to call multiple times — MongoDB `createIndex` is idempotent for
- * matching specifications.
+ * Safe to call multiple times. Repeating a `createIndex` with a matching
+ * specification changes nothing, and `ensureOneStatePerRowIndex` accepts its
+ * index at whatever stage an earlier call left it.
  *
  * @param {Db} db
  * @returns {Promise<Collection>}
@@ -90,6 +97,8 @@ export async function ensureSummaryLogRowStatesCollection(db) {
       dropIndexIfPresent(collection, name)
     )
   )
+
+  await ensureOneStatePerRowIndex(db, collection)
 
   return collection
 }
@@ -254,11 +263,82 @@ const assertOneStatePerRow = async (
   }
 }
 
+const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
+
+/**
+ * @param {WriteError} writeError
+ */
+const isSecondStateRefused = ({ code, errmsg }) =>
+  code === MONGODB_DUPLICATE_KEY_ERROR_CODE &&
+  errmsg?.includes(`index: ${ONE_STATE_PER_ROW_INDEX_NAME} `)
+
+/**
+ * The first of a bulk write's operations that the one-state-per-row index
+ * refused, when that index refused every operation that failed. A write error
+ * names its index only in its message.
+ *
+ * @param {unknown} error
+ * @returns {WriteError | undefined}
+ */
+const findSecondStateRefused = (error) => {
+  if (!(error instanceof MongoBulkWriteError)) {
+    return undefined
+  }
+  const writeErrors = [error.writeErrors].flat()
+  return writeErrors.every(isSecondStateRefused) ? writeErrors[0] : undefined
+}
+
+/**
+ * Runs the upserts, and answers the first one the one-state-per-row index
+ * refused, if any.
+ *
+ * @param {Collection} collection
+ * @param {import('mongodb').AnyBulkWriteOperation[]} operations
+ * @returns {Promise<WriteError | undefined>}
+ */
+const attemptUpserts = async (collection, operations) => {
+  try {
+    await collection.bulkWrite(operations, { ordered: false })
+    return undefined
+  } catch (error) {
+    const refused = findSecondStateRefused(error)
+    if (refused) {
+      return refused
+    }
+    throw error
+  }
+}
+
+/**
+ * Runs the upserts, and runs them once more if the one-state-per-row index
+ * refused any. MongoDB checks unique indexes in the order they were built, and
+ * retries a racing upsert itself only when the identity index its filter names
+ * refused it. If the identity index is ever built after the one-state-per-row
+ * index, that index refuses a racing copy of a state another attempt has just
+ * inserted. Once that insert has committed, the second attempt finds the copy
+ * and adds the summary log to it, so a refusal that survives the second
+ * attempt is a second state for the row.
+ *
+ * @param {Collection} collection
+ * @param {import('mongodb').AnyBulkWriteOperation[]} operations
+ * @returns {Promise<WriteError | undefined>}
+ */
+const upsertWithOneRetry = async (collection, operations) => {
+  const firstRefusal = await attemptUpserts(collection, operations)
+  if (!firstRefusal) {
+    return undefined
+  }
+  return attemptUpserts(collection, operations)
+}
+
 /**
  * Commits a whole submission's row states in two round trips: one `find` for
  * the one-state-per-row check, then one `bulkWrite` of content-addressed
- * upserts. Round-trip cost is independent of the row count, unlike the per-row
- * upsert it replaces.
+ * upserts. A write the one-state-per-row index refuses costs a third, to run
+ * the `bulkWrite` again. Round-trip cost is independent of the row count,
+ * unlike the per-row upsert it replaces.
+ *
+ * The one-state-per-row index holds the rule whatever the check read.
  *
  * @param {Collection} collection
  * @returns {(ledgerId: WasteBalanceLedgerId, summaryLogRowStates: SummaryLogRowStateEntry[], summaryLogId: SummaryLogFileId) => Promise<void>}
@@ -274,12 +354,16 @@ const performUpsertSummaryLogRowStates =
     )
     await assertOneStatePerRow(collection, ledgerId, prepared, summaryLogId)
 
-    await collection.bulkWrite(
-      prepared.map(({ candidate, contentHash }) =>
-        buildUpsertOperation(candidate, contentHash, summaryLogId)
-      ),
-      { ordered: false }
+    const operations = prepared.map(({ candidate, contentHash }) =>
+      buildUpsertOperation(candidate, contentHash, summaryLogId)
     )
+    const refused = await upsertWithOneRetry(collection, operations)
+    if (refused) {
+      throw new SummaryLogRowStateConflictError(
+        summaryLogId,
+        prepared[refused.index].candidate
+      )
+    }
   }
 
 const WASTE_RECORD_STATE_PROJECTION = {

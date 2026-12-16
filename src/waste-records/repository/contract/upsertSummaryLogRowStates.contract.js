@@ -12,6 +12,7 @@ import { SummaryLogRowStateConflictError } from '../port.js'
 import {
   buildRowStateLink,
   buildSummaryLogRowStateEntry,
+  CONCURRENT_WRITERS,
   DEFAULT_LEDGER_ID,
   storedRowStates
 } from '../test-data.js'
@@ -398,6 +399,27 @@ export const testUpsertSummaryLogRowStatesBehaviour = (it) => {
         ).rejects.toBeInstanceOf(SummaryLogRowStateConflictError)
 
         expect(await storedStates('log-1')).toEqual([])
+      })
+
+      it('keeps one state for a row when concurrent writes give it different states under one summary log', async () => {
+        const outcomes = await Promise.allSettled(
+          Array.from({ length: CONCURRENT_WRITERS }, (_, i) =>
+            repository.upsertSummaryLogRowStates(
+              DEFAULT_LEDGER_ID,
+              [buildSummaryLogRowStateEntry({ data: { tonnage: i + 1 } })],
+              'log-1'
+            )
+          )
+        )
+
+        const refusals = outcomes.filter(
+          (outcome) => outcome.status === 'rejected'
+        )
+        expect(refusals).toHaveLength(CONCURRENT_WRITERS - 1)
+        for (const refusal of refusals) {
+          expect(refusal.reason).toBeInstanceOf(SummaryLogRowStateConflictError)
+        }
+        expect(await storedStates('log-1')).toHaveLength(1)
       })
 
       it('accepts a different state for the same row under another ledger', async () => {
