@@ -120,23 +120,46 @@ export const createMongoOrganisationReadRepository =
           )
         : []
 
-    return {
-      findByOrganisationNumber: async (organisationNumber, { year } = {}) => {
-        const stored = await findOne(db, {
-          orgId: storedOrgId(organisationNumber)
-        })
-        if (!stored) {
-          return null
-        }
-        const [organisation] = await toReadModelOrganisations(
-          [stored],
-          await findExternalAccreditationsOf(stored, year),
-          dependencies,
-          year
-        )
+    /**
+     * @param {OrganisationNumber} organisationNumber
+     * @param {Year} [year] every year when left out
+     */
+    const findByOrganisationNumber = async (organisationNumber, year) => {
+      const stored = await findOne(db, {
+        orgId: storedOrgId(organisationNumber)
+      })
+      if (!stored) {
+        return null
+      }
+      const [organisation] = await toReadModelOrganisations(
+        [stored],
+        await findExternalAccreditationsOf(stored, year),
+        dependencies,
+        year
+      )
 
-        return organisation ?? null
-      },
+      return organisation ?? null
+    }
+
+    /** @param {Year} [year] every year when left out */
+    const findAllOrganisations = async (year) => {
+      const stored = await findAll(db)
+      return toReadModelOrganisations(
+        stored,
+        stored.length > 0 && (isAllYears(year) || isRegAccredYear(year))
+          ? await loadExternalAccreditations(REG_ACCRED_ACCREDITATION_YEAR)
+          : [],
+        dependencies,
+        year
+      )
+    }
+
+    return {
+      findByOrganisationNumberInAllYears: (organisationNumber) =>
+        findByOrganisationNumber(organisationNumber),
+
+      findByOrganisationNumberInYear: (organisationNumber, year) =>
+        findByOrganisationNumber(organisationNumber, year),
 
       find: async (params) => {
         const { items, ...page } = await findPage(db, params)
@@ -146,16 +169,8 @@ export const createMongoOrganisationReadRepository =
         }
       },
 
-      findAll: async ({ year } = {}) => {
-        const stored = await findAll(db)
-        return toReadModelOrganisations(
-          stored,
-          stored.length > 0 && (isAllYears(year) || isRegAccredYear(year))
-            ? await loadExternalAccreditations(REG_ACCRED_ACCREDITATION_YEAR)
-            : [],
-          dependencies,
-          year
-        )
-      }
+      findAllInAllYears: () => findAllOrganisations(),
+
+      findAllInYear: (year) => findAllOrganisations(year)
     }
   }

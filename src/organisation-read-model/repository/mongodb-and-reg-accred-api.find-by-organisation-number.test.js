@@ -596,9 +596,9 @@ describe('findByOrganisationNumber for years', () => {
       organisations: [storedOrganisation],
       externalAccreditations
     })
-    const organisation = await repository.findByOrganisationNumber(
+    const organisation = await repository.findByOrganisationNumberInYear(
       storedOrganisation.organisationNumber,
-      { year: toYear(year) }
+      toYear(year)
     )
     expect(organisation).not.toBeNull()
     return /** @type {Organisation} */ (organisation)

@@ -188,9 +188,11 @@ describe('read-model-test-data', () => {
       const added = served.add(buildReadOrganisation())
       const approved = served.approved()
 
-      expect(await repository.findAll()).toEqual([added, approved])
+      expect(await repository.findAllInAllYears()).toEqual([added, approved])
       expect(
-        await repository.findByOrganisationNumber(added.organisationNumber)
+        await repository.findByOrganisationNumberInAllYears(
+          added.organisationNumber
+        )
       ).toEqual(added)
       const { items } = await repository.find({
         organisationNumber: approved.organisationNumber,
@@ -208,17 +210,19 @@ describe('read-model-test-data', () => {
       const repository = whileRegAccredIsDown(served.repository())
 
       await expect(
-        repository.findByOrganisationNumber(organisationNumber)
+        repository.findByOrganisationNumberInAllYears(organisationNumber)
       ).rejects.toThrow('Registration and Accreditation service unavailable')
       await expect(
-        repository.findByOrganisationNumber(organisationNumber, {
-          year: toYear(2027)
-        })
+        repository.findByOrganisationNumberInYear(
+          organisationNumber,
+          toYear(2027)
+        )
       ).rejects.toThrow('Registration and Accreditation service unavailable')
       expect(
-        await repository.findByOrganisationNumber(organisationNumber, {
-          year: toYear(2026)
-        })
+        await repository.findByOrganisationNumberInYear(
+          organisationNumber,
+          toYear(2026)
+        )
       ).toMatchObject({ organisationNumber })
     })
   })

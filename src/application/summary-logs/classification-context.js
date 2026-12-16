@@ -69,9 +69,9 @@ export const accreditationHeldIn = async ({
   year
 }) => {
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInYear(
       organisationNumber,
-      { year }
+      year
     )
   const registration = organisation?.registrations[registrationNumber]
   return (registration && accreditationForYear(registration, year)) ?? null

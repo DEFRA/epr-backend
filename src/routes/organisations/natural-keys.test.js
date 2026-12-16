@@ -72,7 +72,7 @@ describe('findOrganisationAndRegistrationReadModels', () => {
   const requestFor = (found, registrationNumber) =>
     partialMock({
       organisationReadRepository: {
-        findByOrganisationNumber: vi.fn().mockResolvedValue(found)
+        findByOrganisationNumberInAllYears: vi.fn().mockResolvedValue(found)
       },
       params: { organisationNumber: '500001', registrationNumber }
     })

@@ -372,8 +372,8 @@ describe(`${adminOverseasSitesListPath} route`, () => {
     ],
     ['a year not yet open', `${adminOverseasSitesListPath}?year=2099`]
   ])('refuses %s', async ([, url]) => {
-    const findAll = vi.fn().mockResolvedValue([])
-    const server = await serverOver(() => ({ findAll }))
+    const findAllInYear = vi.fn().mockResolvedValue([])
+    const server = await serverOver(() => ({ findAllInYear }))
 
     const response = await server.inject({
       method: 'GET',
@@ -383,7 +383,7 @@ describe(`${adminOverseasSitesListPath} route`, () => {
 
     await server.stop()
     expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-    expect(findAll).not.toHaveBeenCalled()
+    expect(findAllInYear).not.toHaveBeenCalled()
   })
 
   it('returns the default empty page size when all=true and there are no rows', async () => {
@@ -408,7 +408,7 @@ describe(`${adminOverseasSitesListPath} route`, () => {
 
   it('returns 500 for unexpected repository failures', async () => {
     const server = await serverOver(() => ({
-      findAll: vi.fn().mockRejectedValue(new Error('Database timeout'))
+      findAllInYear: vi.fn().mockRejectedValue(new Error('Database timeout'))
     }))
 
     const response = await list(server)
@@ -419,7 +419,7 @@ describe(`${adminOverseasSitesListPath} route`, () => {
 
   it('re-throws Boom errors from the repository', async () => {
     const server = await serverOver(() => ({
-      findAll: vi.fn().mockRejectedValue(Boom.badRequest('Invalid query'))
+      findAllInYear: vi.fn().mockRejectedValue(Boom.badRequest('Invalid query'))
     }))
 
     const response = await list(server)

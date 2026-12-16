@@ -91,11 +91,17 @@ export const organisationViewGet = {
    */
   handler: async (request, h) => {
     const { year } = request.query
+    const { organisationNumber } = request.params
+    const { organisationReadRepository } = request
     const organisation =
-      await request.organisationReadRepository.findByOrganisationNumber(
-        request.params.organisationNumber,
-        { year }
-      )
+      year === undefined
+        ? await organisationReadRepository.findByOrganisationNumberInAllYears(
+            organisationNumber
+          )
+        : await organisationReadRepository.findByOrganisationNumberInYear(
+            organisationNumber,
+            year
+          )
     if (!organisation) {
       throw Boom.notFound('Organisation not found')
     }

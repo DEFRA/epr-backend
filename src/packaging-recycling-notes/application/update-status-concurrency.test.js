@@ -189,12 +189,14 @@ const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
     },
     organisationReadRepository: {
       ...readRepositoryHolding(LEDGER),
-      findByOrganisationNumber: (
-        /** @type {import('#domain/organisations/numbers.js').OrganisationNumber} */ organisationNumber
+      findByOrganisationNumberInYear: (
+        /** @type {import('#domain/organisations/numbers.js').OrganisationNumber} */ organisationNumber,
+        /** @type {import('#common/helpers/dates/year.js').Year} */ year
       ) =>
-        readRepositoryHolding({ ...LEDGER, status }).findByOrganisationNumber(
-          organisationNumber
-        )
+        readRepositoryHolding({
+          ...LEDGER,
+          status
+        }).findByOrganisationNumberInYear(organisationNumber, year)
     }
   }
 }
