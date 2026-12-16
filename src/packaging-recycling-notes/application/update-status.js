@@ -21,7 +21,6 @@ import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { toIssuingAccreditation } from '#packaging-recycling-notes/domain/issuing-accreditation.js'
 import { reservePrnNumber } from './reserve-prn-number.js'
-import { catchUpPrnProjection } from './get-projected-prn.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 
 /**
@@ -401,7 +400,7 @@ async function resolveTransitionPool(
  * @returns {Promise<import('#waste-balances/repository/ledger-schema.js').Pool | undefined>}
  */
 async function readRaisePool(balanceForUpdate, prnId) {
-  const events = await balanceForUpdate.prnCatchupEvents({
+  const events = await balanceForUpdate.prnEventsAtHead({
     prnId,
     afterEventNumber: 0
   })
@@ -429,7 +428,12 @@ async function loadPrn({ prnRepository, id, providedPrn }, balanceForUpdate) {
     providedPrn ?? (await prnRepository.findById(id))
   )
 
-  return catchUpPrnProjection(stored, balanceForUpdate)
+  const unseenEvents = await balanceForUpdate.prnEventsAtHead({
+    prnId: stored.id,
+    afterEventNumber: stored.lastAppliedEventNumber ?? 0
+  })
+
+  return applyCatchupEventsToPrn(stored, unseenEvents)
 }
 
 /**

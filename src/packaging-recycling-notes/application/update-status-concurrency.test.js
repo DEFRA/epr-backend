@@ -13,6 +13,7 @@ import {
   buildPrnAcceptedEvent,
   buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
+  buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
   buildPrnRejectedEvent,
   createInMemoryLedgerRepository
@@ -797,6 +798,20 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it.each([
+    {
+      transition: 'raise',
+      seed: buildDraftSeed,
+      committedEvent: buildPrnCreatedEvent,
+      newStatus: PRN_STATUS.AWAITING_AUTHORISATION,
+      actor: PRN_ACTOR.SIGNATORY
+    },
+    {
+      transition: 'deletion',
+      seed: buildIssuableSeed,
+      committedEvent: buildPrnCreationCancelledEvent,
+      newStatus: PRN_STATUS.DELETED,
+      actor: PRN_ACTOR.SIGNATORY
+    },
     {
       transition: 'issue',
       seed: () => ({ ...buildIssuableSeed(), prnNumber: 'ER2600001' }),

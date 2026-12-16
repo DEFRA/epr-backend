@@ -19,7 +19,7 @@ import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
  * state is read (ADR-0036, "Reading PRN state").
  *
  * @param {PackagingRecyclingNote} prn
- * @param {Pick<WasteBalanceService, 'prnCatchupEvents'>} service
+ * @param {WasteBalanceService} service
  * @returns {Promise<PackagingRecyclingNote>}
  */
 export const catchUpPrnProjection = async (prn, service) => {

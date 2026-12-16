@@ -24,9 +24,10 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
  * ledger with no events — and the commit that appends the decision at the head
  * that state was folded from.
  *
- * `prnCatchupEvents` is the service's read of the same name, on the ledger read
- * for update and never older than that head. A decision reads the note's events
- * through it, so it cannot rule on a note without an event the head counts.
+ * `prnEventsAtHead` reads a note's events after a number from the same ledger,
+ * and waits until the read has reached that head. A decision reads the note's
+ * events through it, so it cannot rule on a note without an event the head
+ * counts.
  *
  * `append` commits once: it is bound to the stream tip its fold observed, and
  * the attempt consumes it whether or not it succeeded. The captured head means
@@ -38,7 +39,7 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
  * @typedef {Object} BalanceForUpdate
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot | null} balance
  * @property {(events: import('../domain/commands.js').BalanceEvent[]) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} append
- * @property {(note: { prnId: string, afterEventNumber: number }) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} prnCatchupEvents
+ * @property {(note: { prnId: string, afterEventNumber: number }) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} prnEventsAtHead
  */
 
 /**
@@ -153,7 +154,7 @@ const createLedgerCommands = (ledgerRepository) => {
         appendAttempted = true
         return append(ledgerId, head, events, createdBy)
       },
-      prnCatchupEvents: ({ prnId, afterEventNumber }) =>
+      prnEventsAtHead: ({ prnId, afterEventNumber }) =>
         ledgerRepository.findEventsByPrnIdAfter(
           ledgerId,
           prnId,
