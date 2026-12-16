@@ -33,10 +33,13 @@ import {
   createRegisteredOnlyMeta,
   createRegisteredOnlyReceivedRow,
   tableOf,
-  uploadOn,
   withAccreditationNumber,
   withTemplateYear
 } from './integration-test-helpers.js'
+import {
+  setTheClockBeforeThe2026AccreditedDeadline,
+  setTheClockTo
+} from './clock-test-helpers.js'
 
 // Data tables start with their header at row 7, so data rows begin at row 8.
 const TABLE_HEADER_ROW = 7
@@ -629,7 +632,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
   })
 
   it('places a 2027 load received in December 2026, uploaded once 2026 has closed, in no period of 2026, so submitting the log leaves the December 2026 report as it was', async () => {
-    uploadOn('2027-03-01T09:00:00.000Z')
+    setTheClockTo('2027-03-01T09:00:00.000Z')
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter',
       year: toYear(2027)
@@ -698,7 +701,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
   })
 
   it('places a 2027 row linked to a load received in December 2026, uploaded while 2026 is open, in no period of 2026, so submitting the log leaves the December 2026 report as it was', async () => {
-    uploadOn('2027-01-10T09:00:00.000Z')
+    setTheClockBeforeThe2026AccreditedDeadline()
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter',
       year: toYear(2027),
@@ -773,7 +776,7 @@ describe('loadsByReportingPeriod population at validate time', () => {
   })
 
   it('places a 2027 row linked to a load exported in December 2026 and received overseas in January 2027 in no period of 2026, so submitting the log leaves every submitted 2026 report as it was', async () => {
-    uploadOn('2027-01-10T09:00:00.000Z')
+    setTheClockBeforeThe2026AccreditedDeadline()
     const env = await setupWasteBalanceIntegrationEnvironment({
       processingType: 'exporter',
       year: toYear(2027),

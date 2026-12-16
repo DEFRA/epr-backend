@@ -43,8 +43,11 @@ import {
   submitAndWait
 } from './integration-test-helpers.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Submission and placeholder tests', () => {
+  keepTheClockIn2026()
+
   let organisationId
   let registrationId
   const VALID_TO = '2026-12-31'

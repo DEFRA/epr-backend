@@ -36,8 +36,11 @@ import {
   UPLOAD_YEAR
 } from './integration-test-helpers.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
+import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Repeated uploads of identical data', () => {
+  keepTheClockIn2026()
+
   let organisationId
   let registrationId
 

@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes'
 
-import { currentUtcYear, toYear } from '#common/helpers/dates/year.js'
+import { toYear } from '#common/helpers/dates/year.js'
 import { JSON_API_MEDIA_TYPE } from '#common/helpers/json-api.js'
 import {
   toAccreditationNumber,
@@ -358,7 +358,7 @@ describe('GET a summary log upload window access control', () => {
     const repository = organisationsRepositoryFactory()
     /** @param {{ organisationNumber: OrganisationNumber }} org */
     const windowOf = ({ organisationNumber }) =>
-      `/organisations/${organisationNumber}/registrations/REG${organisationNumber}/summary-log-upload-windows/${currentUtcYear()}`
+      `/organisations/${organisationNumber}/registrations/REG${organisationNumber}/summary-log-upload-windows/${YEAR}`
     const ownOrganisation = await buildActiveOrg(repository)
     const otherOrganisation = await buildActiveOrg(repository, {
       linkedDefraOrganisation: {
@@ -380,7 +380,7 @@ describe('GET a summary log upload window access control', () => {
           [ownOrganisation, otherOrganisation].map(({ organisationNumber }) =>
             buildReadApprovedOrganisation({
               organisationNumber,
-              year: currentUtcYear()
+              year: YEAR
             })
           )
         )

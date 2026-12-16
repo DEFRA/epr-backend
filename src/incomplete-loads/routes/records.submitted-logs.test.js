@@ -17,9 +17,12 @@ import {
   setupRegisteredOnlyWith2026Row,
   setupWasteBalanceIntegrationEnvironment,
   submitted,
-  tableOf,
-  uploadOn
+  tableOf
 } from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
+import {
+  setTheClockAfterThe2026RegisteredOnlyDeadline,
+  setTheClockBeforeThe2026AccreditedDeadline
+} from '#routes/v1/organisations/registrations/summary-logs/clock-test-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
@@ -66,6 +69,8 @@ const incompleteLoads2026 = async (env) => {
 }
 
 describe('GET the incomplete loads records of a submitted 2026 log', () => {
+  beforeEach(setTheClockBeforeThe2026AccreditedDeadline)
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {
@@ -225,7 +230,7 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
     })
 
     it('keeps a load a submitted 2027 row links to, with that row’s ID', async () => {
-      uploadOn('2027-03-21T00:00:00.000Z')
+      setTheClockAfterThe2026RegisteredOnlyDeadline()
       const env = await setupRegisteredOnlyWith2026Row()
       await submitted(
         env,

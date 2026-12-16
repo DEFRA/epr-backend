@@ -39,6 +39,7 @@ import {
   submitted,
   uploadAndValidate
 } from './integration-test-helpers.js'
+import { setTheClockBeforeThe2026AccreditedDeadline } from './clock-test-helpers.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
@@ -116,6 +117,8 @@ const failing2027RowStateReads = (env) => {
 }
 
 describe('2027 rows a corrected 2026 summary log affects', () => {
+  beforeEach(setTheClockBeforeThe2026AccreditedDeadline)
+
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {
