@@ -1,24 +1,19 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createSummaryLogExtractor } from './extractor.js'
-import { parse } from '#adapters/parsers/summary-logs/exceljs-parser.js'
+import { parse } from '#summary-logs/parsers/exceljs-parser.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 /** @import { ParsedSummaryLog } from '#summary-logs/domain/extractor/port.js' */
 /** @import { UploadsRepository } from '#domain/uploads/repository/port.js' */
 
-vi.mock(
-  '#adapters/parsers/summary-logs/exceljs-parser.js',
-  async (importOriginal) => {
-    const actual = /** @type {Record<string, unknown>} */ (
-      await importOriginal()
-    )
-    return {
-      ...actual,
-      parse: vi.fn()
-    }
+vi.mock('#summary-logs/parsers/exceljs-parser.js', async (importOriginal) => {
+  const actual = /** @type {Record<string, unknown>} */ (await importOriginal())
+  return {
+    ...actual,
+    parse: vi.fn()
   }
-)
+})
 
 describe('SummaryLogExtractor', () => {
   let uploadsRepository

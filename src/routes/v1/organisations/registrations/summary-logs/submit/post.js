@@ -12,7 +12,7 @@ import { summaryLogSubmitResponseSchema } from '../response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
-import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
+import { auditSummaryLogSubmit } from '#summary-logs/auditing/summary-logs.js'
 import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import {
   staleSubmissionConflict,

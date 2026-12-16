@@ -30,7 +30,7 @@ const ACCREDITATION_NUMBER = toAccreditationNumber('A25SR500030912PA')
 
 const mockAuditSummaryLogDownload = vi.fn()
 
-vi.mock('#root/auditing/summary-logs.js', () => ({
+vi.mock('#summary-logs/auditing/summary-logs.js', () => ({
   auditSummaryLogDownload: (...args) => mockAuditSummaryLogDownload(...args)
 }))
 

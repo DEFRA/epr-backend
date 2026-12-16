@@ -14,7 +14,7 @@ import { ORS_IMPORT_COMMAND } from '#overseas-sites/index.js'
  * @import { TypedLogger } from '#common/hapi-types.js'
  * @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js'
  * @import { OrsImportsCommandExecutor } from '#overseas-sites/index.js'
- * @import { SubmitCommandPayload, ValidateCommandPayload } from '#server/queue-consumer/summary-log-commands.js'
+ * @import { SubmitCommandPayload, ValidateCommandPayload } from '#summary-logs/application/summary-log-commands.js'
  */
 
 /**
