@@ -41,7 +41,7 @@ const refusedDropdownValues = (dropdowns, tableSchemas, options) =>
       .map((value) => `${table}.${field} (${cells}): ${String(value)}`)
   })
 
-describe('2027 summary log templates', () => {
+describe.each([2027.02, 2027.03])('%s summary log templates', (version) => {
   describe.each([
     {
       fixture: 'summary-log-exporter.xlsx',
@@ -81,7 +81,7 @@ describe('2027 summary log templates', () => {
       const buffer = await readFile(
         new URL(
           import.meta.resolve(
-            `#data/fixtures/spreadsheet/templates/2027.02/${fixture}`
+            `#data/fixtures/spreadsheet/templates/${version}/${fixture}`
           )
         )
       )
@@ -110,9 +110,9 @@ describe('2027 summary log templates', () => {
       ).toEqual([])
     })
 
-    it('is a 2027.02 template for its processing type', () => {
+    it('is a template of its version for its processing type', () => {
       expect(parsed.meta.PROCESSING_TYPE.value).toBe(processingType)
-      expect(parsed.meta.TEMPLATE_VERSION.value).toBe(2027.02)
+      expect(parsed.meta.TEMPLATE_VERSION.value).toBe(version)
     })
 
     it('has the tables of the 2027 template definition', () => {

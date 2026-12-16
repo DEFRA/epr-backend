@@ -16,7 +16,7 @@ export const EXPORTER_REGISTERED_ONLY_TEMPLATES = {
   },
   2027: {
     minVersion: 2027.02,
-    maxVersion: 2027.02,
+    maxVersion: 2027.03,
     tableSchemas: {
       RECEIVED_LOADS_FOR_EXPORT,
       LOADS_EXPORTED: LOADS_EXPORTED_2027,

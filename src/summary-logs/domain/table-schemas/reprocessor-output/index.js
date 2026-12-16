@@ -22,7 +22,7 @@ export const REPROCESSOR_OUTPUT_TEMPLATES = {
   },
   2027: {
     minVersion: 2027.02,
-    maxVersion: 2027.02,
+    maxVersion: 2027.03,
     tableSchemas: {
       RECEIVED_LOADS_FOR_REPROCESSING: RECEIVED_LOADS_FOR_REPROCESSING_2027,
       REPROCESSED_LOADS: REPROCESSED_LOADS_2027,
