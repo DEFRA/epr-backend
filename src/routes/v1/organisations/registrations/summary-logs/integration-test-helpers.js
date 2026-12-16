@@ -760,6 +760,15 @@ export const withTemplateYear = (meta, year) => ({
 
 /**
  * @param {Record<string, any>} meta
+ * @param {number} version
+ */
+export const withTemplateVersion = (meta, version) => ({
+  ...meta,
+  TEMPLATE_VERSION: { ...meta.TEMPLATE_VERSION, value: version }
+})
+
+/**
+ * @param {Record<string, any>} meta
  * @param {string} value
  */
 export const withAccreditationNumber = (meta, value) => ({

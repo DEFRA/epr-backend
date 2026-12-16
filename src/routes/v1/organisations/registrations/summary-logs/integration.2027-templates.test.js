@@ -21,10 +21,12 @@ import {
   submitAndWait,
   tableOf,
   uploadAndValidate,
+  withTemplateVersion,
   withTemplateYear
 } from './integration-test-helpers.js'
 
 const YEAR = toYear(2027)
+const YOUR_REFERENCE_AT_LIMIT = 'REF-'.padEnd(100, '0')
 
 const storedRows = (env, ledgerId, fileId) =>
   env.summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -98,6 +100,31 @@ describe('2027 summary logs', () => {
         DWT_EXPORT_ID: null,
         DWT_SUPPLY_ID: null
       })
+    })
+
+    it('validates a 2027.03 log with a 100-character Your reference', async () => {
+      openNextYear()
+      allowFutureDates()
+      const env = await setup()
+
+      const validated = await uploadAndValidate(
+        env,
+        {
+          summaryLogId: 'summary-2027-03-exporter',
+          fileId: 'file-2027-03-exporter'
+        },
+        {
+          meta: withTemplateVersion(
+            createWasteBalanceMeta('EXPORTER'),
+            2027.03
+          ),
+          data: exporter2027Loads([
+            { rowId: 1001, yourReference: YOUR_REFERENCE_AT_LIMIT }
+          ])
+        }
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     })
 
     it("accepts 'Aluminium - unlisted' as a Basel export code", async () => {
@@ -431,6 +458,35 @@ describe('2027 summary logs', () => {
       expect(rows.find(({ rowId }) => rowId === '1002')?.data).toMatchObject({
         DWT_SUPPLY_ID: null
       })
+    })
+
+    it('validates a 2027.03 log with a 100-character Your reference', async () => {
+      openNextYear()
+      allowFutureDates()
+      const env = await setupWasteBalanceIntegrationEnvironment({
+        processingType: 'reprocessor',
+        reprocessingType,
+        year: YEAR
+      })
+
+      const validated = await uploadAndValidate(
+        env,
+        {
+          summaryLogId: `summary-2027-03-${reprocessingType}`,
+          fileId: `file-2027-03-${reprocessingType}`
+        },
+        {
+          meta: withTemplateVersion(
+            createWasteBalanceMeta(processingType),
+            2027.03
+          ),
+          data: reprocessorReceivedLoads2027([
+            { rowId: 1001, yourReference: YOUR_REFERENCE_AT_LIMIT }
+          ])
+        }
+      )
+
+      expect(validated.status).toBe(SUMMARY_LOG_STATUS.VALIDATED)
     })
   })
 })
