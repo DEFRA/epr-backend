@@ -10,5 +10,6 @@ export {
   DEFAULT_YEAR,
   anotherOrganisationNumber,
   buildRowStateLink,
-  buildSummaryLogRowStateEntry
+  buildSummaryLogRowStateEntry,
+  seedSummaryLogRowStates
 } from './repository/test-data.js'

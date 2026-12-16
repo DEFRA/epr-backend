@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { StatusCodes } from 'http-status-codes'
 
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
@@ -10,7 +11,8 @@ import {
 } from '#waste-balances/test-support.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  DEFAULT_YEAR
+  DEFAULT_YEAR,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { asServiceMaintainer } from '#test/inject-auth.js'
@@ -24,7 +26,6 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
 
@@ -112,20 +113,26 @@ const createServer = async ({
     }
   })
 
+  const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =
-    createInMemorySummaryLogRowStatesRepository()()
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+    createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     REGISTERED_ONLY_LEDGER,
     [receivedRowState()],
-    toSummaryLogFileId(FILE_ID)
+    FILE_ID
   )
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     REGISTERED_ONLY_LEDGER_2027,
     [receivedRowState('2001', '2027-02-01')],
-    toSummaryLogFileId(FILE_ID_2027)
+    FILE_ID_2027
   )
 
   return createTestServer({
+    laggingStores,
     repositories: {
       organisationAdministrationRepository: () => legacyOrganisationsRepository,
       organisationReadRepository: createInMemoryOrganisationReadRepository([

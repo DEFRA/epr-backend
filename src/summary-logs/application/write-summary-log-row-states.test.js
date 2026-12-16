@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { describe, it, expect, beforeEach } from 'vitest'
 
 import { writeSummaryLogRowStates } from './write-summary-log-row-states.js'
@@ -14,6 +15,8 @@ import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { toYear } from '#common/helpers/dates/year.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import {AccreditationValidity} from '#domain/organisations/accreditation.js' */
 
 /**
@@ -85,11 +88,16 @@ const accreditation = {
 }
 
 describe('writeSummaryLogRowStates', () => {
+  /** @type {LaggingStores} */
+  let laggingStores
   let summaryLogRowStatesRepository
 
   beforeEach(() => {
-    summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
+    laggingStores = createLaggingStores()
+    summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )()
   })
 
   it('writes a row state per record under the registered-only ledger', async () => {
@@ -110,6 +118,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     const committed =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -142,6 +151,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     const [committed] =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -166,6 +176,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     const [committed] =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -194,6 +205,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     const committed =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -225,6 +237,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     expect(
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -255,6 +268,7 @@ describe('writeSummaryLogRowStates', () => {
         overseasSites
       }
     })
+    await laggingStores.settled()
 
     const [committed] =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
@@ -290,6 +304,7 @@ describe('writeSummaryLogRowStates', () => {
 
     await submit()
     await submit()
+    await laggingStores.settled()
 
     const committed =
       await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(

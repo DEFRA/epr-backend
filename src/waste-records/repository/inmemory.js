@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
 import { monthPrefixBounds } from './period-filter.js'
 import { SummaryLogRowStateConflictError } from './port.js'
@@ -10,7 +11,8 @@ import { validateSummaryLogRowStateInsert } from './validation.js'
 /**
  * In-memory implementation of the summary-log row state repository.
  *
- * Backed by a single array — for tests, fixtures, and contract verification.
+ * Backed by one lagging store — for tests, fixtures, and contract verification.
+ * Its reads lag its writes, as `createLaggingStores` says.
  * Not durable, not concurrent-safe across processes. Excluded from the
  * production image by `.dockerignore`.
  */
@@ -30,6 +32,7 @@ import { validateSummaryLogRowStateInsert } from './validation.js'
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { PeriodFilter } from './period-filter.js' */
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /**
  * @param {PeriodFilter} filter
@@ -206,10 +209,10 @@ const upsertOne = (storage, candidate, summaryLogId) => {
 }
 
 /**
- * @param {SummaryLogRowState[]} storage
+ * @param {LaggingStore<SummaryLogRowState[]>} store
  * @returns {import('./port.js').SummaryLogRowStatesRepository}
  */
-const repositoryOver = (storage) => ({
+const repositoryOver = (store) => ({
   /**
    * @param {WasteBalanceLedgerId} ledgerId
    * @param {SummaryLogRowStateEntry[]} summaryLogRowStates
@@ -223,9 +226,11 @@ const repositoryOver = (storage) => ({
     const candidates = summaryLogRowStates.map((entry) =>
       toCandidate(ledgerId, entry, summaryLogId)
     )
-    assertOneStatePerRow(storage, ledgerId, candidates, summaryLogId)
-    candidates.forEach((candidate) =>
-      upsertOne(storage, candidate, summaryLogId)
+    assertOneStatePerRow(store.primary, ledgerId, candidates, summaryLogId)
+    store.write((primary) =>
+      candidates.forEach((candidate) =>
+        upsertOne(primary, candidate, summaryLogId)
+      )
     )
   },
 
@@ -234,7 +239,7 @@ const repositoryOver = (storage) => ({
    * @param {SummaryLogFileId} summaryLogId
    */
   findWasteRecordStatesForSummaryLog: async (ledgerId, summaryLogId) =>
-    rowStatesForSummaryLog(storage, ledgerId, summaryLogId).map(
+    rowStatesForSummaryLog(store.secondary(), ledgerId, summaryLogId).map(
       toWasteRecordState
     ),
 
@@ -244,7 +249,7 @@ const repositoryOver = (storage) => ({
    * @param {PeriodFilter} filter
    */
   findWasteRecordStatesInPeriod: async (ledgerId, summaryLogId, filter) =>
-    rowStatesForSummaryLog(storage, ledgerId, summaryLogId)
+    rowStatesForSummaryLog(store.secondary(), ledgerId, summaryLogId)
       .filter(isInPeriod(filter))
       .map(toWasteRecordState),
 
@@ -259,7 +264,7 @@ const repositoryOver = (storage) => ({
     fileId
   ) =>
     rowStatesForSummaryLogFile(
-      storage,
+      store.secondary(),
       organisationNumber,
       registrationNumber,
       fileId
@@ -275,7 +280,7 @@ const repositoryOver = (storage) => ({
     summaryLogId,
     { wasteRecordType, rowIds }
   ) =>
-    rowStatesForSummaryLog(storage, ledgerId, summaryLogId).filter(
+    rowStatesForSummaryLog(store.secondary(), ledgerId, summaryLogId).filter(
       (doc) =>
         doc.wasteRecordType === wasteRecordType && rowIds.includes(doc.rowId)
     ),
@@ -284,18 +289,22 @@ const repositoryOver = (storage) => ({
    * @param {SummaryLogFileId[]} summaryLogIds
    */
   streamRowStatesForSummaryLogs: async function* (summaryLogIds) {
-    yield* submittedRowStatesForSummaryLogs(storage, summaryLogIds)
+    yield* submittedRowStatesForSummaryLogs(store.secondary(), summaryLogIds)
   }
 })
 
 /**
  * @param {SummaryLogRowState[]} [initialSummaryLogRowStates]
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases. Without them, the repository makes its own, which nothing
+ *   releases.
  * @returns {import('./port.js').SummaryLogRowStatesRepositoryFactory}
  */
 export const createInMemorySummaryLogRowStatesRepository = (
-  initialSummaryLogRowStates = []
+  initialSummaryLogRowStates = [],
+  laggingStores = createLaggingStores()
 ) => {
-  const storage = initialSummaryLogRowStates
+  const store = laggingStores.createStore(initialSummaryLogRowStates)
 
-  return () => repositoryOver(storage)
+  return () => repositoryOver(store)
 }

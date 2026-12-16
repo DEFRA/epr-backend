@@ -16,6 +16,8 @@ import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { SummaryLogRowStatesRepository } from './port.js' */
+/** @import { SummaryLogRowStateEntry } from './schema.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 /**
  * Build a summary-log row state document (insert shape — no `id`).
@@ -92,11 +94,46 @@ export const DEFAULT_LEDGER_ID = Object.freeze({
 })
 
 /**
+ * Stores the row states a test needs under one summary log, and waits until
+ * every one can be read.
+ *
  * @param {SummaryLogRowStatesRepository} repository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's store
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {SummaryLogRowStateEntry[]} entries
+ * @param {string} summaryLogId
+ */
+export const seedSummaryLogRowStates = async (
+  repository,
+  laggingStores,
+  ledgerId,
+  entries,
+  summaryLogId
+) => {
+  await repository.upsertSummaryLogRowStates(
+    ledgerId,
+    entries,
+    toSummaryLogFileId(summaryLogId)
+  )
+  await laggingStores.settled()
+}
+
+/**
+ * The row states a ledger holds under one summary log, once every write so far
+ * has settled.
+ *
+ * @param {SummaryLogRowStatesRepository} repository
+ * @param {Pick<LaggingStores, 'settled'>} laggingStores - the test's lagging stores, which hold the repository's store
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {string} summaryLogId
  */
-export const storedRowStates = async (repository, ledgerId, summaryLogId) => {
+export const storedRowStates = async (
+  repository,
+  laggingStores,
+  ledgerId,
+  summaryLogId
+) => {
+  await laggingStores.settled()
   const rowStates = await repository.findRowStatesForSummaryLogFile(
     ledgerId.organisationNumber,
     ledgerId.registrationNumber,

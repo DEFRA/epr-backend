@@ -1,3 +1,4 @@
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import {
   SUMMARY_LOG_STATUS,
@@ -20,11 +21,11 @@ import {
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
-  buildSummaryLogRowStateEntry
+  buildSummaryLogRowStateEntry,
+  seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
 import { createReportsService } from '#reports/application/report-service.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   toAccreditationNumber,
@@ -32,6 +33,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */
 /** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
 
@@ -57,6 +59,7 @@ const FIXTURE_LEDGER = {
  * @param {number} params.number - the submission's ledger position
  * @param {{ rowId: string, wasteRecordType?: string }[]} params.rows
  * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
+ * @param {LaggingStores} params.laggingStores - the test's lagging stores, which hold the row states
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} params.ledgerRepository
  */
 const seedSubmittedSummaryLog = async ({
@@ -65,12 +68,15 @@ const seedSubmittedSummaryLog = async ({
   number,
   rows,
   summaryLogRowStatesRepository,
+  laggingStores,
   ledgerRepository
 }) => {
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     ledgerId,
     rows.map((row) => buildSummaryLogRowStateEntry(row)),
-    toSummaryLogFileId(summaryLogId)
+    summaryLogId
   )
   await ledgerRepository.appendEvents([
     buildLedgerEvent({
@@ -377,6 +383,8 @@ const QUEUED_VERSION = 1
 describe('SummaryLogsValidator', () => {
   let summaryLogExtractor
   let summaryLogsRepository
+  /** @type {LaggingStores} */
+  let laggingStores
   let summaryLogRowStatesRepository
   let ledgerRepository
   let validateSummaryLog
@@ -478,8 +486,11 @@ describe('SummaryLogsValidator', () => {
 
   beforeEach(async () => {
     ledgerRepository = createInMemoryLedgerRepository()()
-    summaryLogRowStatesRepository =
-      createInMemorySummaryLogRowStatesRepository()()
+    laggingStores = createLaggingStores()
+    summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository(
+      undefined,
+      laggingStores
+    )()
 
     summaryLogExtractor = {
       extract: vi.fn().mockResolvedValue({
@@ -2527,6 +2538,7 @@ describe('SummaryLogsValidator', () => {
         number: 1,
         rows: [{ rowId: '99999' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
 
@@ -2566,6 +2578,7 @@ describe('SummaryLogsValidator', () => {
         number: 1,
         rows: [{ rowId: 'A' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
 
@@ -2600,6 +2613,7 @@ describe('SummaryLogsValidator', () => {
         number: 1,
         rows: [{ rowId: 'A' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
 
@@ -2618,6 +2632,7 @@ describe('SummaryLogsValidator', () => {
         number: 1,
         rows: [{ rowId: 'A' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
       await seedSubmittedSummaryLog({
@@ -2626,6 +2641,7 @@ describe('SummaryLogsValidator', () => {
         number: 2,
         rows: [{ rowId: 'A' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
 
@@ -2643,6 +2659,7 @@ describe('SummaryLogsValidator', () => {
         number: 1,
         rows: [{ rowId: 'A' }],
         summaryLogRowStatesRepository,
+        laggingStores,
         ledgerRepository
       })
 

@@ -1,11 +1,15 @@
 import { describe, beforeEach, expect } from 'vitest'
+import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 
 import {
   buildSummaryLogRowStateEntry,
-  DEFAULT_LEDGER_ID
+  DEFAULT_LEDGER_ID,
+  seedSummaryLogRowStates
 } from '../test-data.js'
+
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 
 const collect = async (rowStates) => {
   const collected = []
@@ -18,10 +22,20 @@ const collect = async (rowStates) => {
 export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
   describe('streamRowStatesForSummaryLogs', () => {
     let repository
+    /** @type {Pick<LaggingStores, 'settled'>} */
+    let laggingStores
 
-    beforeEach((/** @type {*} */ { summaryLogRowStatesRepository }) => {
-      repository = summaryLogRowStatesRepository()
-    })
+    beforeEach(
+      (
+        /** @type {*} */ {
+          summaryLogRowStatesRepository,
+          laggingStores: stores
+        }
+      ) => {
+        repository = summaryLogRowStatesRepository()
+        laggingStores = stores
+      }
+    )
 
     it('yields nothing for summary logs with no row states', async () => {
       expect(
@@ -30,7 +44,9 @@ export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
     })
 
     it('yields nothing when asked for no summary logs at all', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry()],
         'log-1'
@@ -42,7 +58,9 @@ export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
     })
 
     it('yields the ledger identity and the row as submitted, and nothing else', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({
@@ -76,18 +94,30 @@ export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
     })
 
     it('yields the union across every summary log asked for', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [buildSummaryLogRowStateEntry({ rowId: 'row-1' })],
         'log-1'
       )
-      await repository.upsertSummaryLogRowStates(
-        { ...DEFAULT_LEDGER_ID, registrationNumber: 'REG-2' },
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
+        {
+          ...DEFAULT_LEDGER_ID,
+          registrationNumber: toRegistrationNumber('REG-2')
+        },
         [buildSummaryLogRowStateEntry({ rowId: 'row-2' })],
         'log-2'
       )
-      await repository.upsertSummaryLogRowStates(
-        { ...DEFAULT_LEDGER_ID, registrationNumber: 'REG-3' },
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
+        {
+          ...DEFAULT_LEDGER_ID,
+          registrationNumber: toRegistrationNumber('REG-3')
+        },
         [buildSummaryLogRowStateEntry({ rowId: 'row-3' })],
         'log-3'
       )
@@ -104,12 +134,16 @@ export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
     it('yields a row state only once however many of the asked-for logs share it', async () => {
       const entry = buildSummaryLogRowStateEntry()
 
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [entry],
         'log-1'
       )
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [entry],
         'log-2'
@@ -123,14 +157,18 @@ export const testStreamRowStatesForSummaryLogsBehaviour = (it) => {
     })
 
     it('yields each submission separately when the row changed between them', async () => {
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 1 } })
         ],
         'log-1'
       )
-      await repository.upsertSummaryLogRowStates(
+      await seedSummaryLogRowStates(
+        repository,
+        laggingStores,
         DEFAULT_LEDGER_ID,
         [
           buildSummaryLogRowStateEntry({ rowId: 'row-1', data: { tonnage: 2 } })

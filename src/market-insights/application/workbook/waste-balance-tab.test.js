@@ -13,6 +13,7 @@ import {
 } from '#domain/organisations/model.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
+import { seedSummaryLogRowStates } from '#waste-records/test-support.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
@@ -28,7 +29,6 @@ import {
   readParamsFor,
   renderTab
 } from './published-workbook-test-helpers.js'
-import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 
 const organisationBuilders = createOrganisationBuilders()
@@ -48,7 +48,7 @@ const FIRST_FIGURE_COLUMN = 3
 
 /**
  * @typedef {Pick<ReturnType<typeof readParamsFor>,
- *   'ledgerRepository' | 'summaryLogRowStatesRepository' | 'organisationReadRepository' | 'reportsRepository' | 'served'
+ *   'ledgerRepository' | 'summaryLogRowStatesRepository' | 'organisationReadRepository' | 'reportsRepository' | 'served' | 'laggingStores'
  * > & { organisationAdministrationRepository: OrganisationAdministrationRepository }} Register
  */
 
@@ -59,10 +59,12 @@ const emptyRegister = () => {
     summaryLogRowStatesRepository,
     organisationReadRepository,
     reportsRepository,
-    served
+    served,
+    laggingStores
   } = readParamsFor([])
   return {
     served,
+    laggingStores,
     ledgerRepository,
     summaryLogRowStatesRepository,
     organisationAdministrationRepository: createInMemoryOrganisationsRepository(
@@ -139,7 +141,8 @@ const seedOperator = async (
     organisationAdministrationRepository,
     summaryLogRowStatesRepository,
     ledgerRepository,
-    served
+    served,
+    laggingStores
   },
   { material, regulator = REGULATOR.EA, validFrom, rows = [] }
 ) => {
@@ -151,10 +154,12 @@ const seedOperator = async (
   served.add(servedOrganisation)
   const summaryLogId = `log-${ledgerId.registrationNumber}`
 
-  await summaryLogRowStatesRepository.upsertSummaryLogRowStates(
+  await seedSummaryLogRowStates(
+    summaryLogRowStatesRepository,
+    laggingStores,
     ledgerId,
     rows,
-    toSummaryLogFileId(summaryLogId)
+    summaryLogId
   )
   await ledgerRepository.appendEvents([
     partialMock(
