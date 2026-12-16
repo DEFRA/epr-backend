@@ -42,7 +42,6 @@ const { buildOrganisation } = organisationBuilders
 const buildActiveOrg = createActiveOrgBuilder(organisationBuilders)
 
 /** @import { Organisation } from '#domain/organisations/model.js' */
-/** @import { TokenOverrides } from '#vite/helpers/create-defra-id-test-tokens.js' */
 
 const mockLogger = createMockLogger()
 
@@ -206,24 +205,6 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   describe('an operator signed in with Defra ID', () => {
     keepTheClockIn2026()
 
-    const ONE_HOUR_IN_SECONDS = 3600
-
-    /**
-     * A token issued on the pinned clock: one built when the file loads would
-     * not be valid yet, or no longer valid, at the pinned time.
-     *
-     * @param {TokenOverrides} [claims]
-     */
-    const tokenIssuedNow = (claims = {}) => {
-      const issuedAt = Math.floor(Date.now() / 1000)
-      return generateValidTokenWith({
-        iat: issuedAt,
-        nbf: issuedAt,
-        exp: issuedAt + ONE_HOUR_IN_SECONDS,
-        ...claims
-      })
-    }
-
     /** @type {Organisation} */
     let linkedOrganisation
     /** @type {Organisation} */
@@ -271,7 +252,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
      * @param {Organisation} organisation
      * @param {string} [token]
      */
-    const uploadTo = (organisation, token = tokenIssuedNow()) =>
+    const uploadTo = (organisation, token = generateValidTokenWith()) =>
       server.inject({
         method: 'POST',
         url: buildUrl(organisation, YEAR),
@@ -296,7 +277,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 403 when the operator signed in for a Defra organisation linked to no organisation', async () => {
       const relationshipId = randomUUID()
-      const token = tokenIssuedNow({
+      const token = generateValidTokenWith({
         currentRelationshipId: relationshipId,
         relationships: [`${relationshipId}:${randomUUID()}:Unlinked Ltd`]
       })

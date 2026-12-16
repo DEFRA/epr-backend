@@ -25,7 +25,6 @@ import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { keepTheClockIn2026 } from '#routes/v1/organisations/registrations/summary-logs/clock-test-helpers.js'
 
 const ACCREDITED_YEAR = toYear(2026)
 const ONE_MINUTE_IN_MS = 60 * 1000
@@ -93,8 +92,6 @@ const submit = (env, payload, { year = ACCREDITED_YEAR } = {}) =>
   })
 
 describe(`${devSummaryLogsSubmitPath} route`, () => {
-  keepTheClockIn2026()
-
   setupAuthContext()
 
   it('submits a valid summary log and answers with the submitted document and its loads', async () => {
@@ -587,6 +584,7 @@ describe(`${devSummaryLogsSubmitPath} route`, () => {
   it('answers 500 and leaves the log submission-failed when the submit step throws', async () => {
     const env = await createEnvironment()
     const minted = beforeTransitionToSubmitting(env, () => {
+      // Inside one request the running clock does not move, and the report must be later than the log.
       vi.advanceTimersByTime(ONE_MINUTE_IN_MS)
       return createAndSubmitReport(
         env.server.app.reportsRepository,

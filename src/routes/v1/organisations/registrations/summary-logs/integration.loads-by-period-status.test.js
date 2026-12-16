@@ -37,7 +37,6 @@ import {
   withTemplateYear
 } from './integration-test-helpers.js'
 import {
-  keepTheClockIn2026,
   setTheClockBeforeThe2026AccreditedDeadline,
   setTheClockTo
 } from './clock-test-helpers.js'
@@ -48,8 +47,6 @@ const FIRST_DATA_ROW = TABLE_HEADER_ROW + 1
 const SUBMIT_MAX_POLL_ATTEMPTS = 10
 
 describe('loadsByReportingPeriod population at validate time', () => {
-  keepTheClockIn2026()
-
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

@@ -42,7 +42,6 @@ import {
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
 import { toSummaryLogFileId, toSummaryLogId } from '#summary-logs/domain/ids.js'
-import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 /**
  * @typedef {Record<string, { value: unknown, location: { sheet: string, row: number, column: string } }>} SummaryLogMeta
@@ -79,8 +78,6 @@ const Q1_2026 = {
 const CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
 
 describe('periodsRequiringResubmission (figure-gated resubmission)', () => {
-  keepTheClockIn2026()
-
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

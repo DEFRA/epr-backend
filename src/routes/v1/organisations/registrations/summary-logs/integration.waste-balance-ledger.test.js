@@ -17,11 +17,8 @@ import {
   ledgerIdOf,
   submitAndWait
 } from './integration-test-helpers.js'
-import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 describe('Waste balance stream (Exporter)', () => {
-  keepTheClockIn2026()
-
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, beforeEach, onTestFinished, vi } from 'vitest'
 
-const ON_1_DECEMBER_2026 = '2026-12-01T12:00:00.000Z'
+import { toYear } from '#common/helpers/dates/year.js'
+
+/** @import { Year } from '#common/helpers/dates/year.js' */
+
 const ON_10_JANUARY_2027 = '2027-01-10T09:00:00.000Z'
 const ON_15_MARCH_2027 = '2027-03-15T10:00:00.000Z'
 const ON_21_MARCH_2027 = '2027-03-21T00:00:00.000Z'
@@ -19,22 +22,47 @@ export const setTheClockTo = (instant) => {
   })
 }
 
-const startTheClockOn1December2026 = () => {
+/**
+ * Starts a running clock on 1 December of `year`, when all its uploads are
+ * open. It runs, not stops, so a later request gets a later timestamp, which
+ * the "submitted since" checks between logs and reports need.
+ *
+ * @param {Year} year
+ */
+const startTheClockInDecemberOf = (year) => {
   vi.useFakeTimers({
     toFake: ['Date'],
     shouldAdvanceTime: true,
     advanceTimeDelta: 1
   })
-  vi.setSystemTime(new Date(ON_1_DECEMBER_2026))
+  vi.setSystemTime(new Date(`${year}-12-01T12:00:00.000Z`))
 }
 
 /**
- * For a describe whose tests use 2026 only as data: the clock runs from
- * 1 December 2026, so 2026 uploads stay open whatever today's date is.
+ * Keeps `year` open for this test, unless the test has set its own clock.
+ * Call it from a test or a `beforeEach`.
+ *
+ * @param {Year} year
+ */
+export const keepTheClockIn = (year) => {
+  if (vi.isFakeTimers()) {
+    return
+  }
+  startTheClockInDecemberOf(year)
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+}
+
+/**
+ * For a describe whose tests use 2026 only as data, without the waste balance
+ * environment (which keeps its year open itself). `beforeAll` too, so set-up
+ * hooks also run in 2026.
  */
 export const keepTheClockIn2026 = () => {
-  beforeAll(startTheClockOn1December2026)
-  beforeEach(startTheClockOn1December2026)
+  const startIn2026 = () => startTheClockInDecemberOf(toYear(2026))
+  beforeAll(startIn2026)
+  beforeEach(startIn2026)
   afterAll(() => {
     vi.useRealTimers()
   })

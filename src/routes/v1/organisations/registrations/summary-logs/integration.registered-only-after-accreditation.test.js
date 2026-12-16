@@ -21,7 +21,6 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   ledgerIdOf
 } from './integration-test-helpers.js'
-import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 const YEAR = toYear(2026)
 const TABLE_HEADER_ROW = 7
@@ -85,8 +84,6 @@ const receivedLoads = (rows) => ({
 })
 
 describe('an operator accredited in July uploading their registered-only summary log for January to June', () => {
-  keepTheClockIn2026()
-
   setupAuthContext()
 
   it('validates and submits it as registered-only, reporting by quarter', async () => {

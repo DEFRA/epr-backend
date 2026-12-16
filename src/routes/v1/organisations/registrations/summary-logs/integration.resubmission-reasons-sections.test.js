@@ -21,7 +21,6 @@ import {
   TEST_ORGANISATION_NUMBER,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
-import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 const TABLE_HEADER_ROW = 7
 const FIRST_DATA_ROW = TABLE_HEADER_ROW + 1
@@ -36,8 +35,6 @@ const EXPORTED_IN_JANUARY = '2026-01-26T00:00:00.000Z'
 const IN_FEBRUARY = '2026-02-10T00:00:00.000Z'
 
 describe('resubmission reasons: row differences by report section (from real uploads)', () => {
-  keepTheClockIn2026()
-
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {

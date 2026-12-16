@@ -61,6 +61,21 @@ export const userPresentInOrg1DefraIdTokenPayload = {
   nbf: new Date().getTime() / 1000
 }
 
+const ONE_HOUR_IN_SECONDS = 3600
+
+/**
+ * Valid from now for an hour, read when the token is made, so a test that
+ * fakes the clock gets a token valid at its faked time.
+ */
+const validFromNow = () => {
+  const issuedAt = Math.floor(Date.now() / 1000)
+  return {
+    iat: issuedAt,
+    nbf: issuedAt,
+    exp: issuedAt + ONE_HOUR_IN_SECONDS
+  }
+}
+
 /** @type {import('../../src/common/helpers/auth/types.js').DefraIdTokenPayload} */
 const userAbsentInOrg1DefraIdTokenPayload = {
   ...userPresentInOrg1DefraIdTokenPayload,
@@ -92,9 +107,6 @@ const generateValidDefraIdToken = (tokenPayload) => {
  *  lastName?: string
  *  currentRelationshipId?: string
  *  relationships?: string[]
- *  iat?: number
- *  nbf?: number
- *  exp?: number
  * }} TokenOverrides
  *
  * Token generation, so tests can specify token contents (instead of coupling to the default values declared in this file)
@@ -105,6 +117,7 @@ const generateValidDefraIdToken = (tokenPayload) => {
 export const generateValidTokenWith = (overrides = {}) =>
   generateValidDefraIdToken({
     ...userPresentInOrg1DefraIdTokenPayload,
+    ...validFromNow(),
     ...overrides
   })
 
@@ -207,7 +220,9 @@ const generateDefraIdTokenWithoutRelationship = () => {
 }
 
 export const defraIdMockAuthTokens = {
-  validToken: generateValidDefraIdToken(userPresentInOrg1DefraIdTokenPayload),
+  get validToken() {
+    return generateValidTokenWith()
+  },
   absentUserToken: generateValidDefraIdToken(
     userAbsentInOrg1DefraIdTokenPayload
   ),

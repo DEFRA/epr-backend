@@ -47,6 +47,7 @@ import { createOnSummaryLogUploaded } from '#reports/application/summary-log-eve
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
+import { keepTheClockIn } from './clock-test-helpers.js'
 import { createTestServer } from '#test/create-test-server.js'
 import {
   createInMemoryOrganisationReadRepository,
@@ -876,8 +877,8 @@ export const submitted = async (env, year, summaryLogId, parsed) => {
 
 /**
  * Submits a summary log on 10 January of the next year, while its year is
- * still open, then puts the clock back, faked or real, so a test can upload
- * the next year's log after this one's year has closed.
+ * still open, then puts the faked clock back, so a test can upload the next
+ * year's log after this one's year has closed.
  *
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  * @param {Year} year
@@ -890,20 +891,12 @@ export const submittedBeforeItsCorrectionDeadline = async (
   summaryLogId,
   parsed
 ) => {
-  const clockWasFaked = vi.isFakeTimers()
   const now = new Date()
-  if (!clockWasFaked) {
-    vi.useFakeTimers({ toFake: ['Date'] })
-  }
   vi.setSystemTime(new Date(`${nextYear(year)}-01-10T09:00:00.000Z`))
   try {
     await submitted(env, year, summaryLogId, parsed)
   } finally {
-    if (clockWasFaked) {
-      vi.setSystemTime(now)
-    } else {
-      vi.useRealTimers()
-    }
+    vi.setSystemTime(now)
   }
 }
 
@@ -1278,7 +1271,12 @@ export const createTestInfrastructure = async (
  * }} WasteBalanceEnvironmentOptions
  */
 
-/** @param {WasteBalanceEnvironmentOptions} [options] */
+/**
+ * Also keeps `year` open on the clock for the test, unless the test has set
+ * its own (`keepTheClockIn`).
+ *
+ * @param {WasteBalanceEnvironmentOptions} [options]
+ */
 export const setupWasteBalanceIntegrationEnvironment = async ({
   processingType = 'exporter',
   reprocessingType = 'input',
@@ -1295,6 +1293,7 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   ledgerRepository = createInMemoryLedgerRepository()(),
   summaryLogRowStatesRepository: givenRowStatesRepository
 } = {}) => {
+  keepTheClockIn(year)
   const accreditationId = 'ACC-123'
   const laggingStores = createLaggingStores()
   const summaryLogRowStatesRepository =

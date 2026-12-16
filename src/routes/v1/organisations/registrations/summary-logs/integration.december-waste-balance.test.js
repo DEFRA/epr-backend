@@ -28,7 +28,6 @@ import {
   REPROCESSED_LOADS_HEADERS,
   EXPORTER_HEADERS
 } from './integration-test-helpers.js'
-import { keepTheClockIn2026 } from './clock-test-helpers.js'
 
 // The test accreditation window is 2026-01-01 to 2026-12-31 (see
 // integration-test-helpers.js), so the accreditation-year December is 2026-12,
@@ -37,8 +36,6 @@ const DEC = '2026-12-15T00:00:00.000Z'
 const JAN = '2026-01-16T00:00:00.000Z'
 
 describe('December waste balance accrual', () => {
-  keepTheClockIn2026()
-
   const { getServer } = setupAuthContext()
 
   beforeEach(() => {
