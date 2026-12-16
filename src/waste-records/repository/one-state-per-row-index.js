@@ -1,12 +1,9 @@
 /** @import { Collection, Db } from 'mongodb' */
 
-import { isDeepStrictEqual } from 'node:util'
-
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import { logger } from '#common/helpers/logging/logger.js'
 
 export const ONE_STATE_PER_ROW_INDEX_NAME = 'one_state_per_row_per_summary_log'
@@ -22,10 +19,14 @@ const ONE_STATE_PER_ROW_INDEX_KEY = {
   summaryLogIds: 1
 }
 
+// MongoDB also gives these for a stored index of the same name with a different
+// key, which prepareIndex refuses.
 const ALREADY_PREPARED_OR_UNIQUE_ERRORS = new Set([
   'IndexOptionsConflict',
   'IndexKeySpecsConflict'
 ])
+
+const NO_INDEX_WITH_KEY_ERROR = 'IndexNotFound'
 
 const DUPLICATES_STORED_ERROR = 'CannotConvertIndexToUnique'
 
@@ -33,32 +34,6 @@ const DUPLICATES_STORED_ERROR = 'CannotConvertIndexToUnique'
 // during the conversion. The only change another instance's set-up makes then
 // is to make the index unique, so a second attempt finds that done.
 const INDEX_MODIFIED_ERROR = 'CommandFailed'
-
-/**
- * MongoDB raises the same conflict for an index that is already prepared or
- * unique as for one of the same name with a different key.
- *
- * @param {Collection} collection
- * @param {unknown} conflict
- */
-const assertStoredKeyMatches = async (collection, conflict) => {
-  const indexes = await collection.indexes(FROM_PRIMARY)
-  // The order of an index's fields is part of its key.
-  const keyMatches = indexes.some(
-    ({ name, key }) =>
-      name === ONE_STATE_PER_ROW_INDEX_NAME &&
-      isDeepStrictEqual(
-        Object.entries(key),
-        Object.entries(ONE_STATE_PER_ROW_INDEX_KEY)
-      )
-  )
-  if (!keyMatches) {
-    throw new Error(
-      `Index ${ONE_STATE_PER_ROW_INDEX_NAME} is stored with a different key. Rename the index whenever its key changes.`,
-      { cause: conflict }
-    )
-  }
-}
 
 /** @param {Collection} collection */
 const buildIndex = async (collection) => {
@@ -72,20 +47,32 @@ const buildIndex = async (collection) => {
     if (!ALREADY_PREPARED_OR_UNIQUE_ERRORS.has(error.codeName)) {
       throw error
     }
-    await assertStoredKeyMatches(collection, error)
   }
 }
 
 /**
+ * Names the index by its key, so that MongoDB finds none when the stored index
+ * has a different one.
+ *
  * @param {Db} db
  * @param {Collection} collection
- * @param {{ prepareUnique: true } | { unique: true }} change
  */
-const modifyIndex = (db, collection, change) =>
-  db.command({
-    collMod: collection.collectionName,
-    index: { name: ONE_STATE_PER_ROW_INDEX_NAME, ...change }
-  })
+const prepareIndex = async (db, collection) => {
+  try {
+    await db.command({
+      collMod: collection.collectionName,
+      index: { keyPattern: ONE_STATE_PER_ROW_INDEX_KEY, prepareUnique: true }
+    })
+  } catch (error) {
+    if (error.codeName !== NO_INDEX_WITH_KEY_ERROR) {
+      throw error
+    }
+    throw new Error(
+      `Index ${ONE_STATE_PER_ROW_INDEX_NAME} is stored with a different key. Rename the index whenever its key changes.`,
+      { cause: error }
+    )
+  }
+}
 
 /**
  * @param {Db} db
@@ -96,7 +83,10 @@ const modifyIndex = (db, collection, change) =>
  */
 const makeIndexUnique = async (db, collection) => {
   try {
-    await modifyIndex(db, collection, { unique: true })
+    await db.command({
+      collMod: collection.collectionName,
+      index: { name: ONE_STATE_PER_ROW_INDEX_NAME, unique: true }
+    })
     return 0
   } catch (error) {
     if (error.codeName === DUPLICATES_STORED_ERROR) {
@@ -134,7 +124,7 @@ const makeIndexUniqueAmongInstances = async (db, collection) => {
  */
 export const ensureOneStatePerRowIndex = async (db, collection) => {
   await buildIndex(collection)
-  await modifyIndex(db, collection, { prepareUnique: true })
+  await prepareIndex(db, collection)
   const duplicates = await makeIndexUniqueAmongInstances(db, collection)
 
   if (duplicates > 0) {

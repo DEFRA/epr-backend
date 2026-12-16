@@ -692,13 +692,14 @@ describe('one state per row in a summary log, held by the database', () => {
     )
 
     /**
-     * A database that answers the first attempts to make the index unique
+     * A database that answers the first attempts at one step of the set-up
      * with these errors, and passes every other command on.
      *
      * @param {import('mongodb').Db} database
+     * @param {'prepareUnique' | 'unique'} step
      * @param {MongoServerError[]} errors
      */
-    const withFailedConversions = (database, errors) => {
+    const withFailedSteps = (database, step, errors) => {
       const remaining = [...errors]
       return /** @type {import('mongodb').Db} */ (
         /** @type {unknown} */ ({
@@ -706,7 +707,7 @@ describe('one state per row in a summary log, held by the database', () => {
           command: async (
             /** @type {import('mongodb').Document} */ command
           ) => {
-            const error = command.index.unique ? remaining.shift() : undefined
+            const error = command.index[step] ? remaining.shift() : undefined
             if (error) {
               throw error
             }
@@ -730,7 +731,7 @@ describe('one state per row in a summary log, held by the database', () => {
       const { info } = spyOnLogger()
 
       await ensureSummaryLogRowStatesCollection(
-        withFailedConversions(database, [modifiedByAnotherInstance()])
+        withFailedSteps(database, 'unique', [modifiedByAnotherInstance()])
       )
 
       expect((await oneStatePerRowIndex(collection))?.unique).toBe(true)
@@ -745,29 +746,33 @@ describe('one state per row in a summary log, held by the database', () => {
       const { info, warn } = spyOnLogger()
 
       await ensureSummaryLogRowStatesCollection(
-        withFailedConversions(database, [modifiedByAnotherInstance()])
+        withFailedSteps(database, 'unique', [modifiedByAnotherInstance()])
       )
 
       expect(warn.mock.calls).toEqual([[saysBlocked(1)]])
       expect(info).not.toHaveBeenCalled()
     })
 
-    it('fails when the index cannot be made unique for any other reason', async (/** @type {*} */ {
-      mongoClient
-    }) => {
-      const { database } = await emptyDatabase(mongoClient)
-      const error = new MongoServerError({
-        code: 13,
-        codeName: 'Unauthorized',
-        message: 'not authorised'
-      })
+    it.for([
+      { failing: 'prepared', step: /** @type {const} */ ('prepareUnique') },
+      { failing: 'made unique', step: /** @type {const} */ ('unique') }
+    ])(
+      'fails when the index cannot be $failing for any other reason',
+      async ({ step }, /** @type {*} */ { mongoClient }) => {
+        const { database } = await emptyDatabase(mongoClient)
+        const error = new MongoServerError({
+          code: 13,
+          codeName: 'Unauthorized',
+          message: 'not authorised'
+        })
 
-      await expect(
-        ensureSummaryLogRowStatesCollection(
-          withFailedConversions(database, [error])
-        )
-      ).rejects.toBe(error)
-    })
+        await expect(
+          ensureSummaryLogRowStatesCollection(
+            withFailedSteps(database, step, [error])
+          )
+        ).rejects.toBe(error)
+      }
+    )
 
     it.for([
       { change: 'a field fewer', key: { rowId: 1, summaryLogIds: 1 } },
@@ -868,7 +873,7 @@ describe('write round-trip count', () => {
 describe('row-state write reads', () => {
   // A standalone server ignores read preference, so only a replica set shows
   // where each read was sent. The driver leaves primary, the default, unstated.
-  it('checks the stored index and the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
+  it('checks the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
     const replicaSet = await MongoMemoryReplSet.create({
       replSet: { count: 1 }
     })
@@ -876,10 +881,10 @@ describe('row-state write reads', () => {
       monitorCommands: true,
       readPreference: 'secondaryPreferred'
     })
-    const reads = []
+    const readPreferences = []
     client.on('commandStarted', ({ commandName, command }) => {
-      if (['listIndexes', 'find'].includes(commandName)) {
-        reads.push([commandName, command.$readPreference?.mode ?? 'primary'])
+      if (commandName === 'find') {
+        readPreferences.push(command.$readPreference?.mode ?? 'primary')
       }
     })
 
@@ -901,10 +906,7 @@ describe('row-state write reads', () => {
       await replicaSet.stop()
     }
 
-    expect(reads).toEqual([
-      ['listIndexes', 'primary'],
-      ['find', 'primary']
-    ])
+    expect(readPreferences).toEqual(['primary'])
   }, 60_000)
 })
 
