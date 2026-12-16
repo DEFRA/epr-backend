@@ -48,7 +48,6 @@ export {
 // Schema factories
 export { createSentOnLoadsSchema } from './sent-on-loads-schema.js'
 export {
-  CHARACTER_LIMIT,
   LOADS_EXPORTED_CHARACTER_LIMITS_2027,
   RECEIVED_LOADS_FOR_EXPORT_CHARACTER_LIMITS_2027,
   RECEIVED_LOADS_FOR_REPROCESSING_CHARACTER_LIMITS_2027,
