@@ -42,7 +42,7 @@ const NEW_COLUMNS = [
  * @returns {[string, string, string, number][]}
  */
 const reprocessorCharacterLimitsOf = (processingType) => [
-  [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'YOUR_REFERENCE', 40],
+  [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'YOUR_REFERENCE', 100],
   [processingType, 'RECEIVED_LOADS_FOR_REPROCESSING', 'WEIGHBRIDGE_TICKET', 20],
   [
     processingType,
@@ -57,7 +57,7 @@ const reprocessorCharacterLimitsOf = (processingType) => [
     'HAULIER_VEHICLE_REGISTRATION_NUMBER',
     12
   ],
-  [processingType, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 40],
+  [processingType, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 100],
   [processingType, 'SENT_ON_LOADS', 'WEIGHBRIDGE_TICKET', 20]
 ]
 
@@ -74,7 +74,7 @@ const CHARACTER_LIMITS = [
     PROCESSING_TYPES.EXPORTER,
     'RECEIVED_LOADS_FOR_EXPORT',
     'YOUR_REFERENCE',
-    40
+    100
   ],
   [
     PROCESSING_TYPES.EXPORTER,
@@ -106,7 +106,7 @@ const CHARACTER_LIMITS = [
     'CUSTOMS_DECLARATION_NUMBER',
     18
   ],
-  [PROCESSING_TYPES.EXPORTER, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 40],
+  [PROCESSING_TYPES.EXPORTER, 'SENT_ON_LOADS', 'YOUR_REFERENCE', 100],
   [PROCESSING_TYPES.EXPORTER, 'SENT_ON_LOADS', 'WEIGHBRIDGE_TICKET', 20],
   [
     PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY,

@@ -9,7 +9,7 @@ import { rowValidationOptionsOf } from '../validation-pipeline.js'
 
 export const CHARACTER_LIMIT = Object.freeze({
   REFERENCE: 20,
-  YOUR_REFERENCE: 40,
+  YOUR_REFERENCE: 100,
   VEHICLE_REGISTRATION: 12,
   CUSTOMS_CODE: 12,
   CUSTOMS_DECLARATION_NUMBER: 18
