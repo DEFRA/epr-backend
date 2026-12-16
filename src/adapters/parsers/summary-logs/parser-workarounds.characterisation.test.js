@@ -24,7 +24,7 @@ import { validationOptionsIn } from '#summary-logs/domain/table-schemas/validati
 import ExcelJS from 'exceljs'
 import Joi from 'joi'
 import { parse } from './exceljs-parser.js'
-import { createDataSyntaxValidator } from '#application/summary-logs/validations/data-syntax.js'
+import { createDataSyntaxValidator } from '#summary-logs/application/validations/data-syntax.js'
 import {
   classifyRow,
   isFilled

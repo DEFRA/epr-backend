@@ -3,13 +3,13 @@ import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { latestSubmitted } from '#reports/domain/build-calendar-periods.js'
 import { findPeriodSlot } from '#reports/domain/find-period-slot.js'
 import { diffReports } from '#reports/domain/resubmission/reported-data-equivalence.js'
-import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
+import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
 import { wasteRecordStatesForHead } from '#waste-records/index.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
-/** @import {ValidatedWasteRecord} from '#application/summary-logs/transform-from-summary-log.js' */
+/** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
 /** @import {ReportRegistration} from '#reports/domain/operator-category.js' */
 /** @import {PeriodicReport, Report, ReportPerPeriod} from '#reports/repository/port.js' */

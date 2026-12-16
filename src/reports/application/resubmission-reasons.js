@@ -1,7 +1,7 @@
 import {
   buildFiguresContext,
   compareSubmittedReport
-} from '#application/summary-logs/periods-requiring-resubmission.js'
+} from '#summary-logs/application/periods-requiring-resubmission.js'
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { toPerson } from '#reports/domain/person.js'
 import { sectionDifferences } from '#reports/domain/resubmission/section-differences.js'

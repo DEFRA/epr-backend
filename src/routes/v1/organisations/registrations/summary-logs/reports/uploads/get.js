@@ -1,7 +1,7 @@
 import { toWireOrgId } from '#common/helpers/organisation-wire.js'
 import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
-import { generateSummaryLogUploadsReport } from '#application/summary-log-uploads-report/generate-report.js'
+import { generateSummaryLogUploadsReport } from '#summary-logs/application/summary-log-uploads-report/generate-report.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES

@@ -8,9 +8,9 @@ import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
 import { recordKey } from '#waste-records/domain/record-key.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
-import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
-import { classifyRecordChanges } from '#application/summary-logs/classify-record-changes.js'
-import { RECORD_CHANGE } from '#application/summary-logs/record-change.js'
+import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
+import { classifyRecordChanges } from '#summary-logs/application/classify-record-changes.js'
+import { RECORD_CHANGE } from '#summary-logs/application/record-change.js'
 
 import {
   createMongoSummaryLogRowStatesRepository,
@@ -887,7 +887,7 @@ describe('negative-zero classification survives the Mongo round-trip', () => {
     PROCESSING_TYPES.REPROCESSOR_INPUT
   )
 
-  /** @type {import('#application/summary-logs/transform-from-summary-log.js').ValidatedWasteRecord} */
+  /** @type {import('#summary-logs/application/transform-from-summary-log.js').ValidatedWasteRecord} */
   const currentUpload = {
     record: zeroTonnageSentOn,
     outcome: ROW_OUTCOME.INCLUDED,

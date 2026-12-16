@@ -358,7 +358,7 @@ const mockRecordValidationDuration = vi.fn()
 const mockRecordValidationIssues = vi.fn()
 const mockRecordRowOutcome = vi.fn()
 
-vi.mock('#application/summary-logs/metrics.js', () => ({
+vi.mock('#summary-logs/application/metrics.js', () => ({
   summaryLogMetrics: {
     recordStatusTransition: (...args) => mockRecordStatusTransition(...args),
     recordValidationDuration: (...args) =>

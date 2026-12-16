@@ -5,7 +5,7 @@ import { StatusCodes } from 'http-status-codes'
 import {
   staleSubmissionConflict,
   supersedeIfStale
-} from '#application/summary-logs/supersede-if-stale.js'
+} from '#summary-logs/application/supersede-if-stale.js'
 import { extractUser } from '#adapters/sqs-command-executor/sqs-command-executor.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'

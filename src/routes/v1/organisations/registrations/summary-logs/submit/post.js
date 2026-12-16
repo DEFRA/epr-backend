@@ -13,11 +13,11 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import { auditSummaryLogSubmit } from '#root/auditing/summary-logs.js'
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import {
   staleSubmissionConflict,
   supersedeIfStale
-} from '#application/summary-logs/supersede-if-stale.js'
+} from '#summary-logs/application/supersede-if-stale.js'
 import { assertSummaryLogUploadsOpen } from '../upload-window/uploads-closed.js'
 
 /** @import { SummaryLog } from '#summary-logs/domain/model.js' */

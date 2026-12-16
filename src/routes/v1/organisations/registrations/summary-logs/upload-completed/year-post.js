@@ -5,7 +5,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { summaryLogMetrics } from '#application/summary-logs/metrics.js'
+import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
 import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import { classifyRecordChanges } from './classify-record-changes.js'
 import { RECORD_CHANGE } from './record-change.js'
-import { projectSummaryLogRowState } from '#application/summary-logs/project-summary-log-row-state.js'
+import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
 import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
