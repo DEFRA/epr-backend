@@ -23,7 +23,7 @@ import { readAtMinimumVersion } from './polling/read-at-minimum-version.js'
  * read that still misses its version would never see it, however long it
  * waited.
  */
-const CAUGHT_UP = { budgetMs: 0 }
+export const CAUGHT_UP = { budgetMs: 0 }
 
 /**
  * @param {{ version: number } | null} found
