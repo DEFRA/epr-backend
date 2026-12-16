@@ -333,9 +333,9 @@ async function findIssuingAccreditation(organisationReadRepository, prn) {
     prnLedgerId(prn)
   const year = prn.accreditation.accreditationYear
   const organisation =
-    await organisationReadRepository.findByOrganisationNumber(
+    await organisationReadRepository.findByOrganisationNumberInYear(
       organisationNumber,
-      { year }
+      year
     )
   const registration = organisation?.registrations[registrationNumber]
   const accreditation = registration && accreditationForYear(registration, year)

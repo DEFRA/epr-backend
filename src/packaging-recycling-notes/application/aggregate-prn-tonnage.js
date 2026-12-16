@@ -257,7 +257,7 @@ export const aggregatePrnTonnage = async (
     prnRepository.sumTonnageByAccreditation({
       excludeStatuses: EXCLUDED_STATUSES
     }),
-    organisationReadRepository.findAll()
+    organisationReadRepository.findAllInAllYears()
   ])
 
   const index = indexByLedger(organisations, {

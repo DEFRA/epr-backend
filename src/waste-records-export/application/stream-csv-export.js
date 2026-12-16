@@ -40,7 +40,7 @@ import { loadSummaryLogMap } from './load-summary-log-map.js'
 
 /**
  * @typedef {Object} StreamCsvExportDeps
- * @property {Pick<OrganisationReadRepository, 'findAll'>} organisationReadRepository
+ * @property {Pick<OrganisationReadRepository, 'findAllInAllYears'>} organisationReadRepository
  * @property {Pick<SummaryLogRowStatesRepository, 'findWasteRecordStatesForSummaryLog'>} summaryLogRowStatesRepository
  * @property {Pick<WasteBalanceLedgerRepository, 'findLatestSubmittedSummaryLogPerLedger'>} ledgerRepository
  * @property {Pick<SummaryLogsRepository, 'findAll'>} summaryLogsRepository
@@ -501,11 +501,11 @@ const groupByRegistration = (entries) => {
 /**
  * Every non-test organisation, by organisation number.
  *
- * @param {Pick<OrganisationReadRepository, 'findAll'>} organisationReadRepository
+ * @param {Pick<OrganisationReadRepository, 'findAllInAllYears'>} organisationReadRepository
  * @returns {Promise<Organisation[]>}
  */
 async function findExportableOrgs(organisationReadRepository) {
-  const orgs = await organisationReadRepository.findAll()
+  const orgs = await organisationReadRepository.findAllInAllYears()
   return orgs
     .filter(
       ({ organisationNumber }) =>

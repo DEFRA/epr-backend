@@ -4,6 +4,7 @@ import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
 /** @import { Organisation } from '#organisation-read-model/domain/model.js' */
 /** @import { OrganisationReadRepository } from './port.js' */
+/** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 
 /**
  * What the organisations repository's search reads, taken from an
@@ -28,7 +29,7 @@ const searchable = (organisation) => ({
 
 /**
  * Holds organisations already in the read model's shape, and serves them as
- * given. Given a `year`, `findByOrganisationNumber` serves the organisation in
+ * given. A read in a year serves each organisation in
  * that year, as the MongoDB adapter does.
  *
  * It searches through `inmemory-find.js`, which matches criteria as the MongoDB adapter's filter does. Unlike
@@ -45,18 +46,21 @@ export const createInMemoryOrganisationReadRepository = (
 ) => {
   const held = structuredClone(organisations)
 
+  /** @param {OrganisationNumber} organisationNumber */
+  const findHeld = (organisationNumber) => {
+    const found = held.find(
+      (candidate) => candidate.organisationNumber === organisationNumber
+    )
+    return found ? structuredClone(found) : null
+  }
+
   return () => ({
-    findByOrganisationNumber: async (organisationNumber, { year } = {}) => {
-      const found = held.find(
-        (candidate) => candidate.organisationNumber === organisationNumber
-      )
-      if (!found) {
-        return null
-      }
-      const organisation = structuredClone(found)
-      return year === undefined
-        ? organisation
-        : organisationInYear(organisation, year)
+    findByOrganisationNumberInAllYears: async (organisationNumber) =>
+      findHeld(organisationNumber),
+
+    findByOrganisationNumberInYear: async (organisationNumber, year) => {
+      const organisation = findHeld(organisationNumber)
+      return organisation && organisationInYear(organisation, year)
     },
 
     find: async (params) => {
@@ -64,11 +68,11 @@ export const createInMemoryOrganisationReadRepository = (
       return { ...page, items: items.map(({ organisation }) => organisation) }
     },
 
-    findAll: async ({ year } = {}) => {
-      const served = structuredClone(held)
-      return year === undefined
-        ? served
-        : served.map((organisation) => organisationInYear(organisation, year))
-    }
+    findAllInAllYears: async () => structuredClone(held),
+
+    findAllInYear: async (year) =>
+      structuredClone(held).map((organisation) =>
+        organisationInYear(organisation, year)
+      )
   })
 }

@@ -118,12 +118,12 @@ describe('Submitting commits what validation saved', () => {
    * @param {Env} env
    */
   const approveSite200FromJanuary = (env) => {
-    const { findByOrganisationNumber } = env.organisationReadRepository
+    const { findByOrganisationNumberInYear } = env.organisationReadRepository
     vi.spyOn(
       env.organisationReadRepository,
-      'findByOrganisationNumber'
+      'findByOrganisationNumberInYear'
     ).mockImplementation(async (...args) => {
-      const organisation = await findByOrganisationNumber(...args)
+      const organisation = await findByOrganisationNumberInYear(...args)
       const accreditation =
         organisation?.registrations[TEST_REGISTRATION_NUMBER]?.accreditations[
           env.year

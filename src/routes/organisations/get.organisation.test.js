@@ -232,10 +232,13 @@ describe('GET /organisations/{organisationNumber}', () => {
       const response = await get(`${urlOf(organisation)}?year=2026`)
 
       expect(response.statusCode).toBe(StatusCodes.OK)
-      expect(repository.findByOrganisationNumber).toHaveBeenCalledWith(
+      expect(repository.findByOrganisationNumberInYear).toHaveBeenCalledWith(
         organisation.organisationNumber,
-        { year: toYear(2026) }
+        toYear(2026)
       )
+      expect(
+        repository.findByOrganisationNumberInAllYears
+      ).not.toHaveBeenCalled()
     })
 
     it('asks the repository for every year when no year is given', async () => {
@@ -244,10 +247,10 @@ describe('GET /organisations/{organisationNumber}', () => {
 
       await get(urlOf(organisation))
 
-      expect(repository.findByOrganisationNumber).toHaveBeenCalledWith(
-        organisation.organisationNumber,
-        { year: undefined }
-      )
+      expect(
+        repository.findByOrganisationNumberInAllYears
+      ).toHaveBeenCalledWith(organisation.organisationNumber)
+      expect(repository.findByOrganisationNumberInYear).not.toHaveBeenCalled()
     })
 
     it('serves the organisation the repository gives for the year, with its PRNs closed once the year has closed', async () => {

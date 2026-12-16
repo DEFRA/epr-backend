@@ -153,10 +153,10 @@ const expectSupersededAsContextChanged = ({ response, status }) => {
  */
 const suspendPreviousYearAccreditation = (env) => {
   const { organisationReadRepository, registrationNumber } = env
-  const served = organisationReadRepository.findByOrganisationNumber
+  const served = organisationReadRepository.findByOrganisationNumberInYear
   vi.spyOn(
     organisationReadRepository,
-    'findByOrganisationNumber'
+    'findByOrganisationNumberInYear'
   ).mockImplementation(async (...args) => {
     const organisation = await served(...args)
     const previousYearAccreditation =

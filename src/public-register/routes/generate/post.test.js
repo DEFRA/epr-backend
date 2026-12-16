@@ -140,7 +140,7 @@ describe(`POST ${publicRegisterGeneratePath}`, () => {
     it('returns 500 when public register generation fails', async () => {
       const failingOrganisationReadRepository = () => ({
         ...emptyOrganisationReadRepository(),
-        findAll: async () => {
+        findAllInYear: async () => {
           throw new Error('Database error')
         }
       })
