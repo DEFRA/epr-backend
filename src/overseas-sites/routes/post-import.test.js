@@ -95,7 +95,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored).not.toBeNull()
@@ -114,7 +114,7 @@ describe(`${orsImportCreatePath} route`, () => {
         })
 
         const body = JSON.parse(response.payload)
-        await server.laggingStores.timePassesBetweenRequests()
+        await server.laggingStores.settled()
         const stored = await orsImportsRepository.findById(body.id)
 
         expect(stored.createdBy).toEqual({

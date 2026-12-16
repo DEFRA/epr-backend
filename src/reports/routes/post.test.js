@@ -278,7 +278,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
    * @param {number} [submissionNumber]
    */
   const storedQuarterlyReport = async (created, submissionNumber = 1) => {
-    await created.server.laggingStores.timePassesBetweenRequests()
+    await created.server.laggingStores.settled()
     return fetchReportBySubmissionNumber(
       created.reportsRepositoryFactory(),
       created,
@@ -351,7 +351,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     await created.post()
-    await created.server.laggingStores.timePassesBetweenRequests()
+    await created.server.laggingStores.settled()
 
     expect(
       await fetchReportBySubmissionNumber(
@@ -394,7 +394,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
     expect(JSON.parse(response.payload).message).toBe('Accreditation not found')
-    await created.server.laggingStores.timePassesBetweenRequests()
+    await created.server.laggingStores.settled()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -412,6 +412,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     await created.post()
     const existing = await storedQuarterlyReport(created)
+    await created.server.laggingStores.timePassesBetweenRequests()
     const response = await created.post()
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
@@ -446,7 +447,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       submissionNumber: 1,
       changedBy: { id: 'test', name: 'Test', position: 'Officer' }
     })
-    await created.server.laggingStores.timePassesBetweenRequests()
+    await created.server.laggingStores.settled()
 
     const recreated = await created.post()
 
@@ -509,7 +510,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     const response = await created.post({ year: toYear(2025) })
 
     expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
-    await created.server.laggingStores.timePassesBetweenRequests()
+    await created.server.laggingStores.settled()
     expect(
       await fetchReportBySubmissionNumber(
         created.reportsRepositoryFactory(),
@@ -602,6 +603,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await created.post()
       const existingId = (await storedQuarterlyReport(created))?.id
+      await created.server.laggingStores.timePassesBetweenRequests()
 
       await created.post()
 
@@ -675,6 +677,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
       await created.post()
       const existingId = (await storedQuarterlyReport(created))?.id
+      await created.server.laggingStores.timePassesBetweenRequests()
       const response = await created.post()
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
