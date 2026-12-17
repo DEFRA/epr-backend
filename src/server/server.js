@@ -36,6 +36,7 @@ import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
 import {
+  duplicateRowImpactPlugin,
   mongoSummaryLogRowStatesRepositoryPlugin,
   tonnageQueryPlugin
 } from '#waste-records/plugin.js'
@@ -163,7 +164,11 @@ function getProductionPlugins(config) {
     reconcileStalePrnProjectionsPlugin
   ]
 
-  plugins.push(mongoReportsRepositoryPlugin, prnEventsPlugin)
+  plugins.push(
+    mongoReportsRepositoryPlugin,
+    prnEventsPlugin,
+    duplicateRowImpactPlugin
+  )
 
   return [
     ...plugins,
