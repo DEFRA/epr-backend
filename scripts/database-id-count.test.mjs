@@ -47,6 +47,7 @@ describe('isCounted', () => {
     'src/server/seed/create-seed-data.js',
     'src/server/seed/seed-scenarios.js',
     'src/summary-logs/routes/dev/post.js',
+    'src/forms-submission-data/routes/dev/migrate-post.js',
     'src/organisations/routes/dev-put-by-id.js',
     'src/organisation-read-model/routes/dev-external-accreditation-put.js',
     'src/organisation-read-model/routes/dev-external-accreditation-put.schema.js',
