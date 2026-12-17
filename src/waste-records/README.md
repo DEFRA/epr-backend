@@ -17,6 +17,7 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 - **`domain/`** holds the waste record types and their schema, and the key that names a row.
 - **`application/`** reads the row states a ledger holds at a summary log, and rounds a row's tonnages for storage.
 - **`repository/`** is the row states port, its MongoDB and in-memory adapters and their contract tests, and the tonnage query port with its MongoDB adapter.
+- **`duplicate-row-impact/`** measures, once the server starts, how far the rows stored with more than one state under one summary log reach into reports, and logs it. It only reads, and it is temporary. `plugin.js` exports its plugin.
 
 ## Gaps from the guide
 
