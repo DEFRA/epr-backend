@@ -93,6 +93,14 @@ const alphaRegistration = {
   ]
 }
 
+/** Beta's registration as the registration service serves it. */
+const betaRegistration = {
+  ...alphaRegistration,
+  organisationNumber: Number(betaOrganisation.organisationNumber),
+  registrationNumber: BETA_REGISTRATION,
+  applications: [alphaRegistration.applications[0]]
+}
+
 const alphaRow = {
   orgId: Number(alphaOrganisation.organisationNumber),
   registrationNumber: ALPHA_REGISTRATION,
@@ -302,12 +310,7 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
 
   it('takes the packaging waste category from the registration', async () => {
     serveRegistrations({
-      [BETA_REGISTRATION]: {
-        ...alphaRegistration,
-        organisationNumber: Number(betaOrganisation.organisationNumber),
-        registrationNumber: BETA_REGISTRATION,
-        applications: [alphaRegistration.applications[0]]
-      }
+      [BETA_REGISTRATION]: betaRegistration
     })
     server = await serverWith([betaOrganisation])
 
@@ -358,23 +361,13 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
   })
 
   describe('filtered by registration number', () => {
+    /** @param {string} registrationNumber */
     const filterBy = (registrationNumber) =>
       `?filter[registrationNumber]=${registrationNumber}`
-
-    const twoOrganisations = () => {
-      const betaRegistration = {
-        ...alphaRegistration,
-        organisationNumber: Number(betaOrganisation.organisationNumber),
-        registrationNumber: BETA_REGISTRATION,
-        applications: [alphaRegistration.applications[0]]
-      }
-      return { betaRegistration }
-    }
 
     it('asks the registration service about that registration only, and returns only its rows', async () => {
       /** @type {Request[]} */
       const requests = []
-      const { betaRegistration } = twoOrganisations()
       serveRegistrations(
         {
           [ALPHA_REGISTRATION]: alphaRegistration,

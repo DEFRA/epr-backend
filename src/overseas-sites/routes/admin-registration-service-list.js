@@ -32,6 +32,8 @@ export const adminRegistrationServiceOverseasSitesListPath =
 /** How many registrations the registration service is asked about at once. */
 const CONCURRENT_REQUESTS = 5
 
+/** @typedef {{ 'filter[registrationNumber]'?: string }} RegistrationServiceOverseasSitesQuery */
+
 /**
  * @typedef {{
  *   organisation: Organisation
@@ -180,7 +182,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
-   *   query: { 'filter[registrationNumber]'?: string },
+   *   query: RegistrationServiceOverseasSitesQuery,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository
    * }} request
    * @param {HapiResponseToolkit} h
