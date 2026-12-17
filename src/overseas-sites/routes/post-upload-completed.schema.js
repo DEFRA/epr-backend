@@ -34,9 +34,11 @@ export const orsUploadCompletedPayloadSchema = Joi.object({
       .try(fileSchema, Joi.array().items(fileSchema).min(1))
       .required()
   })
+    .label('OrsUploadForm')
     .required()
     .unknown(true)
 })
+  .label('OrsUploadCompletedPayload')
   .unknown(true)
   .messages({
     'any.required': '{#label} is required',

@@ -8,4 +8,4 @@ export const wasteBalanceSchema = Joi.object({
   decemberAvailableAmount: Joi.number(),
   // Present only when the accreditation holds a separate December portion.
   nonDecemberAvailableAmount: Joi.number()
-})
+}).label('WasteBalance')

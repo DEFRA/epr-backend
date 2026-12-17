@@ -22,11 +22,19 @@ export const formSubmissionDocumentation = Joi.object({
     definition: Joi.object({
       name: Joi.string(),
       pages: Joi.array().items(
-        Joi.object({ components: Joi.array().items(Joi.object()) }).unknown()
+        Joi.object({ components: Joi.array().items(Joi.object()) })
+          .label('FormPage')
+          .unknown()
       )
-    }).unknown()
-  }).unknown(),
-  data: Joi.object({ main: Joi.object().unknown() }).unknown()
+    })
+      .label('FormDefinition')
+      .unknown()
+  })
+    .label('FormSubmissionMeta')
+    .unknown(),
+  data: Joi.object({ main: Joi.object().unknown() })
+    .label('FormSubmissionData')
+    .unknown()
 })
   .unknown()
   .label('FormSubmission')

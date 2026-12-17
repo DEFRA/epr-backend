@@ -10,10 +10,12 @@ const prnTonnageRowSchema = Joi.object({
   registrationNumber: Joi.string().required(),
   registrationType: Joi.string()
     .valid(...Object.values(REGISTRATION_TYPE))
+    .label('PrnTonnageRegistrationType')
     .required(),
   accreditationNumber: Joi.string().allow('').required(),
   material: Joi.string()
     .valid(...Object.values(MATERIAL))
+    .label('PrnTonnageMaterial')
     .required(),
   tonnageBand: tonnageBandSchema.required(),
   wasteBalance: Joi.number().required(),
@@ -23,9 +25,12 @@ const prnTonnageRowSchema = Joi.object({
   awaitingCancellationTonnage: Joi.number().required(),
   acceptedTonnage: Joi.number().required(),
   cancelledTonnage: Joi.number().required()
-})
+}).label('PrnTonnageRow')
 
 export const prnTonnageResponseSchema = Joi.object({
   generatedAt: isoDateTimeString().required(),
-  rows: Joi.array().items(prnTonnageRowSchema).required()
-})
+  rows: Joi.array()
+    .items(prnTonnageRowSchema)
+    .label('PrnTonnageRows')
+    .required()
+}).label('PrnTonnageResponse')

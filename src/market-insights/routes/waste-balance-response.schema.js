@@ -22,22 +22,27 @@ const figureKeys = {
 
 /**
  * @param {Joi.ObjectSchema} figuresSchema
+ * @param {string} name
  */
-const byMaterialAndType = (figuresSchema) =>
+const byMaterialAndType = (figuresSchema, name) =>
   recordOf(
     TONNAGE_MONITORING_MATERIALS,
     Joi.alternatives().try(
-      recordOf(SEPARATE_ROWS, figuresSchema),
-      recordOf(MERGED_ROWS, figuresSchema)
+      recordOf(SEPARATE_ROWS, figuresSchema).label(`${name}SeparateRows`),
+      recordOf(MERGED_ROWS, figuresSchema).label(`${name}MergedRows`)
     )
-  )
+  ).label(name)
 
 const figuresByMaterialSchema = byMaterialAndType(
-  Joi.object({ ...figureKeys, ...operatorCountKeys })
+  Joi.object({ ...figureKeys, ...operatorCountKeys }).label(
+    'WasteBalanceFigure'
+  ),
+  'WasteBalanceFigures'
 )
 
 const operatorCountsByMaterialSchema = byMaterialAndType(
-  Joi.object(operatorCountKeys)
+  Joi.object(operatorCountKeys).label('WasteBalanceOperatorCount'),
+  'WasteBalanceOperatorCounts'
 )
 
 /**
@@ -84,12 +89,19 @@ export const wasteBalanceResponseSchema = Joi.object({
       Joi.object({
         reports: reportCountSchema.required(),
         figures: figuresByMaterialSchema.required()
-      })
+      }).label('WasteBalanceMonth')
     ),
     period: Joi.object({
       reports: reportCountSchema.required(),
-      figures: byMaterialAndType(Joi.object(figureKeys)).required(),
+      figures: byMaterialAndType(
+        Joi.object(figureKeys).label('WasteBalancePeriodFigure'),
+        'WasteBalancePeriodFigures'
+      ).required(),
       operatorCounts: operatorCountsByMaterialSchema.required()
-    }).required()
-  }).required()
-})
+    })
+      .label('WasteBalancePeriod')
+      .required()
+  })
+    .label('WasteBalanceData')
+    .required()
+}).label('WasteBalanceResponse')

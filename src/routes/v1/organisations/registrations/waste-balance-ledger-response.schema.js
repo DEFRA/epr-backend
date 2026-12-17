@@ -105,5 +105,5 @@ export const ledgerEventSchema = Joi.alternatives().try(
  * standard reader ignores. The generated document understates the contract.
  */
 export const naturalKeyLedgerResponseSchema = Joi.object({
-  events: Joi.array().items(ledgerEventSchema).required()
-})
+  events: Joi.array().items(ledgerEventSchema).label('LedgerEvents').required()
+}).label('LedgerResponse')

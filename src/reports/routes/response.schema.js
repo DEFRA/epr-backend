@@ -28,11 +28,12 @@ const whileSubmitted = (schema) =>
 const calendarReportSchema = Joi.object({
   status: Joi.string()
     .valid(...Object.values(REPORT_STATUS))
+    .label('CalendarReportStatus')
     .required(),
   submissionNumber: Joi.number().integer().required(),
   submittedAt: whileSubmitted(Joi.string()),
   submittedBy: whileSubmitted(personSchema)
-})
+}).label('CalendarReport')
 
 const reportingPeriodSchema = Joi.object({
   year: Joi.number().integer().required(),
@@ -45,28 +46,45 @@ const reportingPeriodSchema = Joi.object({
     .valid(...Object.values(PERIOD_STATUS))
     .required(),
   report: calendarReportSchema
-})
+}).label('ReportingPeriod')
 
-/** @param {Cadence} cadence */
-const yearCalendarPeriodSchema = (cadence) =>
-  reportingPeriodSchema.keys({
-    cadence: Joi.string().valid(cadence).required()
-  })
+/**
+ * @param {Cadence} cadence
+ * @param {string} name
+ */
+const yearCalendarPeriodSchema = (cadence, name) =>
+  reportingPeriodSchema
+    .keys({
+      cadence: Joi.string().valid(cadence).label(`${name}Cadence`).required()
+    })
+    .label(name)
 
 export const reportsYearCalendarResponseSchema = Joi.object({
   year: Joi.number().integer().required(),
   registeredOnly: Joi.object({
     reportingPeriods: Joi.array()
-      .items(yearCalendarPeriodSchema(CADENCE_BY_KIND.registeredOnly))
+      .items(
+        yearCalendarPeriodSchema(
+          CADENCE_BY_KIND.registeredOnly,
+          'RegisteredOnlyReportingPeriod'
+        )
+      )
+      .label('RegisteredOnlyReportingPeriods')
       .required()
   }),
   accredited: Joi.object({
     accreditationNumber: Joi.string().required(),
     reportingPeriods: Joi.array()
-      .items(yearCalendarPeriodSchema(CADENCE_BY_KIND.accredited))
+      .items(
+        yearCalendarPeriodSchema(
+          CADENCE_BY_KIND.accredited,
+          'AccreditedReportingPeriod'
+        )
+      )
+      .label('AccreditedReportingPeriods')
       .required()
   })
-})
+}).label('ReportsYearCalendar')
 
 /**
  * Response contract for the report-detail GET/POST, shared by every reports page

@@ -7,7 +7,9 @@ import Joi from 'joi'
 export const creditedTonnageResponseSchema = Joi.object({
   meta: Joi.object({
     generatedAt: Joi.string().isoDate().required()
-  }).required(),
+  })
+    .label('GeneratedAtMeta')
+    .required(),
   data: Joi.array()
     .items(
       Joi.object({
@@ -16,20 +18,27 @@ export const creditedTonnageResponseSchema = Joi.object({
           .required(),
         organisation: Joi.object({
           reference: Joi.string().required()
-        }).required(),
+        })
+          .label('CreditedTonnageOrganisation')
+          .required(),
         accreditation: Joi.object({
           accreditationNumber: Joi.string().allow('').required(),
           processingType: Joi.string()
             .valid('reprocessor', 'exporter')
             .required(),
           material: Joi.string().required()
-        }).required(),
+        })
+          .label('CreditedTonnageAccreditation')
+          .required(),
         tonnage: Joi.object({
           totalCredited: Joi.number().required(),
           eligibleForWasteBalance: Joi.number().required(),
           sentOnDeductions: Joi.number().required()
-        }).required()
-      })
+        })
+          .label('CreditedTonnage')
+          .required()
+      }).label('CreditedTonnageRow')
     )
+    .label('CreditedTonnageRows')
     .required()
-})
+}).label('CreditedTonnageResponse')

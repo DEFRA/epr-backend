@@ -163,7 +163,7 @@ const registrationViewSchema = Joi.alternatives().try(
     wasteProcessingType: Joi.string()
       .valid(WASTE_PROCESSING_TYPE.REPROCESSOR)
       .required()
-  }),
+  }).label('ReprocessorRegistration'),
   Joi.object({
     accreditations: keyedByYear(exporterAccreditationSchema),
     ...registrationCommon,
@@ -171,7 +171,7 @@ const registrationViewSchema = Joi.alternatives().try(
     wasteProcessingType: Joi.string()
       .valid(WASTE_PROCESSING_TYPE.EXPORTER)
       .required()
-  })
+  }).label('ExporterRegistration')
 )
 
 const registrationsViewSchema = Joi.object()
@@ -185,7 +185,7 @@ export const linkedDefraOrganisationViewSchema = Joi.object({
   }).required(),
   linkedAt: isoDateTime.required(),
   linkedBy: Joi.object({ email: Joi.string().required() }).required()
-})
+}).label('LinkedDefraOrganisationView')
 
 export const organisationViewSchema = Joi.object({
   displayName: Joi.string().required(),
@@ -199,7 +199,7 @@ export const organisationViewSchema = Joi.object({
       .required()
   }).required(),
   submittedToRegulator: regulatorSchema
-})
+}).label('OrganisationView')
 
 export const organisationListResponseSchema = Joi.object({
   items: Joi.array().items(organisationViewSchema).required(),
@@ -207,8 +207,8 @@ export const organisationListResponseSchema = Joi.object({
   pageSize: Joi.number().required(),
   totalItems: Joi.number().required(),
   totalPages: Joi.number().required()
-})
+}).label('OrganisationListResponse')
 
 export const organisationYearsResponseSchema = Joi.object({
   years: Joi.array().items(openYearSchema()).unique().required()
-})
+}).label('OrganisationYearsResponse')

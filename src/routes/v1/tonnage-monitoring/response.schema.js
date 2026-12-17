@@ -25,26 +25,36 @@ const monthTonnageSchema = Joi.object({
       'Nov',
       'Dec'
     )
+    .label('TonnageMonitoringMonth')
     .required(),
   tonnage: Joi.number().required()
-})
+}).label('MonthTonnage')
 
 const START_YEAR = 2026
 const MAX_YEAR = 2100
 const materialTonnageSchema = Joi.object({
   material: Joi.string()
     .valid(...TONNAGE_MONITORING_MATERIALS)
+    .label('TonnageMonitoringMaterial')
     .required(),
   year: Joi.number().integer().min(START_YEAR).max(MAX_YEAR).required(),
 
   type: Joi.string()
     .valid(...WASTE_PROCESSING_TYPES)
+    .label('TonnageMonitoringType')
     .required(),
-  months: Joi.array().items(monthTonnageSchema).min(1).required()
-})
+  months: Joi.array()
+    .items(monthTonnageSchema)
+    .min(1)
+    .label('MonthTonnages')
+    .required()
+}).label('MaterialTonnage')
 
 export const tonnageMonitoringResponseSchema = Joi.object({
   generatedAt: Joi.string().isoDate().required(),
-  materials: Joi.array().items(materialTonnageSchema).required(),
+  materials: Joi.array()
+    .items(materialTonnageSchema)
+    .label('MaterialTonnages')
+    .required(),
   total: Joi.number().required()
-})
+}).label('TonnageMonitoringResponse')

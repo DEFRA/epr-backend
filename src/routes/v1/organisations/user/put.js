@@ -12,7 +12,7 @@ import { StatusCodes } from 'http-status-codes'
 /** @import { ResolvedRecords, ResolvedRequest } from '#routes/organisations/at-natural-keys.js' */
 
 /** The rule hapi compiles `schema: false` to, built with the app's Joi so hapi-swagger can read it. */
-const noContent = Joi.object({}).allow(null)
+const noContent = Joi.object({}).allow(null).label('NoContent')
 
 /**
  * Adds the user in the token to the organisation, or updates their details.
