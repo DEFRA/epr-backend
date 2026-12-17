@@ -1,4 +1,8 @@
+import Hapi from '@hapi/hapi'
+import Inert from '@hapi/inert'
+import Vision from '@hapi/vision'
 import HapiSwagger from 'hapi-swagger'
+import Joi from 'joi'
 import { describe, it, expect } from 'vitest'
 
 import { applyRoutesPlugin } from '#forms-submission-data/plugin.js'
@@ -6,6 +10,8 @@ import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/
 import { getConfig } from '#root/config.js'
 
 import { moduleRoutePlugins, serverPlugins } from './server-plugins.js'
+
+/** @import { ServerRoute } from '@hapi/hapi' */
 
 /** @param {boolean} isSwaggerEnabled */
 const registersSwagger = (isSwaggerEnabled) =>
@@ -86,4 +92,48 @@ describe('serverPlugins', () => {
       )
     }
   )
+})
+
+describe('the OpenAPI document', () => {
+  /** @type {ServerRoute[]} */
+  const routesSharingALeadingParameter = [
+    'reports',
+    'registrations',
+    'summary-logs'
+  ].map((collection) => ({
+    method: 'GET',
+    path: `/v1/organisations/{organisationId}/${collection}/{id}`,
+    options: {
+      tags: ['api'],
+      handler: () => 'ok',
+      response: {
+        schema: Joi.object({ status: Joi.string().valid(collection) })
+      }
+    }
+  }))
+
+  /** @param {ServerRoute[]} routes */
+  const documentFor = async (routes) => {
+    const swagger = serverPlugins(
+      getConfig({ isSwaggerEnabled: true }),
+      []
+    ).find((entry) => entry.plugin === HapiSwagger)
+    const server = Hapi.server()
+    await server.register([Inert, Vision, swagger])
+    server.route(routes)
+
+    const { payload } = await server.inject('/openapi.json')
+
+    return payload
+  }
+
+  it('is the same whichever order the routes are registered in', async () => {
+    const registeredInOrder = await documentFor(routesSharingALeadingParameter)
+    const registeredInReverse = await documentFor(
+      [...routesSharingALeadingParameter].reverse()
+    )
+
+    expect(Object.keys(JSON.parse(registeredInOrder).paths)).toHaveLength(3)
+    expect(registeredInReverse).toBe(registeredInOrder)
+  })
 })
