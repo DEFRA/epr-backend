@@ -8,6 +8,12 @@ import {
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
 import {
+  buildAwaitingAcceptancePrn,
+  createInMemoryPackagingRecyclingNotesRepository,
+  underAccreditation
+} from '#packaging-recycling-notes/test-support.js'
+import { createMockLogger } from '#test/mock-logger.js'
+import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
@@ -25,19 +31,30 @@ describe('runDecemberPartTonneDiagnostic', () => {
   let lock
   /** @type {ReturnType<ReturnType<typeof createInMemoryLedgerRepository>>} */
   let ledgerRepository
+  /** @type {ReturnType<ReturnType<typeof createInMemoryPackagingRecyclingNotesRepository>>} */
+  let packagingRecyclingNotesRepository
 
   const organisation = buildReadApprovedOrganisation()
   const { organisationNumber } = organisation
+  const numbers = {
+    organisationNumber,
+    registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
+    accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`),
+    year: utcYearOf('2026-01-01')
+  }
 
   beforeEach(() => {
     ledgerRepository = createInMemoryLedgerRepository()()
+    packagingRecyclingNotesRepository =
+      createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
     lock = partialMock({ free: vi.fn().mockResolvedValue(true) })
     server = partialMock({
       app: partialMock({
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
         ])(),
-        ledgerRepository
+        ledgerRepository,
+        packagingRecyclingNotesRepository
       }),
       locker: partialMock({ lock: vi.fn().mockResolvedValue(lock) }),
       logger: partialMock({ info: vi.fn(), error: vi.fn() })
@@ -47,10 +64,7 @@ describe('runDecemberPartTonneDiagnostic', () => {
   const strandATonne = () =>
     ledgerRepository.appendEvents([
       buildLedgerEvent({
-        organisationNumber,
-        registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
-        accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`),
-        year: utcYearOf('2026-01-01'),
+        ...numbers,
         closingBalance: {
           amount: 1.1,
           availableAmount: 1.1,
@@ -81,13 +95,16 @@ describe('runDecemberPartTonneDiagnostic', () => {
 
   it('logs one line per accreditation with a December balance, then each material, then the summary', async () => {
     await strandATonne()
+    await packagingRecyclingNotesRepository.create(
+      buildAwaitingAcceptancePrn(underAccreditation(numbers, { tonnage: 3 }))
+    )
 
     await runDecemberPartTonneDiagnostic(server)
 
     expect(vi.mocked(server.logger.info).mock.calls).toStrictEqual([
       [
         {
-          message: `December part-tonnes: organisationNumber=${organisationNumber} registrationNumber=REG${organisationNumber} accreditationNumber=ACC${organisationNumber} material=glass_re_melt wasteProcessingType=reprocessor nonDecemberAvailable=0.6 decemberAvailable=0.5 affected=true`
+          message: `December part-tonnes: organisationNumber=${organisationNumber} registrationNumber=REG${organisationNumber} accreditationNumber=ACC${organisationNumber} material=glass_re_melt wasteProcessingType=reprocessor nonDecemberAvailable=0.6 decemberAvailable=0.5 affected=true awaitingAuthorisationTonnage=0 awaitingAcceptanceTonnage=3 awaitingCancellationTonnage=0 acceptedTonnage=0 cancelledTonnage=0`
         }
       ],
       [

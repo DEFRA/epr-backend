@@ -1,15 +1,31 @@
 import { utcYearOf } from '#common/helpers/dates/year.js'
 import { toDecimal } from '#common/helpers/decimal-utils.js'
+import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
 import { availableForPool } from '#waste-balances/domain/pool-balances.js'
 import { POOL, ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
+/** @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/index.js' */
 /** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 
 const YEAR = utcYearOf('2026-01-01')
+
+/** @typedef {Awaited<ReturnType<PackagingRecyclingNotesRepository['sumTonnageByAccreditation']>>[number]['tonnageByStatus']} TonnageByStatus */
+
+/** @param {TonnageByStatus} tonnageByStatus */
+const prnTonnageColumns = (tonnageByStatus) => ({
+  awaitingAuthorisationTonnage:
+    tonnageByStatus[PRN_STATUS.AWAITING_AUTHORISATION] ?? 0,
+  awaitingAcceptanceTonnage:
+    tonnageByStatus[PRN_STATUS.AWAITING_ACCEPTANCE] ?? 0,
+  awaitingCancellationTonnage:
+    tonnageByStatus[PRN_STATUS.AWAITING_CANCELLATION] ?? 0,
+  acceptedTonnage: tonnageByStatus[PRN_STATUS.ACCEPTED] ?? 0,
+  cancelledTonnage: tonnageByStatus[PRN_STATUS.CANCELLED] ?? 0
+})
 
 /**
  * @typedef {Omit<WasteBalanceLedgerId, 'year'> & {
@@ -18,7 +34,7 @@ const YEAR = utcYearOf('2026-01-01')
  *   nonDecemberAvailable: number,
  *   decemberAvailable: number,
  *   affected: boolean
- * }} DecemberPartTonnes
+ * } & ReturnType<typeof prnTonnageColumns>} DecemberPartTonnes
  */
 
 /**
@@ -61,13 +77,15 @@ const totalByMaterial = (accreditations) => {
 /**
  * @param {{
  *   organisationReadRepository: Pick<OrganisationReadRepository, 'findAllInYear'>,
- *   ledgerRepository: Pick<WasteBalanceLedgerRepository, 'findLatestInLedgers'>
+ *   ledgerRepository: Pick<WasteBalanceLedgerRepository, 'findLatestInLedgers'>,
+ *   packagingRecyclingNotesRepository: Pick<PackagingRecyclingNotesRepository, 'sumTonnageByAccreditation'>
  * }} dependencies
  * @returns {Promise<{ accreditations: DecemberPartTonnes[], materials: MaterialPartTonnes[] }>}
  */
 export const findDecemberPartTonnes = async ({
   organisationReadRepository,
-  ledgerRepository
+  ledgerRepository,
+  packagingRecyclingNotesRepository
 }) => {
   const ledgers = indexByLedger(
     await organisationReadRepository.findAllInYear(YEAR)
@@ -82,6 +100,18 @@ export const findDecemberPartTonnes = async ({
         year: YEAR
       })
     )
+  )
+
+  /** @type {Map<string, TonnageByStatus>} */
+  const prnTonnage = new Map(
+    (
+      await packagingRecyclingNotesRepository.sumTonnageByAccreditation({
+        excludeStatuses: [PRN_STATUS.DELETED, PRN_STATUS.DISCARDED]
+      })
+    ).map(({ numbers, tonnageByStatus }) => [
+      ledgerKey(numbers),
+      tonnageByStatus
+    ])
   )
 
   /** @type {DecemberPartTonnes[]} */
@@ -104,7 +134,8 @@ export const findDecemberPartTonnes = async ({
         wasteProcessingType: registration.wasteProcessingType,
         nonDecemberAvailable,
         decemberAvailable,
-        affected: strandsATonne(nonDecemberAvailable, decemberAvailable)
+        affected: strandsATonne(nonDecemberAvailable, decemberAvailable),
+        ...prnTonnageColumns(prnTonnage.get(ledgerKey(event)) ?? {})
       })
     }
   }

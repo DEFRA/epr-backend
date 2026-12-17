@@ -16,7 +16,12 @@ const formatAccreditationLine = (accreditation) =>
     `wasteProcessingType=${accreditation.wasteProcessingType}`,
     `nonDecemberAvailable=${accreditation.nonDecemberAvailable}`,
     `decemberAvailable=${accreditation.decemberAvailable}`,
-    `affected=${accreditation.affected}`
+    `affected=${accreditation.affected}`,
+    `awaitingAuthorisationTonnage=${accreditation.awaitingAuthorisationTonnage}`,
+    `awaitingAcceptanceTonnage=${accreditation.awaitingAcceptanceTonnage}`,
+    `awaitingCancellationTonnage=${accreditation.awaitingCancellationTonnage}`,
+    `acceptedTonnage=${accreditation.acceptedTonnage}`,
+    `cancelledTonnage=${accreditation.cancelledTonnage}`
   ].join(' ')
 
 /** @param {MaterialPartTonnes} total */

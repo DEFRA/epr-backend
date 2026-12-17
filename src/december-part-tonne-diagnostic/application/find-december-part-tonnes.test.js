@@ -9,6 +9,13 @@ import {
   createInMemoryOrganisationReadRepository
 } from '#organisation-read-model/test-support.js'
 import {
+  buildAwaitingAcceptancePrn,
+  buildAwaitingAuthorisationPrn,
+  createInMemoryPackagingRecyclingNotesRepository,
+  underAccreditation
+} from '#packaging-recycling-notes/test-support.js'
+import { createMockLogger } from '#test/mock-logger.js'
+import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
@@ -24,18 +31,38 @@ describe('findDecemberPartTonnes', () => {
   let organisations
   /** @type {ReturnType<ReturnType<typeof createInMemoryLedgerRepository>>} */
   let ledgerRepository
+  /** @type {ReturnType<ReturnType<typeof createInMemoryPackagingRecyclingNotesRepository>>} */
+  let packagingRecyclingNotesRepository
 
   beforeEach(() => {
     organisations = []
     ledgerRepository = createInMemoryLedgerRepository()()
+    packagingRecyclingNotesRepository =
+      createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
   })
 
   const find = () =>
     findDecemberPartTonnes({
       organisationReadRepository:
         createInMemoryOrganisationReadRepository(organisations)(),
-      ledgerRepository
+      ledgerRepository,
+      packagingRecyclingNotesRepository
     })
+
+  const NO_PRN_TONNAGE = {
+    awaitingAuthorisationTonnage: 0,
+    awaitingAcceptanceTonnage: 0,
+    awaitingCancellationTonnage: 0,
+    acceptedTonnage: 0,
+    cancelledTonnage: 0
+  }
+
+  /** @param {Organisation['organisationNumber']} organisationNumber */
+  const numbersOf = (organisationNumber) => ({
+    organisationNumber,
+    registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
+    accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`)
+  })
 
   /**
    * @param {{ nonDecember: number, december?: number, material?: ReprocessorRegistration['material'] }} balances
@@ -49,9 +76,7 @@ describe('findDecemberPartTonnes', () => {
     const availableAmount = toNumber(add(nonDecember, december ?? 0))
     await ledgerRepository.appendEvents([
       buildLedgerEvent({
-        organisationNumber,
-        registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
-        accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`),
+        ...numbersOf(organisationNumber),
         year: YEAR_2026,
         closingBalance: {
           amount: availableAmount,
@@ -83,7 +108,44 @@ describe('findDecemberPartTonnes', () => {
         wasteProcessingType: 'reprocessor',
         nonDecemberAvailable: 10.6,
         decemberAvailable: 30.5,
-        affected: true
+        affected: true,
+        ...NO_PRN_TONNAGE
+      }
+    ])
+  })
+
+  it("reports the accreditation's 2026 PRN tonnage by status", async () => {
+    const { organisationNumber } = await accreditationWith({
+      nonDecember: 0.6,
+      december: 0.5
+    })
+    const numbers = numbersOf(organisationNumber)
+    await packagingRecyclingNotesRepository.create(
+      buildAwaitingAcceptancePrn(
+        underAccreditation({ ...numbers, year: YEAR_2026 }, { tonnage: 20 })
+      )
+    )
+    await packagingRecyclingNotesRepository.create(
+      buildAwaitingAuthorisationPrn(
+        underAccreditation({ ...numbers, year: YEAR_2026 }, { tonnage: 5 })
+      )
+    )
+    await packagingRecyclingNotesRepository.create(
+      buildAwaitingAcceptancePrn(
+        underAccreditation(
+          { ...numbers, year: utcYearOf('2027-01-01') },
+          { tonnage: 99 }
+        )
+      )
+    )
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toMatchObject([
+      {
+        ...NO_PRN_TONNAGE,
+        awaitingAuthorisationTonnage: 5,
+        awaitingAcceptanceTonnage: 20
       }
     ])
   })
