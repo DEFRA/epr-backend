@@ -1,5 +1,5 @@
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE } from '#reports/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect } from 'vitest'
 import {

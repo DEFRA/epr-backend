@@ -1,11 +1,13 @@
 import { LOGGING_EVENT_CATEGORIES } from '#common/enums/index.js'
 import { TEST_ORGANISATION_NUMBERS } from '#common/helpers/parse-test-organisations.js'
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { selectSubmittedReports } from '#reports/domain/merge-reporting-periods.js'
-import { periodBounds } from '#reports/domain/reporting-period.js'
-import { registrationKey } from '#reports/domain/registration-key.js'
-import { reportableRegistrations } from '#reports/application/reportable-registrations.js'
+import {
+  CADENCE,
+  selectSubmittedReports,
+  periodBounds,
+  registrationKey,
+  reportableRegistrations
+} from '#reports/index.js'
 import {
   TONNAGE_MONITORING_MATERIALS,
   WASTE_PROCESSING_TYPE
@@ -39,13 +41,13 @@ import { recordOf } from '#common/helpers/record-of.js'
 
 /**
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
- * @typedef {import('#reports/repository/port.js').ReportsRepository} ReportsRepository
+ * @typedef {import('#reports/index.js').ReportsRepository} ReportsRepository
  * @typedef {import('#common/helpers/dates/year-month.js').YearMonth} YearMonth
  * @typedef {import('#domain/organisations/model.js').Material} Material
  * @typedef {import('#organisation-read-model/index.js').Organisation} Organisation
  * @typedef {import('#domain/organisations/model.js').RegulatorValue} RegulatorValue
  * @typedef {import('#organisation-read-model/index.js').Registration} Registration
- * @typedef {import('#reports/repository/port.js').PeriodicReport} PeriodicReport
+ * @typedef {import('#reports/index.js').PeriodicReport} PeriodicReport
  * @typedef {import('#domain/organisations/model.js').WasteProcessingTypeValue} WasteProcessingTypeValue
  * @typedef {import('#market-insights/application/accredited-months.js').RegistrationOfOrganisation} RegistrationOfOrganisation
  * @typedef {import('#market-insights/domain/reprocessor-exporter-figures.js').Measures} Measures
@@ -125,7 +127,7 @@ const figureKey = (key, figure) => `${key}::${figure}`
  * rather than date because two submissions can share a date and cannot share
  * a number. A period nothing has been submitted for counts for nothing.
  *
- * @param {import('#reports/repository/port.js').ReportPerPeriod} slot
+ * @param {import('#reports/index.js').ReportPerPeriod} slot
  */
 const latestSubmission = (slot) => selectSubmittedReports(slot).at(-1)
 

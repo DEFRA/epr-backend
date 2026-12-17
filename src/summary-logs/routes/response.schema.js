@@ -5,7 +5,7 @@ import { loadsSchema } from '#summary-logs/domain/loads-schema.js'
 import { LEDGER_ACCREDITATION_KIND } from '#domain/organisations/model.js'
 import { loadsByReportingPeriodSchema } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import { affectedLaterYearRowsSchema } from '#summary-logs/domain/affected-later-year-rows-schema.js'
-import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
+import { periodRefSchema } from '#reports/index.js'
 
 const countSchema = Joi.number().integer().min(0).required()
 

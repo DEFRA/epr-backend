@@ -34,7 +34,7 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PrnStatus} PrnStatus
  * @typedef {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  * @typedef {import('#domain/organisations/numbers.js').AccreditationNumber} AccreditationNumber
- * @typedef {import('#reports/application/prn-cancellation-events.js').OnPrnCancelled} OnPrnCancelled
+ * @typedef {import('#reports/index.js').OnPrnCancelled} OnPrnCancelled
  */
 
 /**

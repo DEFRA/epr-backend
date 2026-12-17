@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
 import { StatusCodes } from 'http-status-codes'
 
-import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
+import { MONTHLY_PERIODS } from '#reports/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { asSupport } from '#test/inject-auth.js'
 

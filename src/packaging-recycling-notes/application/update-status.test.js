@@ -33,7 +33,7 @@ import {
 } from '#reports/test-support.js'
 import { whileRegAccredIsDown } from '#organisation-read-model/test-support.js'
 import { readRepositoryHolding } from './issuing-accreditation-test-helpers.js'
-import { createOnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+import { createOnPrnCancelled } from '#reports/index.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
