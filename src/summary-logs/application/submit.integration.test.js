@@ -38,7 +38,7 @@ import {
   createRegisteredOnlyReceivedRow,
   createStandardMeta,
   tableOf
-} from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
+} from '#summary-logs/routes/integration-test-helpers.js'
 import {
   summaryLogFactory,
   createInMemorySummaryLogsRepository,
