@@ -54,29 +54,48 @@ const formatTonnage = (prefix, tonnage) => [
   `${prefix}TonnageSentOn=${tonnage.sentOn}`
 ]
 
+const LINE_PREFIX = 'Duplicate row states'
+
+/** Keeps each line well clear of the length at which CDP's pipeline splits one. */
+const MAX_LINE_LENGTH = 1000
+
+/** @type {Record<ReportSubmission, string>} */
+const SUBMISSION_LABEL = {
+  [REPORT_SUBMISSION.CURRENT]: 'reports of the current submission',
+  [REPORT_SUBMISSION.EARLIER]: 'reports of an earlier submission',
+  [REPORT_SUBMISSION.NEVER]: 'reports never submitted'
+}
+
+/**
+ * @param {string} covers
+ * @param {string[]} figures
+ */
+const line = (covers, figures) =>
+  [`${LINE_PREFIX}, ${covers}:`, ...figures].join(' ')
+
 /**
  * @param {ReportSubmission} submission
  * @param {SubmissionTotals} totals
  */
-const formatSubmissionTotals = (
-  submission,
-  { overstatedTonnage, ...counts }
-) => [
-  `${submission}Reports=${counts.reports}`,
-  `${submission}Overstated=${counts.overstatedReports}`,
-  `${submission}Undetermined=${counts.undeterminedReports}`,
-  ...formatTonnage(submission, overstatedTonnage)
-]
+const submissionLine = (submission, { overstatedTonnage, ...counts }) =>
+  line(SUBMISSION_LABEL[submission], [
+    `${submission}Reports=${counts.reports}`,
+    `${submission}Overstated=${counts.overstatedReports}`,
+    `${submission}Undetermined=${counts.undeterminedReports}`,
+    ...formatTonnage(submission, overstatedTonnage)
+  ])
 
 /**
+ * The overall line, with the still-latest tonnage on a line of its own where
+ * the overall line would otherwise grow too long.
+ *
  * @param {DuplicateRowImpactTotals} totals
  * @param {boolean} allListed - whether MongoDB listed every duplicated row
+ * @returns {string[]}
  */
-const formatTotals = (totals, allListed) =>
-  [
-    totals.summaryLogs === 0
-      ? 'Duplicate row states summary: none found'
-      : 'Duplicate row states summary:',
+const overallLines = (totals, allListed) => {
+  const figures = [
+    ...(totals.summaryLogs === 0 ? ['none found'] : []),
     `allDuplicatesListed=${allListed ? 'yes' : 'no'}`,
     `summaryLogs=${totals.summaryLogs}`,
     `ledgers=${totals.ledgers}`,
@@ -88,18 +107,39 @@ const formatTotals = (totals, allListed) =>
     ...writeTimes(totals.extraStatesWritten),
     `reports=${totals.reports}`,
     `overstatedReports=${totals.overstatedReports}`,
-    `undeterminedReports=${totals.undeterminedReports}`,
-    ...Object.values(REPORT_SUBMISSION).flatMap((submission) =>
-      formatSubmissionTotals(submission, totals.bySubmission[submission])
-    ),
-    ...formatTonnage('stillLatestExtra', totals.stillLatestExtraTonnage)
-  ].join(' ')
+    `undeterminedReports=${totals.undeterminedReports}`
+  ]
+  const stillLatestTonnage = formatTonnage(
+    'stillLatestExtra',
+    totals.stillLatestExtraTonnage
+  )
+  const overall = line('overall', [...figures, ...stillLatestTonnage])
+  return overall.length < MAX_LINE_LENGTH
+    ? [overall]
+    : [
+        line('overall', figures),
+        line('still-latest extra tonnage', stillLatestTonnage)
+      ]
+}
+
+/**
+ * @param {DuplicateRowImpactTotals} totals
+ * @param {boolean} allListed - whether MongoDB listed every duplicated row
+ */
+const formatLines = (totals, allListed) => [
+  ...overallLines(totals, allListed),
+  ...Object.values(REPORT_SUBMISSION).map((submission) =>
+    submissionLine(submission, totals.bySubmission[submission])
+  )
+]
 
 /** @param {MeasuringServer} server */
 const measure = async (server) => {
   const { rows, complete } = await findDuplicatedRows(server.db)
   const totals = await measureDuplicateRowImpact(rows, server.app)
-  server.logger.info({ message: formatTotals(totals, complete) })
+  for (const message of formatLines(totals, complete)) {
+    server.logger.info({ message })
+  }
 }
 
 /**

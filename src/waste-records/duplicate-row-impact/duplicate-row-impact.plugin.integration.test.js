@@ -452,7 +452,8 @@ const startServer = async (database) => {
   return server
 }
 
-const SUMMARY_PREFIX = 'Duplicate row states summary:'
+const LINE_PREFIX = 'Duplicate row states, '
+const LAST_LINE_PREFIX = `${LINE_PREFIX}reports never submitted:`
 
 /**
  * @param {string} prefix
@@ -469,21 +470,24 @@ const receivedTonnage = (prefix, received) =>
   ].join(' ')
 
 /**
+ * @param {string} label
  * @param {string} submission
  * @param {{ reports?: number, overstated?: number, undetermined?: number, received?: number }} totals
  */
-const submissionTotals = (
+const submissionLine = (
+  label,
   submission,
   { reports = 0, overstated = 0, undetermined = 0, received = 0 }
 ) =>
   [
+    `${LINE_PREFIX}${label}:`,
     `${submission}Reports=${reports}`,
     `${submission}Overstated=${overstated}`,
     `${submission}Undetermined=${undetermined}`,
     receivedTonnage(submission, received)
   ].join(' ')
 
-/** Every message the measurement logged, once its summary line is out. */
+/** Every line the measurement logged, once its last line is out. */
 const loggedMessages = async () => {
   await vi.waitFor(
     () =>
@@ -491,7 +495,7 @@ const loggedMessages = async () => {
         vi
           .mocked(logger.info)
           .mock.calls.some(([{ message }]) =>
-            String(message).startsWith(SUMMARY_PREFIX)
+            String(message).startsWith(LAST_LINE_PREFIX)
           )
       ).toBe(true),
     { timeout: 5000 }
@@ -499,12 +503,12 @@ const loggedMessages = async () => {
   return vi
     .mocked(logger.info)
     .mock.calls.map(([{ message }]) => String(message))
-    .filter((message) => message.startsWith('Duplicate row states'))
+    .filter((message) => message.startsWith(LINE_PREFIX))
 }
 
 /**
- * Every argument of every logger call, as text, with the overstated tonnage
- * totals taken off the summary line.
+ * Every argument of every logger call, as text, with the tonnage totals taken
+ * off the measurement's lines.
  */
 const everythingLogged = () =>
   [logger.info, logger.warn, logger.error]
@@ -512,7 +516,7 @@ const everythingLogged = () =>
     .flat()
     .map((argument) => {
       const text = JSON.stringify(argument)
-      return text.includes(SUMMARY_PREFIX)
+      return text.includes(LINE_PREFIX)
         ? text.replaceAll(/\w+Tonnage\w+=[\d.]+/g, '')
         : text
     })
@@ -530,56 +534,68 @@ describe('duplicateRowImpactPlugin (integration)', () => {
     await server?.stop()
   })
 
-  it('logs a plain summary line of zeros when no row holds two states', async ({
+  it('logs lines of zeros when no row holds two states', async ({
     database
   }) => {
     server = await startServer(database)
 
     expect(await loggedMessages()).toEqual([
       [
-        'Duplicate row states summary: none found allDuplicatesListed=yes summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 differingFields=none extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0',
-        submissionTotals('currentSubmission', {}),
-        submissionTotals('earlierSubmission', {}),
-        submissionTotals('neverSubmitted', {}),
+        `${LINE_PREFIX}overall: none found allDuplicatesListed=yes summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 differingFields=none extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0`,
         receivedTonnage('stillLatestExtra', 0)
-      ].join(' ')
+      ].join(' '),
+      submissionLine(
+        'reports of the current submission',
+        'currentSubmission',
+        {}
+      ),
+      submissionLine(
+        'reports of an earlier submission',
+        'earlierSubmission',
+        {}
+      ),
+      submissionLine('reports never submitted', 'neverSubmitted', {})
     ])
   })
 
-  it('logs only a summary line, of counts and tonnage totals', async ({
+  it('logs counts and tonnage totals on an overall line and a short line per submission group', async ({
     database
   }) => {
     await seedDuplicates(database)
 
     server = await startServer(database)
 
-    expect(await loggedMessages()).toEqual([
+    const messages = await loggedMessages()
+    expect(messages).toEqual([
       [
-        'Duplicate row states summary: allDuplicatesListed=yes',
+        `${LINE_PREFIX}overall: allDuplicatesListed=yes`,
         'summaryLogs=4 ledgers=3 organisations=3',
         'duplicatedRows=6 stillLatest=2 rowsWithoutLiveState=1',
         'differingFields=classification.reasons:5,data.SUPPLIER_NAME:1,data.TONNAGE_RECEIVED_FOR_RECYCLING:1',
         'extraStatesWrittenFrom=2026-07-08T01:00:00.000Z extraStatesWrittenTo=2026-07-09T01:30:00.000Z',
         'reports=9 overstatedReports=4 undeterminedReports=3',
-        submissionTotals('currentSubmission', {
-          reports: 1,
-          overstated: 1,
-          received: 10.57
-        }),
-        submissionTotals('earlierSubmission', {
-          reports: 2,
-          overstated: 2,
-          received: 13.69
-        }),
-        submissionTotals('neverSubmitted', {
-          reports: 6,
-          overstated: 1,
-          undetermined: 3,
-          received: 10.57
-        }),
         receivedTonnage('stillLatestExtra', 3.25)
-      ].join(' ')
+      ].join(' '),
+      submissionLine('reports of the current submission', 'currentSubmission', {
+        reports: 1,
+        overstated: 1,
+        received: 10.57
+      }),
+      submissionLine('reports of an earlier submission', 'earlierSubmission', {
+        reports: 2,
+        overstated: 2,
+        received: 13.69
+      }),
+      submissionLine('reports never submitted', 'neverSubmitted', {
+        reports: 6,
+        overstated: 1,
+        undetermined: 3,
+        received: 10.57
+      })
     ])
+    for (const message of messages) {
+      expect(message.length).toBeLessThan(1000)
+    }
   })
 
   it('logs no seeded name, number, field value or figure beyond the overstated tonnage totals', async ({
