@@ -37,7 +37,10 @@ import {
 } from '#vite/helpers/create-defra-id-test-tokens.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { buildLedgerEvent } from '#waste-balances/repository/ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  seedLedgerEvents
+} from '#waste-balances/repository/ledger-test-helpers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   buildSummaryLogRowStateEntry,
@@ -52,6 +55,7 @@ import {
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
 
 const YEAR = toYear(2026)
@@ -131,24 +135,22 @@ const SUMMARY_LOG_ID = toSummaryLogFileId('log-1')
 /**
  * Records a submission of a summary log, with no rows, to a stream's ledger.
  *
- * @param {{ app: { ledgerRepository: { appendEvents: Function } }, laggingStores: LaggingStores }} server
+ * @param {{ app: { ledgerRepository: WasteBalanceLedgerRepository }, laggingStores: LaggingStores }} server
  * @param {WasteBalanceLedgerId} ledgerId
  */
-const submitTo = async (server, ledgerId) => {
-  await server.app.ledgerRepository.appendEvents([
+const submitTo = (server, ledgerId) =>
+  seedLedgerEvents(server.app.ledgerRepository, server.laggingStores, [
     buildLedgerEvent({
       ...ledgerId,
       payload: { summaryLogId: SUMMARY_LOG_ID, creditTotal: 0 }
     })
   ])
-  await server.laggingStores.settled()
-}
 
 /**
  * Records a submission of a summary log holding one load with nothing filled
  * in, so nothing completes it.
  *
- * @param {{ app: { ledgerRepository: { appendEvents: Function } }, laggingStores: LaggingStores }} server
+ * @param {{ app: { ledgerRepository: WasteBalanceLedgerRepository }, laggingStores: LaggingStores }} server
  * @param {SummaryLogRowStatesRepository} rowStates
  * @param {WasteBalanceLedgerId} ledgerId
  */

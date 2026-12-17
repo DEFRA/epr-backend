@@ -175,36 +175,45 @@ describe('Waste balance arithmetic integration tests', () => {
     return JSON.parse(response.payload)
   }
 
-  const transitionPrnStatus = async (env, prnId, status) => {
+  const requestPrnStatus = async (env, prnId, status) => {
     const { server } = env
 
     await server.laggingStores.timePassesBetweenRequests()
-    const response = await server.inject({
+    return server.inject({
       method: 'POST',
       url: `${accreditationUrl}/packaging-recycling-notes/${prnId}/status`,
       ...asOperator(),
       payload: { status }
     })
-
-    return JSON.parse(response.payload)
   }
 
+  const transitionPrnStatus = async (env, prnId, status) =>
+    JSON.parse((await requestPrnStatus(env, prnId, status)).payload)
+
   /**
-   * Send the transitions at once, then send again each one refused as a
-   * conflict, as the 409 tells the client to.
+   * Send both transitions at once and expect one of them to be refused as a
+   * conflict, then send that one again, as the 409 tells the client to.
    */
-  const transitionTogetherRetryingConflicts = async (env, transitions) => {
-    const outcomes = await Promise.all(
+  const transitionBothAtOnceRetryingTheRefused = async (env, first, second) => {
+    const transitions = [first, second]
+    const responses = await Promise.all(
       transitions.map(({ prnId, status }) =>
-        transitionPrnStatus(env, prnId, status)
+        requestPrnStatus(env, prnId, status)
       )
     )
-    const refused = transitions.filter(
-      (_, index) => outcomes[index].statusCode === StatusCodes.CONFLICT
-    )
-    for (const { prnId, status } of refused) {
-      await transitionPrnStatus(env, prnId, status)
-    }
+    expect(responses.map(({ statusCode }) => statusCode).toSorted()).toEqual([
+      StatusCodes.OK,
+      StatusCodes.CONFLICT
+    ])
+
+    const refused =
+      transitions[
+        responses.findIndex(
+          ({ statusCode }) => statusCode === StatusCodes.CONFLICT
+        )
+      ]
+    const retried = await requestPrnStatus(env, refused.prnId, refused.status)
+    expect(retried.statusCode).toBe(StatusCodes.OK)
   }
 
   describe('series of credits and debits', () => {
@@ -1098,10 +1107,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnB = await createPrn(env, 50)
       await transitionPrnStatus(env, prnB.id, PRN_STATUS.AWAITING_AUTHORISATION)
 
-      await transitionTogetherRetryingConflicts(env, [
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
         { prnId: prnA.id, status: PRN_STATUS.DELETED },
         { prnId: prnB.id, status: PRN_STATUS.DELETED }
-      ])
+      )
 
       const balanceAfter = await getWasteBalance(env)
       expect(balanceAfter.amount).toBe(200)
@@ -1149,10 +1159,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnA = await createPrn(env, 30)
       const prnB = await createPrn(env, 30)
 
-      await transitionTogetherRetryingConflicts(env, [
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
         { prnId: prnA.id, status: PRN_STATUS.AWAITING_AUTHORISATION },
         { prnId: prnB.id, status: PRN_STATUS.AWAITING_AUTHORISATION }
-      ])
+      )
 
       const balanceAfter = await getWasteBalance(env)
       expect(balanceAfter.amount).toBe(200)
@@ -1223,9 +1234,9 @@ describe('Waste balance arithmetic integration tests', () => {
       expect(balance.availableAmount).toBe(250) // 300 - 50 ringfenced
 
       // The document watermark is the event the raise appended, not just any number.
+      await env.server.laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
         ?.latest
-      await env.server.laggingStores.settled()
       const stored = await packagingRecyclingNotesRepository.findById(prn.id)
       assert(stored)
       expect(stored.lastAppliedEventNumber).toBe(latest?.number)
@@ -1289,10 +1300,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnA = await createPrn(env, 30)
       const prnB = await createPrn(env, 30)
 
-      await transitionTogetherRetryingConflicts(env, [
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
         { prnId: prnA.id, status: PRN_STATUS.AWAITING_AUTHORISATION },
         { prnId: prnB.id, status: PRN_STATUS.AWAITING_AUTHORISATION }
-      ])
+      )
 
       const balance = await getWasteBalance(env)
       expect(balance.amount).toBe(200)

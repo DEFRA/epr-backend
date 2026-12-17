@@ -98,6 +98,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
           accreditationNumber: 'ACC-remove'
         })
       )
+      await laggingStores.settled()
 
       const kept = (
         await repository.findLedgerHead(
@@ -130,6 +131,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(0)
+      await laggingStores.settled()
 
       const survivor = (
         await repository.findLedgerHead(

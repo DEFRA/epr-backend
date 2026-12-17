@@ -230,7 +230,9 @@ export const createInMemoryLedgerRepository = (
      */
     findLatestInLedgers: async (ledgerIds) =>
       ledgerIds.flatMap((ledgerId) => {
-        const latest = eventsInLedger(storage, ledgerId).at(-1)
+        const latest = storage
+          .secondary()
+          .findLast((event) => isSameLedger(event, ledgerId))
         return latest ? [structuredClone(latest)] : []
       }),
 

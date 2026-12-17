@@ -63,8 +63,11 @@ describe('Waste balance stream (Exporter)', () => {
     await pollForValidation(server, summaryLogId)
   }
 
-  const submitAndPoll = async (env, summaryLogId) =>
-    (await submitAndWait(env, summaryLogId)).status
+  const submitAndPoll = async (env, summaryLogId) => {
+    const { status } = await submitAndWait(env, summaryLogId)
+    await env.server.laggingStores.settled()
+    return status
+  }
 
   const performSubmission = async (env, summaryLogId, fileId, uploadData) => {
     await uploadAndValidate(env, summaryLogId, fileId, uploadData)

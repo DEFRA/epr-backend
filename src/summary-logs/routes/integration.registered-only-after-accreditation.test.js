@@ -165,6 +165,7 @@ describe('an operator accredited in July uploading their registered-only summary
     await pollWhileStatus(server, summaryLogId, {
       waitWhile: SUMMARY_LOG_STATUS.SUBMITTING
     })
+    await env.server.laggingStores.settled()
 
     const submittedEvent = (
       await env.ledgerRepository.findLedgerHead(
