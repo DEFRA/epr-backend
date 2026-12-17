@@ -111,19 +111,6 @@ const numbered = (registrationNumber, accreditationNumber) => ({
 
 const accreditedLedgerId = numbered(REPROCESSOR_NUMBER, ACCREDITATION_NUMBER)
 
-const issuedNote = createMockIssuedPrn({
-  id: 'prn-numbered',
-  prnNumber: 'ER26000123',
-  organisation: {
-    organisationNumber: accreditedLedgerId.organisationNumber,
-    name: 'A reprocessor'
-  },
-  registration: { registrationNumber: accreditedLedgerId.registrationNumber },
-  accreditation: buildAccreditationSnapshot({
-    accreditationNumber: ACCREDITATION_NUMBER
-  })
-})
-
 /** @param {{ payload: string }} response */
 const body = (response) => JSON.parse(response.payload)
 
@@ -146,9 +133,7 @@ describe('ledger and waste balance routes by natural key', () => {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation,
           otherOrganisation
-        ]),
-        packagingRecyclingNotesRepository:
-          createInMemoryPackagingRecyclingNotesRepository([issuedNote], [])
+        ])
       }
     })
   })
@@ -322,7 +307,11 @@ describe('ledger and waste balance routes by natural key', () => {
           ...accreditedLedgerId,
           number: 3,
           createdAt: new Date('2027-01-11T10:00:00.000Z'),
-          payload: { prnId: 'prn-numbered', amount: 50 }
+          payload: {
+            prnId: 'prn-numbered',
+            amount: 50,
+            prnNumber: 'ER26000123'
+          }
         })
       ])
 
@@ -366,6 +355,52 @@ describe('ledger and waste balance routes by natural key', () => {
           }
         ]
       })
+    })
+
+    it('serves the number of a note whose issue event was stored without one', async () => {
+      const prnNumber = 'ER26000123'
+      const payload = { prnId: 'prn-numbered', amount: 50 }
+      server = await createTestServer({
+        repositories: {
+          organisationReadRepository: createInMemoryOrganisationReadRepository([
+            organisation
+          ]),
+          packagingRecyclingNotesRepository:
+            createInMemoryPackagingRecyclingNotesRepository(
+              [
+                createMockIssuedPrn({
+                  id: payload.prnId,
+                  prnNumber,
+                  organisation: {
+                    organisationNumber: accreditedLedgerId.organisationNumber,
+                    name: 'A reprocessor'
+                  },
+                  registration: {
+                    registrationNumber: accreditedLedgerId.registrationNumber
+                  },
+                  accreditation: buildAccreditationSnapshot({
+                    accreditationNumber: ACCREDITATION_NUMBER
+                  })
+                })
+              ],
+              []
+            ),
+          ledgerRepository: createInMemoryLedgerRepository([
+            buildPrnCreatedEvent({ ...accreditedLedgerId, number: 1, payload }),
+            buildPrnIssuedEvent({ ...accreditedLedgerId, number: 2, payload })
+          ])
+        }
+      })
+
+      const response = await get(`${accreditationPath(2026)}/ledger`)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(
+        body(response).events.map(
+          (/** @type {{ prn: { prnNumber: string } }} */ { prn }) =>
+            prn.prnNumber
+        )
+      ).toEqual([prnNumber, prnNumber])
     })
 
     it('returns 404 for a year the registration holds no accreditation', async () => {

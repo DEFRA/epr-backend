@@ -30,14 +30,18 @@ const updateToDeleted = (repository, prn) =>
 export const testOptimisticConcurrency = (it) => {
   describe('optimistic concurrency', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository }} */ {
-          prnRepository
+        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -50,6 +54,7 @@ export const testOptimisticConcurrency = (it) => {
 
       it('persists version 1 so it can be read back', async () => {
         const created = await repository.create(buildDraftPrn())
+        await laggingStores.settled()
 
         const found = await repository.findById(created.id)
 
@@ -70,6 +75,7 @@ export const testOptimisticConcurrency = (it) => {
       it('exposes the new version after updateStatus through findById', async () => {
         const created = await repository.create(buildDraftPrn())
         await updateToAwaitingAuthorisation(repository, created)
+        await laggingStores.settled()
 
         const found = await repository.findById(created.id)
 
@@ -120,6 +126,7 @@ export const testOptimisticConcurrency = (it) => {
 
         await updateToAwaitingAuthorisation(repository, created)
         await updateToDeleted(repository, created).catch(() => {})
+        await laggingStores.settled()
 
         const found = await repository.findById(created.id)
         expect(found.status.currentStatus).toBe(
@@ -166,6 +173,7 @@ export const testOptimisticConcurrency = (it) => {
           output: { statusCode: 409 }
         })
 
+        await laggingStores.settled()
         const final = await repository.findById(created.id)
         expect(final.version).toBe(2)
         expect([

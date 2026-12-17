@@ -9,7 +9,10 @@ import {
   CANCELLED_PRN_STATUSES,
   PRN_STATUS
 } from '#packaging-recycling-notes/domain/model.js'
-import { decidePrnTransition } from '#packaging-recycling-notes/domain/prn-transition.js'
+import {
+  decidePrnTransition,
+  withIssuedNumber
+} from '#packaging-recycling-notes/domain/prn-transition.js'
 import { selectObligationYearForAcceptance } from '#packaging-recycling-notes/domain/obligation-year.js'
 import { resolvePool } from '#packaging-recycling-notes/domain/resolve-pool.js'
 import {
@@ -27,6 +30,7 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
  * @typedef {ReturnType<typeof createWasteBalanceService>} WasteBalanceService
  * @typedef {import('#waste-balances/application/waste-balance-service.js').BalanceForUpdate} BalanceForUpdate
+ * @typedef {import('#waste-balances/domain/commands.js').BalanceEvent} BalanceEvent
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#packaging-recycling-notes/repository/port.js').AccreditationNumbers} AccreditationNumbers
  * @typedef {import('#packaging-recycling-notes/domain/issuing-accreditation.js').IssuingAccreditation} IssuingAccreditation
@@ -250,16 +254,13 @@ async function applyPrnTransition(ctx) {
     }
   }
 
-  // The note takes its number before the event announcing it, so a read landing
-  // between the two never sees an issuance with no number.
-  const numbered = issuance
-    ? await reservePrnNumber(ctx.prnRepository, {
-        prn,
-        accreditation: issuance.accreditation
-      })
-    : prn
+  const { numbered, balanceEvents } = await numberIssuance(ctx, {
+    prn,
+    issuance,
+    balanceEvents: outcome.balanceEvents
+  })
 
-  const events = await append(outcome.balanceEvents)
+  const events = await append(balanceEvents)
 
   return {
     updatedPrn: await persistProjectedPrn(ctx, {
@@ -478,6 +479,35 @@ function buildCommandPayload(prn, obligationYear, pool) {
     ...(selectedObligationYear === undefined
       ? {}
       : { obligationYear: selectedObligationYear })
+  }
+}
+
+/**
+ * Phase 3, ledger arm — number an issuance. The note takes its number before
+ * the event announcing it is appended, because the event states it. Every other
+ * transition passes through unchanged.
+ *
+ * @param {PrnTransitionContext} ctx
+ * @param {Object} ruled
+ * @param {PackagingRecyclingNote} ruled.prn
+ * @param {{ accreditation: IssuingAccreditation } | undefined} ruled.issuance
+ * @param {BalanceEvent[]} ruled.balanceEvents
+ * @returns {Promise<{ numbered: PackagingRecyclingNote, balanceEvents: BalanceEvent[] }>}
+ */
+async function numberIssuance(
+  { prnRepository },
+  { prn, issuance, balanceEvents }
+) {
+  if (!issuance) {
+    return { numbered: prn, balanceEvents }
+  }
+  const numbered = await reservePrnNumber(prnRepository, {
+    prn,
+    accreditation: issuance.accreditation
+  })
+  return {
+    numbered,
+    balanceEvents: withIssuedNumber(balanceEvents, numbered.prnNumber)
   }
 }
 

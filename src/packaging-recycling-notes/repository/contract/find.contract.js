@@ -7,18 +7,25 @@ import {
   buildDraftPrn,
   underAccreditation
 } from './test-data.js'
+import { seedPrns } from './seed-prns.js'
 
 /** @import { PackagingRecyclingNotesRepository as PrnRepository } from '../port.js' */
 
 export const testFindBehaviour = (it) => {
   describe('find', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: PrnRepository }} */ { prnRepository }
+        /** @type {{ prnRepository: PrnRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
+        }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -35,7 +42,7 @@ export const testFindBehaviour = (it) => {
           tonnage: 123.45
         })
 
-        const created = await repository.create(prnInput)
+        const [created] = await seedPrns(repository, laggingStores, prnInput)
         const found = await repository.findById(created.id)
 
         expect(found).toBeTruthy()
@@ -45,12 +52,12 @@ export const testFindBehaviour = (it) => {
       })
 
       it('does not return PRNs with different ids', async () => {
-        const prn1 = await repository.create(
+        const [prn1] = await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn({
             organisation: { name: 'Org A' }
-          })
-        )
-        await repository.create(
+          }),
           buildDraftPrn({
             organisation: { name: 'Org B' }
           })
@@ -74,7 +81,7 @@ export const testFindBehaviour = (it) => {
           prnNumber: `FIND-${Date.now()}`
         })
 
-        const created = await repository.create(prnInput)
+        const [created] = await seedPrns(repository, laggingStores, prnInput)
         const found = await repository.findByPrnNumber(created.prnNumber)
 
         expect(found).toBeTruthy()
@@ -84,7 +91,11 @@ export const testFindBehaviour = (it) => {
 
       it('returns PRN with correct status', async () => {
         const prnNumber = `STATUS-${Date.now()}`
-        await repository.create(buildAwaitingAcceptancePrn({ prnNumber }))
+        await seedPrns(
+          repository,
+          laggingStores,
+          buildAwaitingAcceptancePrn({ prnNumber })
+        )
 
         const found = await repository.findByPrnNumber(prnNumber)
 
@@ -95,13 +106,13 @@ export const testFindBehaviour = (it) => {
         const prnNumber1 = `A-${Date.now()}`
         const prnNumber2 = `B-${Date.now()}`
 
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildAwaitingAcceptancePrn({
             prnNumber: prnNumber1,
             tonnage: 100
-          })
-        )
-        await repository.create(
+          }),
           buildAwaitingAcceptancePrn({
             prnNumber: prnNumber2,
             tonnage: 200
@@ -117,7 +128,11 @@ export const testFindBehaviour = (it) => {
 
       it('does not leak _id in returned PRN', async () => {
         const prnNumber = `NOID-${Date.now()}`
-        await repository.create(buildAwaitingAcceptancePrn({ prnNumber }))
+        await seedPrns(
+          repository,
+          laggingStores,
+          buildAwaitingAcceptancePrn({ prnNumber })
+        )
 
         const found = await repository.findByPrnNumber(prnNumber)
 
@@ -138,13 +153,11 @@ export const testFindBehaviour = (it) => {
         const accreditation = buildAccreditationKeys()
         const other = buildAccreditationKeys()
 
-        await repository.create(
-          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 }))
-        )
-        await repository.create(
-          buildDraftPrn(underAccreditation(accreditation, { tonnage: 200 }))
-        )
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
+          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 })),
+          buildDraftPrn(underAccreditation(accreditation, { tonnage: 200 })),
           buildDraftPrn(underAccreditation(other, { tonnage: 300 }))
         )
 
@@ -158,7 +171,9 @@ export const testFindBehaviour = (it) => {
       it('returns PRNs with their ids populated', async () => {
         const accreditation = buildAccreditationKeys()
 
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -173,10 +188,10 @@ export const testFindBehaviour = (it) => {
         const accreditationA = buildAccreditationKeys()
         const accreditationB = buildAccreditationKeys()
 
-        await repository.create(
-          buildDraftPrn(underAccreditation(accreditationA))
-        )
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
+          buildDraftPrn(underAccreditation(accreditationA)),
           buildDraftPrn(underAccreditation(accreditationB))
         )
 
@@ -190,7 +205,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for the same accreditation under a different organisation', async () => {
         const accreditation = buildAccreditationKeys()
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -204,7 +221,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for the same accreditation under a different registration', async () => {
         const accreditation = buildAccreditationKeys()
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -219,10 +238,10 @@ export const testFindBehaviour = (it) => {
       it('does not return deleted PRNs (soft delete)', async () => {
         const accreditation = buildAccreditationKeys()
 
-        await repository.create(
-          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 }))
-        )
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
+          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 })),
           buildDeletedPrn(underAccreditation(accreditation, { tonnage: 200 }))
         )
 
@@ -236,10 +255,10 @@ export const testFindBehaviour = (it) => {
     describe('findByIds', () => {
       it('reads the notes the ids name', async () => {
         const accreditation = buildAccreditationKeys()
-        const wanted = await repository.create(
-          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 }))
-        )
-        await repository.create(
+        const [wanted] = await seedPrns(
+          repository,
+          laggingStores,
+          buildDraftPrn(underAccreditation(accreditation, { tonnage: 100 })),
           buildDraftPrn(underAccreditation(accreditation, { tonnage: 200 }))
         )
 
@@ -255,7 +274,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing when no ids are named', async () => {
         const accreditation = buildAccreditationKeys()
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -266,7 +287,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for a note another accreditation holds', async () => {
         const accreditation = buildAccreditationKeys()
-        const elsewhere = await repository.create(
+        const [elsewhere] = await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(buildAccreditationKeys()))
         )
 
@@ -280,7 +303,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for the same accreditation under a different organisation', async () => {
         const accreditation = buildAccreditationKeys()
-        const note = await repository.create(
+        const [note] = await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -295,7 +320,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for the same accreditation under a different registration', async () => {
         const accreditation = buildAccreditationKeys()
-        const note = await repository.create(
+        const [note] = await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -310,7 +337,9 @@ export const testFindBehaviour = (it) => {
 
       it('reads nothing for an id no note is stored under', async () => {
         const accreditation = buildAccreditationKeys()
-        await repository.create(
+        await seedPrns(
+          repository,
+          laggingStores,
           buildDraftPrn(underAccreditation(accreditation))
         )
 
@@ -324,7 +353,9 @@ export const testFindBehaviour = (it) => {
 
       it('does not return deleted PRNs (soft delete)', async () => {
         const accreditation = buildAccreditationKeys()
-        const deleted = await repository.create(
+        const [deleted] = await seedPrns(
+          repository,
+          laggingStores,
           buildDeletedPrn(underAccreditation(accreditation))
         )
 

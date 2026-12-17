@@ -20,6 +20,7 @@ import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { partialMock } from '#test/type-helpers.js'
 import {
   setupAuthContext,
@@ -95,11 +96,15 @@ const startServer = async (prn) => {
   ledgerRepository = createInMemoryLedgerRepository([
     partialMock(openingBalanceEvent())
   ])()
+  const laggingStores = createLaggingStores()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
-    prn ? [prn] : []
+    prn ? [prn] : [],
+    [],
+    laggingStores
   )
   packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
   server = await createTestServer({
+    laggingStores,
     config: {
       packagingRecyclingNotesExternalApi: {
         clientId: externalApiClientId,
@@ -174,6 +179,8 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
     expect(response.payload).toBe('')
 
+    await server.laggingStores.settled()
+
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
     expect(stored?.updatedBy).toEqual(rpd)
@@ -202,6 +209,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+    await server.laggingStores.settled()
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
     expect(stored?.obligationYear).toBe(2026)
@@ -218,6 +226,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+    await server.laggingStores.settled()
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.obligationYear).toBe(2026)
   })
@@ -239,6 +248,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+      await server.laggingStores.settled()
       const stored = await packagingRecyclingNotesRepository.findById(prnId)
       expect(stored?.obligationYear).toBe(obligationYear)
     }
@@ -257,6 +267,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    await server.laggingStores.settled()
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
   })

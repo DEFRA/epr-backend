@@ -20,7 +20,8 @@ import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import {
   buildAwaitingAcceptancePrn,
   underAccreditation,
-  createInMemoryPackagingRecyclingNotesRepository
+  createInMemoryPackagingRecyclingNotesRepository,
+  seedPrns
 } from '#packaging-recycling-notes/test-support.js'
 import {
   fetchOrGenerateReportForPeriod,
@@ -174,6 +175,22 @@ const createPrnRepo = (initialData = []) =>
   createInMemoryPackagingRecyclingNotesRepository(initialData)(
     /** @type {any} */ (null)
   )
+
+/**
+ * A PRN repository holding `prns`, created through it in order, each of which
+ * can be read by the time it is returned.
+ *
+ * @param {...Omit<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote, 'id'>} prns
+ */
+const seedPrnRepo = async (...prns) => {
+  const prnRepo = createInMemoryPackagingRecyclingNotesRepository(
+    [],
+    [],
+    laggingStores
+  )(/** @type {any} */ (null))
+  await seedPrns(prnRepo, laggingStores, ...prns)
+  return prnRepo
+}
 
 const defaultParams = () => {
   const registration = readModelRegistration()
@@ -1302,10 +1319,10 @@ describe('report-service', () => {
         const params = defaultParams()
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, [buildReceivedEntry()])
-        const prnRepo = createPrnRepo()
-
-        await prnRepo.create(buildIssuedPrn(accreditationOf(params), 30))
-        await prnRepo.create(buildIssuedPrn(accreditationOf(params), 20))
+        const prnRepo = await seedPrnRepo(
+          buildIssuedPrn(accreditationOf(params), 30),
+          buildIssuedPrn(accreditationOf(params), 20)
+        )
 
         const report = await createReportForPeriod({
           reportsRepository,
@@ -1341,10 +1358,8 @@ describe('report-service', () => {
         }
         const { summaryLogsRepository, summaryLogRowStatesRepository } =
           await seedState(params, [buildReceivedEntry()])
-        const prnRepo = createPrnRepo()
-
-        await prnRepo.create(buildIssuedPrn(accreditationOf(params), 30))
-        await prnRepo.create(
+        const prnRepo = await seedPrnRepo(
+          buildIssuedPrn(accreditationOf(params), 30),
           buildIssuedPrn(
             {
               ...accreditationOf(params),

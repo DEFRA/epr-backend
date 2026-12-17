@@ -16,12 +16,18 @@ export const testUpdateWatermarkBehaviour = (it) => {
   describe('updateWatermark', () => {
     /** @type {PrnRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: PrnRepository }} */ { prnRepository }
+        /** @type {{ prnRepository: PrnRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
+        }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -43,6 +49,7 @@ export const testUpdateWatermarkBehaviour = (it) => {
       expect(stamped.updatedAt).toEqual(created.updatedAt)
       expect(stamped.updatedBy).toEqual(created.updatedBy)
 
+      await laggingStores.settled()
       const refetched = await repository.findById(created.id)
       assert(refetched)
       expect(refetched.lastAppliedEventNumber).toBe(3)

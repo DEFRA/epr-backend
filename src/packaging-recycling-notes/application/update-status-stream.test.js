@@ -11,6 +11,8 @@ import {
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
+
 import {
   PRN_STATUS,
   PRN_ACTOR,
@@ -93,7 +95,11 @@ const buildLedgerEvent = (kind, number = APPENDED_WATERMARK) => ({
   ...LEDGER,
   number,
   kind,
-  payload: { prnId: PRN_ID, amount: TONNAGE },
+  payload: {
+    prnId: PRN_ID,
+    amount: TONNAGE,
+    ...(kind === LEDGER_EVENT_KIND.PRN_ISSUED && { prnNumber: PRN_NUMBER })
+  },
   openingBalance: { amount: 1000, availableAmount: 1000 },
   closingBalance: { amount: 1000, availableAmount: 950 },
   createdAt: EVENT_AT,
@@ -124,10 +130,16 @@ const buildOrganisationReadRepository = (accreditation = {}) =>
   readRepositoryHolding({ ...LEDGER, ...accreditation })
 
 const buildLedgerRepositories = (storedPrn, events = []) => {
+  const laggingStores = createLaggingStores()
   const packagingRecyclingNotesRepository =
-    createInMemoryPackagingRecyclingNotesRepository([storedPrn])(buildLogger())
+    createInMemoryPackagingRecyclingNotesRepository(
+      [storedPrn],
+      [],
+      laggingStores
+    )(buildLogger())
   const ledgerRepository = createInMemoryLedgerRepository(events)()
   return {
+    laggingStores,
     packagingRecyclingNotesRepository,
     ledgerRepository
   }
@@ -155,10 +167,13 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       version: 1,
       status: { currentStatus: PRN_STATUS.DRAFT, history: [] }
     })
+    const laggingStores = createLaggingStores()
     const packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository([storedPrn])(
-        buildLogger()
-      )
+      createInMemoryPackagingRecyclingNotesRepository(
+        [storedPrn],
+        [],
+        laggingStores
+      )(buildLogger())
     const ledgerRepository = buildSeededLedgerRepository()
 
     await callUpdate({
@@ -170,6 +185,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       actor: PRN_ACTOR.REPROCESSOR_EXPORTER
     })
 
+    await laggingStores.settled()
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
     expect(reread?.status.currentStatus).toBe(PRN_STATUS.AWAITING_AUTHORISATION)
     expect(reread?.lastAppliedEventNumber).toBe(APPENDED_WATERMARK)
@@ -224,10 +240,13 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
         history: []
       }
     })
+    const laggingStores = createLaggingStores()
     const packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository([storedPrn])(
-        buildLogger()
-      )
+      createInMemoryPackagingRecyclingNotesRepository(
+        [storedPrn],
+        [],
+        laggingStores
+      )(buildLogger())
     const ledgerRepository = buildSeededLedgerRepository()
 
     await callUpdate({
@@ -241,6 +260,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     })
 
     const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+    await laggingStores.settled()
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
 
     // Acceptance moves no pool, so it loads no accreditation and writes none -
@@ -374,6 +394,14 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     // Two number reservations, then the projection persist that follows the
     // appended event.
     expect(persistProjection).toHaveBeenCalledTimes(3)
+
+    const { prnNumber } = persistProjection.mock.calls[1][0].projection
+    const issueEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+    expect(issueEvent?.payload).toEqual({
+      prnId: PRN_ID,
+      amount: TONNAGE,
+      prnNumber
+    })
   })
 
   it('throws after exhausting every PRN number suffix retry on issuance', async () => {
@@ -573,11 +601,14 @@ describe('updatePrnStatus composes the read fold with the real CAS-enforcing rep
         history: []
       }
     })
-    const { packagingRecyclingNotesRepository, ledgerRepository } =
-      buildLedgerRepositories(storedPrn, [
-        buildLedgerEvent(LEDGER_EVENT_KIND.PRN_CREATED, 1),
-        buildLedgerEvent(LEDGER_EVENT_KIND.PRN_ISSUED, 2)
-      ])
+    const {
+      laggingStores,
+      packagingRecyclingNotesRepository,
+      ledgerRepository
+    } = buildLedgerRepositories(storedPrn, [
+      buildLedgerEvent(LEDGER_EVENT_KIND.PRN_CREATED, 1),
+      buildLedgerEvent(LEDGER_EVENT_KIND.PRN_ISSUED, 2)
+    ])
 
     const projected = await getProjectedPrnByNumber({
       packagingRecyclingNotesRepository,
@@ -597,6 +628,7 @@ describe('updatePrnStatus composes the read fold with the real CAS-enforcing rep
 
     expect(accepted.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
 
+    await laggingStores.settled()
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
     expect(reread?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
     expect(reread?.version).toBe(2)
