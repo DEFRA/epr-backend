@@ -23,8 +23,8 @@ import { templateForRegistration } from '#summary-logs/domain/template-for-regis
 import { checkSummaryLogUploadEligibility } from '#summary-logs/domain/upload-eligibility.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
-import { toSummaryLogResponse } from '#routes/v1/organisations/registrations/summary-logs/summary-log-response.js'
-import { assertSummaryLogUploadsOpen } from '#routes/v1/organisations/registrations/summary-logs/upload-window/uploads-closed.js'
+import { toSummaryLogResponse } from '#summary-logs/routes/summary-log-response.js'
+import { assertSummaryLogUploadsOpen } from '#summary-logs/routes/upload-window/uploads-closed.js'
 import { auditSummaryLogSubmit } from '#summary-logs/auditing/summary-logs.js'
 import { buildSummaryLogHandlerDeps } from '#summary-logs/application/summary-log-handler-deps.js'
 import {

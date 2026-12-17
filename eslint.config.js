@@ -14,6 +14,7 @@ const OUTER_LAYERS = [
   './src/application',
   './src/summary-logs/application',
   './src/summary-logs/parsers',
+  './src/summary-logs/routes',
   './src/plugins',
   REPOSITORIES,
   './src/summary-logs/repository',

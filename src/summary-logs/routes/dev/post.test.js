@@ -17,7 +17,7 @@ import {
   ledgerIdOf,
   REPROCESSOR_RECEIVED_HEADERS,
   setupWasteBalanceIntegrationEnvironment
-} from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
+} from '#summary-logs/routes/integration-test-helpers.js'
 
 import { devSummaryLogsSubmitPath } from './post.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
