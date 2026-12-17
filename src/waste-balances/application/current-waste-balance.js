@@ -16,8 +16,7 @@
  * @returns {Promise<import('../domain/model.js').WasteBalance | null>}
  */
 export const currentWasteBalance = async (ledgerRepository, ledgerId) => {
-  const found =
-    await ledgerRepository.findLatestWithSubmissionInLedger(ledgerId)
+  const found = await ledgerRepository.findLedgerHead(ledgerId)
 
   if (!found) {
     return null

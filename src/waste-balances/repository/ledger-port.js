@@ -116,10 +116,12 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
- * A ledger's highest-numbered event, and its latest `summary log submitted`
+ * The latest state of one ledger: its version, which is the number of its
+ * highest-numbered event, that event, and its latest `summary log submitted`
  * event at or before that one, or `null` when it has none.
  *
- * @typedef {Object} LatestWithSubmission
+ * @typedef {Object} LedgerHead
+ * @property {number} version
  * @property {LedgerEvent} latest
  * @property {LedgerEvent | null} latestSubmission
  */
@@ -132,26 +134,22 @@ export class LedgerSequenceError extends Error {
  * reporting query, which scans partitions rather than naming one.
  *
  * Two reads of a ledger can go to different secondaries, so the second can lack
- * an event the first one saw. A caller that decides an append must read the
- * ledger's latest event first. It must then take every other ledger read it
- * decides on from the same query, or wait for that event's number. An append
- * decided on less can still take the next slot, so the slot index does not
- * catch it.
+ * an event the first one saw. A caller that decides an append reads the
+ * ledger's head first, and waits for its version in every other ledger read it
+ * decides on. An append decided on less can still take the next slot, so the
+ * slot index does not catch it.
  *
  * @typedef {Object} WasteBalanceLedgerRepository
- * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>} findLatestInLedger
- *   Return the highest-numbered event for the ledger, or `null`
- *   if none exist.
- * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LatestWithSubmission | null>} findLatestWithSubmissionInLedger
- *   Return the ledger's highest-numbered event and its latest submission as of
- *   that event, or `null` if the ledger has no events. Both come from one
- *   read, so the submission is never older or newer than the event says.
+ * @property {(ledgerId: WasteBalanceLedgerId, minimumVersion?: number) => Promise<LedgerHead | null>} findLedgerHead
+ *   Return the ledger's head: its version, its highest-numbered event and its
+ *   latest submission as of that event, or `null` if the ledger has no events.
+ *   All three come from one read, so the submission is never older or newer
+ *   than the event says. With a `minimumVersion`, wait until the read has
+ *   reached that version. Throws a consistency timeout when the ledger does
+ *   not reach it in time.
  * @property {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LedgerEvent[]>} findLatestInLedgers
  *   Return the highest-numbered event of each named ledger that has events.
  *   Order is unspecified.
- * @property {(ledgerId: WasteBalanceLedgerId, kind: import('./ledger-schema.js').LedgerEventKind) => Promise<LedgerEvent | null>} findLatestInLedgerByKind
- *   Return the highest-numbered event of the given kind for the ledger,
- *   or `null` if none of that kind exist.
  * @property {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number, minimumNumber?: number) => Promise<LedgerEvent[]>} findEventsByPrnIdAfter
  *   Return events referencing the given `prnId` in `payload.prnId` within
  *   the specified ledger, with `number > afterNumber`, ordered by

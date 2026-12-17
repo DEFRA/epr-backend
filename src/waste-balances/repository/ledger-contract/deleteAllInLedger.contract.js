@@ -46,13 +46,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
 
       expect(count).toBe(2)
 
-      const latest = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-del',
-          accreditationNumber: 'ACC-del'
-        })
-      )
-      expect(latest).toBeNull()
+      expect(
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-del',
+            accreditationNumber: 'ACC-del'
+          })
+        )
+      ).toBeNull()
     })
 
     it('returns 0 when the ledger is empty', async () => {
@@ -89,13 +90,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
         })
       )
 
-      const kept = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-keep',
-          accreditationNumber: 'ACC-keep'
-        })
-      )
-      expect(kept).not.toBeNull()
+      const kept = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-keep',
+            accreditationNumber: 'ACC-keep'
+          })
+        )
+      )?.latest
       expect(kept?.registrationNumber).toBe(
         buildLedgerId({ registrationNumber: 'REG-keep' }).registrationNumber
       )
@@ -120,13 +122,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
 
       expect(count).toBe(0)
 
-      const survivor = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-owned',
-          accreditationNumber: 'ACC-owned'
-        })
-      )
-      expect(survivor).not.toBeNull()
+      const survivor = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-owned',
+            accreditationNumber: 'ACC-owned'
+          })
+        )
+      )?.latest
       expect(survivor?.number).toBe(1)
     })
 
@@ -157,21 +160,23 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
 
       expect(count).toBe(1)
 
-      const accreditationLedger = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-shared',
-          accreditationNumber: 'ACC-1'
-        })
-      )
-      expect(accreditationLedger).toBeNull()
+      expect(
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-shared',
+            accreditationNumber: 'ACC-1'
+          })
+        )
+      ).toBeNull()
 
-      const registeredOnlyLedger = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-shared',
-          accreditationNumber: null
-        })
-      )
-      expect(registeredOnlyLedger).not.toBeNull()
+      const registeredOnlyLedger = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-shared',
+            accreditationNumber: null
+          })
+        )
+      )?.latest
       expect(registeredOnlyLedger?.accreditationNumber).toBeNull()
     })
   })

@@ -779,10 +779,12 @@ describe('PRN routes by natural key', () => {
         ...asOperator()
       })
 
-      const latest = await ledgerRepository.findLatestInLedger({
-        ...ownNumbers,
-        year: toYear(2026)
-      })
+      const latest = (
+        await ledgerRepository.findLedgerHead({
+          ...ownNumbers,
+          year: toYear(2026)
+        })
+      )?.latest
       expect(latest).toMatchObject({
         kind: 'prn-created',
         payload: { prnId: draft.id },

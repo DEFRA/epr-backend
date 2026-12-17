@@ -27,7 +27,7 @@ export const testNumbersBehaviour = (it) => {
       const [event] = await repository.appendEvents([buildLedgerEvent(NUMBERS)])
 
       expect(event).toMatchObject(NUMBERS)
-      expect(await repository.findLatestInLedger(NUMBERS)).toMatchObject(
+      expect((await repository.findLedgerHead(NUMBERS))?.latest).toMatchObject(
         NUMBERS
       )
     })
@@ -41,7 +41,7 @@ export const testNumbersBehaviour = (it) => {
           accreditationId: 'acc-1'
         }
       ])
-      const stored = await repository.findLatestInLedger(NUMBERS)
+      const stored = (await repository.findLedgerHead(NUMBERS))?.latest
 
       for (const written of [event, stored]) {
         expect(written).not.toHaveProperty('organisationId')
@@ -56,7 +56,7 @@ export const testNumbersBehaviour = (it) => {
       ])
 
       expect(
-        (await repository.findLatestInLedger(REGISTERED_ONLY_LEDGER_ID))
+        ((await repository.findLedgerHead(REGISTERED_ONLY_LEDGER_ID))?.latest)
           .accreditationNumber
       ).toBeNull()
     })
@@ -71,7 +71,7 @@ export const testNumbersBehaviour = (it) => {
       await expect(repository.appendEvents([withoutNumbers])).rejects.toThrow(
         'Invalid ledger event data: "organisationNumber" is required; "registrationNumber" is required'
       )
-      expect(await repository.findLatestInLedger(LEDGER_ID)).toBeNull()
+      expect(await repository.findLedgerHead(LEDGER_ID)).toBeNull()
     })
 
     it('refuses an accredited event without its accreditation number', async () => {

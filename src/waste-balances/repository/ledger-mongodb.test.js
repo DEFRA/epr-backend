@@ -172,7 +172,7 @@ describe('ensureLedgerCollection', () => {
       )
     })
 
-    it('creates the ledger_kind_latest_by_year index for findLatestInLedgerByKind', async (/** @type {*} */ {
+    it('creates the ledger_kind_latest_by_year index for the latest submission at the head', async (/** @type {*} */ {
       ledgerCollection
     }) => {
       const indexes = await ledgerCollection.indexes()
@@ -311,8 +311,7 @@ describe('MongoDB ledger repository', () => {
     const database = mongoClient.db(DATABASE_NAME)
     const repository = (await createMongoLedgerRepository(database))()
     expect(repository.appendEvents).toBeTypeOf('function')
-    expect(repository.findLatestInLedger).toBeTypeOf('function')
-    expect(repository.findLatestInLedgerByKind).toBeTypeOf('function')
+    expect(repository.findLedgerHead).toBeTypeOf('function')
     expect(repository.findEventsByPrnIdAfter).toBeTypeOf('function')
     expect(repository.findAllInLedger).toBeTypeOf('function')
     expect(repository.findLatestSubmittedSummaryLogPerLedger).toBeTypeOf(
@@ -338,9 +337,11 @@ describe('MongoDB ledger repository', () => {
         await createMongoLedgerRepository(/** @type {*} */ (view))
       )()
 
-      expect(
-        await repository.findLatestWithSubmissionInLedger(buildLedgerId())
-      ).toEqual({ latest: first, latestSubmission: first })
+      expect(await repository.findLedgerHead(buildLedgerId())).toEqual({
+        version: 1,
+        latest: first,
+        latestSubmission: first
+      })
     })
 
     it("waits for the minimum event to reach the secondary before it returns a note's events", async (/** @type {*} */ {

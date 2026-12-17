@@ -247,7 +247,7 @@ describe('PRN status concurrency against real MongoDB', () => {
     await first
 
     expect(await cancellationEvents()).toHaveLength(1)
-    const balance = await ledgerRepository.findLatestInLedger(LEDGER)
+    const balance = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
     expect(balance?.closingBalance).toEqual({
       amount: OPENING + TONNAGE,
       availableAmount: OPENING + TONNAGE

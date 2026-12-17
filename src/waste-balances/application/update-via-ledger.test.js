@@ -85,7 +85,7 @@ describe('performUpdateViaLedger', () => {
     it('appends a single summary-log-submitted event with its creditTotal', async () => {
       await submit('log-A', 150)
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(1)
       expect(latest).toMatchObject(numbers)
       expect(latest.kind).toBe(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED)
@@ -105,7 +105,7 @@ describe('performUpdateViaLedger', () => {
       await submit('log-A', 150)
       await submit('log-B', 200)
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(2)
       expect(latest.payload).toEqual({
         summaryLogId: 'log-B',
@@ -122,7 +122,7 @@ describe('performUpdateViaLedger', () => {
     it('inserts one system-log entry covering the submission', async () => {
       await submit('log-A', 150)
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
 
       await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
@@ -164,7 +164,7 @@ describe('performUpdateViaLedger', () => {
         dependencies: {}
       })
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(1)
       expect(latest.payload.creditTotal).toBe(100)
 
@@ -178,7 +178,7 @@ describe('performUpdateViaLedger', () => {
     it('stamps createdBy with the submitter id, name and email', async () => {
       await submit('log-A', 50)
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.createdBy).toEqual({
         id: user.id,
         name: user.name,
@@ -196,7 +196,7 @@ describe('performUpdateViaLedger', () => {
         }
       })
 
-      const latest = await ledgerRepository.findLatestInLedger(ledgerId)
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.createdBy).toEqual({
         id: 'user-2',
         email: 'noname@example.test'

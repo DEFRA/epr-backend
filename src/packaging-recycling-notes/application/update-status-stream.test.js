@@ -259,7 +259,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       obligationYear: toYear(2027)
     })
 
-    const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
     await laggingStores.settled()
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
 
@@ -396,7 +396,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     expect(persistProjection).toHaveBeenCalledTimes(3)
 
     const { prnNumber } = persistProjection.mock.calls[1][0].projection
-    const issueEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+    const issueEvent = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
     expect(issueEvent?.payload).toEqual({
       prnId: PRN_ID,
       amount: TONNAGE,

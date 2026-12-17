@@ -20,8 +20,7 @@ describe('waste-balances ledger repository - in-memory implementation', () => {
   it('exposes the ledger port surface', () => {
     const repository = createInMemoryLedgerRepository()()
     expect(repository.appendEvents).toBeTypeOf('function')
-    expect(repository.findLatestInLedger).toBeTypeOf('function')
-    expect(repository.findLatestInLedgerByKind).toBeTypeOf('function')
+    expect(repository.findLedgerHead).toBeTypeOf('function')
     expect(repository.findEventsByPrnIdAfter).toBeTypeOf('function')
     expect(repository.findAllInLedger).toBeTypeOf('function')
     expect(repository.findLatestSubmittedSummaryLogPerLedger).toBeTypeOf(

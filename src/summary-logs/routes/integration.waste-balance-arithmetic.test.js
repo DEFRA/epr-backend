@@ -1202,7 +1202,8 @@ describe('Waste balance arithmetic integration tests', () => {
       expect(balance.availableAmount).toBe(250) // 300 - 50 ringfenced
 
       // The document watermark is the event the raise appended, not just any number.
-      const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
+      const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+        ?.latest
       await env.server.laggingStores.settled()
       const stored = await packagingRecyclingNotesRepository.findById(prn.id)
       assert(stored)

@@ -143,7 +143,8 @@ const setup = async () => {
 
   /** @param {number} year */
   const balanceOf = async (year) => {
-    const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(year))
+    const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(year)))
+      ?.latest
     assert(latest)
     return latest.closingBalance
   }

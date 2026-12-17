@@ -75,23 +75,33 @@ const doFindLatestSubmittedSummaryLogPerLedger = (storage) => {
 /**
  * @param {LedgerEvent[]} storage
  * @param {WasteBalanceLedgerId} ledgerId
- * @returns {import('./ledger-port.js').LatestWithSubmission | null}
+ * @param {number} [minimumVersion]
+ * @returns {Promise<import('./ledger-port.js').LedgerHead | null>}
  */
-const doFindLatestWithSubmissionInLedger = (storage, ledgerId) => {
-  const matches = storage.filter((event) => isSameLedger(event, ledgerId))
-  const latest = matches.at(-1)
+const doFindLedgerHead = async (storage, ledgerId, minimumVersion) => {
+  const head = await readAtMinimumVersion(
+    async () => {
+      const matches = storage.filter((event) => isSameLedger(event, ledgerId))
+      const latest = matches.at(-1)
 
-  if (!latest) {
-    return null
-  }
+      if (!latest) {
+        return null
+      }
 
-  return structuredClone({
-    latest,
-    latestSubmission:
-      matches.findLast(
-        ({ kind }) => kind === LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
-      ) ?? null
-  })
+      return {
+        version: latest.number,
+        latest,
+        latestSubmission:
+          matches.findLast(
+            ({ kind }) => kind === LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
+          ) ?? null
+      }
+    },
+    minimumVersion,
+    CAUGHT_UP
+  )
+
+  return structuredClone(head)
 }
 
 /**
@@ -187,22 +197,10 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
   return () => ({
     /**
      * @param {WasteBalanceLedgerId} ledgerId
+     * @param {number} [minimumVersion]
      */
-    findLatestInLedger: async (ledgerId) => {
-      const matches = storage.filter((event) => isSameLedger(event, ledgerId))
-
-      if (matches.length === 0) {
-        return null
-      }
-
-      return structuredClone(/** @type {LedgerEvent} */ (matches.at(-1)))
-    },
-
-    /**
-     * @param {WasteBalanceLedgerId} ledgerId
-     */
-    findLatestWithSubmissionInLedger: async (ledgerId) =>
-      doFindLatestWithSubmissionInLedger(storage, ledgerId),
+    findLedgerHead: async (ledgerId, minimumVersion) =>
+      doFindLedgerHead(storage, ledgerId, minimumVersion),
 
     /**
      * @param {WasteBalanceLedgerId[]} ledgerIds
@@ -214,22 +212,6 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
         )
         return latest ? [structuredClone(latest)] : []
       }),
-
-    /**
-     * @param {WasteBalanceLedgerId} ledgerId
-     * @param {import('./ledger-schema.js').LedgerEventKind} kind
-     */
-    findLatestInLedgerByKind: async (ledgerId, kind) => {
-      const matches = storage.filter(
-        (event) => isSameLedger(event, ledgerId) && event.kind === kind
-      )
-
-      if (matches.length === 0) {
-        return null
-      }
-
-      return structuredClone(/** @type {LedgerEvent} */ (matches.at(-1)))
-    },
 
     /**
      * @param {WasteBalanceLedgerId} ledgerId

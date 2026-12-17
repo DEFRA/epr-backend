@@ -254,7 +254,7 @@ export const testAppendEventsBehaviour = (it) => {
       expect(stored).toEqual([])
     })
 
-    it('appended events are visible via findLatestInLedger', async () => {
+    it('appended events are visible as the head of the ledger', async () => {
       const events = [
         buildLedgerEvent({
           registrationNumber: 'REG-vis',
@@ -271,13 +271,14 @@ export const testAppendEventsBehaviour = (it) => {
 
       await repository.appendEvents(events)
 
-      const latest = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-vis',
-          accreditationNumber: 'ACC-vis'
-        })
-      )
-      expect(latest).not.toBeNull()
+      const latest = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-vis',
+            accreditationNumber: 'ACC-vis'
+          })
+        )
+      )?.latest
       expect(latest.number).toBe(2)
     })
   })
