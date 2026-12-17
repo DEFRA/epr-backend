@@ -272,20 +272,18 @@ export const keptState = (row) =>
  * @returns {TonnageFigures | null}
  */
 const keptRecount = (figures, undupedStates, rows) => {
-  const kept = []
-  for (const row of rows) {
-    const state = keptState(row)
-    if (state) {
-      kept.push({ wasteRecordType: row.wasteRecordType, data: state.data })
-    } else if (
-      row.states.some(
-        ({ data }) =>
-          !isAllZero(figures([{ wasteRecordType: row.wasteRecordType, data }]))
-      )
-    ) {
-      return null
-    }
+  const addsFigures = (/** @type {DuplicatedRow} */ row) =>
+    row.states.some(
+      ({ data }) =>
+        !isAllZero(figures([{ wasteRecordType: row.wasteRecordType, data }]))
+    )
+  const keptRows = rows.map((row) => ({ row, state: keptState(row) }))
+  if (keptRows.some(({ row, state }) => !state && addsFigures(row))) {
+    return null
   }
+  const kept = keptRows.flatMap(({ row, state }) =>
+    state ? [{ wasteRecordType: row.wasteRecordType, data: state.data }] : []
+  )
   return figures([...undupedStates, ...kept])
 }
 
