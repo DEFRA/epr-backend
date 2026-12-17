@@ -28,7 +28,7 @@ const ALREADY_PREPARED_OR_UNIQUE_ERRORS = new Set([
 
 const NO_INDEX_WITH_KEY_ERROR = 'IndexNotFound'
 
-const DUPLICATES_STORED_ERROR = 'CannotConvertIndexToUnique'
+export const DUPLICATES_STORED_ERROR = 'CannotConvertIndexToUnique'
 
 // MongoDB gives this general code when another command changes the index
 // during the conversion. The only change another instance's set-up makes then

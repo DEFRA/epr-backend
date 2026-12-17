@@ -17,10 +17,13 @@ import {
   buildCreateReportParams
 } from '#reports/repository/contract/test-data.js'
 import { createReportsRepository } from '#reports/repository/mongodb.js'
+import { reportsCollection } from '#reports/repository/mongodb-collection.js'
 import { mongoReportsRepositoryPlugin } from '#reports/repository/mongodb.plugin.js'
+import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import { createSummaryLogsRepository } from '#summary-logs/repository/mongodb.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#summary-logs/repository/mongodb.plugin.js'
+import { partialMock } from '#test/type-helpers.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 
 import { WASTE_RECORD_TYPE } from '../domain/model.js'
@@ -30,7 +33,6 @@ import { duplicateRowImpactPlugin } from './duplicate-row-impact.plugin.js'
 
 /** @import { Plugin, Server } from '@hapi/hapi' */
 /** @import { Db } from 'mongodb' */
-/** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
 /** @import { ReportStatus } from '#reports/domain/report-status.js' */
 
 // The measurement is fire-and-forget at start, so this starts a server with
@@ -46,17 +48,12 @@ const measurementPlugin = /** @type {Plugin<void>} */ (
   /** @type {unknown} */ (duplicateRowImpactPlugin)
 )
 
-const grantingLocker = () => ({
-  lock: async () => ({ free: async () => {} })
-})
-
 /** @param {Db} database */
 const databaseProvider = (database) => ({
   name: 'mongodb',
   /** @param {Server} server */
   register: (server) => {
     server.decorate('server', 'db', database)
-    server.decorate('server', 'locker', grantingLocker())
   }
 })
 
@@ -67,7 +64,7 @@ const databaseProvider = (database) => ({
 
 const it = /** @type {import('vitest').TestAPI<Fixtures>} */ (
   mongoIt.extend({
-    database: async (/** @type {*} */ { db }, use) => {
+    database: async ({ db }, use) => {
       const client = await MongoClient.connect(db)
       const database = client.db(DATABASE_NAME)
       await database.dropDatabase()
@@ -117,12 +114,18 @@ const rowState = (ledgerId, writtenAt, fields) => ({
 
 const SUPPLIER = 'Acme Polymers Ltd'
 
-/** @param {number} tonnage */
-const receivedInJanuary = (tonnage) => ({
-  DATE_RECEIVED_FOR_REPROCESSING: '2026-01-15',
+/**
+ * @param {string} date
+ * @param {number} tonnage
+ */
+const receivedOn = (date, tonnage) => ({
+  DATE_RECEIVED_FOR_REPROCESSING: date,
   TONNAGE_RECEIVED_FOR_RECYCLING: tonnage,
   SUPPLIER_NAME: SUPPLIER
 })
+
+/** @param {number} tonnage */
+const receivedInJanuary = (tonnage) => receivedOn('2026-01-15', tonnage)
 
 /**
  * @param {number} tonnage
@@ -142,11 +145,15 @@ const receivedInFebruary = (tonnage, supplierName = SUPPLIER) => ({
  *   agree on data. A later log replaced it. Its duplicate falls in January,
  *   whose first submission was superseded by a second, with a third still in
  *   progress, all created from the log. Its February report is unaffected.
+ *   The later log holds a duplicated row too, in March, whose report predates
+ *   the processing type being stored, so is undetermined.
  * - The registered-only ledger's log is still its latest. One duplicated row
  *   shows its live state and differs in its supplier. The other differs in
  *   its tonnage and shows none, so the report created from it is undetermined.
- * - The third ledger's organisation is not stored. Its one duplicated row
+ * - The third ledger's organisation is not stored. Its January duplicate
  *   overstates its January report, which was submitted and then unsubmitted.
+ *   Its February report was created before its February duplicate's extra
+ *   state was written, so is not overstated.
  *
  * @param {Db} database
  */
@@ -190,10 +197,10 @@ const seedDuplicates = async (database) => {
   }
 
   const summaryLogs = (
-    await createSummaryLogsRepository(
-      database,
-      /** @type {*} */ ({ s3Client: {}, preSignedUrlExpiry: 60 })
-    )
+    await createSummaryLogsRepository(database, {
+      s3Client: partialMock({}),
+      preSignedUrlExpiry: 60
+    })
   )(logger)
   const submit = (
     /** @type {object} */ ledgerId,
@@ -201,7 +208,7 @@ const seedDuplicates = async (database) => {
     /** @type {string} */ submittedAt
   ) =>
     summaryLogs.insert(
-      /** @type {SummaryLogId} */ (`log-${fileId}`),
+      toSummaryLogId(`log-${fileId}`),
       summaryLogFactory.submitted({
         ...ledgerId,
         file: { id: fileId },
@@ -224,6 +231,18 @@ const seedDuplicates = async (database) => {
       data: receivedInJanuary(10.57),
       classification: BACKFILLED,
       summaryLogIds: ['file-a-1']
+    }),
+    rowState(accreditedLedger, '2026-03-01T09:00:00Z', {
+      rowId: 'a-3',
+      data: receivedOn('2026-03-10', 0.75),
+      classification: LIVE,
+      summaryLogIds: ['file-a-2']
+    }),
+    rowState(accreditedLedger, '2026-07-08T01:00:00Z', {
+      rowId: 'a-3',
+      data: receivedOn('2026-03-10', 0.75),
+      classification: BACKFILLED,
+      summaryLogIds: ['file-a-2']
     }),
     rowState(registeredOnlyLedger, '2026-04-01T09:00:00Z', {
       rowId: 'b-1',
@@ -258,6 +277,18 @@ const seedDuplicates = async (database) => {
     rowState(unstoredLedger, '2026-07-08T02:00:00Z', {
       rowId: 'c-1',
       data: receivedInJanuary(3.12),
+      classification: BACKFILLED,
+      summaryLogIds: ['file-c-1']
+    }),
+    rowState(unstoredLedger, '2026-02-12T09:00:00Z', {
+      rowId: 'c-2',
+      data: receivedOn('2026-02-10', 1.25),
+      classification: LIVE,
+      summaryLogIds: ['file-c-1']
+    }),
+    rowState(unstoredLedger, '2026-07-08T02:00:00Z', {
+      rowId: 'c-2',
+      data: receivedOn('2026-02-10', 1.25),
       classification: BACKFILLED,
       summaryLogIds: ['file-c-1']
     })
@@ -350,11 +381,24 @@ const seedDuplicates = async (database) => {
     'file-a-1',
     0
   )
-  await monthlyReport(accreditedLedger, 3, 'file-a-2', 0)
+  const legacyReport = await monthlyReport(accreditedLedger, 3, 'file-a-2', 0)
+  await reportsCollection(database).updateOne(
+    { id: legacyReport },
+    { $unset: { wasteProcessingType: '' } }
+  )
   const unsubmittedReport = await submitReport(
     await monthlyReport(unstoredLedger, 1, 'file-c-1', 6.24)
   )
   await unsubmitReport(unsubmittedReport)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-07-01T12:00:00Z'))
+  const createdBeforeExtraStateReport = await monthlyReport(
+    unstoredLedger,
+    2,
+    'file-c-1',
+    1.25
+  )
+  vi.useRealTimers()
   const undeterminedReport = await createReport({
     organisationNumber: registeredOnlyLedger.organisationNumber,
     registrationNumber: registeredOnlyLedger.registrationNumber,
@@ -378,7 +422,9 @@ const seedDuplicates = async (database) => {
     draftReport,
     unaffectedReport,
     undeterminedReport,
-    unsubmittedReport
+    unsubmittedReport,
+    createdBeforeExtraStateReport,
+    legacyReport
   }
 }
 
@@ -439,6 +485,22 @@ const loggedMessages = async () => {
     .filter((message) => message.startsWith('Duplicate row states'))
 }
 
+/**
+ * Every argument of every logger call, as text, with the overstated tonnage
+ * totals taken off the summary line.
+ */
+const everythingLogged = () =>
+  [logger.info, logger.warn, logger.error]
+    .flatMap((log) => vi.mocked(log).mock.calls)
+    .flat()
+    .map((argument) => {
+      const text = JSON.stringify(argument)
+      return text.includes(SUMMARY_PREFIX)
+        ? text.replaceAll(/\w+Tonnage\w+=[\d.]+/g, '')
+        : text
+    })
+    .join('\n')
+
 describe('duplicateRowImpactPlugin (integration)', () => {
   /** @type {Server | undefined} */
   let server
@@ -458,7 +520,7 @@ describe('duplicateRowImpactPlugin (integration)', () => {
 
     expect(await loggedMessages()).toEqual([
       [
-        'Duplicate row states summary: none found summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0',
+        'Duplicate row states summary: none found allDuplicatesListed=yes summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0',
         submissionTotals('currentSubmission', {}),
         submissionTotals('earlierSubmission', {}),
         submissionTotals('neverSubmitted', {})
@@ -491,6 +553,16 @@ describe('duplicateRowImpactPlugin (integration)', () => {
         ].join('')
       ].join(' '),
       [
+        'Duplicate row states in summary log: summaryLogFileId=file-a-2',
+        `organisationId=${seeded.accredited.id}`,
+        `registrationId=${seeded.accredited.registrations[0].id}`,
+        `accreditationId=${seeded.accredited.accreditations[0].id}`,
+        'year=2026 duplicatedRows=1 stillLatest=yes',
+        'differingFields=classification.reasons:1 rowsWithoutLiveState=0',
+        'extraStatesWrittenFrom=2026-07-08T01:00:00.000Z extraStatesWrittenTo=2026-07-08T01:00:00.000Z',
+        `reports=${seeded.legacyReport}:undetermined:neverSubmitted`
+      ].join(' '),
+      [
         'Duplicate row states in summary log: summaryLogFileId=file-b-1',
         `organisationId=${seeded.registeredOnly.id}`,
         `registrationId=${seeded.registeredOnly.registrations[0].id}`,
@@ -504,16 +576,21 @@ describe('duplicateRowImpactPlugin (integration)', () => {
       [
         'Duplicate row states in summary log: summaryLogFileId=file-c-1',
         'organisationId=null registrationId=null accreditationId=null',
-        'year=2026 duplicatedRows=1 stillLatest=no',
-        'differingFields=classification.reasons:1 rowsWithoutLiveState=0',
+        'year=2026 duplicatedRows=2 stillLatest=no',
+        'differingFields=classification.reasons:2 rowsWithoutLiveState=0',
         'extraStatesWrittenFrom=2026-07-08T02:00:00.000Z extraStatesWrittenTo=2026-07-08T02:00:00.000Z',
-        `reports=${seeded.unsubmittedReport}:overstated:earlierSubmission`
+        [
+          'reports=',
+          `${seeded.unsubmittedReport}:overstated:earlierSubmission,`,
+          `${seeded.createdBeforeExtraStateReport}:not-overstated:neverSubmitted`
+        ].join('')
       ].join(' '),
       [
-        'Duplicate row states summary: summaryLogs=3 ledgers=3 organisations=3',
-        'duplicatedRows=4 stillLatest=1 rowsWithoutLiveState=1',
-        'extraStatesWrittenFrom=2026-07-08T02:00:00.000Z extraStatesWrittenTo=2026-07-09T01:30:00.000Z',
-        'reports=6 overstatedReports=4 undeterminedReports=1',
+        'Duplicate row states summary: allDuplicatesListed=yes',
+        'summaryLogs=4 ledgers=3 organisations=3',
+        'duplicatedRows=6 stillLatest=2 rowsWithoutLiveState=1',
+        'extraStatesWrittenFrom=2026-07-08T01:00:00.000Z extraStatesWrittenTo=2026-07-09T01:30:00.000Z',
+        'reports=8 overstatedReports=4 undeterminedReports=2',
         submissionTotals('currentSubmission', {
           reports: 1,
           overstated: 1,
@@ -525,9 +602,9 @@ describe('duplicateRowImpactPlugin (integration)', () => {
           received: 13.69
         }),
         submissionTotals('neverSubmitted', {
-          reports: 3,
+          reports: 5,
           overstated: 1,
-          undetermined: 1,
+          undetermined: 2,
           received: 10.57
         })
       ].join(' ')
@@ -542,9 +619,8 @@ describe('duplicateRowImpactPlugin (integration)', () => {
 
     server = await startServer(database)
 
-    const logged = (await loggedMessages())
-      .join('\n')
-      .replaceAll(/\w+Tonnage\w+=[\d.]+/g, '')
+    await loggedMessages()
+    const logged = everythingLogged()
     const seededValues = [
       ...[accredited, registeredOnly].flatMap((organisation) => [
         organisation.organisationNumber,
@@ -558,6 +634,10 @@ describe('duplicateRowImpactPlugin (integration)', () => {
       'Acme',
       '2026-01-15',
       '2026-02-01',
+      '2026-02-10',
+      '2026-03-10',
+      '1.25',
+      '0.75',
       'Test Declarer',
       '10.57',
       '3.12',

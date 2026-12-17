@@ -5,11 +5,24 @@ import {
 } from './measure-duplicate-row-impact.js'
 
 /**
- * @import { StartedServer } from '#common/hapi-types.js'
- * @import { DuplicateRowImpactTotals, ReportSubmission, SubmissionTotals, SummaryLogFinding, WriteTimes } from './measure-duplicate-row-impact.js'
+ * @import { Db } from 'mongodb'
+ * @import { TypedLogger } from '#common/hapi-types.js'
+ * @import { DuplicateRowImpactTotals, Repositories, ReportSubmission, SubmissionTotals, SummaryLogFinding, WriteTimes } from './measure-duplicate-row-impact.js'
  */
 
-const LOCK_NAME = 'duplicate-row-impact'
+/**
+ * What the measurement uses of the started server.
+ *
+ * @typedef {{
+ *   db: Db,
+ *   logger: Pick<TypedLogger, 'info' | 'error'>,
+ *   app: {
+ *     summaryLogsRepository: Repositories['summaryLogsRepository'],
+ *     reportsRepository: Repositories['reportsRepository'],
+ *     organisationAdministrationRepository: Repositories['organisationsRepository']
+ *   }
+ * }} MeasuringServer
+ */
 
 /** @param {WriteTimes | null} times */
 const writeTimes = (times) =>
@@ -67,12 +80,16 @@ const formatSubmissionTotals = (
   `${submission}TonnageSentOn=${overstatedTonnage.sentOn}`
 ]
 
-/** @param {DuplicateRowImpactTotals} totals */
-const formatTotals = (totals) =>
+/**
+ * @param {DuplicateRowImpactTotals} totals
+ * @param {boolean} allListed - whether MongoDB listed every duplicated row
+ */
+const formatTotals = (totals, allListed) =>
   [
     totals.summaryLogs === 0
       ? 'Duplicate row states summary: none found'
       : 'Duplicate row states summary:',
+    `allDuplicatesListed=${allListed ? 'yes' : 'no'}`,
     `summaryLogs=${totals.summaryLogs}`,
     `ledgers=${totals.ledgers}`,
     `organisations=${totals.organisations}`,
@@ -88,9 +105,9 @@ const formatTotals = (totals) =>
     )
   ].join(' ')
 
-/** @param {StartedServer} server */
+/** @param {MeasuringServer} server */
 const measure = async (server) => {
-  const rows = await findDuplicatedRows(server.db)
+  const { rows, complete } = await findDuplicatedRows(server.db)
   const { logs, totals } = await measureDuplicateRowImpact(rows, {
     summaryLogsRepository: server.app.summaryLogsRepository,
     reportsRepository: server.app.reportsRepository,
@@ -99,7 +116,7 @@ const measure = async (server) => {
   for (const finding of logs) {
     server.logger.info({ message: formatFinding(finding) })
   }
-  server.logger.info({ message: formatTotals(totals) })
+  server.logger.info({ message: formatTotals(totals, complete) })
 }
 
 /**
@@ -108,32 +125,26 @@ const measure = async (server) => {
  * @param {unknown} error
  */
 const describeFailure = (error) => {
-  const { name, codeName } =
-    /** @type {{ name?: string, codeName?: string }} */ (error)
+  const name = error instanceof Error ? error.name : undefined
+  const codeName =
+    error instanceof Error &&
+    'codeName' in error &&
+    typeof error.codeName === 'string'
+      ? error.codeName
+      : undefined
   return [name, codeName].filter(Boolean).join(' ') || 'unknown error'
 }
 
 /**
  * Measures how far the duplicate summary-log row states reach into stored
- * figures, and logs it. It only reads, and runs under a cross-instance lock so
- * instances starting together measure once.
+ * figures, and logs it. It only reads, so each instance measures and logs on
+ * its own.
  *
- * @param {StartedServer} server
+ * @param {MeasuringServer} server
  */
 export const runDuplicateRowImpact = async (server) => {
   try {
-    const lock = await server.locker.lock(LOCK_NAME)
-    if (!lock) {
-      server.logger.info({
-        message: 'Unable to obtain lock, skipping duplicate row impact'
-      })
-      return
-    }
-    try {
-      await measure(server)
-    } finally {
-      await lock.free()
-    }
+    await measure(server)
   } catch (error) {
     server.logger.error({
       message: `Duplicate row impact failed: ${describeFailure(error)}`

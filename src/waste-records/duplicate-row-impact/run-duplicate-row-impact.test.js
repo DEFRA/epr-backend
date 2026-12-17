@@ -1,5 +1,5 @@
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
-import { MongoClient, ObjectId } from 'mongodb'
+import { MongoClient, MongoServerError, ObjectId } from 'mongodb'
 import { describe, expect, vi } from 'vitest'
 
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
@@ -11,17 +11,23 @@ import {
 } from '../repository/mongodb.js'
 import { runDuplicateRowImpact } from './run-duplicate-row-impact.js'
 
-/** @import { Db } from 'mongodb' */
+/**
+ * @import { Db } from 'mongodb'
+ * @import { Mock, TestAPI } from 'vitest'
+ * @import { MeasuringServer } from './run-duplicate-row-impact.js'
+ */
 
-const it = mongoIt.extend({
-  database: async (/** @type {*} */ { db }, use) => {
-    const client = await MongoClient.connect(db)
-    const database = client.db('run-duplicate-row-impact')
-    await database.dropDatabase()
-    await use(database)
-    await client.close()
-  }
-})
+const it = /** @type {TestAPI<{ database: Db }>} */ (
+  mongoIt.extend({
+    database: async ({ db }, use) => {
+      const client = await MongoClient.connect(db)
+      const database = client.db('run-duplicate-row-impact')
+      await database.dropDatabase()
+      await use(database)
+      await client.close()
+    }
+  })
+)
 
 const REGISTRATION_NUMBER = 'R26SR500303'
 
@@ -57,39 +63,29 @@ const seedDuplicate = async (database) => {
 
 /**
  * @param {Db} database
- * @param {object} [overrides]
+ * @returns {MeasuringServer & { logger: { info: Mock, error: Mock } }}
  */
-const serverOver = (database, overrides = {}) => {
-  const lock = { free: vi.fn(async () => {}) }
-  return {
-    lock,
-    server: /** @type {*} */ ({
-      db: database,
-      logger: { info: vi.fn(), error: vi.fn() },
-      locker: { lock: async () => lock },
-      app: {
-        summaryLogsRepository: { findLatestSubmitted: async () => null },
-        reportsRepository: {
-          findPeriodicReport: async () => null,
-          findReportById: async () => {
-            throw new Error('no report is stored')
-          }
-        },
-        organisationAdministrationRepository: {
-          findByOrganisationNumbers: async () => []
-        }
-      },
-      ...overrides
-    })
+const serverOver = (database) => ({
+  db: database,
+  logger: { info: vi.fn(), error: vi.fn() },
+  app: {
+    summaryLogsRepository: { findLatestSubmitted: async () => null },
+    reportsRepository: {
+      findPeriodicReport: async () => null,
+      findReportById: async () => {
+        throw new Error('no report is stored')
+      }
+    },
+    organisationAdministrationRepository: {
+      findByOrganisationNumbers: async () => []
+    }
   }
-}
+})
 
 describe('runDuplicateRowImpact', () => {
-  it('measures under the lock and frees it', async (/** @type {*} */ {
-    database
-  }) => {
+  it('logs what it measures', async ({ database }) => {
     await seedDuplicate(database)
-    const { server, lock } = serverOver(database)
+    const server = serverOver(database)
 
     await runDuplicateRowImpact(server)
 
@@ -97,29 +93,39 @@ describe('runDuplicateRowImpact', () => {
     expect(server.logger.info.mock.calls[0][0].message).toContain(
       'differingFields=none rowsWithoutLiveState=1'
     )
+    expect(server.logger.info.mock.calls[1][0].message).toContain(
+      'allDuplicatesListed=yes'
+    )
     expect(server.logger.error).not.toHaveBeenCalled()
-    expect(lock.free).toHaveBeenCalledOnce()
   })
 
-  it('skips the measurement when another instance holds the lock', async (/** @type {*} */ {
-    database
-  }) => {
-    const { server } = serverOver(database, {
-      locker: { lock: async () => null }
-    })
+  it('says when MongoDB did not list every duplicate', async ({ database }) => {
+    await seedDuplicate(database)
+    const server = serverOver(database)
+    // MongoDB 7 says this once the documents breaking uniqueness fill a fixed
+    // share of a response, which takes hundreds of thousands to seed.
+    vi.spyOn(database, 'command').mockRejectedValueOnce(
+      new MongoServerError({
+        ok: 0,
+        codeName: 'CannotConvertIndexToUnique',
+        errmsg:
+          'Cannot convert the index to unique. Too many conflicting documents were detected. Please resolve them and rerun collMod.',
+        violations: []
+      })
+    )
 
     await runDuplicateRowImpact(server)
 
-    expect(server.logger.info.mock.calls).toEqual([
-      [{ message: 'Unable to obtain lock, skipping duplicate row impact' }]
-    ])
+    expect(server.logger.info.mock.calls[0][0].message).toContain(
+      'allDuplicatesListed=no'
+    )
   })
 
-  it('names a failure by its kind alone, so no document content it quotes reaches the log', async (/** @type {*} */ {
+  it('names a failure by its kind alone, so no document content it quotes reaches the log', async ({
     database
   }) => {
     await seedDuplicate(database)
-    const { server, lock } = serverOver(database)
+    const server = serverOver(database)
     server.app.organisationAdministrationRepository.findByOrganisationNumbers =
       async () => {
         throw Object.assign(
@@ -134,24 +140,25 @@ describe('runDuplicateRowImpact', () => {
       [{ message: 'Duplicate row impact failed: TypeError BadValue' }]
     ])
     expect(server.logger.info).not.toHaveBeenCalled()
-    expect(lock.free).toHaveBeenCalledOnce()
   })
 
-  it('names a failure that carries no name', async (/** @type {*} */ {
-    database
-  }) => {
-    const { server } = serverOver(database, {
-      locker: {
-        lock: async () => {
-          throw Object.create(null)
-        }
-      }
-    })
+  it.for([
+    ['nothing', undefined],
+    ['null', null],
+    ['an object with no name', { codeName: 1 }]
+  ])(
+    'names a failure that rejects with %s',
+    async ([, rejection], { database }) => {
+      await seedDuplicate(database)
+      const server = serverOver(database)
+      server.app.organisationAdministrationRepository.findByOrganisationNumbers =
+        () => Promise.reject(rejection)
 
-    await runDuplicateRowImpact(server)
+      await runDuplicateRowImpact(server)
 
-    expect(server.logger.error.mock.calls).toEqual([
-      [{ message: 'Duplicate row impact failed: unknown error' }]
-    ])
-  })
+      expect(server.logger.error.mock.calls).toEqual([
+        [{ message: 'Duplicate row impact failed: unknown error' }]
+      ])
+    }
+  )
 })

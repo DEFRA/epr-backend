@@ -2,13 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
+import {
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { CADENCE } from '#reports/domain/cadence.js'
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 
 import { WASTE_RECORD_TYPE } from '../domain/model.js'
 import {
   REPORT_OVERSTATEMENT,
   measureReportOverstatement,
+  measuredReportOf,
   tonnageBySection
 } from './report-overstatement.js'
 
@@ -16,36 +22,46 @@ import {
 /** @import { MeasuredReport } from './report-overstatement.js' */
 /** @import { RowClassification } from '../repository/schema.js' */
 
-const LIVE = /** @type {RowClassification} */ ({
+/** @type {RowClassification} */
+const LIVE = {
   outcome: WASTE_BALANCE_OUTCOME.EXCLUDED,
   reasons: [],
   transactionAmount: 0
-})
+}
 
-const BACKFILLED = /** @type {RowClassification} */ ({
+/** @type {RowClassification} */
+const BACKFILLED = {
   outcome: WASTE_BALANCE_OUTCOME.EXCLUDED,
   reasons: [{ code: 'MISSING_REQUIRED_FIELD', field: 'SUPPLIER_NAME' }],
   transactionAmount: 0
-})
+}
 
-/** A January 2026 monthly report of an accredited reprocessor. */
-/** @type {MeasuredReport} */
+const REPORT_CREATED_AT = '2026-08-03T10:15:30.500Z'
+
+/**
+ * A January 2026 monthly report of an accredited reprocessor, created after
+ * the states the tests write by default.
+ *
+ * @type {MeasuredReport}
+ */
 const report = {
   id: 'report-1',
   year: toYear(2026),
   cadence: CADENCE.monthly,
   period: 1,
-  wasteProcessingType: WASTE_PROCESSING_TYPE.REPROCESSOR
+  wasteProcessingType: WASTE_PROCESSING_TYPE.REPROCESSOR,
+  createdAt: new Date(REPORT_CREATED_AT)
 }
 
 /**
  * @param {Record<string, unknown>} data
  * @param {RowClassification} classification
+ * @param {string} [writtenAt]
  * @returns {StoredRowState}
  */
-const state = (data, classification) => ({
+const state = (data, classification, writtenAt = '2026-07-01T00:00:00Z') => ({
   id: 'state',
-  writtenAt: new Date('2026-07-01T00:00:00Z'),
+  writtenAt: new Date(writtenAt),
   processingType: 'REPROCESSOR_INPUT',
   data,
   classification
@@ -57,8 +73,13 @@ const state = (data, classification) => ({
  * @returns {DuplicatedRow}
  */
 const row = (states, overrides = {}) => ({
-  fileId: /** @type {*} */ ('file-1'),
-  ledgerId: /** @type {*} */ ({}),
+  fileId: toSummaryLogFileId('file-1'),
+  ledgerId: {
+    organisationNumber: toOrganisationNumber('500001'),
+    registrationNumber: toRegistrationNumber('R26SR500001'),
+    accreditationNumber: null,
+    year: toYear(2026)
+  },
   wasteRecordType: WASTE_RECORD_TYPE.RECEIVED,
   rowId: 'row-1',
   states,
@@ -111,6 +132,61 @@ describe('measureReportOverstatement', () => {
 
     expect(result.outcome).toBe(REPORT_OVERSTATEMENT.OVERSTATED)
     expect(result.overstatedTonnage.totalTonnageReceived).toBe(9)
+  })
+
+  it('finds a report not overstated where the extra state was written after the report was created', () => {
+    const result = measureReportOverstatement(report, [
+      row([
+        state(received(10.5), LIVE),
+        state(received(10.5), BACKFILLED, '2026-08-03T10:15:31Z')
+      ])
+    ])
+
+    expect(result.outcome).toBe(REPORT_OVERSTATEMENT.NOT_OVERSTATED)
+  })
+
+  it('counts nothing of a row whose states were all written after the report was created', () => {
+    const result = measureReportOverstatement(report, [
+      row([
+        state(received(7), LIVE, '2026-09-01T00:00:00Z'),
+        state(received(9), BACKFILLED, '2026-09-02T00:00:00Z')
+      ])
+    ])
+
+    expect(result.outcome).toBe(REPORT_OVERSTATEMENT.NOT_OVERSTATED)
+  })
+
+  it('leaves a report undetermined where a state was written in the second the report was created', () => {
+    const result = measureReportOverstatement(report, [
+      row([
+        state(received(10.5), LIVE),
+        state(received(10.5), BACKFILLED, '2026-08-03T10:15:30Z')
+      ])
+    ])
+
+    expect(result.outcome).toBe(REPORT_OVERSTATEMENT.UNDETERMINED)
+  })
+
+  it('counts a state written in the second before the report was created', () => {
+    const result = measureReportOverstatement(report, [
+      row([
+        state(received(10.5), LIVE),
+        state(received(10.5), BACKFILLED, '2026-08-03T10:15:29Z')
+      ])
+    ])
+
+    expect(result.outcome).toBe(REPORT_OVERSTATEMENT.OVERSTATED)
+  })
+
+  it('leaves a report undetermined where it counted a row whose states differ in data but not the live state', () => {
+    const result = measureReportOverstatement(report, [
+      row([
+        state(received(7), LIVE, '2026-09-01T00:00:00Z'),
+        state(received(9), BACKFILLED)
+      ])
+    ])
+
+    expect(result.outcome).toBe(REPORT_OVERSTATEMENT.UNDETERMINED)
   })
 
   it('finds a report not overstated when no duplicated row falls in its period', () => {
@@ -219,6 +295,31 @@ describe('measureReportOverstatement', () => {
     )
 
     expect(result.overstatedTonnage.totalTonnageReceived).toBe(6)
+  })
+})
+
+describe('measuredReportOf', () => {
+  const stored = {
+    id: 'report-1',
+    year: toYear(2026),
+    cadence: 'monthly',
+    period: 1,
+    wasteProcessingType: 'reprocessor',
+    status: { created: { at: REPORT_CREATED_AT } }
+  }
+
+  it('reads what a stored report says of how it was made', () => {
+    expect(measuredReportOf(stored)).toEqual(report)
+  })
+
+  it('gives null for a report that does not say its processing type', () => {
+    expect(
+      measuredReportOf({ ...stored, wasteProcessingType: undefined })
+    ).toBeNull()
+  })
+
+  it('gives null for a report of a cadence it does not know', () => {
+    expect(measuredReportOf({ ...stored, cadence: 'weekly' })).toBeNull()
   })
 })
 

@@ -1,16 +1,45 @@
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
-import { ONE_STATE_PER_ROW_INDEX_NAME } from '../repository/one-state-per-row-index.js'
+import {
+  DUPLICATES_STORED_ERROR,
+  ONE_STATE_PER_ROW_INDEX_NAME
+} from '../repository/one-state-per-row-index.js'
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '../repository/mongodb.js'
 
 /**
- * @import { Db, Document, ObjectId } from 'mongodb'
+ * @import { Collection, Db, ObjectId } from 'mongodb'
  * @import { DuplicatedRow, StoredRowState } from './duplicated-row.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  */
 
-const DUPLICATES_STORED_ERROR = 'CannotConvertIndexToUnique'
+/**
+ * A stored row state as the measurement reads it.
+ *
+ * @typedef {WasteBalanceLedgerId & {
+ *   _id: ObjectId,
+ *   wasteRecordType: DuplicatedRow['wasteRecordType'],
+ *   rowId: string,
+ *   summaryLogIds: string[],
+ *   processingType: StoredRowState['processingType'],
+ *   data: StoredRowState['data'],
+ *   link?: StoredRowState['link'],
+ *   classification: StoredRowState['classification']
+ * }} ProjectedRowState
+ */
+
+/**
+ * The duplicated rows, and whether MongoDB listed every one. It lists only
+ * as many as fit in a fixed share of a response.
+ *
+ * @typedef {{ rows: DuplicatedRow[], complete: boolean }} DuplicatedRows
+ */
+
+/**
+ * MongoDB's message when it has cut the list of documents breaking
+ * uniqueness short. The error carries no other sign of it.
+ */
+const LIST_CUT_SHORT_MESSAGE = 'Too many conflicting documents were detected'
 
 const READ_BATCH_SIZE = 1000
 
@@ -29,12 +58,29 @@ const STATE_PROJECTION = {
 }
 
 /**
- * The ids of every document that shares a row and summary log with another.
+ * @typedef {{
+ *   codeName: string,
+ *   message: string,
+ *   errorResponse: { violations: { ids: ObjectId[] }[] }
+ * }} DuplicatesStoredError
+ */
+
+/**
+ * @param {unknown} error
+ * @returns {error is DuplicatesStoredError}
+ */
+const isDuplicatesStoredError = (error) =>
+  error instanceof Error &&
+  'codeName' in error &&
+  error.codeName === DUPLICATES_STORED_ERROR
+
+/**
+ * The ids of the documents that share a row and summary log with another.
  * Asking MongoDB to make the one-state-per-row index unique as a dry run reads
  * only the index and changes nothing, and it answers with each such group.
  *
  * @param {Db} db
- * @returns {Promise<ObjectId[]>}
+ * @returns {Promise<{ ids: ObjectId[], complete: boolean }>}
  */
 const findDuplicatedDocumentIds = async (db) => {
   try {
@@ -43,44 +89,42 @@ const findDuplicatedDocumentIds = async (db) => {
       index: { name: ONE_STATE_PER_ROW_INDEX_NAME, unique: true },
       dryRun: true
     })
-    return []
+    return { ids: [], complete: true }
   } catch (error) {
-    if (error.codeName !== DUPLICATES_STORED_ERROR) {
+    if (!isDuplicatesStoredError(error)) {
       throw error
     }
-    const ids = error.errorResponse.violations.flatMap(
-      (/** @type {{ ids: ObjectId[] }} */ { ids }) => ids
-    )
-    return [
-      ...new Map(
-        ids.map((/** @type {ObjectId} */ id) => [id.toHexString(), id])
-      ).values()
-    ]
+    const ids = error.errorResponse.violations.flatMap(({ ids }) => ids)
+    return {
+      ids: [...new Map(ids.map((id) => [id.toHexString(), id])).values()],
+      complete: !error.message.includes(LIST_CUT_SHORT_MESSAGE)
+    }
   }
 }
 
 /**
  * @param {Db} db
  * @param {ObjectId[]} ids
- * @returns {Promise<Document[]>}
+ * @returns {Promise<ProjectedRowState[]>}
  */
-const readDocuments = async (db, ids) => {
+const readStates = async (db, ids) => {
+  /** @type {Collection<ProjectedRowState>} */
   const collection = db.collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
-  const documents = []
+  const states = []
   for (let start = 0; start < ids.length; start += READ_BATCH_SIZE) {
     const batch = ids.slice(start, start + READ_BATCH_SIZE)
-    documents.push(
+    states.push(
       ...(await collection
         .find({ _id: { $in: batch } }, { projection: STATE_PROJECTION })
         .sort({ _id: 1 })
         .toArray())
     )
   }
-  return documents
+  return states
 }
 
 /**
- * @param {Document} document
+ * @param {ProjectedRowState} state
  * @returns {StoredRowState}
  */
 const toStoredRowState = ({
@@ -98,52 +142,57 @@ const toStoredRowState = ({
   classification
 })
 
-/** @param {Document} document */
-const rowKey = (document) =>
+/** @param {ProjectedRowState} state */
+const rowKey = (state) =>
   JSON.stringify([
-    document.organisationNumber,
-    document.registrationNumber,
-    document.accreditationNumber,
-    document.year,
-    document.wasteRecordType,
-    document.rowId
+    state.organisationNumber,
+    state.registrationNumber,
+    state.accreditationNumber,
+    state.year,
+    state.wasteRecordType,
+    state.rowId
   ])
 
 /**
- * @param {Document[]} documents
- * @returns {Document[][]}
+ * @param {ProjectedRowState[]} states
+ * @returns {ProjectedRowState[][]}
  */
-const groupByRow = (documents) => {
-  /** @type {Map<string, Document[]>} */
+const groupByRow = (states) => {
+  /** @type {Map<string, ProjectedRowState[]>} */
   const groups = new Map()
-  for (const document of documents) {
-    const key = rowKey(document)
-    groups.set(key, [...(groups.get(key) ?? []), document])
+  for (const state of states) {
+    const key = rowKey(state)
+    const group = groups.get(key)
+    if (group) {
+      group.push(state)
+    } else {
+      groups.set(key, [state])
+    }
   }
   return [...groups.values()]
 }
 
 /**
- * @param {Document[]} documents - the states of one row
+ * @param {ProjectedRowState[]} states - the states of one row
  * @returns {DuplicatedRow[]}
  */
-const duplicatesOfRow = (documents) => {
-  const [first] = documents
+const duplicatesOfRow = (states) => {
+  const [first] = states
   const fileIds = [
-    ...new Set(documents.flatMap(({ summaryLogIds }) => summaryLogIds))
+    ...new Set(states.flatMap(({ summaryLogIds }) => summaryLogIds))
   ].sort((a, b) => a.localeCompare(b))
   return fileIds.flatMap((fileId) => {
-    const states = documents.filter(({ summaryLogIds }) =>
+    const statesInLog = states.filter(({ summaryLogIds }) =>
       summaryLogIds.includes(fileId)
     )
-    return states.length > 1
+    return statesInLog.length > 1
       ? [
           {
             fileId: toSummaryLogFileId(fileId),
-            ledgerId: pickLedgerId(/** @type {WasteBalanceLedgerId} */ (first)),
+            ledgerId: pickLedgerId(first),
             wasteRecordType: first.wasteRecordType,
             rowId: first.rowId,
-            states: states.map(toStoredRowState)
+            states: statesInLog.map(toStoredRowState)
           }
         ]
       : []
@@ -155,10 +204,10 @@ const duplicatesOfRow = (documents) => {
  * each such summary log.
  *
  * @param {Db} db
- * @returns {Promise<DuplicatedRow[]>}
+ * @returns {Promise<DuplicatedRows>}
  */
 export const findDuplicatedRows = async (db) => {
-  const ids = await findDuplicatedDocumentIds(db)
-  const documents = await readDocuments(db, ids)
-  return groupByRow(documents).flatMap(duplicatesOfRow)
+  const { ids, complete } = await findDuplicatedDocumentIds(db)
+  const states = await readStates(db, ids)
+  return { rows: groupByRow(states).flatMap(duplicatesOfRow), complete }
 }

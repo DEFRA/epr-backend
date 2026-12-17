@@ -1,6 +1,6 @@
-import { describe, expect } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
-import { MongoClient, ObjectId } from 'mongodb'
+import { MongoClient, MongoServerError, ObjectId } from 'mongodb'
 
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 
@@ -12,16 +12,19 @@ import {
 import { findDuplicatedRows } from './find-duplicated-rows.mongodb.js'
 
 /** @import { Db } from 'mongodb' */
+/** @import { TestAPI } from 'vitest' */
 
-const it = mongoIt.extend({
-  database: async (/** @type {*} */ { db }, use) => {
-    const client = await MongoClient.connect(db)
-    const database = client.db('find-duplicated-rows')
-    await database.dropDatabase()
-    await use(database)
-    await client.close()
-  }
-})
+const it = /** @type {TestAPI<{ database: Db }>} */ (
+  mongoIt.extend({
+    database: async ({ db }, use) => {
+      const client = await MongoClient.connect(db)
+      const database = client.db('find-duplicated-rows')
+      await database.dropDatabase()
+      await use(database)
+      await client.close()
+    }
+  })
+)
 
 const LEDGER = {
   organisationNumber: '500001',
@@ -87,17 +90,20 @@ const JULY_1 = new Date('2026-07-01T10:00:00Z')
 const JULY_8 = new Date('2026-07-08T03:00:00Z')
 
 describe('findDuplicatedRows', () => {
-  it('finds nothing, and leaves the unique index as it was, when no row holds two states', async (/** @type {*} */ {
+  it('finds nothing, and leaves the unique index as it was, when no row holds two states', async ({
     database
   }) => {
     await seed(database, [storedState(JULY_1, {})])
     const before = await indexes(database)
 
-    expect(await findDuplicatedRows(database)).toEqual([])
+    expect(await findDuplicatedRows(database)).toEqual({
+      rows: [],
+      complete: true
+    })
     expect(await indexes(database)).toEqual(before)
   })
 
-  it('gives each row holding more than one state under one summary log, with the states and when each was written', async (/** @type {*} */ {
+  it('gives each row holding more than one state under one summary log, with the states and when each was written', async ({
     database
   }) => {
     const live = storedState(JULY_1, { summaryLogIds: ['file-0', 'file-1'] })
@@ -111,8 +117,9 @@ describe('findDuplicatedRows', () => {
     await seed(database, [live, extra, single])
     const before = await indexes(database)
 
-    const rows = await findDuplicatedRows(database)
+    const { rows, complete } = await findDuplicatedRows(database)
 
+    expect(complete).toBe(true)
     expect(rows).toEqual([
       {
         fileId: 'file-1',
@@ -140,7 +147,7 @@ describe('findDuplicatedRows', () => {
     expect(await indexes(database)).toEqual(before)
   })
 
-  it('gives a pair of states once for each summary log they share, and keeps a link', async (/** @type {*} */ {
+  it('gives a pair of states once for each summary log they share, and keeps a link', async ({
     database
   }) => {
     const link = {
@@ -157,15 +164,13 @@ describe('findDuplicatedRows', () => {
       })
     ])
 
-    const rows = await findDuplicatedRows(database)
+    const { rows } = await findDuplicatedRows(database)
 
     expect(rows.map(({ fileId }) => fileId)).toEqual(['file-1', 'file-2'])
     expect(rows[0].states[0].link).toEqual(link)
   })
 
-  it('tells a row apart by its ledger, type and id', async (/** @type {*} */ {
-    database
-  }) => {
+  it('tells a row apart by its ledger, type and id', async ({ database }) => {
     await seed(database, [
       storedState(JULY_1, {}),
       storedState(JULY_8, { data: { TONNAGE_RECEIVED_FOR_RECYCLING: 2 } }),
@@ -174,13 +179,38 @@ describe('findDuplicatedRows', () => {
       storedState(JULY_1, { year: 2025 })
     ])
 
-    const rows = await findDuplicatedRows(database)
+    const { rows } = await findDuplicatedRows(database)
 
     expect(rows).toHaveLength(1)
     expect(rows[0].states).toHaveLength(2)
   })
 
-  it('fails, without reading any state, when the collection has no one-state-per-row index', async (/** @type {*} */ {
+  it('says the rows are incomplete when MongoDB cuts its list of duplicates short', async ({
+    database
+  }) => {
+    const live = storedState(JULY_1, {})
+    const extra = storedState(JULY_8, {})
+    await seed(database, [live, extra])
+    // MongoDB 7 gives this message, with the list it kept, once the documents
+    // breaking uniqueness fill a fixed share of a response. Seeding that many
+    // would take hundreds of thousands of documents.
+    vi.spyOn(database, 'command').mockRejectedValueOnce(
+      new MongoServerError({
+        ok: 0,
+        codeName: 'CannotConvertIndexToUnique',
+        errmsg:
+          'Cannot convert the index to unique. Too many conflicting documents were detected. Please resolve them and rerun collMod.',
+        violations: [{ ids: [live._id, extra._id] }]
+      })
+    )
+
+    const { rows, complete } = await findDuplicatedRows(database)
+
+    expect(complete).toBe(false)
+    expect(rows).toHaveLength(1)
+  })
+
+  it('fails, without reading any state, when the collection has no one-state-per-row index', async ({
     database
   }) => {
     await database

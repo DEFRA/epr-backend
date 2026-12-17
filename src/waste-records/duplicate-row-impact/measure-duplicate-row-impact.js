@@ -5,18 +5,19 @@ import { differingFields, findLiveState } from './duplicated-row.js'
 import {
   REPORT_OVERSTATEMENT,
   measureReportOverstatement,
+  measuredReportOf,
   tonnageBySection
 } from './report-overstatement.js'
 
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js'
- * @import { ReportsRepository, ReportPerPeriod } from '#reports/repository/port.js'
+ * @import { Report, ReportsRepository, ReportPerPeriod } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogFileId } from '#summary-logs/domain/ids.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @import { DuplicatedRow } from './duplicated-row.js'
- * @import { MeasuredReport, ReportOverstatementOutcome, SectionTonnage, TonnageFigures } from './report-overstatement.js'
+ * @import { ReportOverstatement, ReportOverstatementOutcome, SectionTonnage, TonnageFigures } from './report-overstatement.js'
  */
 
 /**
@@ -122,7 +123,12 @@ const groupBySummaryLog = (rows) => {
   /** @type {Map<string, DuplicatedRow[]>} */
   const groups = new Map()
   for (const row of rows) {
-    groups.set(row.fileId, [...(groups.get(row.fileId) ?? []), row])
+    const group = groups.get(row.fileId)
+    if (group) {
+      group.push(row)
+    } else {
+      groups.set(row.fileId, [row])
+    }
   }
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -205,40 +211,56 @@ const submissionsIn = ({ current, previousSubmissions }) => {
 }
 
 /**
- * The reports created from the summary log, which were all created while it
- * was its ledger's latest, each with whether the regulator has its figures.
+ * @typedef {{ stored: Report, submission: ReportSubmission }} PlacedReport
+ */
+
+/**
+ * Reads each registration's reports for a year once, however many of its
+ * summary logs hold duplicates, each with whether the regulator has its
+ * figures.
  *
  * @param {Repositories['reportsRepository']} reportsRepository
- * @param {WasteBalanceLedgerId} ledgerId
- * @param {SummaryLogFileId} fileId
- * @returns {Promise<{ report: MeasuredReport, submission: ReportSubmission }[]>}
+ * @returns {(ledgerId: WasteBalanceLedgerId) => Promise<PlacedReport[]>}
  */
-const reportsCreatedFrom = async (reportsRepository, ledgerId, fileId) => {
-  const periodicReport = await reportsRepository.findPeriodicReport({
-    organisationNumber: ledgerId.organisationNumber,
-    registrationNumber: ledgerId.registrationNumber,
-    year: ledgerId.year
-  })
-  const placed = await Promise.all(
-    Object.values(periodicReport?.reports ?? {})
-      .flatMap((periods) => Object.values(periods).flatMap(submissionsIn))
-      .map(async ({ id, submission }) => ({
-        stored: await reportsRepository.findReportById(id),
-        submission
-      }))
-  )
-  return placed
-    .filter(({ stored }) => stored.source?.summaryLogId === fileId)
-    .map(({ stored, submission }) => ({
-      report: {
-        id: stored.id,
-        year: stored.year,
-        cadence: /** @type {MeasuredReport['cadence']} */ (stored.cadence),
-        period: stored.period,
-        wasteProcessingType: /** @type {string} */ (stored.wasteProcessingType)
-      },
-      submission
-    }))
+const reportsOfRegistrationYear = (reportsRepository) => {
+  /** @type {Map<string, Promise<PlacedReport[]>>} */
+  const read = new Map()
+  return ({ organisationNumber, registrationNumber, year }) => {
+    const key = JSON.stringify([organisationNumber, registrationNumber, year])
+    const cached = read.get(key)
+    if (cached) {
+      return cached
+    }
+    const reports = reportsRepository
+      .findPeriodicReport({ organisationNumber, registrationNumber, year })
+      .then((periodicReport) =>
+        Promise.all(
+          Object.values(periodicReport?.reports ?? {})
+            .flatMap((periods) => Object.values(periods).flatMap(submissionsIn))
+            .map(async ({ id, submission }) => ({
+              stored: await reportsRepository.findReportById(id),
+              submission
+            }))
+        )
+      )
+    read.set(key, reports)
+    return reports
+  }
+}
+
+/**
+ * How far the summary log's duplicated rows overstate a report created from
+ * it. A report that does not say what it reports is undetermined.
+ *
+ * @param {Report} stored
+ * @param {DuplicatedRow[]} rows
+ * @returns {ReportOverstatement}
+ */
+const overstatementOf = (stored, rows) => {
+  const report = measuredReportOf(stored)
+  return report
+    ? measureReportOverstatement(report, rows)
+    : { outcome: REPORT_OVERSTATEMENT.UNDETERMINED, overstatedTonnage: {} }
 }
 
 /**
@@ -258,13 +280,18 @@ const countDifferingFields = (rows) => {
  * @param {Date[]} times
  * @returns {WriteTimes | null}
  */
-const writeTimesOf = (times) =>
-  times.length === 0
-    ? null
-    : {
-        earliest: new Date(Math.min(...times.map(Number))),
-        latest: new Date(Math.max(...times.map(Number)))
-      }
+const writeTimesOf = (times) => {
+  if (times.length === 0) {
+    return null
+  }
+  let [earliest] = times
+  let [latest] = times
+  for (const time of times) {
+    earliest = time < earliest ? time : earliest
+    latest = time > latest ? time : latest
+  }
+  return { earliest, latest }
+}
 
 /**
  * When each extra state was written, for the rows whose live state shows.
@@ -316,6 +343,7 @@ export const measureDuplicateRowImpact = async (
     organisationsRepository,
     ledgerIds
   )
+  const reportsOf = reportsOfRegistrationYear(reportsRepository)
 
   const logs = []
   /** @type {(AffectedReport & { overstatedTonnage: TonnageFigures })[]} */
@@ -323,13 +351,13 @@ export const measureDuplicateRowImpact = async (
   for (const rows of byLog) {
     const [{ fileId, ledgerId }] = rows
     const latest = await summaryLogsRepository.findLatestSubmitted(ledgerId)
-    const reports = (
-      await reportsCreatedFrom(reportsRepository, ledgerId, fileId)
-    ).map(({ report, submission }) => ({
-      id: report.id,
-      submission,
-      ...measureReportOverstatement(report, rows)
-    }))
+    const reports = (await reportsOf(ledgerId))
+      .filter(({ stored }) => stored.source?.summaryLogId === fileId)
+      .map(({ stored, submission }) => ({
+        id: stored.id,
+        submission,
+        ...overstatementOf(stored, rows)
+      }))
     measured.push(...reports)
     logs.push({
       summaryLogFileId: fileId,
