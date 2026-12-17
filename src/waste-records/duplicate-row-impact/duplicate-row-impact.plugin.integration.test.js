@@ -7,17 +7,14 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
-import {
-  REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
+import { REPORT_STATUS, REPORT_STATUS_SLOT } from '#reports/index.js'
 import {
   DEFAULT_CHANGED_BY,
-  buildCreateReportParams
-} from '#reports/repository/contract/test-data.js'
-import { createReportsRepository } from '#reports/repository/mongodb.js'
-import { reportsCollection } from '#reports/repository/mongodb-collection.js'
-import { mongoReportsRepositoryPlugin } from '#reports/repository/mongodb.plugin.js'
+  buildCreateReportParams,
+  createReportsRepository,
+  mongoReportsRepositoryPlugin,
+  reportsCollection
+} from '#reports/test-support.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 import { summaryLogFactory } from '#summary-logs/repository/contract/test-data.js'
 import { createSummaryLogsRepository } from '#summary-logs/repository/mongodb.js'
@@ -32,7 +29,7 @@ import { duplicateRowImpactPlugin } from './duplicate-row-impact.plugin.js'
 
 /** @import { Plugin, Server } from '@hapi/hapi' */
 /** @import { Db } from 'mongodb' */
-/** @import { ReportStatus } from '#reports/domain/report-status.js' */
+/** @import { ReportStatus } from '#reports/index.js' */
 
 // The measurement is fire-and-forget at start, so this starts a server with
 // the production repository plugins over a real database and reads what it

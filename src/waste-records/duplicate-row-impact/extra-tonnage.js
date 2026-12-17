@@ -1,14 +1,16 @@
 import { add, toNumber } from '#common/helpers/decimal-utils.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
+import {
+  CADENCE,
+  generateAllPeriodsForYear,
+  OPERATOR_CATEGORY
+} from '#reports/index.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 
 import { keptState, recountAs } from './report-overstatement.js'
 
 /**
- * @import { Cadence } from '#reports/domain/cadence.js'
- * @import { OperatorCategory } from '#reports/domain/operator-category.js'
+ * @import { Cadence } from '#reports/index.js'
+ * @import { OperatorCategory } from '#reports/index.js'
  * @import { DuplicatedRow } from './duplicated-row.js'
  * @import { TonnageFigures } from './report-overstatement.js'
  */

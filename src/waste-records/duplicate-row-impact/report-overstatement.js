@@ -1,19 +1,21 @@
 import { add, subtract, toNumber } from '#common/helpers/decimal-utils.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
-import { aggregateReportDetail } from '#reports/domain/aggregation/aggregate-report-detail.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
+import {
+  aggregateReportDetail,
+  CADENCE,
+  OPERATOR_CATEGORY
+} from '#reports/index.js'
 
 import { differingFields, findLiveState } from './duplicated-row.js'
 
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { WasteProcessingTypeValue } from '#domain/organisations/model.js'
- * @import { AggregatedExportActivity, AggregatedRecyclingActivity, AggregatedWasteSent } from '#reports/domain/aggregation/aggregate-report-detail.js'
- * @import { Report } from '#reports/repository/port.js'
- * @import { Cadence } from '#reports/domain/cadence.js'
- * @import { OperatorCategory } from '#reports/domain/operator-category.js'
- * @import { ReportableWasteRecordState } from '#reports/domain/aggregation/aggregate-report-detail.js'
+ * @import { AggregatedExportActivity, AggregatedRecyclingActivity, AggregatedWasteSent } from '#reports/index.js'
+ * @import { Report } from '#reports/index.js'
+ * @import { Cadence } from '#reports/index.js'
+ * @import { OperatorCategory } from '#reports/index.js'
+ * @import { ReportableWasteRecordState } from '#reports/index.js'
  * @import { WasteRecordState } from '../repository/port.js'
  * @import { DuplicatedRow, StoredRowState } from './duplicated-row.js'
  */

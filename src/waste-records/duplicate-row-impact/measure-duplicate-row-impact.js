@@ -1,4 +1,4 @@
-import { REPORT_STATUS } from '#reports/domain/report-status.js'
+import { REPORT_STATUS } from '#reports/index.js'
 
 import { differingFields, findLiveState } from './duplicated-row.js'
 import { extraTonnageOf, sumFigures } from './extra-tonnage.js'
@@ -10,7 +10,7 @@ import {
 } from './report-overstatement.js'
 
 /**
- * @import { Report, ReportsRepository, ReportPerPeriod, ReportSummary } from '#reports/repository/port.js'
+ * @import { Report, ReportsRepository, ReportPerPeriod, ReportSummary } from '#reports/index.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @import { SummaryLogRowStatesRepository } from '../repository/port.js'

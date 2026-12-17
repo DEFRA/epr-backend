@@ -6,9 +6,11 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { aggregateReportDetail } from '#reports/domain/aggregation/aggregate-report-detail.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
+import {
+  aggregateReportDetail,
+  CADENCE,
+  OPERATOR_CATEGORY
+} from '#reports/index.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 
@@ -21,8 +23,8 @@ import {
 } from './report-overstatement.js'
 
 /** @import { WasteProcessingTypeValue } from '#domain/organisations/model.js' */
-/** @import { Cadence } from '#reports/domain/cadence.js' */
-/** @import { OperatorCategory } from '#reports/domain/operator-category.js' */
+/** @import { Cadence } from '#reports/index.js' */
+/** @import { OperatorCategory } from '#reports/index.js' */
 /** @import { DuplicatedRow, StoredRowState } from './duplicated-row.js' */
 /** @import { LogState, MeasuredReport } from './report-overstatement.js' */
 /** @import { RowClassification } from '../repository/schema.js' */
