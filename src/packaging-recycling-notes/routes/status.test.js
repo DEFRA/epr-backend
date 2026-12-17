@@ -8,6 +8,7 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { StatusCodes } from 'http-status-codes'
 
 import { createTestServer } from '#test/create-test-server.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { partialMock } from '#test/type-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
@@ -174,6 +175,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
   describe('writing a status transition', () => {
     let server
+    /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+    let laggingStores
     let packagingRecyclingNotesRepository
     let ledgerRepository
     let organisationReadRepository
@@ -196,8 +199,13 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
       organisationReadRepository = await organisationReadRepositoryWith()
       ledgerRepository = seedStream()
+      laggingStores = createLaggingStores()
       packagingRecyclingNotesRepository =
-        createInMemoryPackagingRecyclingNotesRepository([mockPrn])({
+        createInMemoryPackagingRecyclingNotesRepository(
+          [mockPrn],
+          [],
+          laggingStores
+        )({
           info: vi.fn(),
           error: vi.fn(),
           warn: vi.fn(),
@@ -1030,8 +1038,22 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     describe('through the lifecycle', () => {
-      /** @param {string} status */
+      let requested = false
+
+      beforeEach(() => {
+        requested = false
+      })
+
+      /**
+       * Requests the transition, some time after any request before it.
+       *
+       * @param {string} status
+       */
       const transitionTo = async (status) => {
+        if (requested) {
+          await laggingStores.timePassesBetweenRequests()
+        }
+        requested = true
         const response = await server.inject({
           method: 'POST',
           url: `${prns}/${prnId}/status`,
@@ -1160,23 +1182,27 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           by: { id: 'producer-1', name: 'Producer Contact' }
         }
         packagingRecyclingNotesRepository =
-          createInMemoryPackagingRecyclingNotesRepository([
-            createMockPrn({
-              prnNumber: 'ER2600001',
-              status: {
-                currentStatus: PRN_STATUS.AWAITING_CANCELLATION,
-                currentStatusAt: rejected.at,
-                rejected,
-                history: [
-                  {
-                    status: PRN_STATUS.AWAITING_CANCELLATION,
-                    at: rejected.at,
-                    by: rejected.by
-                  }
-                ]
-              }
-            })
-          ])(createMockLogger())
+          createInMemoryPackagingRecyclingNotesRepository(
+            [
+              createMockPrn({
+                prnNumber: 'ER2600001',
+                status: {
+                  currentStatus: PRN_STATUS.AWAITING_CANCELLATION,
+                  currentStatusAt: rejected.at,
+                  rejected,
+                  history: [
+                    {
+                      status: PRN_STATUS.AWAITING_CANCELLATION,
+                      at: rejected.at,
+                      by: rejected.by
+                    }
+                  ]
+                }
+              })
+            ],
+            [],
+            laggingStores
+          )(createMockLogger())
         const ledgerId = LEDGER
         const issuance = { prnId, amount: 100 }
         ledgerRepository = createInMemoryLedgerRepository([
@@ -1221,6 +1247,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         const { statusCode } = await transitionTo(PRN_STATUS.CANCELLED)
 
         expect(statusCode).toBe(StatusCodes.OK)
+        await laggingStores.settled()
         const stored = await packagingRecyclingNotesRepository.findById(prnId)
         expect(stored?.status.currentStatus).toBe(PRN_STATUS.CANCELLED)
         expect(stored?.status.rejected).toEqual(rejected)

@@ -19,12 +19,18 @@ export const testPersistProjectionBehaviour = (it) => {
   describe('persistProjection', () => {
     /** @type {PrnRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: PrnRepository }} */ { prnRepository }
+        /** @type {{ prnRepository: PrnRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
+        }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -125,6 +131,7 @@ export const testPersistProjectionBehaviour = (it) => {
 
         expect(persisted.version).toBe(created.version + 1)
 
+        await laggingStores.settled()
         const refetched = await repository.findById(created.id)
         assert(refetched)
         expect(refetched.version).toBe(created.version + 1)
@@ -217,6 +224,7 @@ export const testPersistProjectionBehaviour = (it) => {
         assert(persisted)
 
         expect(persisted.prnNumber).toBe(prnNumber)
+        await laggingStores.settled()
         const refetched = await repository.findById(created.id)
         assert(refetched)
         expect(refetched.prnNumber).toBe(prnNumber)

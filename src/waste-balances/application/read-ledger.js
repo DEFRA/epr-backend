@@ -156,6 +156,22 @@ const issuedNoteIds = (events) => {
 }
 
 /**
+ * The number each note was issued under, from the issue events that carry one.
+ *
+ * @param {LedgerEvent[]} events
+ * @returns {Map<string, string | null>}
+ */
+const numbersOnIssueEvents = (events) =>
+  new Map(
+    events.flatMap(({ payload }) =>
+      'prnNumber' in payload ? [[payload.prnId, payload.prnNumber]] : []
+    )
+  )
+
+/**
+ * The number of each note this ledger has issued. Only a note whose issue event
+ * was stored without its number is read from the note reader.
+ *
  * @param {LedgerNoteReader} noteReader
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {LedgerEvent[]} events
@@ -169,10 +185,11 @@ const noteNumbersById = async (noteReader, ledgerId, events) => {
     return new Map()
   }
 
-  const noteIds = issuedNoteIds(events)
+  const numbers = numbersOnIssueEvents(events)
+  const noteIds = issuedNoteIds(events).filter((id) => !numbers.has(id))
 
   if (noteIds.length === 0) {
-    return new Map()
+    return numbers
   }
 
   const notes = await noteReader.findByIds({
@@ -182,7 +199,10 @@ const noteNumbersById = async (noteReader, ledgerId, events) => {
     ids: noteIds
   })
 
-  return new Map(notes.map((note) => [note.id, note.prnNumber ?? null]))
+  for (const note of notes) {
+    numbers.set(note.id, note.prnNumber ?? null)
+  }
+  return numbers
 }
 
 /**

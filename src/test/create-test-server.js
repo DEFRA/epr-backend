@@ -201,6 +201,11 @@ const laggingRepositoryConfigs = (laggingStores) => [
     name: 'summaryLogRowStatesRepository',
     createDefault: () =>
       createInMemorySummaryLogRowStatesRepositoryPlugin(laggingStores)
+  },
+  {
+    name: 'packagingRecyclingNotesRepository',
+    createDefault: () =>
+      createInMemoryPackagingRecyclingNotesRepositoryPlugin([], laggingStores)
   }
 ]
 
@@ -233,10 +238,6 @@ const repositoryConfigs = [
   {
     name: 'publicRegisterRepository',
     createDefault: createInMemoryPublicRegisterRepositoryPlugin
-  },
-  {
-    name: 'packagingRecyclingNotesRepository',
-    createDefault: createInMemoryPackagingRecyclingNotesRepositoryPlugin
   },
   {
     name: 'overseasSiteMatchDecisionsRepository',

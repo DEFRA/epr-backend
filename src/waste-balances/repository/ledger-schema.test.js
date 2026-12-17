@@ -47,14 +47,39 @@ describe('ledger event insert schema', () => {
     expect(error).toBeUndefined()
   })
 
-  it('accepts a valid prn-issued event', () => {
+  it('keeps the number on a prn-issued event', () => {
+    const payload = { prnId: 'prn-1', amount: 50, prnNumber: 'ER2612345' }
+    const { error, value } = validate(
+      buildLedgerEvent({ kind: LEDGER_EVENT_KIND.PRN_ISSUED, payload })
+    )
+    expect(error).toBeUndefined()
+    expect(value.payload).toEqual(payload)
+  })
+
+  it('rejects a prn-issued event without a number', () => {
     const { error } = validate(
       buildLedgerEvent({
         kind: LEDGER_EVENT_KIND.PRN_ISSUED,
         payload: { prnId: 'prn-1', amount: 50 }
       })
     )
-    expect(error).toBeUndefined()
+    expect(error?.message).toBe('"payload.prnNumber" is required')
+  })
+
+  it.each([
+    LEDGER_EVENT_KIND.PRN_CREATED,
+    LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED,
+    LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE,
+    LEDGER_EVENT_KIND.PRN_ACCEPTED,
+    LEDGER_EVENT_KIND.PRN_REJECTED
+  ])('rejects a %s event that carries a number', (kind) => {
+    const { error } = validate(
+      buildLedgerEvent({
+        kind,
+        payload: { prnId: 'prn-1', amount: 50, prnNumber: 'ER2612345' }
+      })
+    )
+    expect(error?.message).toBe('"payload.prnNumber" is not allowed')
   })
 
   it('accepts a valid prn-creation-cancelled event', () => {
@@ -296,6 +321,23 @@ describe('ledger event validation', () => {
   describe('validateLedgerEventRead', () => {
     it('returns the stored event as written', () => {
       const event = buildLedgerEvent()
+      expect(validateLedgerEventRead(event)).toEqual(event)
+    })
+
+    it('reads a PRN event of another kind stored with a number, without it', () => {
+      const event = buildPrnAcceptedEvent()
+      expect(
+        validateLedgerEventRead({
+          ...event,
+          payload: { ...event.payload, prnNumber: 'ER2612345' }
+        })
+      ).toEqual(event)
+    })
+
+    it('reads a prn-issued event stored without a number', () => {
+      const event = buildPrnIssuedEvent({
+        payload: { prnId: 'prn-1', amount: 50 }
+      })
       expect(validateLedgerEventRead(event)).toEqual(event)
     })
 

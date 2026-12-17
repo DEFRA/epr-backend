@@ -10,14 +10,18 @@ import { buildPrn, buildDraftPrn } from './test-data.js'
 export const testCreateBehaviour = (it) => {
   describe('create', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository }} */ {
-          prnRepository
+        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -47,6 +51,7 @@ export const testCreateBehaviour = (it) => {
         })
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(found).toBeTruthy()
@@ -87,6 +92,7 @@ export const testCreateBehaviour = (it) => {
         })
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(found.organisation).toStrictEqual({
@@ -122,6 +128,7 @@ export const testCreateBehaviour = (it) => {
         const prnInput = buildDraftPrn()
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(found.status.currentStatus).toBe('draft')
@@ -150,6 +157,7 @@ export const testCreateBehaviour = (it) => {
         const prnInput = buildDraftPrn({ isDecemberWaste: true })
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(created.isDecemberWaste).toBe(true)
@@ -163,6 +171,7 @@ export const testCreateBehaviour = (it) => {
         delete prnInput.notes
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(found.notes).toBeUndefined()
@@ -172,6 +181,7 @@ export const testCreateBehaviour = (it) => {
         const prnInput = buildDraftPrn()
 
         const created = await repository.create(prnInput)
+        await laggingStores.settled()
         const found = await repository.findById(created.id)
 
         expect(found.prnNumber).toBeUndefined()

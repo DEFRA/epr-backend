@@ -370,6 +370,23 @@ describe('MongoDB ledger repository', () => {
     })
   })
 
+  it('reads a prn-issued event stored without a number', async (/** @type {*} */ {
+    mongoClient,
+    ledgerRepository
+  }) => {
+    const event = buildPrnIssuedEvent({
+      payload: { prnId: 'prn-1', amount: 50 }
+    })
+    await mongoClient
+      .db(DATABASE_NAME)
+      .collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME)
+      .insertOne({ ...event })
+
+    expect(await ledgerRepository().findAllInLedger(buildLedgerId())).toEqual([
+      event
+    ])
+  })
+
   describe('appendEvents error translation', () => {
     it('rethrows non-conflict MongoDB errors unchanged', async () => {
       const upstream = new Error('connection lost')

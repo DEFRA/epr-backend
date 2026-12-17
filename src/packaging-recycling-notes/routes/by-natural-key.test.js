@@ -16,6 +16,7 @@ import {
 import { StatusCodes } from 'http-status-codes'
 
 import { createTestServer } from '#test/create-test-server.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import {
   asOperator,
   asServiceMaintainer,
@@ -35,6 +36,7 @@ import {
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
+import { seedPrns } from '#packaging-recycling-notes/repository/contract/seed-prns.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import {
   buildLedgerEvent,
@@ -83,6 +85,18 @@ const ownNoteEvent = (prnId, overrides) => ({
   payload: { prnId, amount: 100 },
   ...overrides
 })
+/**
+ * The ledger event that issues the note under `prnNumber`.
+ *
+ * @param {string} prnId
+ * @param {string} prnNumber
+ * @param {Pick<LedgerEvent, 'number' | 'openingBalance' | 'closingBalance'>} overrides
+ */
+const ownNoteIssuedEvent = (prnId, prnNumber, overrides) =>
+  buildPrnIssuedEvent({
+    ...ownNoteEvent(prnId, overrides),
+    payload: { prnId, amount: 100, prnNumber }
+  })
 const otherNumbers = {
   ...ownNumbers,
   accreditationNumber: toAccreditationNumber('A26ER9999999999PA')
@@ -179,15 +193,13 @@ describe('PRN routes by natural key', () => {
 
   /** @param {{ cancellationEnabled?: boolean }} [options] */
   const startServer = async ({ cancellationEnabled = true } = {}) => {
+    const laggingStores = createLaggingStores()
     const prnRepositoryFactory =
-      createInMemoryPackagingRecyclingNotesRepository([
-        draft,
-        issued,
-        exported,
-        deleted,
-        elsewhere,
-        underOtherRegistration
-      ])
+      createInMemoryPackagingRecyclingNotesRepository(
+        [draft, issued, exported, deleted, elsewhere, underOtherRegistration],
+        [],
+        laggingStores
+      )
     packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
     ledgerRepository = createInMemoryLedgerRepository([
       partialMock(
@@ -202,6 +214,7 @@ describe('PRN routes by natural key', () => {
     ])()
 
     server = await createTestServer({
+      laggingStores,
       repositories: {
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
@@ -212,6 +225,20 @@ describe('PRN routes by natural key', () => {
       },
       config: { featureFlags: { prnAdminCancellation: cancellationEnabled } }
     })
+  }
+
+  /**
+   * Puts in a PRN that is already stored before the request under test.
+   *
+   * @param {Omit<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote, 'id'>} prn
+   */
+  const seedPrn = async (prn) => {
+    const [seeded] = await seedPrns(
+      packagingRecyclingNotesRepository,
+      server.laggingStores,
+      prn
+    )
+    return seeded
   }
 
   beforeEach(() => {
@@ -295,7 +322,7 @@ describe('PRN routes by natural key', () => {
     })
 
     it('serves the obligation years a December PRN can be accepted towards', async () => {
-      const { id } = await packagingRecyclingNotesRepository.create(
+      const { id } = await seedPrn(
         buildAwaitingAcceptancePrn({
           ...underAccreditation(ownNumbers),
           isDecemberWaste: true
@@ -400,13 +427,11 @@ describe('PRN routes by natural key', () => {
 
       it('serves the PRN as the ledger has it', async () => {
         await ledgerRepository.appendEvents([
-          buildPrnIssuedEvent(
-            draftEvent({
-              number: 3,
-              openingBalance: AFTER_CREATION,
-              closingBalance: { amount: 400, availableAmount: 400 }
-            })
-          )
+          ownNoteIssuedEvent(draft.id, 'ER26000002', {
+            number: 3,
+            openingBalance: AFTER_CREATION,
+            closingBalance: { amount: 400, availableAmount: 400 }
+          })
         ])
 
         const response = await server.inject({
@@ -488,7 +513,7 @@ describe('PRN routes by natural key', () => {
 
     beforeEach(async () => {
       await startServer()
-      ;({ id: reservedId } = await packagingRecyclingNotesRepository.create(
+      ;({ id: reservedId } = await seedPrn(
         buildAwaitingAuthorisationPrn({
           ...underAccreditation(ownNumbers),
           prnNumber: reservedNumber
@@ -551,13 +576,11 @@ describe('PRN routes by natural key', () => {
             closingBalance: AFTER_CREATION
           })
         ),
-        buildPrnIssuedEvent(
-          ownNoteEvent(reservedId, {
-            number: 3,
-            openingBalance: AFTER_CREATION,
-            closingBalance: { amount: 400, availableAmount: 400 }
-          })
-        )
+        ownNoteIssuedEvent(reservedId, reservedNumber, {
+          number: 3,
+          openingBalance: AFTER_CREATION,
+          closingBalance: { amount: 400, availableAmount: 400 }
+        })
       ])
 
       const response = await server.inject({
@@ -589,7 +612,7 @@ describe('PRN routes by natural key', () => {
 
     it('keeps changes that share a time in the order they were recorded', async () => {
       const at = new Date('2026-05-01T09:00:00.000Z')
-      const { id } = await packagingRecyclingNotesRepository.create(
+      const { id } = await seedPrn(
         buildAwaitingAuthorisationPrn({
           ...underAccreditation(ownNumbers),
           status: {
@@ -649,6 +672,7 @@ describe('PRN routes by natural key', () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.CREATED)
+      await server.laggingStores.settled()
       const created = await packagingRecyclingNotesRepository.findById(
         body(response).id
       )
@@ -674,6 +698,7 @@ describe('PRN routes by natural key', () => {
         ...asOperator()
       })
 
+      await server.laggingStores.timePassesBetweenRequests()
       const response = await server.inject({ url: prns, ...asOperator() })
 
       expect(idsOf(response)).toContain(body(created).id)

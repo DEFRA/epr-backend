@@ -125,11 +125,13 @@ const startServer = async (
   ledgerRepository = createInMemoryLedgerRepository([
     partialMock(openingBalanceEvent(ledgerIds, ledgerNumbers))
   ])()
+  const laggingStores = createLaggingStores()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
-    prn ? [prn] : []
+    prn ? [prn] : [],
+    [],
+    laggingStores
   )
   packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
-  const laggingStores = createLaggingStores()
   const reportsRepositoryFactory = createInMemoryReportsRepository(
     reports,
     laggingStores
@@ -251,6 +253,8 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/reject`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
     expect(response.payload).toBe('')
+
+    await server.laggingStores.settled()
 
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_CANCELLATION)

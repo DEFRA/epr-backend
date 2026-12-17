@@ -26,7 +26,7 @@ import { availableForPool, amountForPool } from './pool-balances.js'
  *
  * @typedef {Object} BalanceEvent
  * @property {import('../repository/ledger-schema.js').LedgerEventKind} kind
- * @property {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload | import('../repository/ledger-schema.js').PrnPayload | import('../repository/ledger-schema.js').PrnAcceptedPayload} payload
+ * @property {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload | import('../repository/ledger-schema.js').PrnPayload | import('../repository/ledger-schema.js').PrnIssuedPayload | import('../repository/ledger-schema.js').PrnAcceptedPayload} payload
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} openingBalance
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} closingBalance
  */

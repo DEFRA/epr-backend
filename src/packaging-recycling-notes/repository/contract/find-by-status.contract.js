@@ -5,6 +5,7 @@ import {
   buildCancelledPrn,
   buildDraftPrn
 } from './test-data.js'
+import { seedPrns } from './seed-prns.js'
 
 const ONE_HOUR_MS = 3600000
 const TWO_HOURS_MS = 7200000
@@ -122,20 +123,24 @@ function itemIds(result) {
 export const testFindByStatusBehaviour = (it) => {
   describe('findByStatus', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository }} */ {
-          prnRepository
+        /** @type {{ prnRepository: import('../port.js').PackagingRecyclingNotesRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
     describe('status filtering', () => {
       it('returns empty result when no PRNs match status', async () => {
-        await repository.create(buildDraftPrn())
+        await seedPrns(repository, laggingStores, buildDraftPrn())
 
         // ACCEPTED is never created by any contract test
         const result = await repository.findByStatus({
@@ -149,7 +154,9 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('returns PRNs matching a single status', async () => {
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({ prnNumber: `FBS-C-${Date.now()}` })
         )
 
@@ -167,10 +174,10 @@ export const testFindByStatusBehaviour = (it) => {
         const issuedAt = new Date(baseTime)
         const cancelledAt = new Date(baseTime + ONE_HOUR_MS)
 
-        const awaitingPrn = await repository.create(
-          buildAwaitingAcceptanceAtDate(issuedAt)
-        )
-        const cancelledPrn = await repository.create(
+        const [awaitingPrn, cancelledPrn] = await seedPrns(
+          repository,
+          laggingStores,
+          buildAwaitingAcceptanceAtDate(issuedAt),
           buildCancelledAtDate(cancelledAt)
         )
 
@@ -187,7 +194,7 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('does not return PRNs in non-matching statuses', async () => {
-        await repository.create(buildDraftPrn())
+        await seedPrns(repository, laggingStores, buildDraftPrn())
 
         // ACCEPTED is never created by any contract test
         const result = await repository.findByStatus({
@@ -203,7 +210,9 @@ export const testFindByStatusBehaviour = (it) => {
       it('filters by dateFrom using the current status history entry', async () => {
         const baseTime = uniqueFutureDate()
         const issuedAt = new Date(baseTime)
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildAwaitingAcceptanceAtDate(issuedAt)
         )
         const createdId = created.id
@@ -233,7 +242,9 @@ export const testFindByStatusBehaviour = (it) => {
       it('filters by dateTo using the current status history entry', async () => {
         const baseTime = uniqueFutureDate()
         const issuedAt = new Date(baseTime)
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildAwaitingAcceptanceAtDate(issuedAt)
         )
         const createdId = created.id
@@ -267,7 +278,9 @@ export const testFindByStatusBehaviour = (it) => {
         const issuedAt = new Date(baseTime)
         const cancelledAt = new Date(baseTime + 10 * ONE_HOUR_MS)
 
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-CC-${Date.now()}-${Math.random()}`,
             status: {
@@ -346,12 +359,12 @@ export const testFindByStatusBehaviour = (it) => {
     // older data from earlier tests and previous runs.
     describe('pagination', () => {
       it('returns items sorted by id ascending', async () => {
-        const prn1 = await repository.create(
+        const [prn1, prn2] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-S1-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn2 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-S2-${Date.now()}-${Math.random()}`
           })
@@ -368,22 +381,18 @@ export const testFindByStatusBehaviour = (it) => {
 
       it('respects limit parameter', async () => {
         // Create a sentinel, then items after it
-        const sentinel = await repository.create(
+        const [sentinel] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-LS-${Date.now()}-${Math.random()}`
-          })
-        )
-        await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-L1-${Date.now()}-${Math.random()}`
-          })
-        )
-        await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-L2-${Date.now()}-${Math.random()}`
-          })
-        )
-        await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-L3-${Date.now()}-${Math.random()}`
           })
@@ -399,17 +408,15 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('returns hasMore true when more items exist beyond limit', async () => {
-        const sentinel = await repository.create(
+        const [sentinel] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-HMS-${Date.now()}-${Math.random()}`
-          })
-        )
-        await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-HM1-${Date.now()}-${Math.random()}`
-          })
-        )
-        await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-HM2-${Date.now()}-${Math.random()}`
           })
@@ -427,7 +434,9 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('returns hasMore false and null cursor when no more items', async () => {
-        const prn = await repository.create(
+        const [prn] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-NM-${Date.now()}-${Math.random()}`
           })
@@ -445,17 +454,15 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('returns items after cursor when cursor is provided', async () => {
-        const sentinel = await repository.create(
+        const [sentinel, prn1, prn2] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-C0-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn1 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-C1-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn2 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-C2-${Date.now()}-${Math.random()}`
           })
@@ -474,22 +481,18 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('paginates through all results with cursor and limit', async () => {
-        const sentinel = await repository.create(
+        const [sentinel, prn1, prn2, prn3] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-PS-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn1 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-P1-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn2 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-P2-${Date.now()}-${Math.random()}`
-          })
-        )
-        const prn3 = await repository.create(
+          }),
           buildCancelledPrn({
             prnNumber: `FBS-P3-${Date.now()}-${Math.random()}`
           })
@@ -519,7 +522,9 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('does not leak _id in returned items', async () => {
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-NID-${Date.now()}-${Math.random()}`
           })
@@ -536,7 +541,9 @@ export const testFindByStatusBehaviour = (it) => {
       })
 
       it('returns items with ids populated as strings', async () => {
-        const created = await repository.create(
+        const [created] = await seedPrns(
+          repository,
+          laggingStores,
           buildCancelledPrn({
             prnNumber: `FBS-ID-${Date.now()}-${Math.random()}`
           })

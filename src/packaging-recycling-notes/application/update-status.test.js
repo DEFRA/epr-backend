@@ -190,8 +190,11 @@ const seedRepositories = ({
   accreditation,
   withAccreditation = true
 } = {}) => {
+  const laggingStores = createLaggingStores()
   const prnRepository = createInMemoryPackagingRecyclingNotesRepository(
-    prns ?? (prn ? [prn] : [])
+    prns ?? (prn ? [prn] : []),
+    [],
+    laggingStores
   )(createMockLogger())
   const ledgerRepository = createInMemoryLedgerRepository(
     ledgerEvents ?? (balance ? [buildOpeningBalanceEvent(balance)] : [])
@@ -203,6 +206,7 @@ const seedRepositories = ({
     withAccreditation
   })
   return {
+    laggingStores,
     prnRepository,
     ledgerRepository,
     wasteBalanceService,
@@ -220,7 +224,13 @@ const buildSystemLogsRepository = () => ({
   findSummaryLogSubmitActors: vi.fn()
 })
 
-const callUpdate = (overrides) =>
+/**
+ * Makes the transition the overrides describe, leaving out the lagging stores
+ * the repositories were built with.
+ *
+ * @param {any} overrides
+ */
+const callUpdate = ({ laggingStores: _laggingStores, ...overrides }) =>
   updatePrnStatus({
     logger: createMockLogger(),
     id: PRN_ID,
@@ -419,6 +429,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(
         PRN_STATUS.AWAITING_AUTHORISATION
@@ -526,9 +537,17 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
       expect(reread?.prnNumber).toMatch(/^ER26\d{5}$/)
+
+      const issueEvent =
+        await repositories.ledgerRepository.findLatestInLedger(LEDGER)
+      expect(issueEvent?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
+      expect(issueEvent?.payload).toEqual(
+        expect.objectContaining({ prnNumber: reread?.prnNumber })
+      )
 
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         { amount: 925, availableAmount: 1000 }
@@ -556,6 +575,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
     })
@@ -645,6 +665,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
     })
@@ -716,6 +737,7 @@ describe('updatePrnStatus', () => {
         obligationYear: 2027
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.obligationYear).toBe(2027)
 
@@ -747,6 +769,7 @@ describe('updatePrnStatus', () => {
         updatedAt: explicitTimestamp
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.DISCARDED)
       expect(reread?.status.currentStatusAt).toEqual(explicitTimestamp)
@@ -800,6 +823,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.CANCELLED)
 
@@ -915,6 +939,7 @@ describe('updatePrnStatus', () => {
         expect.objectContaining({ err: notifyError })
       )
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.CANCELLED)
     })
@@ -959,6 +984,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.DELETED)
 
@@ -1532,6 +1558,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const reread = await repositories.prnRepository.findById(PRN_ID)
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.DELETED)
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
@@ -1673,6 +1700,7 @@ describe('updatePrnStatus', () => {
         newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
         actor: PRN_ACTOR.SIGNATORY
       })
+      await repositories.laggingStores.timePassesBetweenRequests()
 
       await callUpdate({
         ...repositories,
