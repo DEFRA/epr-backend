@@ -68,6 +68,22 @@ const exporterRegistrations = (organisations) =>
     .sort((a, b) => a.registrationNumber.localeCompare(b.registrationNumber))
 
 /**
+ * @param {ExporterRegistrationOf[]} exporters
+ * @param {string | undefined} registrationNumber - every exporter when left out
+ * @returns {ExporterRegistrationOf[]}
+ */
+const withRegistrationNumber = (exporters, registrationNumber) =>
+  registrationNumber === undefined
+    ? exporters
+    : exporters.filter(
+        (exporter) => exporter.registrationNumber === registrationNumber
+      )
+
+/** @param {string | undefined} registrationNumber */
+const filterNote = (registrationNumber) =>
+  registrationNumber === undefined ? '' : `, filtered to ${registrationNumber}`
+
+/**
  * `fn` applied to each item, with no more than `limit` calls pending at once,
  * the results in the order of the items. Once a call fails, no further call
  * starts.
@@ -203,12 +219,11 @@ export const adminRegistrationServiceOverseasSitesList = ({
       )
     }
 
-    const exporters = exporterRegistrations(
-      await organisationReadRepository.findAllInAllYears()
-    ).filter(
-      ({ registrationNumber }) =>
-        registrationNumberFilter === undefined ||
-        registrationNumber === registrationNumberFilter
+    const exporters = withRegistrationNumber(
+      exporterRegistrations(
+        await organisationReadRepository.findAllInAllYears()
+      ),
+      registrationNumberFilter
     )
 
     let applicationsByExporter
@@ -246,7 +261,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
     )
 
     logger.info({
-      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations${registrationNumberFilter === undefined ? '' : `, filtered to ${registrationNumberFilter}`}`,
+      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations${filterNote(registrationNumberFilter)}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.REQUEST_SUCCESS
