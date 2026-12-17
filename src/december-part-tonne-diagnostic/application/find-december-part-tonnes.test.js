@@ -1,0 +1,152 @@
+import { utcYearOf } from '#common/helpers/dates/year.js'
+import { add, toNumber } from '#common/helpers/decimal-utils.js'
+import {
+  toAccreditationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+import {
+  buildReadApprovedOrganisation,
+  createInMemoryOrganisationReadRepository
+} from '#organisation-read-model/test-support.js'
+import {
+  buildLedgerEvent,
+  createInMemoryLedgerRepository
+} from '#waste-balances/test-support.js'
+
+import { findDecemberPartTonnes } from './find-december-part-tonnes.js'
+
+/** @import { Organisation, ReprocessorRegistration } from '#organisation-read-model/index.js' */
+
+const YEAR_2026 = utcYearOf('2026-01-01')
+
+describe('findDecemberPartTonnes', () => {
+  /** @type {Organisation[]} */
+  let organisations
+  /** @type {ReturnType<ReturnType<typeof createInMemoryLedgerRepository>>} */
+  let ledgerRepository
+
+  beforeEach(() => {
+    organisations = []
+    ledgerRepository = createInMemoryLedgerRepository()()
+  })
+
+  const find = () =>
+    findDecemberPartTonnes({
+      organisationReadRepository:
+        createInMemoryOrganisationReadRepository(organisations)(),
+      ledgerRepository
+    })
+
+  /**
+   * An accredited input reprocessor whose latest 2026 ledger event closes on
+   * the given available balances.
+   *
+   * @param {{ nonDecember: number, december?: number, material?: ReprocessorRegistration['material'] }} balances
+   */
+  const accreditationWith = async ({ nonDecember, december, material }) => {
+    const organisation = buildReadApprovedOrganisation({
+      overrides: material ? { material } : {}
+    })
+    organisations.push(organisation)
+    const { organisationNumber } = organisation
+    const availableAmount = toNumber(add(nonDecember, december ?? 0))
+    await ledgerRepository.appendEvents([
+      buildLedgerEvent({
+        organisationNumber,
+        registrationNumber: toRegistrationNumber(`REG${organisationNumber}`),
+        accreditationNumber: toAccreditationNumber(`ACC${organisationNumber}`),
+        year: YEAR_2026,
+        closingBalance: {
+          amount: availableAmount,
+          availableAmount,
+          ...(december !== undefined && {
+            decemberAmount: december,
+            decemberAvailableAmount: december
+          })
+        }
+      })
+    ])
+    return organisation
+  }
+
+  it('counts an accreditation whose part-tonnes make a whole tonne between them', async () => {
+    const organisation = await accreditationWith({
+      nonDecember: 10.6,
+      december: 30.5
+    })
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toStrictEqual([
+      {
+        organisationNumber: organisation.organisationNumber,
+        registrationNumber: `REG${organisation.organisationNumber}`,
+        accreditationNumber: `ACC${organisation.organisationNumber}`,
+        material: 'glass_re_melt',
+        wasteProcessingType: 'reprocessor',
+        nonDecemberAvailable: 10.6,
+        decemberAvailable: 30.5,
+        affected: true
+      }
+    ])
+  })
+
+  it('does not count part-tonnes that fall short of a whole tonne', async () => {
+    await accreditationWith({ nonDecember: 0.3, december: 0.5 })
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toMatchObject([{ affected: false }])
+  })
+
+  it('counts part-tonnes that make exactly one tonne', async () => {
+    await accreditationWith({ nonDecember: 0.29, december: 0.71 })
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toMatchObject([{ affected: true }])
+  })
+
+  it('does not count a negative non-December balance', async () => {
+    await accreditationWith({ nonDecember: -0.2, december: 0.7 })
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toMatchObject([{ affected: false }])
+  })
+
+  it('leaves out an accreditation without a December balance', async () => {
+    await accreditationWith({ nonDecember: 0.6 })
+    await accreditationWith({ nonDecember: 0.6, december: 0 })
+
+    const { accreditations, materials } = await find()
+
+    expect(accreditations).toStrictEqual([])
+    expect(materials).toStrictEqual([])
+  })
+
+  it('leaves out an accreditation with no ledger events', async () => {
+    organisations.push(buildReadApprovedOrganisation())
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toStrictEqual([])
+  })
+
+  it('totals accreditations with a December balance and those affected by material', async () => {
+    await accreditationWith({ nonDecember: 0.6, december: 0.5 })
+    await accreditationWith({ nonDecember: 0.1, december: 0.5 })
+    await accreditationWith({
+      nonDecember: 2.9,
+      december: 1.1,
+      material: 'paper'
+    })
+
+    const { materials } = await find()
+
+    expect(materials).toStrictEqual([
+      { material: 'glass_re_melt', withDecemberBalance: 2, affected: 1 },
+      { material: 'paper', withDecemberBalance: 1, affected: 1 }
+    ])
+  })
+})

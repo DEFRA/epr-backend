@@ -12,6 +12,7 @@
     "#auth/*": "./src/common/helpers/auth/*",
     "#common/*": "./src/common/*",
     "#data/*": "./src/data/*",
+    "#december-part-tonne-diagnostic/*": "./src/december-part-tonne-diagnostic/*",
     "#domain/*": "./src/domain/*",
     "#feature-flags/*": "./src/feature-flags/*",
     "#forms-submission-data/*": "./src/forms-submission-data/*",
