@@ -227,6 +227,8 @@ jobs:
           - { leg: e2e-2, test-suite: e2e, shard: 2/3 }
           - { leg: e2e-3, test-suite: e2e, shard: 3/3 }
           - { leg: december, test-suite: e2e, december-scope: only }
+          - { leg: 2026-activities-open, test-suite: e2e, simulated-date: 2026-activities-open }
+          - { leg: 2026-activities-closed, test-suite: e2e, simulated-date: 2026-activities-closed }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -260,6 +262,7 @@ jobs:
           test-scope: all
           test-suite: ${{ matrix.test-suite }}
           shard: ${{ matrix.shard }}
+          simulated-date: ${{ matrix.simulated-date }}
 
       - name: Write journey test summary
         if: always()
