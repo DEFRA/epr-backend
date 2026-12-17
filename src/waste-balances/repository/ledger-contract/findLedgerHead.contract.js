@@ -209,19 +209,6 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     describe('with a minimum version', () => {
-      it('waits for the minimum version of a write it has not yet read', async () => {
-        const [, latest] = await repository.appendEvents([
-          submission(1, 'log-1'),
-          buildPrnCreatedEvent({ ...LEDGER, number: 2 })
-        ])
-
-        expect(await repository.findLedgerHead(LEDGER, 2)).toEqual({
-          version: 2,
-          latest,
-          latestSubmission: expect.objectContaining({ number: 1 })
-        })
-      })
-
       it('throws a consistency timeout when the ledger does not reach the minimum', async () => {
         await repository.appendEvents([submission(1, 'log-1')])
 

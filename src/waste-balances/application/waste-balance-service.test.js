@@ -138,7 +138,7 @@ describe('createWasteBalanceService', () => {
     })
   })
 
-  describe('a submission whose ledger read lags', () => {
+  describe('a submission after the first', () => {
     const firstLog = {
       summaryLogId: toSummaryLogFileId('log-A'),
       creditTotal: 150,

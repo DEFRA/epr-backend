@@ -63,11 +63,8 @@ describe('Waste balance stream (Exporter)', () => {
     await pollForValidation(server, summaryLogId)
   }
 
-  const submitAndPoll = async (env, summaryLogId) => {
-    const { status } = await submitAndWait(env, summaryLogId)
-    await env.server.laggingStores.settled()
-    return status
-  }
+  const submitAndPoll = async (env, summaryLogId) =>
+    (await submitAndWait(env, summaryLogId)).status
 
   const performSubmission = async (env, summaryLogId, fileId, uploadData) => {
     await uploadAndValidate(env, summaryLogId, fileId, uploadData)
@@ -103,6 +100,7 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
+    await env.server.laggingStores.settled()
     const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
       ?.latest
     if (!latest) {
@@ -131,10 +129,12 @@ describe('Waste balance stream (Exporter)', () => {
     const data = createUploadData([{ rowId: 2001, exportTonnage: 50 }])
 
     await performSubmission(env, 'log-a', 'file-a', data)
+    await env.server.laggingStores.settled()
     const afterFirst = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
       ?.latest
 
     await performSubmission(env, 'log-b', 'file-b', data)
+    await env.server.laggingStores.settled()
     const afterSecond = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
       ?.latest
 
@@ -186,6 +186,7 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
+    await env.server.laggingStores.settled()
     const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
       ?.latest
     if (!latest) {

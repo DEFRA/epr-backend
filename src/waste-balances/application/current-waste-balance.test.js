@@ -5,7 +5,8 @@ import { createInMemoryLedgerRepository } from '../repository/ledger-inmemory.js
 import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 import {
   buildLedgerEvent,
-  buildLedgerId
+  buildLedgerId,
+  seedLedgerEvents
 } from '../repository/ledger-test-helpers.js'
 import { currentWasteBalance } from './current-waste-balance.js'
 
@@ -35,8 +36,7 @@ const prnCreatedEvent = (number, amount, closingBalance) =>
 const ledgerHolding = async (events) => {
   const laggingStores = createLaggingStores()
   const repository = createInMemoryLedgerRepository([], laggingStores)()
-  await repository.appendEvents(events)
-  await laggingStores.settled()
+  await seedLedgerEvents(repository, laggingStores, events)
   return repository
 }
 

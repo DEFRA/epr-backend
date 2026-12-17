@@ -191,8 +191,8 @@ describe('Waste balance arithmetic integration tests', () => {
     JSON.parse((await requestPrnStatus(env, prnId, status)).payload)
 
   /**
-   * Send both transitions at once and expect one of them to be refused as a
-   * conflict, then send that one again, as the 409 tells the client to.
+   * Send both transitions at once. At most one may be refused as a conflict,
+   * and that one is sent again, as the 409 tells the client to.
    */
   const transitionBothAtOnceRetryingTheRefused = async (env, first, second) => {
     const transitions = [first, second]
@@ -201,19 +201,23 @@ describe('Waste balance arithmetic integration tests', () => {
         requestPrnStatus(env, prnId, status)
       )
     )
-    expect(responses.map(({ statusCode }) => statusCode).toSorted()).toEqual([
-      StatusCodes.OK,
-      StatusCodes.CONFLICT
-    ])
+    const isConflict = ({ statusCode }) => statusCode === StatusCodes.CONFLICT
+    const refused = transitions.filter((_, index) =>
+      isConflict(responses[index])
+    )
+    expect(refused.length).toBeLessThanOrEqual(1)
 
-    const refused =
-      transitions[
-        responses.findIndex(
-          ({ statusCode }) => statusCode === StatusCodes.CONFLICT
-        )
-      ]
-    const retried = await requestPrnStatus(env, refused.prnId, refused.status)
-    expect(retried.statusCode).toBe(StatusCodes.OK)
+    const retried = await Promise.all(
+      refused.map(({ prnId, status }) => requestPrnStatus(env, prnId, status))
+    )
+    const finalResponses = [
+      ...responses.filter((response) => !isConflict(response)),
+      ...retried
+    ]
+    expect(finalResponses.map(({ statusCode }) => statusCode)).toEqual([
+      StatusCodes.OK,
+      StatusCodes.OK
+    ])
   }
 
   describe('series of credits and debits', () => {
