@@ -1,6 +1,11 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 const NUMBERS = Object.freeze({
   organisationNumber: '500001',
@@ -18,13 +23,25 @@ const REGISTERED_ONLY_LEDGER_ID = Object.freeze(
 export const testNumbersBehaviour = (it) => {
   describe('numbers', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
-    beforeEach(async (/** @type {*} */ { ledgerRepository }) => {
-      repository = await ledgerRepository()
-    })
+    beforeEach(
+      async (
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
+        }
+      ) => {
+        repository = await ledgerRepository()
+        laggingStores = testLaggingStores
+      }
+    )
 
     it('stores the numbers it is given', async () => {
-      const [event] = await repository.appendEvents([buildLedgerEvent(NUMBERS)])
+      const [event] = await seedLedgerEvents(repository, laggingStores, [
+        buildLedgerEvent(NUMBERS)
+      ])
 
       expect(event).toMatchObject(NUMBERS)
       expect((await repository.findLedgerHead(NUMBERS))?.latest).toMatchObject(
@@ -41,6 +58,7 @@ export const testNumbersBehaviour = (it) => {
           accreditationId: 'acc-1'
         }
       ])
+      await laggingStores.settled()
       const stored = (await repository.findLedgerHead(NUMBERS))?.latest
 
       for (const written of [event, stored]) {
@@ -51,7 +69,7 @@ export const testNumbersBehaviour = (it) => {
     })
 
     it('stores a null accreditation number for a registered-only ledger', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({ ...REGISTERED_ONLY_LEDGER_ID })
       ])
 

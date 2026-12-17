@@ -1,3 +1,4 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
@@ -13,14 +14,18 @@ import { LedgerSequenceError, LedgerSlotConflictError } from '../ledger-port.js'
 export const testAppendEventsBehaviour = (it) => {
   describe('appendEvents', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -54,6 +59,7 @@ export const testAppendEventsBehaviour = (it) => {
       })
 
       const [appended] = await repository.appendEvents([event])
+      await laggingStores.settled()
       const [read] = await repository.findAllInLedger(buildLedgerId(ledger))
 
       expect(appended.payload).toEqual(event.payload)
@@ -270,6 +276,7 @@ export const testAppendEventsBehaviour = (it) => {
       ]
 
       await repository.appendEvents(events)
+      await laggingStores.settled()
 
       const latest = (
         await repository.findLedgerHead(

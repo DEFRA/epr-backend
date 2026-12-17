@@ -122,10 +122,11 @@ const startServer = async (
     ledgerNumbers = PRN_LEDGER_ID
   } = {}
 ) => {
-  ledgerRepository = createInMemoryLedgerRepository([
-    partialMock(openingBalanceEvent(ledgerIds, ledgerNumbers))
-  ])()
   const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(
+    [partialMock(openingBalanceEvent(ledgerIds, ledgerNumbers))],
+    laggingStores
+  )()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
     prn ? [prn] : [],
     [],

@@ -1,5 +1,7 @@
-import { CAUGHT_UP } from '#common/helpers/lagging-store.js'
-import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
+import {
+  createLaggingStores,
+  readSecondaryAtMinimumVersion
+} from '#common/helpers/lagging-store.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
 import {
   LEDGER_EVENT_KIND,
@@ -16,6 +18,8 @@ import { validateLedgerEventInsert } from './ledger-validation.js'
  * verification. Not durable, not concurrent-safe across processes.
  */
 
+/** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */
+
 /**
  * @typedef {import('./ledger-schema.js').LedgerEvent} LedgerEvent
  */
@@ -28,33 +32,36 @@ import { validateLedgerEventInsert } from './ledger-validation.js'
  * @typedef {import('./ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  */
 
+/** @typedef {LaggingStore<LedgerEvent[]>} Storage */
+
 /**
  * Migration PAE-1382: delete all events for a ledgerId.
  *
- * @param {LedgerEvent[]} storage
+ * @param {Storage} storage
  * @param {WasteBalanceLedgerId} ledgerId
  * @returns {number}
  */
-const doDeleteInLedger = (storage, ledgerId) => {
-  const before = storage.length
-  const remaining = storage.filter((event) => !isSameLedger(event, ledgerId))
-  storage.length = 0
-  storage.push(...remaining)
-  return before - remaining.length
-}
+const doDeleteInLedger = (storage, ledgerId) =>
+  storage.write((primary) => {
+    const before = primary.length
+    const remaining = primary.filter((event) => !isSameLedger(event, ledgerId))
+    primary.length = 0
+    primary.push(...remaining)
+    return before - remaining.length
+  })
 
 /**
  * One entry per ledger partition with a submitted summary log, carrying the
  * `summaryLogId` of its highest-numbered submission.
  *
- * @param {LedgerEvent[]} storage
+ * @param {Storage} storage
  * @returns {import('./ledger-port.js').LatestSubmittedSummaryLogPerLedger[]}
  */
 const doFindLatestSubmittedSummaryLogPerLedger = (storage) => {
   /** @type {Map<string, LedgerEvent>} */
   const latestByPartition = new Map()
 
-  for (const event of storage) {
+  for (const event of storage.secondary()) {
     if (event.kind !== LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED) {
       continue
     }
@@ -73,15 +80,25 @@ const doFindLatestSubmittedSummaryLogPerLedger = (storage) => {
 }
 
 /**
- * @param {LedgerEvent[]} storage
+ * The events of one ledger as the secondary holds them.
+ *
+ * @param {Storage} storage
+ * @param {WasteBalanceLedgerId} ledgerId
+ */
+const eventsInLedger = (storage, ledgerId) =>
+  storage.secondary().filter((event) => isSameLedger(event, ledgerId))
+
+/**
+ * @param {Storage} storage
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {number} [minimumVersion]
  * @returns {Promise<import('./ledger-port.js').LedgerHead | null>}
  */
 const doFindLedgerHead = async (storage, ledgerId, minimumVersion) => {
-  const head = await readAtMinimumVersion(
-    async () => {
-      const matches = storage.filter((event) => isSameLedger(event, ledgerId))
+  const head = await readSecondaryAtMinimumVersion(
+    storage,
+    () => {
+      const matches = eventsInLedger(storage, ledgerId)
       const latest = matches.at(-1)
 
       if (!latest) {
@@ -97,15 +114,14 @@ const doFindLedgerHead = async (storage, ledgerId, minimumVersion) => {
           ) ?? null
       }
     },
-    minimumVersion,
-    CAUGHT_UP
+    minimumVersion
   )
 
   return structuredClone(head)
 }
 
 /**
- * @param {LedgerEvent[]} storage
+ * @param {Storage} storage
  * @param {WasteBalanceLedgerId} ledgerId
  * @param {string} prnId
  * @param {number} afterNumber
@@ -119,11 +135,10 @@ const doFindEventsByPrnIdAfter = async (
   afterNumber,
   minimumNumber
 ) => {
-  const { matches } = await readAtMinimumVersion(
-    async () => {
-      const ledgerEvents = storage.filter((event) =>
-        isSameLedger(event, ledgerId)
-      )
+  const { matches } = await readSecondaryAtMinimumVersion(
+    storage,
+    () => {
+      const ledgerEvents = eventsInLedger(storage, ledgerId)
       return {
         version: ledgerEvents.at(-1)?.number ?? 0,
         matches: ledgerEvents
@@ -135,8 +150,7 @@ const doFindEventsByPrnIdAfter = async (
           .sort((a, b) => a.number - b.number)
       }
     },
-    minimumNumber,
-    CAUGHT_UP
+    minimumNumber
   )
 
   return structuredClone(matches)
@@ -144,9 +158,10 @@ const doFindEventsByPrnIdAfter = async (
 
 /**
  * Append a contiguous batch of events. Synchronous and validated up front, so
- * the whole batch applies or none of it does.
+ * the whole batch applies or none of it does. The batch is checked against the
+ * primary, as MongoDB's slot index checks it.
  *
- * @param {LedgerEvent[]} storage
+ * @param {Storage} storage
  * @param {LedgerEventInsert[]} events
  * @returns {LedgerEvent[]}
  */
@@ -156,7 +171,7 @@ const doAppendEvents = (storage, events) => {
   }
 
   const first = events[0]
-  const ledgerEvents = storage.filter((existing) =>
+  const ledgerEvents = storage.primary.filter((existing) =>
     isSameLedger(existing, first)
   )
   const currentMax =
@@ -180,19 +195,27 @@ const doAppendEvents = (storage, events) => {
     }
   }
 
-  return events.map((event) => {
-    const validated = validateLedgerEventInsert(event)
-    storage.push(validated)
-    return structuredClone(validated)
-  })
+  const validated = events.map(validateLedgerEventInsert)
+  storage.write((primary) => primary.push(...validated))
+  return structuredClone(validated)
 }
 
 /**
- * @param {Array<LedgerEvent>} [initialEvents]
+ * Create an in-memory ledger repository, whose reads lag every write as reads
+ * from a MongoDB secondary do. `initialEvents` can be read straight away.
+ *
+ * @param {Array<LedgerEvent>} [initialEvents] - kept as the store's primary,
+ *   which every write changes in place
+ * @param {LaggingStores} [laggingStores] - the test's lagging stores, which it
+ *   releases to let the reads catch up
  * @returns {import('./ledger-port.js').WasteBalanceLedgerRepositoryFactory}
  */
-export const createInMemoryLedgerRepository = (initialEvents = []) => {
-  const storage = initialEvents
+export const createInMemoryLedgerRepository = (
+  initialEvents = [],
+  laggingStores = createLaggingStores()
+) => {
+  /** @type {Storage} */
+  const storage = laggingStores.createStore(initialEvents)
 
   return () => ({
     /**
@@ -207,9 +230,7 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
      */
     findLatestInLedgers: async (ledgerIds) =>
       ledgerIds.flatMap((ledgerId) => {
-        const latest = storage.findLast((event) =>
-          isSameLedger(event, ledgerId)
-        )
+        const latest = eventsInLedger(storage, ledgerId).at(-1)
         return latest ? [structuredClone(latest)] : []
       }),
 
@@ -237,9 +258,9 @@ export const createInMemoryLedgerRepository = (initialEvents = []) => {
      * @param {WasteBalanceLedgerId} ledgerId
      */
     findAllInLedger: async (ledgerId) => {
-      const matches = storage
-        .filter((event) => isSameLedger(event, ledgerId))
-        .sort((a, b) => a.number - b.number)
+      const matches = eventsInLedger(storage, ledgerId).sort(
+        (a, b) => a.number - b.number
+      )
 
       return structuredClone(matches)
     },

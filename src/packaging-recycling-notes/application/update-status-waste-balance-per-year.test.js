@@ -100,7 +100,7 @@ const setup = async () => {
     laggingStores
   )(logger)
 
-  const ledgerRepository = createInMemoryLedgerRepository()()
+  const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
   for (const year of [2026, 2027]) {
     await ledgerRepository.appendEvents([
       buildLedgerEvent({
@@ -116,6 +116,7 @@ const setup = async () => {
       })
     ])
   }
+  await laggingStores.settled()
 
   const organisationReadRepository = readRepositoryHolding({
     ...ledgerIdOf(2026),
@@ -185,6 +186,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
           PRN_ACTOR.REPROCESSOR_EXPORTER
         )
 
+        await laggingStores.settled()
         expect(await balanceOf(year)).toEqual({
           amount: opening,
           availableAmount: opening - TONNAGE
@@ -194,6 +196,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
         await laggingStores.timePassesBetweenRequests()
         await moveTo(year, PRN_STATUS.AWAITING_ACCEPTANCE, PRN_ACTOR.SIGNATORY)
 
+        await laggingStores.settled()
         expect(await balanceOf(year)).toEqual({
           amount: opening - TONNAGE,
           availableAmount: opening - TONNAGE
@@ -230,7 +233,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
     })
 
     it('still raises a 2027 PRN and leaves 2026 alone', async () => {
-      const { moveTo, balanceOf } = await setup()
+      const { laggingStores, moveTo, balanceOf } = await setup()
 
       await moveTo(
         2027,
@@ -238,6 +241,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
         PRN_ACTOR.REPROCESSOR_EXPORTER
       )
 
+      await laggingStores.settled()
       expect(await balanceOf(2027)).toEqual({
         amount: 400,
         availableAmount: 400 - TONNAGE

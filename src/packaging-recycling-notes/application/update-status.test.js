@@ -197,7 +197,8 @@ const seedRepositories = ({
     laggingStores
   )(createMockLogger())
   const ledgerRepository = createInMemoryLedgerRepository(
-    ledgerEvents ?? (balance ? [buildOpeningBalanceEvent(balance)] : [])
+    ledgerEvents ?? (balance ? [buildOpeningBalanceEvent(balance)] : []),
+    laggingStores
   )()
   const wasteBalanceService = createWasteBalanceService(ledgerRepository)
   const organisationReadRepository = readRepositoryHolding({
@@ -337,6 +338,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(
         (await repositories.ledgerRepository.findLedgerHead(LEDGER))?.latest
       ).toMatchObject({
@@ -456,6 +458,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         { amount: 500, availableAmount: 0 }
       )
@@ -1041,6 +1044,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1119,6 +1123,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 925,
@@ -1189,6 +1194,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 1000, availableAmount: 900 })
       expect(balance?.decemberAvailableAmount).toBeUndefined()
@@ -1257,6 +1263,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1333,6 +1340,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1403,6 +1411,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       // The cancellation returns the full December capacity before it is re-drawn.
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
@@ -1421,6 +1430,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1485,6 +1495,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1533,6 +1544,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 1000, availableAmount: 1000 })
       expect(balance?.decemberAvailableAmount).toBeUndefined()
@@ -1637,6 +1649,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1713,6 +1726,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SERVICE_MAINTAINER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1770,6 +1784,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1819,6 +1834,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 900, availableAmount: 900 })
       expect(balance?.decemberAmount).toBeUndefined()
@@ -1873,6 +1889,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1944,6 +1961,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
       )?.latest
@@ -1984,6 +2002,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
       )?.latest
@@ -2028,6 +2047,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
       )?.latest

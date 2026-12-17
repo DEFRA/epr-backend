@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryLedgerRepository } from '../repository/ledger-inmemory.js'
 import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 import { LedgerSlotConflictError } from '../repository/ledger-port.js'
@@ -48,38 +49,15 @@ const committedEvents = (decision) => {
   return decision.events
 }
 
-/**
- * A ledger whose successive reads each reach a different secondary. Each read
- * takes the next number from `appliedByRead` and sees the events up to it.
- * Once those run out, a read sees every event.
- *
- * @param {import('../repository/ledger-port.js').LedgerEvent[]} committed
- * @param {number[]} appliedByRead
- * @returns {import('../repository/ledger-port.js').WasteBalanceLedgerRepository}
- */
-const ledgerReadFromSecondaries = (committed, appliedByRead) => {
-  const remaining = [...appliedByRead]
-
-  return new Proxy(createInMemoryLedgerRepository(committed)(), {
-    get: (ledger, property) => {
-      if (!String(property).startsWith('find')) {
-        return Reflect.get(ledger, property)
-      }
-      const applied = remaining.shift() ?? Infinity
-      const secondary = createInMemoryLedgerRepository(
-        committed.filter(({ number }) => number <= applied)
-      )()
-      return Reflect.get(secondary, property)
-    }
-  })
-}
-
 describe('createWasteBalanceService', () => {
   let ledgerRepository
   let service
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
-    ledgerRepository = createInMemoryLedgerRepository()()
+    laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     service = createWasteBalanceService(ledgerRepository)
   })
 
@@ -115,6 +93,7 @@ describe('createWasteBalanceService', () => {
         { summaryLogId: 'log-A', creditTotal: 150 },
         createdBy
       )
+      await laggingStores.timePassesBetweenRequests()
 
       const [event] = await service.commitSummaryLogSubmittedEvent(
         ledgerId,
@@ -153,15 +132,13 @@ describe('createWasteBalanceService', () => {
       expect(rejected).toHaveLength(1)
       expect(rejected[0].reason).toBeInstanceOf(LedgerSlotConflictError)
 
+      await laggingStores.settled()
       const all = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })
   })
 
-  describe('a submission whose ledger reads reach different points', () => {
-    /** @type {import('../repository/ledger-port.js').LedgerEvent[]} */
-    let committed
-
+  describe('a submission whose ledger read lags', () => {
     const firstLog = {
       summaryLogId: toSummaryLogFileId('log-A'),
       creditTotal: 150,
@@ -173,26 +150,25 @@ describe('createWasteBalanceService', () => {
       decemberCreditTotal: 80
     }
 
-    /**
-     * @param {typeof firstLog} submission
-     * @param {number[]} appliedByRead
-     */
-    const submit = (submission, appliedByRead) =>
-      createWasteBalanceService(
-        ledgerReadFromSecondaries(committed, appliedByRead)
-      ).commitSummaryLogSubmittedEvent(ledgerId, submission, createdBy)
+    /** @param {typeof firstLog} submission */
+    const submit = (submission) =>
+      service.commitSummaryLogSubmittedEvent(ledgerId, submission, createdBy)
 
-    const closingBalance = () => committed.at(-1)?.closingBalance
+    const closingBalance = async () => {
+      await laggingStores.settled()
+      return (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+        .closingBalance
+    }
 
     beforeEach(async () => {
-      committed = []
-      await submit(firstLog, [])
+      await submit(firstLog)
     })
 
-    it('credits only what a second submission adds', async () => {
-      await submit(secondLog, [1, 0])
+    it('credits only what a second submission adds, once it reads the first', async () => {
+      await laggingStores.timePassesBetweenRequests()
+      await submit(secondLog)
 
-      expect(closingBalance()).toEqual({
+      expect(await closingBalance()).toEqual({
         amount: 200,
         availableAmount: 200,
         decemberAmount: 80,
@@ -200,10 +176,11 @@ describe('createWasteBalanceService', () => {
       })
     })
 
-    it('credits a redelivered submission once', async () => {
-      await submit(firstLog, [1, 0])
+    it('credits a redelivered submission once, once it reads the first delivery', async () => {
+      await laggingStores.timePassesBetweenRequests()
+      await submit(firstLog)
 
-      expect(closingBalance()).toEqual({
+      expect(await closingBalance()).toEqual({
         amount: 150,
         availableAmount: 150,
         decemberAmount: 50,
@@ -212,13 +189,14 @@ describe('createWasteBalanceService', () => {
     })
 
     it('refuses a redelivered submission that reads none of the ledger, and credits it once when it is delivered again', async () => {
-      await expect(submit(firstLog, [0, 0])).rejects.toBeInstanceOf(
+      await expect(submit(firstLog)).rejects.toBeInstanceOf(
         LedgerSlotConflictError
       )
 
-      await submit(firstLog, [])
+      await laggingStores.timePassesBetweenRequests()
+      await submit(firstLog)
 
-      expect(closingBalance()).toEqual({
+      expect(await closingBalance()).toEqual({
         amount: 150,
         availableAmount: 150,
         decemberAmount: 50,
@@ -228,12 +206,14 @@ describe('createWasteBalanceService', () => {
   })
 
   describe('a balance read for update', () => {
-    const seedLedger = (creditTotal = 1000) =>
-      service.commitSummaryLogSubmittedEvent(
+    const seedLedger = async (creditTotal = 1000) => {
+      await service.commitSummaryLogSubmittedEvent(
         ledgerId,
         { summaryLogId: 'seed', creditTotal },
         createdBy
       )
+      await laggingStores.settled()
+    }
 
     /**
      * Fold the ledger and run one of the pure deciders against the balance,
@@ -364,6 +344,7 @@ describe('createWasteBalanceService', () => {
     it('cancelPrnCreation commits a credit of the available balance', async () => {
       await seedLedger()
       await runCommand(decideCreatePrn, { prnId: 'prn-1', amount: 100 })
+      await laggingStores.timePassesBetweenRequests()
 
       const result = await runCommand(decideCancelPrnCreation, {
         prnId: 'prn-1',
@@ -386,6 +367,7 @@ describe('createWasteBalanceService', () => {
         amount: 100,
         prnNumber: 'ER2600001'
       })
+      await laggingStores.timePassesBetweenRequests()
 
       const result = await runCommand(decideCancelIssuedPrn, {
         prnId: 'prn-1',
@@ -440,6 +422,7 @@ describe('createWasteBalanceService', () => {
 
       // A competing writer lands after that read and before the command runs.
       await runCommand(decideCreatePrn, { prnId: 'prn-2', amount: 10 })
+      await laggingStores.timePassesBetweenRequests()
 
       const payload = { prnId: 'prn-1', amount: 10 }
       const { balance, append } = await service.readBalanceForUpdate(
@@ -449,6 +432,7 @@ describe('createWasteBalanceService', () => {
       await append(committedEvents(decideCreatePrn(balance, payload)))
 
       expect(balance.availableAmount).toBe(990)
+      await laggingStores.settled()
       expect(await service.currentBalance(ledgerId)).toMatchObject({
         availableAmount: 980
       })
@@ -483,6 +467,7 @@ describe('createWasteBalanceService', () => {
         isBoom: true,
         output: { statusCode: 500 }
       })
+      await laggingStores.settled()
       expect(await ledgerRepository.findAllInLedger(ledgerId)).toHaveLength(2)
     })
 
@@ -510,6 +495,7 @@ describe('createWasteBalanceService', () => {
         { summaryLogId: 'seed', creditTotal: 1000, decemberCreditTotal: 250 },
         createdBy
       )
+      await laggingStores.settled()
       expect(await service.currentBalance(ledgerId)).toMatchObject({
         amount: 1000,
         decemberAmount: 250,
@@ -527,6 +513,7 @@ describe('createWasteBalanceService', () => {
         decemberAmount: 250,
         decemberAvailableAmount: 250
       })
+      await laggingStores.timePassesBetweenRequests()
 
       const issued = await runCommand(decideIssuePrn, {
         prnId: 'prn-2',
@@ -538,6 +525,7 @@ describe('createWasteBalanceService', () => {
         decemberAmount: 250,
         decemberAvailableAmount: 250
       })
+      await laggingStores.timePassesBetweenRequests()
 
       const cancelled = await runCommand(decideCancelPrnCreation, {
         prnId: 'prn-1',
@@ -549,6 +537,7 @@ describe('createWasteBalanceService', () => {
       })
 
       // After all the PRN activity the resolved balance still surfaces December.
+      await laggingStores.settled()
       expect(await service.currentBalance(ledgerId)).toMatchObject({
         decemberAmount: 250,
         decemberAvailableAmount: 250
@@ -578,6 +567,7 @@ describe('createWasteBalanceService', () => {
           payload: { prnId: 'prn-1', amount: 10, prnNumber: 'ER2600001' }
         })
       ])
+      await laggingStores.settled()
 
       const events = await service.prnCatchupEvents({
         ...catchupParams,
@@ -601,12 +591,14 @@ describe('createWasteBalanceService', () => {
         { summaryLogId: 'log-A', creditTotal: 150 },
         createdBy
       )
+      await laggingStores.timePassesBetweenRequests()
       const payload = { prnId: 'prn-1', amount: 40 }
       const { balance: folded, append } = await service.readBalanceForUpdate(
         ledgerId,
         createdBy
       )
       await append(committedEvents(decideCreatePrn(folded, payload)))
+      await laggingStores.settled()
 
       const balance = await service.currentBalance(ledgerId)
 

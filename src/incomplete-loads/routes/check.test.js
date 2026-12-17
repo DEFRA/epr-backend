@@ -132,13 +132,15 @@ describe('GET the incomplete loads check', () => {
    *
    * @param {WasteBalanceLedgerId} ledgerId
    */
-  const submit = (ledgerId) =>
-    server.app.ledgerRepository.appendEvents([
+  const submit = async (ledgerId) => {
+    await server.app.ledgerRepository.appendEvents([
       buildLedgerEvent({
         ...ledgerId,
         payload: { summaryLogId: toSummaryLogFileId('log-1'), creditTotal: 0 }
       })
     ])
+    await server.laggingStores.settled()
+  }
 
   /**
    * @param {string} url

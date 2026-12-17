@@ -55,8 +55,8 @@ describe('performUpdateViaLedger', () => {
   let commitSummaryLogSubmittedEvent
 
   beforeEach(async () => {
-    ledgerRepository = createInMemoryLedgerRepository()()
     laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     systemLogsRepository =
       createInMemorySystemLogsRepository(laggingStores)(logger)
     commitSummaryLogSubmittedEvent = createWasteBalanceService(
@@ -85,6 +85,7 @@ describe('performUpdateViaLedger', () => {
     it('appends a single summary-log-submitted event with its creditTotal', async () => {
       await submit('log-A', 150)
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(1)
       expect(latest).toMatchObject(numbers)
@@ -103,8 +104,10 @@ describe('performUpdateViaLedger', () => {
   describe('subsequent submission', () => {
     it('computes delta from previous creditTotal', async () => {
       await submit('log-A', 150)
+      await laggingStores.timePassesBetweenRequests()
       await submit('log-B', 200)
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(2)
       expect(latest.payload).toEqual({
@@ -122,9 +125,9 @@ describe('performUpdateViaLedger', () => {
     it('inserts one system-log entry covering the submission', async () => {
       await submit('log-A', 150)
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
 
-      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(1)
       const [entry] = systemLogs
@@ -164,11 +167,11 @@ describe('performUpdateViaLedger', () => {
         dependencies: {}
       })
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.number).toBe(1)
       expect(latest.payload.creditTotal).toBe(100)
 
-      await laggingStores.settled()
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(0)
     })
@@ -178,6 +181,7 @@ describe('performUpdateViaLedger', () => {
     it('stamps createdBy with the submitter id, name and email', async () => {
       await submit('log-A', 50)
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.createdBy).toEqual({
         id: user.id,
@@ -196,6 +200,7 @@ describe('performUpdateViaLedger', () => {
         }
       })
 
+      await laggingStores.settled()
       const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
       expect(latest.createdBy).toEqual({
         id: 'user-2',
@@ -217,6 +222,7 @@ describe('performUpdateViaLedger', () => {
       expect(rejected).toHaveLength(1)
       expect(rejected[0].reason).toBeInstanceOf(LedgerSlotConflictError)
 
+      await laggingStores.settled()
       const all = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })

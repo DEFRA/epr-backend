@@ -1,8 +1,13 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { toYear } from '#common/helpers/dates/year.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 const YEAR_2026 = toYear(2026)
 const YEAR_2027 = toYear(2027)
@@ -22,17 +27,27 @@ const ACCREDITED = buildLedgerId({ year: YEAR_2026 })
 export const testYearBehaviour = (it) => {
   describe('year', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
-    beforeEach(async (/** @type {*} */ { ledgerRepository }) => {
-      repository = await ledgerRepository()
-    })
+    beforeEach(
+      async (
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
+        }
+      ) => {
+        repository = await ledgerRepository()
+        laggingStores = testLaggingStores
+      }
+    )
 
     describe('a registered-only ledger', () => {
       it('starts each year at slot 1', async () => {
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({ ...REGISTERED_ONLY[2026], number: 1 })
         ])
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({ ...REGISTERED_ONLY[2027], number: 1 })
         ])
 
@@ -49,14 +64,14 @@ export const testYearBehaviour = (it) => {
       })
 
       it("keeps each year's balance apart", async () => {
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({
             ...REGISTERED_ONLY[2026],
             payload: { summaryLogId: 'log-2026', creditTotal: 100 },
             closingBalance: { amount: 100, availableAmount: 100 }
           })
         ])
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({
             ...REGISTERED_ONLY[2027],
             payload: { summaryLogId: 'log-2027', creditTotal: 30 },
@@ -81,13 +96,13 @@ export const testYearBehaviour = (it) => {
       })
 
       it('reports the latest submitted summary log of each year', async () => {
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({
             ...REGISTERED_ONLY[2026],
             payload: { summaryLogId: 'log-2026', creditTotal: 100 }
           })
         ])
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({
             ...REGISTERED_ONLY[2027],
             payload: { summaryLogId: 'log-2027', creditTotal: 30 }
@@ -105,10 +120,10 @@ export const testYearBehaviour = (it) => {
       })
 
       it("deletes one year's events and leaves the other's", async () => {
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({ ...REGISTERED_ONLY[2026] })
         ])
-        await repository.appendEvents([
+        await seedLedgerEvents(repository, laggingStores, [
           buildLedgerEvent({ ...REGISTERED_ONLY[2027] })
         ])
 

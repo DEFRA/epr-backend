@@ -164,6 +164,7 @@ describe('PRN transition actor on the waste-balance stream', () => {
     })
     expect(response.statusCode).toBe(200)
 
+    await env.server.laggingStores.settled()
     const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
       ?.latest
     assert(latest)

@@ -108,9 +108,10 @@ const SEED_BALANCE = { amount: 500, availableAmount: 500 }
  * Passing `null` leaves the ledger absent, which the commands reject as
  * `NO_LEDGER`.
  *
+ * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
  * @param {{ amount: number, availableAmount: number } | null} [closingBalance]
  */
-const seedStream = (closingBalance = SEED_BALANCE) =>
+const seedStream = (laggingStores, closingBalance = SEED_BALANCE) =>
   createInMemoryLedgerRepository(
     closingBalance
       ? [
@@ -127,7 +128,8 @@ const seedStream = (closingBalance = SEED_BALANCE) =>
             })
           )
         ]
-      : []
+      : [],
+    laggingStores
   )()
 
 const createMockPrn = (overrides = {}) => ({
@@ -198,8 +200,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     beforeEach(async () => {
       vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
       organisationReadRepository = await organisationReadRepositoryWith()
-      ledgerRepository = seedStream()
       laggingStores = createLaggingStores()
+      ledgerRepository = seedStream(laggingStores)
       packagingRecyclingNotesRepository =
         createInMemoryPackagingRecyclingNotesRepository(
           [mockPrn],
@@ -605,6 +607,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           payload: { status: PRN_STATUS.AWAITING_AUTHORISATION }
         })
 
+        await laggingStores.settled()
         const events = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
         expect(events.at(-1)?.createdBy).toEqual(
@@ -629,6 +632,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           payload: { status: PRN_STATUS.AWAITING_AUTHORISATION }
         })
 
+        await laggingStores.settled()
         const events = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events.at(-1)?.createdBy).toEqual(
           expect.objectContaining({ id: 'unknown', name: 'unknown' })
@@ -958,7 +962,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       it('returns 400 when the accreditation has no waste balance ledger', async () => {
-        ledgerRepository = seedStream(null)
+        ledgerRepository = seedStream(laggingStores, null)
         packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
           createMockPrn()
         )
@@ -1031,6 +1035,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
 
         expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+        await laggingStores.settled()
         const events = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events).toHaveLength(1)
         expect(events[0]?.kind).toBe(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED)
@@ -1095,6 +1100,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           'No transition exists from discarded to draft'
         )
 
+        await laggingStores.settled()
         const events = await ledgerEvents()
         expect(events).toHaveLength(1)
         expect(events[0]?.kind).toBe(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED)
@@ -1107,6 +1113,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         const deleted = await transitionTo(PRN_STATUS.DELETED)
         expect(deleted.statusCode).toBe(StatusCodes.OK)
         expect(deleted.body.status.current).toBe(PRN_STATUS.DELETED)
+        await laggingStores.settled()
         const cancelled = (await ledgerEvents()).at(-1)
         expect(cancelled?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED)
         expect(cancelled?.payload).toEqual(
@@ -1205,44 +1212,47 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           )(createMockLogger())
         const ledgerId = LEDGER
         const issuance = { prnId, amount: 100 }
-        ledgerRepository = createInMemoryLedgerRepository([
-          partialMock(
-            buildLedgerEvent({
-              ...ledgerId,
-              payload: { summaryLogId: 'log-1', creditTotal: 500 },
-              closingBalance: SEED_BALANCE
-            })
-          ),
-          partialMock(
-            buildPrnCreatedEvent({
-              ...ledgerId,
-              number: 2,
-              payload: issuance,
-              openingBalance: SEED_BALANCE,
-              closingBalance: { amount: 500, availableAmount: 400 }
-            })
-          ),
-          partialMock(
-            buildPrnIssuedEvent({
-              ...ledgerId,
-              number: 3,
-              payload: issuance,
-              openingBalance: { amount: 500, availableAmount: 400 },
-              closingBalance: { amount: 400, availableAmount: 400 }
-            })
-          ),
-          partialMock(
-            buildPrnRejectedEvent({
-              ...ledgerId,
-              number: 4,
-              payload: issuance,
-              openingBalance: { amount: 400, availableAmount: 400 },
-              closingBalance: { amount: 400, availableAmount: 400 },
-              createdAt: rejected.at,
-              createdBy: rejected.by
-            })
-          )
-        ])()
+        ledgerRepository = createInMemoryLedgerRepository(
+          [
+            partialMock(
+              buildLedgerEvent({
+                ...ledgerId,
+                payload: { summaryLogId: 'log-1', creditTotal: 500 },
+                closingBalance: SEED_BALANCE
+              })
+            ),
+            partialMock(
+              buildPrnCreatedEvent({
+                ...ledgerId,
+                number: 2,
+                payload: issuance,
+                openingBalance: SEED_BALANCE,
+                closingBalance: { amount: 500, availableAmount: 400 }
+              })
+            ),
+            partialMock(
+              buildPrnIssuedEvent({
+                ...ledgerId,
+                number: 3,
+                payload: issuance,
+                openingBalance: { amount: 500, availableAmount: 400 },
+                closingBalance: { amount: 400, availableAmount: 400 }
+              })
+            ),
+            partialMock(
+              buildPrnRejectedEvent({
+                ...ledgerId,
+                number: 4,
+                payload: issuance,
+                openingBalance: { amount: 400, availableAmount: 400 },
+                closingBalance: { amount: 400, availableAmount: 400 },
+                createdAt: rejected.at,
+                createdBy: rejected.by
+              })
+            )
+          ],
+          laggingStores
+        )()
 
         const { statusCode } = await transitionTo(PRN_STATUS.CANCELLED)
 

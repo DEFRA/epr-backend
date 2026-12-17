@@ -14,6 +14,7 @@ import {
 } from '#packaging-recycling-notes/domain/model.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
   buildLedgerEvent,
@@ -142,8 +143,10 @@ let ledgerRepository
  * @param {LedgerEvent[]} params.events
  */
 const startServer = async ({ currentStatus, events }) => {
-  ledgerRepository = createInMemoryLedgerRepository(events)()
+  const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(events, laggingStores)()
   server = await createTestServer({
+    laggingStores,
     config: {
       packagingRecyclingNotesExternalApi: {
         clientId: externalApiClientId,
@@ -152,9 +155,11 @@ const startServer = async ({ currentStatus, events }) => {
     },
     repositories: {
       packagingRecyclingNotesRepository:
-        createInMemoryPackagingRecyclingNotesRepository([
-          buildPrn(currentStatus)
-        ]),
+        createInMemoryPackagingRecyclingNotesRepository(
+          [buildPrn(currentStatus)],
+          [],
+          laggingStores
+        ),
       ledgerRepository: () => ledgerRepository,
       organisationAdministrationRepository
     }
@@ -208,6 +213,7 @@ describe('external PRN transition read-side fold', () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+    await server.laggingStores.settled()
 
     const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
     expect(latest.kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)

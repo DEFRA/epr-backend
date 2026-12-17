@@ -131,16 +131,18 @@ const SUMMARY_LOG_ID = toSummaryLogFileId('log-1')
 /**
  * Records a submission of a summary log, with no rows, to a stream's ledger.
  *
- * @param {{ app: { ledgerRepository: { appendEvents: Function } } }} server
+ * @param {{ app: { ledgerRepository: { appendEvents: Function } }, laggingStores: LaggingStores }} server
  * @param {WasteBalanceLedgerId} ledgerId
  */
-const submitTo = (server, ledgerId) =>
-  server.app.ledgerRepository.appendEvents([
+const submitTo = async (server, ledgerId) => {
+  await server.app.ledgerRepository.appendEvents([
     buildLedgerEvent({
       ...ledgerId,
       payload: { summaryLogId: SUMMARY_LOG_ID, creditTotal: 0 }
     })
   ])
+  await server.laggingStores.settled()
+}
 
 /**
  * Records a submission of a summary log holding one load with nothing filled

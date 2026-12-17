@@ -1,3 +1,4 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { errorCodes } from '#common/enums/error-codes.js'
@@ -7,7 +8,8 @@ import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 import {
   buildLedgerEvent,
   buildLedgerId,
-  buildPrnCreatedEvent
+  buildPrnCreatedEvent,
+  seedLedgerEvents
 } from '../ledger-test-helpers.js'
 
 const LEDGER = buildLedgerId({
@@ -34,14 +36,18 @@ export const testFindLedgerHeadBehaviour = (it) => {
   describe('findLedgerHead', () => {
     /** @type {import('../ledger-port.js').WasteBalanceLedgerRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -50,12 +56,16 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('returns the latest event, its number as the version, and the latest submission before it', async () => {
-      const [, latestSubmission, , latest] = await repository.appendEvents([
-        submission(1, 'log-1'),
-        submission(2, 'log-2'),
-        buildPrnCreatedEvent({ ...LEDGER, number: 3 }),
-        buildPrnCreatedEvent({ ...LEDGER, number: 4 })
-      ])
+      const [, latestSubmission, , latest] = await seedLedgerEvents(
+        repository,
+        laggingStores,
+        [
+          submission(1, 'log-1'),
+          submission(2, 'log-2'),
+          buildPrnCreatedEvent({ ...LEDGER, number: 3 }),
+          buildPrnCreatedEvent({ ...LEDGER, number: 4 })
+        ]
+      )
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 4,
@@ -65,12 +75,16 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('returns the latest submission when other kinds of event come between submissions', async () => {
-      const [, , latestSubmission, latest] = await repository.appendEvents([
-        submission(1, 'log-1'),
-        buildPrnCreatedEvent({ ...LEDGER, number: 2 }),
-        submission(3, 'log-3'),
-        buildPrnCreatedEvent({ ...LEDGER, number: 4 })
-      ])
+      const [, , latestSubmission, latest] = await seedLedgerEvents(
+        repository,
+        laggingStores,
+        [
+          submission(1, 'log-1'),
+          buildPrnCreatedEvent({ ...LEDGER, number: 2 }),
+          submission(3, 'log-3'),
+          buildPrnCreatedEvent({ ...LEDGER, number: 4 })
+        ]
+      )
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 4,
@@ -80,7 +94,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('returns one event as both when the latest event is a submission', async () => {
-      const [, latest] = await repository.appendEvents([
+      const [, latest] = await seedLedgerEvents(repository, laggingStores, [
         submission(1, 'log-1'),
         submission(2, 'log-2')
       ])
@@ -93,7 +107,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('returns no submission when the ledger has none', async () => {
-      const [latest] = await repository.appendEvents([
+      const [latest] = await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({ ...LEDGER, number: 1 })
       ])
 
@@ -105,7 +119,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('reads no event from another ledger', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         submission(1, 'log-1'),
         submission(2, 'log-2')
       ])
@@ -113,7 +127,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
         registrationNumber: 'REG-other',
         accreditationNumber: 'ACC-other'
       })
-      const [latest] = await repository.appendEvents([
+      const [latest] = await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({ ...otherLedger, number: 1 })
       ])
 
@@ -133,14 +147,19 @@ export const testFindLedgerHeadBehaviour = (it) => {
         registrationNumber: 'REG-null-test',
         accreditationNumber: 'ACC-non-null'
       })
-      const [registeredOnlySubmission] = await repository.appendEvents([
-        submission(1, 'log-registered-only', registeredOnly)
-      ])
-      const [accreditedSubmission, accreditedLatest] =
-        await repository.appendEvents([
+      const [registeredOnlySubmission] = await seedLedgerEvents(
+        repository,
+        laggingStores,
+        [submission(1, 'log-registered-only', registeredOnly)]
+      )
+      const [accreditedSubmission, accreditedLatest] = await seedLedgerEvents(
+        repository,
+        laggingStores,
+        [
           submission(1, 'log-accredited', accredited),
           buildPrnCreatedEvent({ ...accredited, number: 2 })
-        ])
+        ]
+      )
 
       expect(await repository.findLedgerHead(registeredOnly)).toEqual({
         version: 1,
@@ -155,7 +174,9 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('does not read a ledger named under a different organisation', async () => {
-      await repository.appendEvents([submission(1, 'log-1')])
+      await seedLedgerEvents(repository, laggingStores, [
+        submission(1, 'log-1')
+      ])
 
       expect(
         await repository.findLedgerHead({
@@ -166,7 +187,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     it('round-trips high-precision amounts exactly', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           ...LEDGER,
           number: 1,
@@ -188,7 +209,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
     })
 
     describe('with a minimum version', () => {
-      it('returns the head once the ledger has reached the minimum', async () => {
+      it('waits for the minimum version of a write it has not yet read', async () => {
         const [, latest] = await repository.appendEvents([
           submission(1, 'log-1'),
           buildPrnCreatedEvent({ ...LEDGER, number: 2 })

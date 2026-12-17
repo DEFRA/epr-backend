@@ -93,10 +93,11 @@ let packagingRecyclingNotesRepository
  * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote | null} prn
  */
 const startServer = async (prn) => {
-  ledgerRepository = createInMemoryLedgerRepository([
-    partialMock(openingBalanceEvent())
-  ])()
   const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(
+    [partialMock(openingBalanceEvent())],
+    laggingStores
+  )()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
     prn ? [prn] : [],
     [],

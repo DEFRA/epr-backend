@@ -1,34 +1,42 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
-
-/**
- * @typedef {object} LedgerContractContext
- * @property {import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory} ledgerRepository
- */
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 export const testDeleteAllInLedgerBehaviour = (it) => {
   describe('deleteAllInLedger (@migration PAE-1382)', () => {
     /** @type {import('../ledger-port.js').WasteBalanceLedgerRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
-      async (/** @type {LedgerContractContext} */ { ledgerRepository }) => {
+      async (
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
+        }
+      ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
     it('deletes all events for the given ledgerId and returns the count', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-del',
           accreditationNumber: 'ACC-del',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-del',
           accreditationNumber: 'ACC-del',
@@ -45,6 +53,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(2)
+      await laggingStores.settled()
 
       expect(
         await repository.findLedgerHead(
@@ -68,14 +77,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
     })
 
     it('does not affect events in other ledgers', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-keep',
           accreditationNumber: 'ACC-keep',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-remove',
           accreditationNumber: 'ACC-remove',
@@ -104,7 +113,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
     })
 
     it('deletes nothing from a ledger named under a different organisation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-owned',
           accreditationNumber: 'ACC-owned',
@@ -134,14 +143,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
     })
 
     it("deletes one accreditation's ledgerId without touching the same registration's registered-only ledger", async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-shared',
           accreditationNumber: 'ACC-1',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-shared',
           accreditationNumber: null,
@@ -159,6 +168,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(1)
+      await laggingStores.settled()
 
       expect(
         await repository.findLedgerHead(

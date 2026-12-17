@@ -7,6 +7,19 @@ import { testFindLatestSubmittedSummaryLogPerLedgerBehaviour } from './ledger-co
 import { testDeleteAllInLedgerBehaviour } from './ledger-contract/deleteAllInLedger.contract.js'
 import { testNumbersBehaviour } from './ledger-contract/numbers.contract.js'
 import { testYearBehaviour } from './ledger-contract/year.contract.js'
+import { testWriteReadableAtItsVersion } from '#common/helpers/polling/write-readable-at-its-version.contract.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  buildPrnCreatedEvent
+} from './ledger-test-helpers.js'
+
+/** @import { LedgerContractContext } from './ledger-test-helpers.js' */
+
+const VERSIONED_LEDGER = buildLedgerId({
+  registrationNumber: 'REG-versioned',
+  accreditationNumber: 'ACC-versioned'
+})
 
 export const testLedgerRepositoryContract = (it) => {
   testAppendEventsBehaviour(it)
@@ -18,4 +31,25 @@ export const testLedgerRepositoryContract = (it) => {
   testDeleteAllInLedgerBehaviour(it)
   testNumbersBehaviour(it)
   testYearBehaviour(it)
+  testWriteReadableAtItsVersion(
+    it,
+    async (/** @type {LedgerContractContext} */ { ledgerRepository }, use) => {
+      const repository = await ledgerRepository()
+      const [submission, latest] = await repository.appendEvents([
+        buildLedgerEvent({ ...VERSIONED_LEDGER, number: 1 }),
+        buildPrnCreatedEvent({ ...VERSIONED_LEDGER, number: 2 })
+      ])
+
+      const written = {
+        version: latest.number,
+        latest,
+        latestSubmission: submission
+      }
+      await use({
+        written,
+        readAt: (minimumVersion) =>
+          repository.findLedgerHead(VERSIONED_LEDGER, minimumVersion)
+      })
+    }
+  )
 }

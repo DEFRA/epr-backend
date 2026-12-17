@@ -157,10 +157,11 @@ const startServer = async (
     cancellationEnabled = true
   } = {}
 ) => {
-  ledgerRepository = createInMemoryLedgerRepository(
-    closingBalance ? [partialMock(openingBalanceEvent(closingBalance))] : []
-  )()
   const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(
+    closingBalance ? [partialMock(openingBalanceEvent(closingBalance))] : [],
+    laggingStores
+  )()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
     prn ? [prn] : [],
     [],
@@ -454,6 +455,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
         })
       )
     ])
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -692,6 +694,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       ...asServiceMaintainerWrite()
     })
     expect(first.statusCode).toBe(StatusCodes.OK)
+    await server.laggingStores.timePassesBetweenRequests()
 
     const second = await server.inject({
       method: 'POST',
@@ -699,6 +702,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       ...asServiceMaintainerWrite()
     })
     expect(second.statusCode).toBe(StatusCodes.CONFLICT)
+    await server.laggingStores.settled()
 
     const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
