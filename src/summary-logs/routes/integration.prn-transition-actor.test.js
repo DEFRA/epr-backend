@@ -98,6 +98,7 @@ const submitCredit = async (env, tonnage) => {
 const createPrn = async (env, tonnage) => {
   const { server } = env
 
+  await server.laggingStores.timePassesBetweenRequests()
   const response = await server.inject({
     method: 'POST',
     url: `${accreditationUrl}/packaging-recycling-notes`,
@@ -123,6 +124,7 @@ const createPrn = async (env, tonnage) => {
 const raiseAs = async (env, prnId, credentials) => {
   const { server } = env
 
+  await server.laggingStores.timePassesBetweenRequests()
   return server.inject({
     method: 'POST',
     url: `${accreditationUrl}/packaging-recycling-notes/${prnId}/status`,

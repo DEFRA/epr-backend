@@ -11,12 +11,18 @@ import {
 export const testUpdateStatusBehaviour = (it) => {
   describe('updateStatus', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ prnRepository: PrnRepository }} */ { prnRepository }
+        /** @type {{ prnRepository: PrnRepository, laggingStores: { settled: () => Promise<void> } }} */ {
+          prnRepository,
+          laggingStores: testLaggingStores
+        }
       ) => {
         repository = prnRepository
+        laggingStores = testLaggingStores
       }
     )
 
@@ -161,6 +167,7 @@ export const testUpdateStatusBehaviour = (it) => {
           updatedAt: new Date(),
           prnNumber
         })
+        await laggingStores.settled()
 
         const found = await repository.findById(created.id)
         expect(found.prnNumber).toBe(prnNumber)
@@ -184,7 +191,7 @@ export const testUpdateStatusBehaviour = (it) => {
     describe('lastAppliedEventNumber watermark', () => {
       const seedWatermarkedPrn = async (lastAppliedEventNumber) => {
         const created = await repository.create(buildDraftPrn())
-        return repository.updateStatus({
+        const watermarked = await repository.updateStatus({
           id: created.id,
           version: created.version,
           status: PRN_STATUS.AWAITING_AUTHORISATION,
@@ -192,6 +199,8 @@ export const testUpdateStatusBehaviour = (it) => {
           updatedAt: new Date(),
           lastAppliedEventNumber
         })
+        await laggingStores.settled()
+        return watermarked
       }
 
       const reapplyWatermark = (prn, lastAppliedEventNumber) =>
@@ -272,6 +281,7 @@ export const testUpdateStatusBehaviour = (it) => {
         const watermarked = await seedWatermarkedPrn(5)
 
         await reapplyWatermark(watermarked, 3).catch(() => {})
+        await laggingStores.settled()
 
         const found = await repository.findById(watermarked.id)
         expect(found.lastAppliedEventNumber).toBe(5)
@@ -379,6 +389,7 @@ export const testUpdateStatusBehaviour = (it) => {
           prnNumber: generateTestPrnNumber(),
           operation: { slot: 'issued', at: now, by: actor }
         })
+        await laggingStores.settled()
 
         const found = await repository.findById(created.id)
         expect(new Date(found.status.issued.at).getTime()).toBe(now.getTime())

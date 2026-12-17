@@ -102,6 +102,21 @@ export const LEDGER_EVENT_KIND_TO_PRN_STATUS = Object.freeze(
 )
 
 /**
+ * States on an issue event the number the note is issued under. The note takes
+ * its number only once the issue is ruled on, so the ruling cannot state it.
+ *
+ * @param {BalanceEvent[]} events
+ * @param {string} prnNumber
+ * @returns {BalanceEvent[]}
+ */
+export const withIssuedNumber = (events, prnNumber) =>
+  events.map((event) =>
+    event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
+      ? { ...event, payload: { ...event.payload, prnNumber } }
+      : event
+  )
+
+/**
  * Whether a PRN at this status has been issued, read off the transition table:
  * the status the issuance transition leads to. Reaching it appends
  * `prn-issued`, so an empty ledger under it is corruption, not client error.
