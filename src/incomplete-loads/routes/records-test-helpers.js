@@ -4,7 +4,7 @@ import {
   openNextYear,
   PREVIOUS_YEAR_ACCREDITATION_NUMBER,
   setupWasteBalanceIntegrationEnvironment
-} from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
+} from '#summary-logs/routes/integration-test-helpers.js'
 
 export const ACCREDITED_HEADER =
   'Row ID,Linked from this year\'s row ID,Date received for export,Tonnage of UK packaging waste received for export (Automatically calculated),Date of export,"Container or trailer number, or IMO vessel number if bulk shipment",Approved overseas reprocessor\'s ID,Your reference'

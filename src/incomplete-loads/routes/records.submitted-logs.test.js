@@ -18,11 +18,11 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   submitted,
   tableOf
-} from '#routes/v1/organisations/registrations/summary-logs/integration-test-helpers.js'
+} from '#summary-logs/routes/integration-test-helpers.js'
 import {
   setTheClockAfterThe2026RegisteredOnlyDeadline,
   setTheClockBeforeThe2026AccreditedDeadline
-} from '#routes/v1/organisations/registrations/summary-logs/clock-test-helpers.js'
+} from '#summary-logs/routes/clock-test-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
