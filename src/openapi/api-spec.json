@@ -1778,143 +1778,39 @@
         ],
         "items": { "$ref": "#/components/schemas/LinkedOrganisation" }
       },
-      "Model67": {
+      "GeneratedAtMeta": {
         "type": "object",
         "properties": {
           "generatedAt": { "type": "string", "x-format": { "isoDate": true } }
         },
         "required": ["generatedAt"]
       },
-      "aluminium": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "fibre": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "paper": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "plastic": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "steel": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "wood": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "glass_re_melt": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "glass_other": {
-        "type": "object",
-        "properties": {
-          "up_to_500": { "type": "integer", "minimum": 0 },
-          "up_to_5000": { "type": "integer", "minimum": 0 },
-          "up_to_10000": { "type": "integer", "minimum": 0 },
-          "over_10000": { "type": "integer", "minimum": 0 }
-        },
-        "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
-      },
-      "figures": {
-        "type": "object",
-        "properties": {
-          "aluminium": { "$ref": "#/components/schemas/aluminium" },
-          "fibre": { "$ref": "#/components/schemas/fibre" },
-          "paper": { "$ref": "#/components/schemas/paper" },
-          "plastic": { "$ref": "#/components/schemas/plastic" },
-          "steel": { "$ref": "#/components/schemas/steel" },
-          "wood": { "$ref": "#/components/schemas/wood" },
-          "glass_re_melt": { "$ref": "#/components/schemas/glass_re_melt" },
-          "glass_other": { "$ref": "#/components/schemas/glass_other" }
-        },
-        "required": [
-          "aluminium",
-          "fibre",
-          "paper",
-          "plastic",
-          "steel",
-          "wood",
-          "glass_re_melt",
-          "glass_other"
-        ]
-      },
-      "string": {
-        "type": "object",
-        "properties": { "figures": { "$ref": "#/components/schemas/figures" } },
-        "required": ["figures"]
-      },
-      "Model68": {
+      "OutstandingReturnsData": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/string" }
+              "string": {
+                "anyOf": [
+                  { "$ref": "#/x-alt-definitions/OutstandingReturnsMonth" }
+                ]
+              }
             }
           }
         },
         "required": ["months"]
       },
-      "Model69": {
+      "OutstandingReturnsResponse": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model67" },
-          "data": { "$ref": "#/components/schemas/Model68" }
+          "meta": { "$ref": "#/components/schemas/GeneratedAtMeta" },
+          "data": { "$ref": "#/components/schemas/OutstandingReturnsData" }
         },
         "required": ["meta", "data"]
       },
-      "reports": {
+      "ReportCount": {
         "type": "object",
         "properties": {
           "expected": { "type": "integer", "minimum": 0 },
@@ -1922,450 +1818,126 @@
         },
         "required": ["expected", "submitted"]
       },
-      "contributingOperatorCounts": {
+      "ReprocessorExporterFiguresPeriod": {
         "type": "object",
         "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
-          "tonnageRecycled": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
+          "reports": { "$ref": "#/components/schemas/ReportCount" }
         },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled"
-        ]
-      },
-      "reprocessor": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "averagePricePerTonne": { "type": "number" },
-          "tonnageRecycled": { "type": "number" },
-          "tonnageReceivedButNotRecycled": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/contributingOperatorCounts"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "Model70": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "averagePricePerTonne": { "type": "integer", "minimum": 0 },
-          "tonnageExported": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
-          "tonnageStopped": { "type": "integer", "minimum": 0 },
-          "tonnageRefused": { "type": "integer", "minimum": 0 },
-          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated"
-        ]
-      },
-      "exporter": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "averagePricePerTonne": { "type": "number" },
-          "tonnageExported": { "type": "number" },
-          "tonnageReceivedButNotExported": { "type": "number" },
-          "tonnageStopped": { "type": "number" },
-          "tonnageRefused": { "type": "number" },
-          "tonnageRepatriated": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model70"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "averagePricePerTonne",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "Model71": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model72": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model73": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model74": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model75": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model76": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model77": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model78": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/reprocessor" },
-          "exporter": { "$ref": "#/components/schemas/exporter" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model79": {
-        "type": "object",
-        "properties": {
-          "aluminium": { "$ref": "#/components/schemas/Model71" },
-          "fibre": { "$ref": "#/components/schemas/Model72" },
-          "paper": { "$ref": "#/components/schemas/Model73" },
-          "plastic": { "$ref": "#/components/schemas/Model74" },
-          "steel": { "$ref": "#/components/schemas/Model75" },
-          "wood": { "$ref": "#/components/schemas/Model76" },
-          "glass_re_melt": { "$ref": "#/components/schemas/Model77" },
-          "glass_other": { "$ref": "#/components/schemas/Model78" }
-        },
-        "required": [
-          "aluminium",
-          "fibre",
-          "paper",
-          "plastic",
-          "steel",
-          "wood",
-          "glass_re_melt",
-          "glass_other"
-        ]
-      },
-      "Model80": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "tonnageRecycled": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled"
-        ]
-      },
-      "Model81": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "tonnageRecycled": { "type": "number" },
-          "tonnageReceivedButNotRecycled": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model80"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageRecycled",
-          "tonnageReceivedButNotRecycled",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "Model82": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
-          "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
-          "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
-          "totalRevenue": { "type": "integer", "minimum": 0 },
-          "tonnageExported": { "type": "integer", "minimum": 0 },
-          "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
-          "tonnageStopped": { "type": "integer", "minimum": 0 },
-          "tonnageRefused": { "type": "integer", "minimum": 0 },
-          "tonnageRepatriated": { "type": "integer", "minimum": 0 }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated"
-        ]
-      },
-      "Model83": {
-        "type": "object",
-        "properties": {
-          "tonnageReceived": { "type": "number" },
-          "tonnageSentOnTotal": { "type": "number" },
-          "tonnageSentOnToReprocessor": { "type": "number" },
-          "tonnageSentOnToExporter": { "type": "number" },
-          "tonnageSentOnToOtherFacilities": { "type": "number" },
-          "revisedTonnageIssued": { "type": "number" },
-          "totalRevenue": { "type": "number" },
-          "tonnageExported": { "type": "number" },
-          "tonnageReceivedButNotExported": { "type": "number" },
-          "tonnageStopped": { "type": "number" },
-          "tonnageRefused": { "type": "number" },
-          "tonnageRepatriated": { "type": "number" },
-          "operatorCount": { "type": "integer", "minimum": 0 },
-          "submittingOperatorCount": { "type": "integer", "minimum": 0 },
-          "contributingOperatorCounts": {
-            "$ref": "#/components/schemas/Model82"
-          }
-        },
-        "required": [
-          "tonnageReceived",
-          "tonnageSentOnTotal",
-          "tonnageSentOnToReprocessor",
-          "tonnageSentOnToExporter",
-          "tonnageSentOnToOtherFacilities",
-          "revisedTonnageIssued",
-          "totalRevenue",
-          "tonnageExported",
-          "tonnageReceivedButNotExported",
-          "tonnageStopped",
-          "tonnageRefused",
-          "tonnageRepatriated",
-          "operatorCount",
-          "submittingOperatorCount",
-          "contributingOperatorCounts"
-        ]
-      },
-      "totals": {
-        "type": "object",
-        "properties": {
-          "reprocessor": { "$ref": "#/components/schemas/Model81" },
-          "exporter": { "$ref": "#/components/schemas/Model83" }
-        },
-        "required": ["reprocessor", "exporter"]
-      },
-      "Model84": {
-        "type": "object",
-        "properties": {
-          "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model79" },
-          "totals": { "$ref": "#/components/schemas/totals" }
-        },
-        "required": ["reports", "figures", "totals"]
-      },
-      "period": {
-        "type": "object",
-        "properties": { "reports": { "$ref": "#/components/schemas/reports" } },
         "required": ["reports"]
       },
-      "Model85": {
+      "ReprocessorExporterFiguresData": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model84" }
+              "string": {
+                "anyOf": [
+                  {
+                    "$ref": "#/x-alt-definitions/ReprocessorExporterFiguresMonth"
+                  }
+                ]
+              }
             }
           },
-          "period": { "$ref": "#/components/schemas/period" }
+          "period": {
+            "$ref": "#/components/schemas/ReprocessorExporterFiguresPeriod"
+          }
         },
         "required": ["months", "period"]
       },
-      "Model86": {
+      "ReprocessorExporterFiguresResponse": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model67" },
-          "data": { "$ref": "#/components/schemas/Model85" }
+          "meta": { "$ref": "#/components/schemas/GeneratedAtMeta" },
+          "data": {
+            "$ref": "#/components/schemas/ReprocessorExporterFiguresData"
+          }
         },
         "required": ["meta", "data"]
       },
-      "Model87": {
+      "WasteBalancePeriodFigures": {
         "type": "object",
         "properties": {
           "aluminium": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "fibre": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "paper": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "plastic": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "steel": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "wood": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "glass_re_melt": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           },
           "glass_other": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/aluminium" },
-              { "$ref": "#/x-alt-definitions/Model58" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalancePeriodFiguresMergedRows"
+              }
             ]
           }
         },
@@ -2380,63 +1952,87 @@
           "glass_other"
         ]
       },
-      "Model88": {
-        "type": "object",
-        "properties": {
-          "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model87" }
-        },
-        "required": ["reports", "figures"]
-      },
-      "Model89": {
+      "WasteBalanceOperatorCounts": {
         "type": "object",
         "properties": {
           "aluminium": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "fibre": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "paper": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "plastic": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "steel": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "wood": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "glass_re_melt": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           },
           "glass_other": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model61" },
-              { "$ref": "#/x-alt-definitions/Model63" }
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsSeparateRows"
+              },
+              {
+                "$ref": "#/x-alt-definitions/WasteBalanceOperatorCountsMergedRows"
+              }
             ]
           }
         },
@@ -2451,97 +2047,40 @@
           "glass_other"
         ]
       },
-      "operatorCounts": {
+      "WasteBalancePeriod": {
         "type": "object",
         "properties": {
-          "aluminium": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
+          "reports": { "$ref": "#/components/schemas/ReportCount" },
+          "figures": {
+            "$ref": "#/components/schemas/WasteBalancePeriodFigures"
           },
-          "fibre": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "paper": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "plastic": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "steel": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "wood": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "glass_re_melt": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
-          },
-          "glass_other": {
-            "anyOf": [
-              { "$ref": "#/x-alt-definitions/Model66" },
-              { "$ref": "#/x-alt-definitions/Model68" }
-            ]
+          "operatorCounts": {
+            "$ref": "#/components/schemas/WasteBalanceOperatorCounts"
           }
-        },
-        "required": [
-          "aluminium",
-          "fibre",
-          "paper",
-          "plastic",
-          "steel",
-          "wood",
-          "glass_re_melt",
-          "glass_other"
-        ]
-      },
-      "Model90": {
-        "type": "object",
-        "properties": {
-          "reports": { "$ref": "#/components/schemas/reports" },
-          "figures": { "$ref": "#/components/schemas/Model89" },
-          "operatorCounts": { "$ref": "#/components/schemas/operatorCounts" }
         },
         "required": ["reports", "figures", "operatorCounts"]
       },
-      "Model91": {
+      "WasteBalanceData": {
         "type": "object",
         "properties": {
           "months": {
             "type": "object",
             "required": ["string"],
             "properties": {
-              "string": { "$ref": "#/components/schemas/Model88" }
+              "string": {
+                "anyOf": [{ "$ref": "#/x-alt-definitions/WasteBalanceMonth" }]
+              }
             }
           },
-          "period": { "$ref": "#/components/schemas/Model90" }
+          "period": { "$ref": "#/components/schemas/WasteBalancePeriod" }
         },
         "required": ["months", "period"]
       },
-      "Model92": {
+      "WasteBalanceResponse": {
         "type": "object",
         "properties": {
-          "meta": { "$ref": "#/components/schemas/Model67" },
-          "data": { "$ref": "#/components/schemas/Model91" }
+          "meta": { "$ref": "#/components/schemas/GeneratedAtMeta" },
+          "data": { "$ref": "#/components/schemas/WasteBalanceData" }
         },
         "required": ["meta", "data"]
       },
@@ -2631,7 +2170,7 @@
         "type": "string",
         "enum": ["EA", "NRW", "SEPA", "NIEA"]
       },
-      "Model93": { "type": "string", "enum": ["Reprocessor", "Exporter"] },
+      "Model67": { "type": "string", "enum": ["Reprocessor", "Exporter"] },
       "packagingWasteCategory": {
         "type": "string",
         "enum": [
@@ -2646,13 +2185,13 @@
           "Glass-remelt-other"
         ]
       },
-      "Model94": {
+      "Model68": {
         "type": "object",
         "properties": {
           "appropriateAgency": {
             "$ref": "#/components/schemas/appropriateAgency"
           },
-          "type": { "$ref": "#/components/schemas/Model93" },
+          "type": { "$ref": "#/components/schemas/Model67" },
           "businessName": { "type": "string" },
           "orgId": { "type": "number" },
           "registrationNumber": { "type": "string" },
@@ -2683,9 +2222,9 @@
       },
       "summaryLogUploads": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model94" }
+        "items": { "$ref": "#/components/schemas/Model68" }
       },
-      "Model95": {
+      "Model69": {
         "type": "object",
         "properties": {
           "summaryLogUploads": {
@@ -3078,7 +2617,7 @@
         },
         "required": ["line1", "townOrCity"]
       },
-      "Model96": {
+      "Model70": {
         "type": "object",
         "properties": {
           "name": { "type": "string" },
@@ -3121,7 +2660,7 @@
           "address"
         ]
       },
-      "Model97": {
+      "Model71": {
         "type": "object",
         "properties": { "redirectUrl": { "type": "string" } },
         "required": ["redirectUrl"]
@@ -3174,22 +2713,22 @@
         },
         "required": ["status", "files"]
       },
-      "Model98": {
+      "Model72": {
         "type": "object",
         "properties": {
           "orsUpload": {
             "required": ["orsUpload"],
             "anyOf": [
               { "$ref": "#/x-alt-definitions/orsUpload" },
-              { "$ref": "#/x-alt-definitions/Model102" }
+              { "$ref": "#/x-alt-definitions/Model91" }
             ]
           }
         },
         "required": ["orsUpload"]
       },
-      "Model99": {
+      "Model73": {
         "type": "object",
-        "properties": { "form": { "$ref": "#/components/schemas/Model98" } },
+        "properties": { "form": { "$ref": "#/components/schemas/Model72" } },
         "required": ["form"]
       },
       "PrnUserSummary": {
@@ -3289,7 +2828,7 @@
         },
         "required": ["items", "hasMore"]
       },
-      "Model100": {
+      "Model74": {
         "type": "object",
         "nullable": true,
         "properties": {
@@ -3297,7 +2836,7 @@
           "obligationYear": { "type": "integer" }
         }
       },
-      "Model101": {
+      "Model75": {
         "type": "object",
         "nullable": true,
         "properties": {
@@ -3308,7 +2847,7 @@
         "type": "string",
         "enum": ["REPROCESSOR_INPUT", "REPROCESSOR_OUTPUT", "EXPORTER"]
       },
-      "Model102": {
+      "Model76": {
         "type": "string",
         "enum": [
           "aluminium",
@@ -3324,7 +2863,7 @@
         "type": "string",
         "enum": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
       },
-      "Model103": {
+      "Model77": {
         "type": "object",
         "properties": {
           "organisationName": { "type": "string" },
@@ -3334,7 +2873,7 @@
             "$ref": "#/components/schemas/registrationType"
           },
           "accreditationNumber": { "type": "string" },
-          "material": { "$ref": "#/components/schemas/Model102" },
+          "material": { "$ref": "#/components/schemas/Model76" },
           "tonnageBand": { "$ref": "#/components/schemas/tonnageBand" },
           "wasteBalance": { "type": "number" },
           "availableWasteBalance": { "type": "number" },
@@ -3363,9 +2902,9 @@
       },
       "rows": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model103" }
+        "items": { "$ref": "#/components/schemas/Model77" }
       },
-      "Model104": {
+      "Model78": {
         "type": "object",
         "properties": {
           "generatedAt": {
@@ -3546,20 +3085,20 @@
         },
         "required": ["generatedAt", "materials", "total"]
       },
-      "Model105": {
+      "Model79": {
         "type": "object",
         "properties": {
           "year": { "type": "integer", "minimum": 2024, "maximum": 2100 }
         },
         "required": ["year"]
       },
-      "Model106": {
+      "Model80": {
         "type": "array",
-        "items": { "$ref": "#/components/schemas/Model105" }
+        "items": { "$ref": "#/components/schemas/Model79" }
       },
-      "Model107": {
+      "Model81": {
         "type": "object",
-        "properties": { "years": { "$ref": "#/components/schemas/Model106" } },
+        "properties": { "years": { "$ref": "#/components/schemas/Model80" } },
         "required": ["years"]
       }
     }
@@ -6308,7 +5847,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model69" }
+                "schema": {
+                  "$ref": "#/components/schemas/OutstandingReturnsResponse"
+                }
               }
             }
           }
@@ -6344,7 +5885,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model86" }
+                "schema": {
+                  "$ref": "#/components/schemas/ReprocessorExporterFiguresResponse"
+                }
               }
             }
           }
@@ -6389,7 +5932,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model86" }
+                "schema": {
+                  "$ref": "#/components/schemas/ReprocessorExporterFiguresResponse"
+                }
               }
             }
           }
@@ -6425,7 +5970,9 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model92" }
+                "schema": {
+                  "$ref": "#/components/schemas/WasteBalanceResponse"
+                }
               }
             }
           }
@@ -6520,7 +6067,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model95" }
+                "schema": { "$ref": "#/components/schemas/Model69" }
               }
             }
           }
@@ -6637,13 +6184,13 @@
             "application/json": {
               "schema": {
                 "anyOf": [
-                  { "$ref": "#/x-alt-definitions/Model69" },
-                  { "$ref": "#/x-alt-definitions/Model72" },
-                  { "$ref": "#/x-alt-definitions/Model75" },
-                  { "$ref": "#/x-alt-definitions/Model78" },
-                  { "$ref": "#/x-alt-definitions/Model81" },
-                  { "$ref": "#/x-alt-definitions/Model84" },
-                  { "$ref": "#/x-alt-definitions/Model87" }
+                  { "$ref": "#/x-alt-definitions/Model58" },
+                  { "$ref": "#/x-alt-definitions/Model61" },
+                  { "$ref": "#/x-alt-definitions/Model64" },
+                  { "$ref": "#/x-alt-definitions/Model67" },
+                  { "$ref": "#/x-alt-definitions/Model70" },
+                  { "$ref": "#/x-alt-definitions/Model73" },
+                  { "$ref": "#/x-alt-definitions/Model76" }
                 ]
               }
             }
@@ -6709,11 +6256,11 @@
             "application/json": {
               "schema": {
                 "anyOf": [
-                  { "$ref": "#/x-alt-definitions/Model90" },
-                  { "$ref": "#/x-alt-definitions/Model93" },
-                  { "$ref": "#/x-alt-definitions/Model96" },
-                  { "$ref": "#/x-alt-definitions/Model98" },
-                  { "$ref": "#/x-alt-definitions/Model101" }
+                  { "$ref": "#/x-alt-definitions/Model79" },
+                  { "$ref": "#/x-alt-definitions/Model82" },
+                  { "$ref": "#/x-alt-definitions/Model85" },
+                  { "$ref": "#/x-alt-definitions/Model87" },
+                  { "$ref": "#/x-alt-definitions/Model90" }
                 ]
               }
             }
@@ -6739,7 +6286,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model96" }
+              "schema": { "$ref": "#/components/schemas/Model70" }
             }
           }
         },
@@ -6761,7 +6308,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model97" }
+              "schema": { "$ref": "#/components/schemas/Model71" }
             }
           }
         },
@@ -6799,7 +6346,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model99" }
+              "schema": { "$ref": "#/components/schemas/Model73" }
             }
           }
         },
@@ -6866,7 +6413,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model100" }
+              "schema": { "$ref": "#/components/schemas/Model74" }
             }
           }
         },
@@ -6888,7 +6435,7 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Model101" }
+              "schema": { "$ref": "#/components/schemas/Model75" }
             }
           }
         },
@@ -6904,7 +6451,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model104" }
+                "schema": { "$ref": "#/components/schemas/Model78" }
               }
             }
           }
@@ -7055,7 +6602,7 @@
             "description": "Successful",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Model107" }
+                "schema": { "$ref": "#/components/schemas/Model81" }
               }
             }
           }
@@ -8341,53 +7888,389 @@
         "ledgerAccreditation"
       ]
     },
-    "reprocessor": {
+    "OutstandingReturnsByTonnageBand": {
       "type": "object",
       "properties": {
-        "totalCredited": { "type": "number" },
-        "eligibleForWasteBalance": { "type": "number" },
-        "sentOnDeductions": { "type": "number" },
-        "netCredit": { "type": "number" },
-        "operatorCount": { "type": "integer", "minimum": 0 },
-        "submittingOperatorCount": { "type": "integer", "minimum": 0 }
+        "up_to_500": { "type": "integer", "minimum": 0 },
+        "up_to_5000": { "type": "integer", "minimum": 0 },
+        "up_to_10000": { "type": "integer", "minimum": 0 },
+        "over_10000": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["up_to_500", "up_to_5000", "up_to_10000", "over_10000"]
+    },
+    "OutstandingReturnsByMaterial": {
+      "type": "object",
+      "properties": {
+        "aluminium": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "fibre": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "paper": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "plastic": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "steel": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "wood": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "glass_re_melt": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        },
+        "glass_other": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByTonnageBand"
+        }
       },
       "required": [
-        "totalCredited",
-        "eligibleForWasteBalance",
-        "sentOnDeductions",
-        "netCredit",
-        "operatorCount",
-        "submittingOperatorCount"
+        "aluminium",
+        "fibre",
+        "paper",
+        "plastic",
+        "steel",
+        "wood",
+        "glass_re_melt",
+        "glass_other"
       ]
     },
-    "exporter": {
+    "OutstandingReturnsMonth": {
       "type": "object",
       "properties": {
-        "totalCredited": { "type": "number" },
-        "eligibleForWasteBalance": { "type": "number" },
-        "sentOnDeductions": { "type": "number" },
-        "netCredit": { "type": "number" },
-        "operatorCount": { "type": "integer", "minimum": 0 },
-        "submittingOperatorCount": { "type": "integer", "minimum": 0 }
+        "figures": {
+          "$ref": "#/x-alt-definitions/OutstandingReturnsByMaterial"
+        }
+      },
+      "required": ["figures"]
+    },
+    "ReportCount": {
+      "type": "object",
+      "properties": {
+        "expected": { "type": "integer", "minimum": 0 },
+        "submitted": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["expected", "submitted"]
+    },
+    "MaterialFiguresReprocessorContributingOperatorCounts": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+        "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+        "totalRevenue": { "type": "integer", "minimum": 0 },
+        "averagePricePerTonne": { "type": "integer", "minimum": 0 },
+        "tonnageRecycled": { "type": "integer", "minimum": 0 },
+        "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
       },
       "required": [
-        "totalCredited",
-        "eligibleForWasteBalance",
-        "sentOnDeductions",
-        "netCredit",
-        "operatorCount",
-        "submittingOperatorCount"
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "averagePricePerTonne",
+        "tonnageRecycled",
+        "tonnageReceivedButNotRecycled"
       ]
     },
-    "aluminium": {
+    "MaterialFiguresReprocessor": {
       "type": "object",
       "properties": {
-        "reprocessor": { "$ref": "#/x-alt-definitions/reprocessor" },
-        "exporter": { "$ref": "#/x-alt-definitions/exporter" }
+        "tonnageReceived": { "type": "number" },
+        "tonnageSentOnTotal": { "type": "number" },
+        "tonnageSentOnToReprocessor": { "type": "number" },
+        "tonnageSentOnToExporter": { "type": "number" },
+        "tonnageSentOnToOtherFacilities": { "type": "number" },
+        "revisedTonnageIssued": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "averagePricePerTonne": { "type": "number" },
+        "tonnageRecycled": { "type": "number" },
+        "tonnageReceivedButNotRecycled": { "type": "number" },
+        "operatorCount": { "type": "integer", "minimum": 0 },
+        "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+        "contributingOperatorCounts": {
+          "$ref": "#/x-alt-definitions/MaterialFiguresReprocessorContributingOperatorCounts"
+        }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "averagePricePerTonne",
+        "tonnageRecycled",
+        "tonnageReceivedButNotRecycled",
+        "operatorCount",
+        "submittingOperatorCount",
+        "contributingOperatorCounts"
+      ]
+    },
+    "MaterialFiguresExporterContributingOperatorCounts": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+        "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+        "totalRevenue": { "type": "integer", "minimum": 0 },
+        "averagePricePerTonne": { "type": "integer", "minimum": 0 },
+        "tonnageExported": { "type": "integer", "minimum": 0 },
+        "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
+        "tonnageStopped": { "type": "integer", "minimum": 0 },
+        "tonnageRefused": { "type": "integer", "minimum": 0 },
+        "tonnageRepatriated": { "type": "integer", "minimum": 0 }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "averagePricePerTonne",
+        "tonnageExported",
+        "tonnageReceivedButNotExported",
+        "tonnageStopped",
+        "tonnageRefused",
+        "tonnageRepatriated"
+      ]
+    },
+    "MaterialFiguresExporter": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "number" },
+        "tonnageSentOnTotal": { "type": "number" },
+        "tonnageSentOnToReprocessor": { "type": "number" },
+        "tonnageSentOnToExporter": { "type": "number" },
+        "tonnageSentOnToOtherFacilities": { "type": "number" },
+        "revisedTonnageIssued": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "averagePricePerTonne": { "type": "number" },
+        "tonnageExported": { "type": "number" },
+        "tonnageReceivedButNotExported": { "type": "number" },
+        "tonnageStopped": { "type": "number" },
+        "tonnageRefused": { "type": "number" },
+        "tonnageRepatriated": { "type": "number" },
+        "operatorCount": { "type": "integer", "minimum": 0 },
+        "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+        "contributingOperatorCounts": {
+          "$ref": "#/x-alt-definitions/MaterialFiguresExporterContributingOperatorCounts"
+        }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "averagePricePerTonne",
+        "tonnageExported",
+        "tonnageReceivedButNotExported",
+        "tonnageStopped",
+        "tonnageRefused",
+        "tonnageRepatriated",
+        "operatorCount",
+        "submittingOperatorCount",
+        "contributingOperatorCounts"
+      ]
+    },
+    "MaterialFigures": {
+      "type": "object",
+      "properties": {
+        "reprocessor": {
+          "$ref": "#/x-alt-definitions/MaterialFiguresReprocessor"
+        },
+        "exporter": { "$ref": "#/x-alt-definitions/MaterialFiguresExporter" }
       },
       "required": ["reprocessor", "exporter"]
     },
-    "exporterAndReprocessor": {
+    "FiguresByMaterial": {
+      "type": "object",
+      "properties": {
+        "aluminium": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "fibre": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "paper": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "plastic": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "steel": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "wood": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "glass_re_melt": { "$ref": "#/x-alt-definitions/MaterialFigures" },
+        "glass_other": { "$ref": "#/x-alt-definitions/MaterialFigures" }
+      },
+      "required": [
+        "aluminium",
+        "fibre",
+        "paper",
+        "plastic",
+        "steel",
+        "wood",
+        "glass_re_melt",
+        "glass_other"
+      ]
+    },
+    "TotalFiguresReprocessorContributingOperatorCounts": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+        "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+        "totalRevenue": { "type": "integer", "minimum": 0 },
+        "tonnageRecycled": { "type": "integer", "minimum": 0 },
+        "tonnageReceivedButNotRecycled": { "type": "integer", "minimum": 0 }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "tonnageRecycled",
+        "tonnageReceivedButNotRecycled"
+      ]
+    },
+    "TotalFiguresReprocessor": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "number" },
+        "tonnageSentOnTotal": { "type": "number" },
+        "tonnageSentOnToReprocessor": { "type": "number" },
+        "tonnageSentOnToExporter": { "type": "number" },
+        "tonnageSentOnToOtherFacilities": { "type": "number" },
+        "revisedTonnageIssued": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "tonnageRecycled": { "type": "number" },
+        "tonnageReceivedButNotRecycled": { "type": "number" },
+        "operatorCount": { "type": "integer", "minimum": 0 },
+        "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+        "contributingOperatorCounts": {
+          "$ref": "#/x-alt-definitions/TotalFiguresReprocessorContributingOperatorCounts"
+        }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "tonnageRecycled",
+        "tonnageReceivedButNotRecycled",
+        "operatorCount",
+        "submittingOperatorCount",
+        "contributingOperatorCounts"
+      ]
+    },
+    "TotalFiguresExporterContributingOperatorCounts": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnTotal": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToReprocessor": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToExporter": { "type": "integer", "minimum": 0 },
+        "tonnageSentOnToOtherFacilities": { "type": "integer", "minimum": 0 },
+        "revisedTonnageIssued": { "type": "integer", "minimum": 0 },
+        "totalRevenue": { "type": "integer", "minimum": 0 },
+        "tonnageExported": { "type": "integer", "minimum": 0 },
+        "tonnageReceivedButNotExported": { "type": "integer", "minimum": 0 },
+        "tonnageStopped": { "type": "integer", "minimum": 0 },
+        "tonnageRefused": { "type": "integer", "minimum": 0 },
+        "tonnageRepatriated": { "type": "integer", "minimum": 0 }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "tonnageExported",
+        "tonnageReceivedButNotExported",
+        "tonnageStopped",
+        "tonnageRefused",
+        "tonnageRepatriated"
+      ]
+    },
+    "TotalFiguresExporter": {
+      "type": "object",
+      "properties": {
+        "tonnageReceived": { "type": "number" },
+        "tonnageSentOnTotal": { "type": "number" },
+        "tonnageSentOnToReprocessor": { "type": "number" },
+        "tonnageSentOnToExporter": { "type": "number" },
+        "tonnageSentOnToOtherFacilities": { "type": "number" },
+        "revisedTonnageIssued": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "tonnageExported": { "type": "number" },
+        "tonnageReceivedButNotExported": { "type": "number" },
+        "tonnageStopped": { "type": "number" },
+        "tonnageRefused": { "type": "number" },
+        "tonnageRepatriated": { "type": "number" },
+        "operatorCount": { "type": "integer", "minimum": 0 },
+        "submittingOperatorCount": { "type": "integer", "minimum": 0 },
+        "contributingOperatorCounts": {
+          "$ref": "#/x-alt-definitions/TotalFiguresExporterContributingOperatorCounts"
+        }
+      },
+      "required": [
+        "tonnageReceived",
+        "tonnageSentOnTotal",
+        "tonnageSentOnToReprocessor",
+        "tonnageSentOnToExporter",
+        "tonnageSentOnToOtherFacilities",
+        "revisedTonnageIssued",
+        "totalRevenue",
+        "tonnageExported",
+        "tonnageReceivedButNotExported",
+        "tonnageStopped",
+        "tonnageRefused",
+        "tonnageRepatriated",
+        "operatorCount",
+        "submittingOperatorCount",
+        "contributingOperatorCounts"
+      ]
+    },
+    "TotalFigures": {
+      "type": "object",
+      "properties": {
+        "reprocessor": {
+          "$ref": "#/x-alt-definitions/TotalFiguresReprocessor"
+        },
+        "exporter": { "$ref": "#/x-alt-definitions/TotalFiguresExporter" }
+      },
+      "required": ["reprocessor", "exporter"]
+    },
+    "ReprocessorExporterFiguresMonth": {
+      "type": "object",
+      "properties": {
+        "reports": { "$ref": "#/x-alt-definitions/ReportCount" },
+        "figures": { "$ref": "#/x-alt-definitions/FiguresByMaterial" },
+        "totals": { "$ref": "#/x-alt-definitions/TotalFigures" }
+      },
+      "required": ["reports", "figures", "totals"]
+    },
+    "WasteBalanceFigure": {
       "type": "object",
       "properties": {
         "totalCredited": { "type": "number" },
@@ -8406,16 +8289,95 @@
         "submittingOperatorCount"
       ]
     },
-    "Model58": {
+    "WasteBalanceFiguresSeparateRows": {
+      "type": "object",
+      "properties": {
+        "reprocessor": { "$ref": "#/x-alt-definitions/WasteBalanceFigure" },
+        "exporter": { "$ref": "#/x-alt-definitions/WasteBalanceFigure" }
+      },
+      "required": ["reprocessor", "exporter"]
+    },
+    "WasteBalanceFiguresMergedRows": {
       "type": "object",
       "properties": {
         "exporterAndReprocessor": {
-          "$ref": "#/x-alt-definitions/exporterAndReprocessor"
+          "$ref": "#/x-alt-definitions/WasteBalanceFigure"
         }
       },
       "required": ["exporterAndReprocessor"]
     },
-    "Model59": {
+    "WasteBalanceFigures": {
+      "type": "object",
+      "properties": {
+        "aluminium": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "fibre": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "paper": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "plastic": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "steel": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "wood": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "glass_re_melt": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        },
+        "glass_other": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresSeparateRows" },
+            { "$ref": "#/x-alt-definitions/WasteBalanceFiguresMergedRows" }
+          ]
+        }
+      },
+      "required": [
+        "aluminium",
+        "fibre",
+        "paper",
+        "plastic",
+        "steel",
+        "wood",
+        "glass_re_melt",
+        "glass_other"
+      ]
+    },
+    "WasteBalanceMonth": {
+      "type": "object",
+      "properties": {
+        "reports": { "$ref": "#/x-alt-definitions/ReportCount" },
+        "figures": { "$ref": "#/x-alt-definitions/WasteBalanceFigures" }
+      },
+      "required": ["reports", "figures"]
+    },
+    "WasteBalancePeriodFigure": {
       "type": "object",
       "properties": {
         "totalCredited": { "type": "number" },
@@ -8430,52 +8392,26 @@
         "netCredit"
       ]
     },
-    "Model60": {
+    "WasteBalancePeriodFiguresSeparateRows": {
       "type": "object",
       "properties": {
-        "totalCredited": { "type": "number" },
-        "eligibleForWasteBalance": { "type": "number" },
-        "sentOnDeductions": { "type": "number" },
-        "netCredit": { "type": "number" }
-      },
-      "required": [
-        "totalCredited",
-        "eligibleForWasteBalance",
-        "sentOnDeductions",
-        "netCredit"
-      ]
-    },
-    "Model61": {
-      "type": "object",
-      "properties": {
-        "reprocessor": { "$ref": "#/x-alt-definitions/Model59" },
-        "exporter": { "$ref": "#/x-alt-definitions/Model60" }
+        "reprocessor": {
+          "$ref": "#/x-alt-definitions/WasteBalancePeriodFigure"
+        },
+        "exporter": { "$ref": "#/x-alt-definitions/WasteBalancePeriodFigure" }
       },
       "required": ["reprocessor", "exporter"]
     },
-    "Model62": {
+    "WasteBalancePeriodFiguresMergedRows": {
       "type": "object",
       "properties": {
-        "totalCredited": { "type": "number" },
-        "eligibleForWasteBalance": { "type": "number" },
-        "sentOnDeductions": { "type": "number" },
-        "netCredit": { "type": "number" }
-      },
-      "required": [
-        "totalCredited",
-        "eligibleForWasteBalance",
-        "sentOnDeductions",
-        "netCredit"
-      ]
-    },
-    "Model63": {
-      "type": "object",
-      "properties": {
-        "exporterAndReprocessor": { "$ref": "#/x-alt-definitions/Model62" }
+        "exporterAndReprocessor": {
+          "$ref": "#/x-alt-definitions/WasteBalancePeriodFigure"
+        }
       },
       "required": ["exporterAndReprocessor"]
     },
-    "Model64": {
+    "WasteBalanceOperatorCount": {
       "type": "object",
       "properties": {
         "operatorCount": { "type": "integer", "minimum": 0 },
@@ -8483,40 +8419,28 @@
       },
       "required": ["operatorCount", "submittingOperatorCount"]
     },
-    "Model65": {
+    "WasteBalanceOperatorCountsSeparateRows": {
       "type": "object",
       "properties": {
-        "operatorCount": { "type": "integer", "minimum": 0 },
-        "submittingOperatorCount": { "type": "integer", "minimum": 0 }
-      },
-      "required": ["operatorCount", "submittingOperatorCount"]
-    },
-    "Model66": {
-      "type": "object",
-      "properties": {
-        "reprocessor": { "$ref": "#/x-alt-definitions/Model64" },
-        "exporter": { "$ref": "#/x-alt-definitions/Model65" }
+        "reprocessor": {
+          "$ref": "#/x-alt-definitions/WasteBalanceOperatorCount"
+        },
+        "exporter": { "$ref": "#/x-alt-definitions/WasteBalanceOperatorCount" }
       },
       "required": ["reprocessor", "exporter"]
     },
-    "Model67": {
+    "WasteBalanceOperatorCountsMergedRows": {
       "type": "object",
       "properties": {
-        "operatorCount": { "type": "integer", "minimum": 0 },
-        "submittingOperatorCount": { "type": "integer", "minimum": 0 }
-      },
-      "required": ["operatorCount", "submittingOperatorCount"]
-    },
-    "Model68": {
-      "type": "object",
-      "properties": {
-        "exporterAndReprocessor": { "$ref": "#/x-alt-definitions/Model67" }
+        "exporterAndReprocessor": {
+          "$ref": "#/x-alt-definitions/WasteBalanceOperatorCount"
+        }
       },
       "required": ["exporterAndReprocessor"]
     },
     "fromStatus": { "type": "string", "enum": ["approved"] },
     "toStatus": { "type": "string", "enum": ["suspended"] },
-    "Model69": {
+    "Model58": {
       "type": "object",
       "properties": {
         "fromStatus": { "$ref": "#/x-alt-definitions/fromStatus" },
@@ -8524,43 +8448,43 @@
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model70": { "type": "string", "enum": ["suspended"] },
-    "Model71": { "type": "string", "enum": ["approved"] },
-    "Model72": {
+    "Model59": { "type": "string", "enum": ["suspended"] },
+    "Model60": { "type": "string", "enum": ["approved"] },
+    "Model61": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model70" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model71" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model59" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model60" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model73": { "type": "string", "enum": ["suspended"] },
-    "Model74": { "type": "string", "enum": ["cancelled"] },
-    "Model75": {
+    "Model62": { "type": "string", "enum": ["suspended"] },
+    "Model63": { "type": "string", "enum": ["cancelled"] },
+    "Model64": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model73" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model74" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model62" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model63" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model76": { "type": "string", "enum": ["cancelled"] },
-    "Model77": { "type": "string", "enum": ["approved"] },
-    "Model78": {
+    "Model65": { "type": "string", "enum": ["cancelled"] },
+    "Model66": { "type": "string", "enum": ["approved"] },
+    "Model67": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model76" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model77" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model65" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model66" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model79": { "type": "string", "enum": ["created"] },
-    "Model80": { "type": "string", "enum": ["approved"] },
-    "Model81": {
+    "Model68": { "type": "string", "enum": ["created"] },
+    "Model69": { "type": "string", "enum": ["approved"] },
+    "Model70": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model79" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model80" },
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model68" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model69" },
         "validFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "validTo": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "accreditationNumber": {
@@ -8577,33 +8501,33 @@
         "accreditationNumber"
       ]
     },
-    "Model82": { "type": "string", "enum": ["created"] },
-    "Model83": { "type": "string", "enum": ["rejected"] },
-    "Model84": {
+    "Model71": { "type": "string", "enum": ["created"] },
+    "Model72": { "type": "string", "enum": ["rejected"] },
+    "Model73": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model82" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model83" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model71" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model72" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model85": { "type": "string", "enum": ["rejected"] },
-    "Model86": { "type": "string", "enum": ["created"] },
-    "Model87": {
+    "Model74": { "type": "string", "enum": ["rejected"] },
+    "Model75": { "type": "string", "enum": ["created"] },
+    "Model76": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model85" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model86" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model74" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model75" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model88": { "type": "string", "enum": ["created"] },
-    "Model89": { "type": "string", "enum": ["approved"] },
-    "Model90": {
+    "Model77": { "type": "string", "enum": ["created"] },
+    "Model78": { "type": "string", "enum": ["approved"] },
+    "Model79": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model88" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model89" },
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model77" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model78" },
         "validFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "registrationNumber": {
           "type": "string",
@@ -8613,42 +8537,42 @@
       },
       "required": ["fromStatus", "toStatus", "validFrom", "registrationNumber"]
     },
-    "Model91": { "type": "string", "enum": ["created"] },
-    "Model92": { "type": "string", "enum": ["rejected"] },
-    "Model93": {
+    "Model80": { "type": "string", "enum": ["created"] },
+    "Model81": { "type": "string", "enum": ["rejected"] },
+    "Model82": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model91" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model92" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model80" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model81" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model94": { "type": "string", "enum": ["rejected"] },
-    "Model95": { "type": "string", "enum": ["created"] },
-    "Model96": {
+    "Model83": { "type": "string", "enum": ["rejected"] },
+    "Model84": { "type": "string", "enum": ["created"] },
+    "Model85": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model94" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model95" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model83" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model84" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model97": { "type": "string", "enum": ["cancelled"] },
-    "Model98": {
+    "Model86": { "type": "string", "enum": ["cancelled"] },
+    "Model87": {
       "type": "object",
       "properties": {
         "fromStatus": { "$ref": "#/x-alt-definitions/fromStatus" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model97" }
+        "toStatus": { "$ref": "#/x-alt-definitions/Model86" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model99": { "type": "string", "enum": ["cancelled"] },
-    "Model100": { "type": "string", "enum": ["approved"] },
-    "Model101": {
+    "Model88": { "type": "string", "enum": ["cancelled"] },
+    "Model89": { "type": "string", "enum": ["approved"] },
+    "Model90": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model99" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model100" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/Model88" },
+        "toStatus": { "$ref": "#/x-alt-definitions/Model89" }
       },
       "required": ["fromStatus", "toStatus"]
     },
@@ -8669,7 +8593,7 @@
       },
       "required": ["fileId", "filename", "fileStatus", "s3Bucket", "s3Key"]
     },
-    "Model102": {
+    "Model91": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/x-alt-definitions/orsUpload" }

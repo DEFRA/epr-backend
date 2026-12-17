@@ -37,13 +37,17 @@ const EXPORTER_ONLY = [
 
 /**
  * @param {readonly string[]} figures
+ * @param {string} name
  */
-const withOperatorCounts = (figures) =>
+const withOperatorCounts = (figures, name) =>
   recordOf(figures, figure)
     .keys({
       ...operatorCountKeys,
-      contributingOperatorCounts: recordOf(figures, operatorCount).required()
+      contributingOperatorCounts: recordOf(figures, operatorCount)
+        .label(`${name}ContributingOperatorCounts`)
+        .required()
     })
+    .label(name)
     .required()
 
 /**
@@ -51,25 +55,29 @@ const withOperatorCounts = (figures) =>
  * there, so the page has nothing to round or divide.
  *
  * @param {readonly string[]} measures
+ * @param {string} name
  */
-const byAccreditationType = (measures) =>
+const byAccreditationType = (measures, name) =>
   Joi.object({
-    [WASTE_PROCESSING_TYPE.REPROCESSOR]: withOperatorCounts([
-      ...measures,
-      ...REPROCESSOR_ONLY
-    ]),
-    [WASTE_PROCESSING_TYPE.EXPORTER]: withOperatorCounts([
-      ...measures,
-      ...EXPORTER_ONLY
-    ])
-  })
+    [WASTE_PROCESSING_TYPE.REPROCESSOR]: withOperatorCounts(
+      [...measures, ...REPROCESSOR_ONLY],
+      `${name}Reprocessor`
+    ),
+    [WASTE_PROCESSING_TYPE.EXPORTER]: withOperatorCounts(
+      [...measures, ...EXPORTER_ONLY],
+      `${name}Exporter`
+    )
+  }).label(name)
 
 const figuresByMaterialSchema = recordOf(
   TONNAGE_MONITORING_MATERIALS,
-  byAccreditationType([...TOTALLED_MEASURES, 'averagePricePerTonne'])
-)
+  byAccreditationType(
+    [...TOTALLED_MEASURES, 'averagePricePerTonne'],
+    'MaterialFigures'
+  )
+).label('FiguresByMaterial')
 
-const totalsSchema = byAccreditationType(TOTALLED_MEASURES)
+const totalsSchema = byAccreditationType(TOTALLED_MEASURES, 'TotalFigures')
 
 /**
  * Response contract for the published UK reprocessor and exporter tables.
@@ -106,8 +114,12 @@ export const reprocessorExporterFiguresResponseSchema = Joi.object({
         reports: reportCountSchema.required(),
         figures: figuresByMaterialSchema.required(),
         totals: totalsSchema.required()
-      })
+      }).label('ReprocessorExporterFiguresMonth')
     ),
-    period: Joi.object({ reports: reportCountSchema.required() }).required()
-  }).required()
-})
+    period: Joi.object({ reports: reportCountSchema.required() })
+      .label('ReprocessorExporterFiguresPeriod')
+      .required()
+  })
+    .label('ReprocessorExporterFiguresData')
+    .required()
+}).label('ReprocessorExporterFiguresResponse')
