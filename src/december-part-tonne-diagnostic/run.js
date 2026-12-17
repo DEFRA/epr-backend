@@ -56,9 +56,7 @@ const runDiagnostic = async (server) => {
 }
 
 /**
- * Read-only startup diagnostic: how many 2026 accreditations hold December and
- * non-December part-tonnes that strand a whole tonne between them. Removed
- * once the result is known.
+ * Read-only startup diagnostic, removed once the result is known.
  *
  * @param {StartedServer} server
  */

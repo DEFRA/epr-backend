@@ -59,10 +59,6 @@ const totalByMaterial = (accreditations) => {
 }
 
 /**
- * Every 2026 accreditation holding a December waste balance, with its
- * available balance in each pool at its latest ledger event, and whether the
- * pools' part-tonnes strand a tonne between them.
- *
  * @param {{
  *   organisationReadRepository: Pick<OrganisationReadRepository, 'findAllInYear'>,
  *   ledgerRepository: Pick<WasteBalanceLedgerRepository, 'findLatestInLedgers'>

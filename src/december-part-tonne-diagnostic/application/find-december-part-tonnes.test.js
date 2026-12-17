@@ -38,9 +38,6 @@ describe('findDecemberPartTonnes', () => {
     })
 
   /**
-   * An accredited input reprocessor whose latest 2026 ledger event closes on
-   * the given available balances.
-   *
    * @param {{ nonDecember: number, december?: number, material?: ReprocessorRegistration['material'] }} balances
    */
   const accreditationWith = async ({ nonDecember, december, material }) => {
