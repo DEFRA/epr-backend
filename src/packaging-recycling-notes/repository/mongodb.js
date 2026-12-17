@@ -142,7 +142,10 @@ const performFindByPrnNumber = async (db, prnNumber) => {
  */
 const performCreate = async (db, prn) => {
   const validated = validatePrnInsert(prn)
-  const result = await db.collection(COLLECTION_NAME).insertOne(validated)
+  // insertOne adds _id to the document it is given, so give it a copy
+  const result = await db
+    .collection(COLLECTION_NAME)
+    .insertOne({ ...validated })
 
   return {
     ...validated,

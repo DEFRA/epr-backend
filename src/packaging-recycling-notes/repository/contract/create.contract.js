@@ -32,6 +32,12 @@ export const testCreateBehaviour = (it) => {
         expect(result.id.length).toBeGreaterThan(0)
       })
 
+      it('returns the PRN without the database _id', async () => {
+        const result = await repository.create(buildDraftPrn())
+
+        expect(result).not.toHaveProperty('_id')
+      })
+
       it('stores the PRN so it can be retrieved', async () => {
         const prnInput = buildDraftPrn({
           organisation: { name: 'Test Org' },

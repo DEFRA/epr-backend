@@ -12,6 +12,8 @@ const everyFeatureFlagOn = {
   devEndpoints: false
 }
 
+const UNLABELLED_SCHEMA_LIMIT = 140
+
 /**
  * api-spec.json is generated from the routes. This test fails when it is
  * stale; `npm run openapi` rewrites it.
@@ -46,5 +48,20 @@ describe('committed OpenAPI document', () => {
       json,
       'api-spec.json is stale: run `npm run openapi`'
     ).toMatchFileSnapshot('./api-spec.json')
+  })
+
+  // An unlabelled schema becomes ModelN and renumbers every ModelN after it.
+  // Lower this when you label existing ones.
+  it('adds no unlabelled schemas', () => {
+    const { components } = JSON.parse(response.payload)
+
+    const unlabelled = Object.keys(components.schemas).filter((name) =>
+      /^Model\d+$/.test(name)
+    )
+
+    expect(
+      unlabelled.length,
+      'give the new Joi schema a .label()'
+    ).toBeLessThanOrEqual(UNLABELLED_SCHEMA_LIMIT)
   })
 })
