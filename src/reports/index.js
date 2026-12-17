@@ -64,14 +64,10 @@ export { createOnSummaryLogUploaded } from './application/summary-log-events.js'
 /** @typedef {import('./domain/cadence.js').Cadence} Cadence */
 /** @typedef {import('./domain/compliance-reporting-periods.js').CompliancePeriod} CompliancePeriod */
 /** @typedef {import('./domain/operator-category.js').OperatorCategory} OperatorCategory */
-/** @typedef {import('./domain/report-status.js').ReportStatus} ReportStatus */
 /** @typedef {import('./domain/operator-category.js').ReportRegistration} ReportRegistration */
 /** @typedef {import('./domain/period-key.js').PeriodRef} PeriodRef */
 /** @typedef {import('./domain/ors-details.js').OrsDetails} OrsDetails */
 /** @typedef {import('./domain/aggregation/aggregate-report-detail.js').ReportableWasteRecordState} ReportableWasteRecordState */
-/** @typedef {import('./domain/aggregation/aggregate-report-detail.js').AggregatedExportActivity} AggregatedExportActivity */
-/** @typedef {import('./domain/aggregation/aggregate-report-detail.js').AggregatedRecyclingActivity} AggregatedRecyclingActivity */
-/** @typedef {import('./domain/aggregation/aggregate-report-detail.js').AggregatedWasteSent} AggregatedWasteSent */
 /** @typedef {import('./application/report-compliance.js').ReportComplianceData} ReportComplianceData */
 /** @typedef {import('./application/report-compliance.js').ReportComplianceEntry} ReportComplianceEntry */
 /** @typedef {import('./application/report-service.js').ReportsService} ReportsService */
