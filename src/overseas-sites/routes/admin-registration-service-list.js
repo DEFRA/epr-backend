@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { registrationServiceOverseasSitesResponseSchema } from './response.schema.js'
@@ -170,16 +171,23 @@ export const adminRegistrationServiceOverseasSitesList = ({
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
+    validate: {
+      query: Joi.object({
+        'filter[registrationNumber]': Joi.string()
+      })
+    },
     response: loggedResponse(registrationServiceOverseasSitesResponseSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
+   *   query: { 'filter[registrationNumber]'?: string },
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { logger, organisationReadRepository } = request
+    const { logger, organisationReadRepository, query } = request
+    const registrationNumberFilter = query['filter[registrationNumber]']
     if (!regAccredApi.sharedSecret) {
       throw Boom.serverUnavailable(
         'The connection to the registration service is not configured'
@@ -188,6 +196,10 @@ export const adminRegistrationServiceOverseasSitesList = ({
 
     const exporters = exporterRegistrations(
       await organisationReadRepository.findAllInAllYears()
+    ).filter(
+      ({ registrationNumber }) =>
+        registrationNumberFilter === undefined ||
+        registrationNumber === registrationNumberFilter
     )
 
     let applicationsByExporter

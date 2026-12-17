@@ -179,11 +179,14 @@ const serverWith = (organisations, config = { regAccredApi }) =>
     }
   })
 
-/** @param {TestServer} server */
-const list = (server) =>
+/**
+ * @param {TestServer} server
+ * @param {string} [query]
+ */
+const list = (server, query = '') =>
   server.inject({
     method: 'GET',
-    url: adminRegistrationServiceOverseasSitesListPath,
+    url: `${adminRegistrationServiceOverseasSitesListPath}${query}`,
     ...asServiceMaintainer()
   })
 
@@ -352,6 +355,86 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
         )
       }
     ])
+  })
+
+  describe('filtered by registration number', () => {
+    const filterBy = (registrationNumber) =>
+      `?filter[registrationNumber]=${registrationNumber}`
+
+    const twoOrganisations = () => {
+      const betaRegistration = {
+        ...alphaRegistration,
+        organisationNumber: Number(betaOrganisation.organisationNumber),
+        registrationNumber: BETA_REGISTRATION,
+        applications: [alphaRegistration.applications[0]]
+      }
+      return { betaRegistration }
+    }
+
+    it('asks the registration service about that registration only, and returns only its rows', async () => {
+      /** @type {Request[]} */
+      const requests = []
+      const { betaRegistration } = twoOrganisations()
+      serveRegistrations(
+        {
+          [ALPHA_REGISTRATION]: alphaRegistration,
+          [BETA_REGISTRATION]: betaRegistration
+        },
+        requests
+      )
+      server = await serverWith([alphaOrganisation, betaOrganisation])
+
+      const response = await list(server, filterBy(BETA_REGISTRATION))
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(
+        requests.map((request) => new URL(request.url).pathname)
+      ).toStrictEqual([
+        `/v1/organisations/${betaOrganisation.organisationNumber}/registrations/${BETA_REGISTRATION}`
+      ])
+      expect(
+        new Set(rowsOf(response).map((row) => row.registrationNumber))
+      ).toStrictEqual(new Set([BETA_REGISTRATION]))
+      expect(rowsOf(response)).toHaveLength(2)
+    })
+
+    it.for([
+      {
+        given: 'a registration number no registration has',
+        number: 'R27EX5001180099PL'
+      },
+      {
+        given: 'the number of a reprocessor registration',
+        number: REPROCESSOR_REGISTRATION
+      }
+    ])('returns no rows, asking nothing, for $given', async ({ number }) => {
+      /** @type {Request[]} */
+      const requests = []
+      serveRegistrations({ [ALPHA_REGISTRATION]: alphaRegistration }, requests)
+      server = await serverWith([alphaOrganisation])
+
+      const response = await list(server, filterBy(number))
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      expect(JSON.parse(response.payload)).toStrictEqual({ rows: [] })
+      expect(requests).toStrictEqual([])
+    })
+
+    it('answers 422 to an empty registration number', async () => {
+      server = await serverWith([alphaOrganisation])
+
+      const response = await list(server, filterBy(''))
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    })
+
+    it('answers 422 to a filter on anything else', async () => {
+      server = await serverWith([alphaOrganisation])
+
+      const response = await list(server, '?filter[orsId]=001')
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    })
   })
 
   it('does not ask about a registration number the registration service would refuse', async () => {

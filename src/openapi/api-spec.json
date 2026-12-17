@@ -6031,6 +6031,13 @@
     "/v1/admin/registration-service/overseas-sites": {
       "get": {
         "operationId": "getV1AdminRegistrationserviceOverseassites",
+        "parameters": [
+          {
+            "name": "filter[registrationNumber]",
+            "in": "query",
+            "schema": { "type": "string" }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful",
