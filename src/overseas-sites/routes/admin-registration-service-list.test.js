@@ -421,6 +421,17 @@ describe(`${adminRegistrationServiceOverseasSitesListPath} route`, () => {
       expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
     })
 
+    it('answers 422 to a registration number in lower case', async () => {
+      server = await serverWith([alphaOrganisation])
+
+      const response = await list(
+        server,
+        filterBy(ALPHA_REGISTRATION.toLowerCase())
+      )
+
+      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    })
+
     it('answers 422 to a filter on anything else', async () => {
       server = await serverWith([alphaOrganisation])
 

@@ -11,7 +11,10 @@ import {
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { toWireOrgId } from '#common/helpers/organisation-wire.js'
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  REGISTRATION_NUMBER_PATTERN,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { fetchRegistrationServiceApplications } from '#overseas-sites/registration-service-applications.js'
 
@@ -176,6 +179,10 @@ export const adminRegistrationServiceOverseasSitesList = ({
     validate: {
       query: Joi.object({
         'filter[registrationNumber]': Joi.string()
+          .pattern(REGISTRATION_NUMBER_PATTERN)
+          .description(
+            'Narrows the rows to one exporter registration. A number no exporter registration has returns no rows.'
+          )
       })
     },
     response: loggedResponse(registrationServiceOverseasSitesResponseSchema)
@@ -226,7 +233,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
         }
       })
       throw Boom.badGateway(
-        'The registration service could not serve every registration'
+        'The registration service could not serve the registrations asked for'
       )
     }
 
@@ -239,7 +246,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
     )
 
     logger.info({
-      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations`,
+      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations${registrationNumberFilter === undefined ? '' : `, filtered to ${registrationNumberFilter}`}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.REQUEST_SUCCESS

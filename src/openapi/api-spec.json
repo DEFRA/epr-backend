@@ -6035,7 +6035,12 @@
           {
             "name": "filter[registrationNumber]",
             "in": "query",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string",
+              "description": "Narrows the rows to one exporter registration. A number no exporter registration has returns no rows.",
+              "pattern": "^[A-Z0-9]+$"
+            },
+            "description": "Narrows the rows to one exporter registration. A number no exporter registration has returns no rows."
           }
         ],
         "responses": {
