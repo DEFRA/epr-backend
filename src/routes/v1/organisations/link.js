@@ -17,9 +17,10 @@ import { getDefraTokenSummary } from '#auth/roles/helpers.js'
 const linkedOrganisationSchema = Joi.object({
   status: Joi.string()
     .valid(...ORGANISATION_STATUSES)
+    .label('LinkedOrganisationStatus')
     .required(),
   linkedDefraOrganisation: linkedDefraOrganisationViewSchema.required()
-})
+}).label('LinkedOrganisationResponse')
 
 /**
  * Links the Defra ID organisation in the user's token to the organisation.

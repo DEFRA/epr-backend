@@ -43,7 +43,7 @@ const rowDifferenceSchema = Joi.object({
       })
     )
     .required()
-})
+}).label('RowDifference')
 
 const sectionSchema = Joi.array().items(rowDifferenceSchema)
 
@@ -74,4 +74,4 @@ const changesSinceSubmissionSchema = Joi.alternatives()
 export const resubmissionReasonsSchema = Joi.object({
   flaggedBecause: flaggedBecauseSchema,
   changesSinceSubmission: changesSinceSubmissionSchema
-})
+}).label('ResubmissionReasons')

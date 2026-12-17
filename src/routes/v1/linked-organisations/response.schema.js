@@ -6,22 +6,27 @@ const linkedDefraOrganisationResponseSchema = Joi.object({
   linkedBy: Joi.object({
     email: Joi.string().email().required(),
     id: Joi.string().uuid().required()
-  }).required(),
+  })
+    .label('LinkedOrganisationLinkedBy')
+    .required(),
   linkedAt: Joi.date().iso().required()
-})
+}).label('LinkedOrganisationDefraOrganisation')
 
 const linkedOrganisationItemSchema = Joi.object({
   id: Joi.string().required(),
   orgId: Joi.number().integer().required(),
   companyDetails: Joi.object({
     name: Joi.string().required()
-  }).required(),
+  })
+    .label('LinkedOrganisationCompanyDetails')
+    .required(),
   status: Joi.string().required(),
   linkedDefraOrganisation: linkedDefraOrganisationResponseSchema.required()
-})
+}).label('LinkedOrganisation')
 
 export const linkedOrganisationsResponseSchema = Joi.array()
   .items(linkedOrganisationItemSchema)
+  .label('LinkedOrganisations')
   .example([
     {
       id: '507f1f77bcf86cd799439011',
