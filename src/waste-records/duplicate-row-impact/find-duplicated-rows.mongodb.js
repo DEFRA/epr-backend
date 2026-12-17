@@ -94,9 +94,13 @@ const findDuplicatedDocumentIds = async (db) => {
     if (!isDuplicatesStoredError(error)) {
       throw error
     }
-    const ids = error.errorResponse.violations.flatMap(({ ids }) => ids)
+    const violatingIds = error.errorResponse.violations.flatMap(
+      ({ ids }) => ids
+    )
     return {
-      ids: [...new Map(ids.map((id) => [id.toHexString(), id])).values()],
+      ids: [
+        ...new Map(violatingIds.map((id) => [id.toHexString(), id])).values()
+      ],
       complete: !error.message.includes(LIST_CUT_SHORT_MESSAGE)
     }
   }

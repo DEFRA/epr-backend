@@ -9,11 +9,19 @@ import { differingFields, findLiveState } from './duplicated-row.js'
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import { WasteProcessingTypeValue } from '#domain/organisations/model.js'
- * @import { AggregatedReportDetail } from '#reports/domain/aggregation/aggregate-report-detail.js'
+ * @import { AggregatedExportActivity, AggregatedRecyclingActivity, AggregatedWasteSent } from '#reports/domain/aggregation/aggregate-report-detail.js'
  * @import { Report } from '#reports/repository/port.js'
  * @import { Cadence } from '#reports/domain/cadence.js'
  * @import { OperatorCategory } from '#reports/domain/operator-category.js'
+ * @import { ReportableWasteRecordState } from '#reports/domain/aggregation/aggregate-report-detail.js'
+ * @import { WasteRecordState } from '../repository/port.js'
  * @import { DuplicatedRow, StoredRowState } from './duplicated-row.js'
+ */
+
+/**
+ * A state the summary log holds, as a recount reads it.
+ *
+ * @typedef {Pick<WasteRecordState, 'rowId' | 'wasteRecordType' | 'data'>} LogState
  */
 
 export const REPORT_OVERSTATEMENT = Object.freeze({
@@ -27,15 +35,14 @@ export const REPORT_OVERSTATEMENT = Object.freeze({
  */
 
 /**
- * What a stored report says of how it was made.
+ * What a stored report says of how it was made, and the figures it stores.
  *
  * @typedef {{
- *   id: string,
  *   year: Year,
  *   cadence: Cadence,
  *   period: number,
  *   wasteProcessingType: WasteProcessingTypeValue,
- *   createdAt: Date
+ *   figures: TonnageFigures
  * }} MeasuredReport
  */
 
@@ -57,34 +64,6 @@ const isCadence = (cadence) => CADENCES.includes(cadence)
  */
 const isWasteProcessingType = (type) =>
   type !== undefined && WASTE_PROCESSING_TYPES.includes(type)
-
-/**
- * The stored report as the measurement reads it, or null where it does not
- * say which cadence or processing type it reports.
- *
- * @param {Pick<Report, 'id' | 'year' | 'cadence' | 'period' | 'wasteProcessingType'> & {
- *   status: { created: { at: string } }
- * }} report
- * @returns {MeasuredReport | null}
- */
-export const measuredReportOf = ({
-  id,
-  year,
-  cadence,
-  period,
-  wasteProcessingType,
-  status
-}) =>
-  isCadence(cadence) && isWasteProcessingType(wasteProcessingType)
-    ? {
-        id,
-        year,
-        cadence,
-        period,
-        wasteProcessingType,
-        createdAt: new Date(status.created.at)
-      }
-    : null
 
 /**
  * The tonnage figures a report computes from its rows, by name.
@@ -152,14 +131,24 @@ const OPERATOR_CATEGORY_BY_REPORT = Object.freeze({
 })
 
 /**
- * @param {AggregatedReportDetail} detail
+ * The tonnage figures of a report's sections. A figure the aggregation leaves
+ * to the operator to enter, such as a registered-only exporter's tonnage
+ * received but not exported, is left out.
+ *
+ * @param {{
+ *   recyclingActivity: Pick<AggregatedRecyclingActivity, 'totalTonnageReceived'>,
+ *   exportActivity?: Omit<AggregatedExportActivity, 'overseasSites' | 'unapprovedOverseasSites'>,
+ *   wasteSent: Omit<AggregatedWasteSent, 'finalDestinations'>
+ * }} sections
  * @returns {TonnageFigures}
  */
 const tonnageFigures = ({ recyclingActivity, exportActivity, wasteSent }) => ({
   totalTonnageReceived: recyclingActivity.totalTonnageReceived,
   ...(exportActivity && {
     totalTonnageExported: exportActivity.totalTonnageExported,
-    tonnageReceivedNotExported: exportActivity.tonnageReceivedNotExported ?? 0,
+    ...(exportActivity.tonnageReceivedNotExported !== null && {
+      tonnageReceivedNotExported: exportActivity.tonnageReceivedNotExported
+    }),
     tonnageRefusedAtDestination: exportActivity.tonnageRefusedAtDestination,
     tonnageStoppedDuringExport: exportActivity.tonnageStoppedDuringExport,
     totalTonnageRefusedOrStopped: exportActivity.totalTonnageRefusedOrStopped,
@@ -171,134 +160,183 @@ const tonnageFigures = ({ recyclingActivity, exportActivity, wasteSent }) => ({
 })
 
 /**
- * @param {MeasuredReport} report
- * @returns {(rows: { wasteRecordType: DuplicatedRow['wasteRecordType'], state: StoredRowState }[]) => TonnageFigures}
+ * The stored report as the measurement reads it, or null where it does not
+ * say which cadence or processing type it reports, or stores no figures.
+ *
+ * @param {Pick<Report, 'year' | 'cadence' | 'period' | 'wasteProcessingType' | 'recyclingActivity' | 'exportActivity' | 'wasteSent'>} report
+ * @returns {MeasuredReport | null}
  */
-const figuresFor = (report) => {
-  const operatorCategory =
-    OPERATOR_CATEGORY_BY_REPORT[report.wasteProcessingType][report.cadence]
-  return (rows) =>
+export const measuredReportOf = ({
+  year,
+  cadence,
+  period,
+  wasteProcessingType,
+  recyclingActivity,
+  exportActivity,
+  wasteSent
+}) =>
+  isCadence(cadence) &&
+  isWasteProcessingType(wasteProcessingType) &&
+  recyclingActivity &&
+  wasteSent
+    ? {
+        year,
+        cadence,
+        period,
+        wasteProcessingType,
+        figures: tonnageFigures({
+          recyclingActivity,
+          exportActivity,
+          wasteSent
+        })
+      }
+    : null
+
+/**
+ * The report a recount follows the rules of.
+ *
+ * @typedef {{
+ *   operatorCategory: OperatorCategory,
+ *   cadence: Cadence,
+ *   year: Year,
+ *   period: number
+ * }} RecountedReport
+ */
+
+/**
+ * Recounts states by the rules a report of the kind given counts them by.
+ *
+ * @param {RecountedReport} report
+ * @returns {(states: ReportableWasteRecordState[]) => TonnageFigures}
+ */
+export const recountAs =
+  ({ operatorCategory, cadence, year, period }) =>
+  (states) =>
     tonnageFigures(
-      aggregateReportDetail(
-        rows.map(({ wasteRecordType, state }) => ({
-          wasteRecordType,
-          data: state.data
-        })),
-        {
-          operatorCategory,
-          cadence: report.cadence,
-          year: report.year,
-          period: report.period,
-          source: { summaryLogId: null, lastUploadedAt: null }
-        }
-      )
+      aggregateReportDetail(states, {
+        operatorCategory,
+        cadence,
+        year,
+        period,
+        source: { summaryLogId: null, lastUploadedAt: null }
+      })
     )
-}
+
+/**
+ * @param {MeasuredReport} report
+ * @returns {(states: ReportableWasteRecordState[]) => TonnageFigures}
+ */
+const figuresFor = ({ wasteProcessingType, cadence, year, period }) =>
+  recountAs({
+    operatorCategory: OPERATOR_CATEGORY_BY_REPORT[wasteProcessingType][cadence],
+    cadence,
+    year,
+    period
+  })
 
 /** @param {TonnageFigures} figures */
 const isAllZero = (figures) => Object.values(figures).every((v) => v === 0)
 
 /**
- * A state's write time comes from its document id, which holds whole seconds.
+ * @param {TonnageFigures} stored
+ * @returns {(recount: TonnageFigures) => boolean}
  */
-const WRITE_TIME_RESOLUTION_MS = 1000
+const matches = (stored) => (recount) =>
+  Object.entries(recount).every(([name, value]) => stored[name] === value)
+
+/** @param {{ wasteRecordType: string, rowId: string }} row */
+const rowKey = ({ wasteRecordType, rowId }) =>
+  JSON.stringify([wasteRecordType, rowId])
 
 /**
- * Whether a report created at the time given counted a state, or null where
- * the state was written in the second the report was created.
+ * The state of a row that a recount keeps. Where the states agree on their
+ * data any one of them does. Otherwise it is the live state, or none where no
+ * live state shows.
  *
- * @param {Date} createdAt
- * @returns {(state: StoredRowState) => boolean | null}
- */
-const countedByReportCreatedAt = (createdAt) => (state) => {
-  const written = state.writtenAt.getTime()
-  if (written + WRITE_TIME_RESOLUTION_MS <= createdAt.getTime()) {
-    return true
-  }
-  return written > createdAt.getTime() ? false : null
-}
-
-/**
- * The states of a row that a report counted, and the one of them a recount
- * keeps. Where the states agree on their data a report reads nothing else, so
- * any counted state does. Otherwise the recount keeps the live state, so the
- * row is unresolved where no live state shows or the report did not count it.
- * A row is also unresolved where it cannot be told whether the report counted
- * one of its states.
- *
- * @param {MeasuredReport} report
  * @param {DuplicatedRow} row
- * @returns {{ counted: StoredRowState[], kept: StoredRowState | null } | null}
+ * @returns {StoredRowState | undefined}
  */
-const resolveRow = (report, row) => {
-  const countedBy = countedByReportCreatedAt(report.createdAt)
-  if (row.states.some((state) => countedBy(state) === null)) {
-    return null
+export const keptState = (row) =>
+  differingFields(row.states).some((field) => field.startsWith('data.'))
+    ? findLiveState(row.states)
+    : row.states[0]
+
+/**
+ * The figures of a recount over the summary log's states that keeps one state
+ * of each duplicated row, or null where a row whose states add figures to the
+ * period keeps none.
+ *
+ * @param {(states: ReportableWasteRecordState[]) => TonnageFigures} figures
+ * @param {LogState[]} undupedStates
+ * @param {DuplicatedRow[]} rows
+ * @returns {TonnageFigures | null}
+ */
+const keptRecount = (figures, undupedStates, rows) => {
+  const kept = []
+  for (const row of rows) {
+    const state = keptState(row)
+    if (state) {
+      kept.push({ wasteRecordType: row.wasteRecordType, data: state.data })
+    } else if (
+      row.states.some(
+        ({ data }) =>
+          !isAllZero(figures([{ wasteRecordType: row.wasteRecordType, data }]))
+      )
+    ) {
+      return null
+    }
   }
-  const counted = row.states.filter(countedBy)
-  if (counted.length === 0) {
-    return { counted, kept: null }
-  }
-  if (!differingFields(row.states).some((field) => field.startsWith('data.'))) {
-    return { counted, kept: counted[0] }
-  }
-  const live = findLiveState(row.states)
-  return live && counted.includes(live) ? { counted, kept: live } : null
+  return figures([...undupedStates, ...kept])
 }
 
 /**
- * How far a summary log's duplicated rows overstate a report created from it.
- * Report figures are sums over rows, fixed when the report is created, so the
- * overstatement is the figures of the duplicated rows' states that existed
- * then less those of the states the recount keeps.
- *
- * @param {MeasuredReport} report
- * @param {DuplicatedRow[]} rows
- * @returns {ReportOverstatement}
+ * @param {TonnageFigures} stated
+ * @param {TonnageFigures} recounted
+ * @returns {TonnageFigures}
  */
-export const measureReportOverstatement = (report, rows) => {
-  const figures = figuresFor(report)
-  const resolutions = rows.map((row) => ({
-    row,
-    resolution: resolveRow(report, row)
-  }))
-
-  const unresolvedInPeriod = resolutions
-    .filter(({ resolution }) => resolution === null)
-    .some(({ row }) =>
-      row.states.some(
-        (state) =>
-          !isAllZero(figures([{ wasteRecordType: row.wasteRecordType, state }]))
-      )
-    )
-
-  const resolved = resolutions.flatMap(({ row, resolution }) =>
-    resolution ? [{ wasteRecordType: row.wasteRecordType, ...resolution }] : []
-  )
-  const stated = figures(
-    resolved.flatMap(({ wasteRecordType, counted }) =>
-      counted.map((state) => ({ wasteRecordType, state }))
-    )
-  )
-  const recounted = figures(
-    resolved.flatMap(({ wasteRecordType, kept }) =>
-      kept ? [{ wasteRecordType, state: kept }] : []
-    )
-  )
-  const overstatedTonnage = Object.fromEntries(
+const difference = (stated, recounted) =>
+  Object.fromEntries(
     Object.entries(stated).map(([name, value]) => [
       name,
       toNumber(subtract(value, recounted[name]))
     ])
   )
 
-  if (unresolvedInPeriod) {
-    return { outcome: REPORT_OVERSTATEMENT.UNDETERMINED, overstatedTonnage }
+/**
+ * How far a summary log's duplicated rows overstate a report created from it.
+ * The report's stored figures are compared with two recounts of the log's
+ * states: one over every state, as a report reading the log counts them, and
+ * one keeping a single state of each duplicated row. Stored figures that match
+ * the second are not overstated, and those that match only the first are
+ * overstated by the difference. Figures that match neither are undetermined.
+ *
+ * @param {MeasuredReport} report
+ * @param {LogState[]} logStates - every state the log holds
+ * @param {DuplicatedRow[]} rows - the log's duplicated rows
+ * @returns {ReportOverstatement}
+ */
+export const measureReportOverstatement = (report, logStates, rows) => {
+  const figures = figuresFor(report)
+  const duplicated = new Set(rows.map(rowKey))
+  const kept = keptRecount(
+    figures,
+    logStates.filter((state) => !duplicated.has(rowKey(state))),
+    rows
+  )
+  const matchesStored = matches(report.figures)
+
+  if (kept && matchesStored(kept)) {
+    return {
+      outcome: REPORT_OVERSTATEMENT.NOT_OVERSTATED,
+      overstatedTonnage: {}
+    }
   }
-  return {
-    outcome: isAllZero(overstatedTonnage)
-      ? REPORT_OVERSTATEMENT.NOT_OVERSTATED
-      : REPORT_OVERSTATEMENT.OVERSTATED,
-    overstatedTonnage
+  const everyState = figures(logStates)
+  if (kept && matchesStored(everyState)) {
+    return {
+      outcome: REPORT_OVERSTATEMENT.OVERSTATED,
+      overstatedTonnage: difference(everyState, kept)
+    }
   }
+  return { outcome: REPORT_OVERSTATEMENT.UNDETERMINED, overstatedTonnage: {} }
 }

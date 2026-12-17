@@ -7,7 +7,8 @@ import {
 /**
  * @import { Db } from 'mongodb'
  * @import { TypedLogger } from '#common/hapi-types.js'
- * @import { DuplicateRowImpactTotals, Repositories, ReportSubmission, SubmissionTotals, SummaryLogFinding, WriteTimes } from './measure-duplicate-row-impact.js'
+ * @import { DuplicateRowImpactTotals, Repositories, ReportSubmission, SubmissionTotals, WriteTimes } from './measure-duplicate-row-impact.js'
+ * @import { SectionTonnage } from './report-overstatement.js'
  */
 
 /**
@@ -19,7 +20,7 @@ import {
  *   app: {
  *     summaryLogsRepository: Repositories['summaryLogsRepository'],
  *     reportsRepository: Repositories['reportsRepository'],
- *     organisationAdministrationRepository: Repositories['organisationsRepository']
+ *     summaryLogRowStatesRepository: Repositories['summaryLogRowStatesRepository']
  *   }
  * }} MeasuringServer
  */
@@ -40,26 +41,18 @@ const listCounts = (counts) =>
     .map(([name, count]) => `${name}:${count}`)
     .join(',') || 'none'
 
-/** @param {SummaryLogFinding} finding */
-const formatFinding = (finding) =>
-  [
-    'Duplicate row states in summary log:',
-    `summaryLogFileId=${finding.summaryLogFileId}`,
-    `organisationId=${finding.ledger.organisationId}`,
-    `registrationId=${finding.ledger.registrationId}`,
-    `accreditationId=${finding.ledger.accreditationId}`,
-    `year=${finding.ledger.year}`,
-    `duplicatedRows=${finding.duplicatedRows}`,
-    `stillLatest=${finding.stillLatest ? 'yes' : 'no'}`,
-    `differingFields=${listCounts(finding.differingFields)}`,
-    `rowsWithoutLiveState=${finding.rowsWithoutLiveState}`,
-    ...writeTimes(finding.extraStatesWritten),
-    `reports=${
-      finding.reports
-        .map(({ id, outcome, submission }) => `${id}:${outcome}:${submission}`)
-        .join(',') || 'none'
-    }`
-  ].join(' ')
+/**
+ * @param {string} prefix
+ * @param {SectionTonnage} tonnage
+ */
+const formatTonnage = (prefix, tonnage) => [
+  `${prefix}TonnageReceived=${tonnage.received}`,
+  `${prefix}TonnageExported=${tonnage.exported}`,
+  `${prefix}TonnageReceivedNotExported=${tonnage.receivedNotExported}`,
+  `${prefix}TonnageRefusedOrStopped=${tonnage.refusedOrStopped}`,
+  `${prefix}TonnageRepatriated=${tonnage.repatriated}`,
+  `${prefix}TonnageSentOn=${tonnage.sentOn}`
+]
 
 /**
  * @param {ReportSubmission} submission
@@ -72,12 +65,7 @@ const formatSubmissionTotals = (
   `${submission}Reports=${counts.reports}`,
   `${submission}Overstated=${counts.overstatedReports}`,
   `${submission}Undetermined=${counts.undeterminedReports}`,
-  `${submission}TonnageReceived=${overstatedTonnage.received}`,
-  `${submission}TonnageExported=${overstatedTonnage.exported}`,
-  `${submission}TonnageReceivedNotExported=${overstatedTonnage.receivedNotExported}`,
-  `${submission}TonnageRefusedOrStopped=${overstatedTonnage.refusedOrStopped}`,
-  `${submission}TonnageRepatriated=${overstatedTonnage.repatriated}`,
-  `${submission}TonnageSentOn=${overstatedTonnage.sentOn}`
+  ...formatTonnage(submission, overstatedTonnage)
 ]
 
 /**
@@ -96,26 +84,21 @@ const formatTotals = (totals, allListed) =>
     `duplicatedRows=${totals.duplicatedRows}`,
     `stillLatest=${totals.stillLatest}`,
     `rowsWithoutLiveState=${totals.rowsWithoutLiveState}`,
+    `differingFields=${listCounts(totals.differingFields)}`,
     ...writeTimes(totals.extraStatesWritten),
     `reports=${totals.reports}`,
     `overstatedReports=${totals.overstatedReports}`,
     `undeterminedReports=${totals.undeterminedReports}`,
     ...Object.values(REPORT_SUBMISSION).flatMap((submission) =>
       formatSubmissionTotals(submission, totals.bySubmission[submission])
-    )
+    ),
+    ...formatTonnage('stillLatestExtra', totals.stillLatestExtraTonnage)
   ].join(' ')
 
 /** @param {MeasuringServer} server */
 const measure = async (server) => {
   const { rows, complete } = await findDuplicatedRows(server.db)
-  const { logs, totals } = await measureDuplicateRowImpact(rows, {
-    summaryLogsRepository: server.app.summaryLogsRepository,
-    reportsRepository: server.app.reportsRepository,
-    organisationsRepository: server.app.organisationAdministrationRepository
-  })
-  for (const finding of logs) {
-    server.logger.info({ message: formatFinding(finding) })
-  }
+  const totals = await measureDuplicateRowImpact(rows, server.app)
   server.logger.info({ message: formatTotals(totals, complete) })
 }
 

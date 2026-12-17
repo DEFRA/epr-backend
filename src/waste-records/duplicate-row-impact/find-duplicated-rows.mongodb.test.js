@@ -9,6 +9,7 @@ import {
   SUMMARY_LOG_ROW_STATES_COLLECTION_NAME,
   ensureSummaryLogRowStatesCollection
 } from '../repository/mongodb.js'
+import { ONE_STATE_PER_ROW_INDEX_NAME } from '../repository/one-state-per-row-index.js'
 import { findDuplicatedRows } from './find-duplicated-rows.mongodb.js'
 
 /** @import { Db } from 'mongodb' */
@@ -90,10 +91,15 @@ const JULY_1 = new Date('2026-07-01T10:00:00Z')
 const JULY_8 = new Date('2026-07-08T03:00:00Z')
 
 describe('findDuplicatedRows', () => {
-  it('finds nothing, and leaves the unique index as it was, when no row holds two states', async ({
+  it('finds nothing, and leaves the index not unique, when no row holds two states any more', async ({
     database
   }) => {
-    await seed(database, [storedState(JULY_1, {})])
+    const kept = storedState(JULY_1, {})
+    const removed = storedState(JULY_8, {})
+    await seed(database, [kept, removed])
+    await database
+      .collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME)
+      .deleteOne({ _id: removed._id })
     const before = await indexes(database)
 
     expect(await findDuplicatedRows(database)).toEqual({
@@ -101,6 +107,9 @@ describe('findDuplicatedRows', () => {
       complete: true
     })
     expect(await indexes(database)).toEqual(before)
+    expect(
+      before.find(({ name }) => name === ONE_STATE_PER_ROW_INDEX_NAME)
+    ).not.toHaveProperty('unique')
   })
 
   it('gives each row holding more than one state under one summary log, with the states and when each was written', async ({

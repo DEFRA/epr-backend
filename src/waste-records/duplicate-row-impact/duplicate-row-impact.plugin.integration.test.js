@@ -7,7 +7,6 @@ import { logger } from '#common/helpers/logging/logger.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
-import { mongoOrganisationsRepositoryPlugin } from '#repositories/organisations/mongodb.plugin.js'
 import {
   REPORT_STATUS,
   REPORT_STATUS_SLOT
@@ -144,16 +143,18 @@ const receivedInFebruary = (tonnage, supplierName = SUPPLIER) => ({
  * - The accredited ledger's first log holds one duplicated row, whose states
  *   agree on data. A later log replaced it. Its duplicate falls in January,
  *   whose first submission was superseded by a second, with a third still in
- *   progress, all created from the log. Its February report is unaffected.
- *   The later log holds a duplicated row too, in March, whose report predates
- *   the processing type being stored, so is undetermined.
+ *   progress, all created from the log and storing both states' tonnage. Its
+ *   February report is unaffected. The later log, still the ledger's latest,
+ *   holds a duplicated row too, in March, whose report predates the processing
+ *   type being stored, so is undetermined.
  * - The registered-only ledger's log is still its latest. One duplicated row
  *   shows its live state and differs in its supplier. The other differs in
  *   its tonnage and shows none, so the report created from it is undetermined.
- * - The third ledger's organisation is not stored. Its January duplicate
- *   overstates its January report, which was submitted and then unsubmitted.
- *   Its February report was created before its February duplicate's extra
- *   state was written, so is not overstated.
+ * - The third ledger has no summary log stored. Its January report, submitted
+ *   and then unsubmitted, stores both states' tonnage, so is overstated. Its
+ *   February report stores one state's, as a report made from one record per
+ *   row did, so is not overstated. Its March report stores a figure neither
+ *   recount gives, so is undetermined.
  *
  * @param {Db} database
  */
@@ -245,24 +246,28 @@ const seedDuplicates = async (database) => {
       summaryLogIds: ['file-a-2']
     }),
     rowState(registeredOnlyLedger, '2026-04-01T09:00:00Z', {
+      processingType: 'REPROCESSOR_REGISTERED_ONLY',
       rowId: 'b-1',
       data: receivedInFebruary(4.31),
       classification: BACKFILLED,
       summaryLogIds: ['file-b-1']
     }),
     rowState(registeredOnlyLedger, '2026-07-09T01:00:00Z', {
+      processingType: 'REPROCESSOR_REGISTERED_ONLY',
       rowId: 'b-1',
       data: receivedInFebruary(6.29),
       classification: BACKFILLED,
       summaryLogIds: ['file-b-1']
     }),
     rowState(registeredOnlyLedger, '2026-04-01T09:00:00Z', {
+      processingType: 'REPROCESSOR_REGISTERED_ONLY',
       rowId: 'b-2',
       data: receivedInFebruary(2.5),
       classification: LIVE,
       summaryLogIds: ['file-b-1']
     }),
     rowState(registeredOnlyLedger, '2026-07-09T01:30:00Z', {
+      processingType: 'REPROCESSOR_REGISTERED_ONLY',
       rowId: 'b-2',
       data: receivedInFebruary(2.5, 'Acme Polymers'),
       classification: BACKFILLED,
@@ -390,15 +395,18 @@ const seedDuplicates = async (database) => {
     await monthlyReport(unstoredLedger, 1, 'file-c-1', 6.24)
   )
   await unsubmitReport(unsubmittedReport)
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-07-01T12:00:00Z'))
-  const createdBeforeExtraStateReport = await monthlyReport(
+  const oneRecordPerRowReport = await monthlyReport(
     unstoredLedger,
     2,
     'file-c-1',
     1.25
   )
-  vi.useRealTimers()
+  const mismatchedReport = await monthlyReport(
+    unstoredLedger,
+    3,
+    'file-c-1',
+    5.5
+  )
   const undeterminedReport = await createReport({
     organisationNumber: registeredOnlyLedger.organisationNumber,
     registrationNumber: registeredOnlyLedger.registrationNumber,
@@ -423,7 +431,8 @@ const seedDuplicates = async (database) => {
     unaffectedReport,
     undeterminedReport,
     unsubmittedReport,
-    createdBeforeExtraStateReport,
+    oneRecordPerRowReport,
+    mismatchedReport,
     legacyReport
   }
 }
@@ -434,7 +443,6 @@ const startServer = async (database) => {
   server.decorate('server', 'logger', logger)
   await server.register(databaseProvider(database))
   await server.register([
-    mongoOrganisationsRepositoryPlugin,
     mongoSummaryLogsRepositoryPlugin,
     mongoReportsRepositoryPlugin,
     mongoSummaryLogRowStatesRepositoryPlugin,
@@ -445,6 +453,20 @@ const startServer = async (database) => {
 }
 
 const SUMMARY_PREFIX = 'Duplicate row states summary:'
+
+/**
+ * @param {string} prefix
+ * @param {number} received
+ */
+const receivedTonnage = (prefix, received) =>
+  [
+    `${prefix}TonnageReceived=${received}`,
+    `${prefix}TonnageExported=0`,
+    `${prefix}TonnageReceivedNotExported=0`,
+    `${prefix}TonnageRefusedOrStopped=0`,
+    `${prefix}TonnageRepatriated=0`,
+    `${prefix}TonnageSentOn=0`
+  ].join(' ')
 
 /**
  * @param {string} submission
@@ -458,12 +480,7 @@ const submissionTotals = (
     `${submission}Reports=${reports}`,
     `${submission}Overstated=${overstated}`,
     `${submission}Undetermined=${undetermined}`,
-    `${submission}TonnageReceived=${received}`,
-    `${submission}TonnageExported=0`,
-    `${submission}TonnageReceivedNotExported=0`,
-    `${submission}TonnageRefusedOrStopped=0`,
-    `${submission}TonnageRepatriated=0`,
-    `${submission}TonnageSentOn=0`
+    receivedTonnage(submission, received)
   ].join(' ')
 
 /** Every message the measurement logged, once its summary line is out. */
@@ -520,77 +537,30 @@ describe('duplicateRowImpactPlugin (integration)', () => {
 
     expect(await loggedMessages()).toEqual([
       [
-        'Duplicate row states summary: none found allDuplicatesListed=yes summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0',
+        'Duplicate row states summary: none found allDuplicatesListed=yes summaryLogs=0 ledgers=0 organisations=0 duplicatedRows=0 stillLatest=0 rowsWithoutLiveState=0 differingFields=none extraStatesWrittenFrom=none extraStatesWrittenTo=none reports=0 overstatedReports=0 undeterminedReports=0',
         submissionTotals('currentSubmission', {}),
         submissionTotals('earlierSubmission', {}),
-        submissionTotals('neverSubmitted', {})
+        submissionTotals('neverSubmitted', {}),
+        receivedTonnage('stillLatestExtra', 0)
       ].join(' ')
     ])
   })
 
-  it('logs each summary log holding duplicates by internal ids, then the totals', async ({
+  it('logs only a summary line, of counts and tonnage totals', async ({
     database
   }) => {
-    const seeded = await seedDuplicates(database)
+    await seedDuplicates(database)
 
     server = await startServer(database)
 
     expect(await loggedMessages()).toEqual([
       [
-        'Duplicate row states in summary log: summaryLogFileId=file-a-1',
-        `organisationId=${seeded.accredited.id}`,
-        `registrationId=${seeded.accredited.registrations[0].id}`,
-        `accreditationId=${seeded.accredited.accreditations[0].id}`,
-        'year=2026 duplicatedRows=1 stillLatest=no',
-        'differingFields=classification.reasons:1 rowsWithoutLiveState=0',
-        'extraStatesWrittenFrom=2026-07-08T03:00:00.000Z extraStatesWrittenTo=2026-07-08T03:00:00.000Z',
-        [
-          'reports=',
-          `${seeded.draftReport}:overstated:neverSubmitted,`,
-          `${seeded.currentReport}:overstated:currentSubmission,`,
-          `${seeded.supersededReport}:overstated:earlierSubmission,`,
-          `${seeded.unaffectedReport}:not-overstated:neverSubmitted`
-        ].join('')
-      ].join(' '),
-      [
-        'Duplicate row states in summary log: summaryLogFileId=file-a-2',
-        `organisationId=${seeded.accredited.id}`,
-        `registrationId=${seeded.accredited.registrations[0].id}`,
-        `accreditationId=${seeded.accredited.accreditations[0].id}`,
-        'year=2026 duplicatedRows=1 stillLatest=yes',
-        'differingFields=classification.reasons:1 rowsWithoutLiveState=0',
-        'extraStatesWrittenFrom=2026-07-08T01:00:00.000Z extraStatesWrittenTo=2026-07-08T01:00:00.000Z',
-        `reports=${seeded.legacyReport}:undetermined:neverSubmitted`
-      ].join(' '),
-      [
-        'Duplicate row states in summary log: summaryLogFileId=file-b-1',
-        `organisationId=${seeded.registeredOnly.id}`,
-        `registrationId=${seeded.registeredOnly.registrations[0].id}`,
-        'accreditationId=null',
-        'year=2026 duplicatedRows=2 stillLatest=yes',
-        'differingFields=classification.reasons:1,data.SUPPLIER_NAME:1,data.TONNAGE_RECEIVED_FOR_RECYCLING:1',
-        'rowsWithoutLiveState=1',
-        'extraStatesWrittenFrom=2026-07-09T01:30:00.000Z extraStatesWrittenTo=2026-07-09T01:30:00.000Z',
-        `reports=${seeded.undeterminedReport}:undetermined:neverSubmitted`
-      ].join(' '),
-      [
-        'Duplicate row states in summary log: summaryLogFileId=file-c-1',
-        'organisationId=null registrationId=null accreditationId=null',
-        'year=2026 duplicatedRows=2 stillLatest=no',
-        'differingFields=classification.reasons:2 rowsWithoutLiveState=0',
-        'extraStatesWrittenFrom=2026-07-08T02:00:00.000Z extraStatesWrittenTo=2026-07-08T02:00:00.000Z',
-        [
-          'reports=',
-          `${seeded.unsubmittedReport}:overstated:earlierSubmission,`,
-          `${seeded.createdBeforeExtraStateReport}:not-overstated:neverSubmitted`
-        ].join('')
-      ].join(' '),
-      [
         'Duplicate row states summary: allDuplicatesListed=yes',
         'summaryLogs=4 ledgers=3 organisations=3',
         'duplicatedRows=6 stillLatest=2 rowsWithoutLiveState=1',
+        'differingFields=classification.reasons:5,data.SUPPLIER_NAME:1,data.TONNAGE_RECEIVED_FOR_RECYCLING:1',
         'extraStatesWrittenFrom=2026-07-08T01:00:00.000Z extraStatesWrittenTo=2026-07-09T01:30:00.000Z',
-        'reports=8 overstatedReports=4 undeterminedReports=2',
+        'reports=9 overstatedReports=4 undeterminedReports=3',
         submissionTotals('currentSubmission', {
           reports: 1,
           overstated: 1,
@@ -602,11 +572,12 @@ describe('duplicateRowImpactPlugin (integration)', () => {
           received: 13.69
         }),
         submissionTotals('neverSubmitted', {
-          reports: 5,
+          reports: 6,
           overstated: 1,
-          undetermined: 2,
+          undetermined: 3,
           received: 10.57
-        })
+        }),
+        receivedTonnage('stillLatestExtra', 3.25)
       ].join(' ')
     ])
   })
@@ -645,7 +616,8 @@ describe('duplicateRowImpactPlugin (integration)', () => {
       '21.14',
       '4.31',
       '6.29',
-      '2.5'
+      '2.5',
+      '5.5'
     ]
     for (const value of seededValues) {
       expect(logged).not.toContain(String(value))

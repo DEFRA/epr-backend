@@ -12,8 +12,7 @@ export const duplicateRowImpactPlugin = {
     'mongodb',
     'summaryLogRowStatesRepository',
     'summaryLogsRepository',
-    'reportsRepository',
-    'organisationsRepository'
+    'reportsRepository'
   ],
 
   /** @param {HapiServer} server */

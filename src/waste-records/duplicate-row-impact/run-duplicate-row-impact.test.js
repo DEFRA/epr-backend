@@ -76,8 +76,8 @@ const serverOver = (database) => ({
         throw new Error('no report is stored')
       }
     },
-    organisationAdministrationRepository: {
-      findByOrganisationNumbers: async () => []
+    summaryLogRowStatesRepository: {
+      findWasteRecordStatesForSummaryLog: async () => []
     }
   }
 })
@@ -89,12 +89,12 @@ describe('runDuplicateRowImpact', () => {
 
     await runDuplicateRowImpact(server)
 
-    expect(server.logger.info).toHaveBeenCalledTimes(2)
+    expect(server.logger.info).toHaveBeenCalledTimes(1)
     expect(server.logger.info.mock.calls[0][0].message).toContain(
-      'differingFields=none rowsWithoutLiveState=1'
+      'allDuplicatesListed=yes summaryLogs=1'
     )
-    expect(server.logger.info.mock.calls[1][0].message).toContain(
-      'allDuplicatesListed=yes'
+    expect(server.logger.info.mock.calls[0][0].message).toContain(
+      'rowsWithoutLiveState=1 differingFields=none'
     )
     expect(server.logger.error).not.toHaveBeenCalled()
   })
@@ -126,13 +126,12 @@ describe('runDuplicateRowImpact', () => {
   }) => {
     await seedDuplicate(database)
     const server = serverOver(database)
-    server.app.organisationAdministrationRepository.findByOrganisationNumbers =
-      async () => {
-        throw Object.assign(
-          new TypeError(`unexpected organisation ${REGISTRATION_NUMBER}`),
-          { codeName: 'BadValue' }
-        )
-      }
+    server.app.summaryLogsRepository.findLatestSubmitted = async () => {
+      throw Object.assign(
+        new TypeError(`unexpected registration ${REGISTRATION_NUMBER}`),
+        { codeName: 'BadValue' }
+      )
+    }
 
     await runDuplicateRowImpact(server)
 
@@ -151,8 +150,8 @@ describe('runDuplicateRowImpact', () => {
     async ([, rejection], { database }) => {
       await seedDuplicate(database)
       const server = serverOver(database)
-      server.app.organisationAdministrationRepository.findByOrganisationNumbers =
-        () => Promise.reject(rejection)
+      server.app.summaryLogsRepository.findLatestSubmitted = () =>
+        Promise.reject(rejection)
 
       await runDuplicateRowImpact(server)
 

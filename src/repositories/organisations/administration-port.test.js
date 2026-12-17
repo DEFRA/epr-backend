@@ -45,9 +45,7 @@ const ADMINISTRATION_PORT_MODULES = [
   'src/routes/v1/dev/organisations/registrations/summary-logs/post.js',
   'src/server/run-forms-data-migration.js',
   'src/server/seed/create-seed-data.js',
-  'src/server/seed/seed-scenarios.js',
-  'src/waste-records/duplicate-row-impact/measure-duplicate-row-impact.js',
-  'src/waste-records/duplicate-row-impact/run-duplicate-row-impact.js'
+  'src/server/seed/seed-scenarios.js'
 ]
 
 const productionModules = () =>

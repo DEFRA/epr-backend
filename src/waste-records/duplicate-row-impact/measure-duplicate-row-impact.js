@@ -1,7 +1,7 @@
-import { add, toNumber } from '#common/helpers/decimal-utils.js'
 import { REPORT_STATUS } from '#reports/domain/report-status.js'
 
 import { differingFields, findLiveState } from './duplicated-row.js'
+import { extraTonnageOf, sumFigures } from './extra-tonnage.js'
 import {
   REPORT_OVERSTATEMENT,
   measureReportOverstatement,
@@ -10,34 +10,20 @@ import {
 } from './report-overstatement.js'
 
 /**
- * @import { Year } from '#common/helpers/dates/year.js'
- * @import { OrganisationAdministrationRepository } from '#repositories/organisations/administration-port.js'
- * @import { Report, ReportsRepository, ReportPerPeriod } from '#reports/repository/port.js'
+ * @import { Report, ReportsRepository, ReportPerPeriod, ReportSummary } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
- * @import { SummaryLogFileId } from '#summary-logs/domain/ids.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { SummaryLogRowStatesRepository } from '../repository/port.js'
  * @import { DuplicatedRow } from './duplicated-row.js'
- * @import { ReportOverstatement, ReportOverstatementOutcome, SectionTonnage, TonnageFigures } from './report-overstatement.js'
+ * @import { LogState, ReportOverstatement, ReportOverstatementOutcome, SectionTonnage, TonnageFigures } from './report-overstatement.js'
  */
 
 /**
  * @typedef {{
  *   summaryLogsRepository: Pick<SummaryLogsRepository, 'findLatestSubmitted'>,
  *   reportsRepository: Pick<ReportsRepository, 'findPeriodicReport' | 'findReportById'>,
- *   organisationsRepository: Pick<OrganisationAdministrationRepository, 'findByOrganisationNumbers'>
+ *   summaryLogRowStatesRepository: Pick<SummaryLogRowStatesRepository, 'findWasteRecordStatesForSummaryLog'>
  * }} Repositories
- */
-
-/**
- * A ledger named by the database ids of its organisation, registration and
- * accreditation. An id is null where no organisation holds the number.
- *
- * @typedef {{
- *   organisationId: string | null,
- *   registrationId: string | null,
- *   accreditationId: string | null,
- *   year: Year
- * }} InternalLedgerId
  */
 
 /**
@@ -60,11 +46,7 @@ export const REPORT_SUBMISSION = Object.freeze({
  */
 
 /**
- * @typedef {{
- *   id: string,
- *   outcome: ReportOverstatementOutcome,
- *   submission: ReportSubmission
- * }} AffectedReport
+ * @typedef {ReportOverstatement & { submission: ReportSubmission }} MeasuredReportOverstatement
  */
 
 /**
@@ -80,22 +62,8 @@ export const REPORT_SUBMISSION = Object.freeze({
  */
 
 /**
- * What one summary log's duplicates reach. It names the log and its ledger by
- * internal ids only, and holds no figure from the operator's data.
+ * How far the duplicated rows reach, as counts and totals only.
  *
- * @typedef {{
- *   summaryLogFileId: SummaryLogFileId,
- *   ledger: InternalLedgerId,
- *   duplicatedRows: number,
- *   stillLatest: boolean,
- *   differingFields: Record<string, number>,
- *   rowsWithoutLiveState: number,
- *   extraStatesWritten: WriteTimes | null,
- *   reports: AffectedReport[]
- * }} SummaryLogFinding
- */
-
-/**
  * @typedef {{
  *   summaryLogs: number,
  *   ledgers: number,
@@ -103,16 +71,14 @@ export const REPORT_SUBMISSION = Object.freeze({
  *   duplicatedRows: number,
  *   stillLatest: number,
  *   rowsWithoutLiveState: number,
+ *   differingFields: Record<string, number>,
  *   extraStatesWritten: WriteTimes | null,
  *   reports: number,
  *   overstatedReports: number,
  *   undeterminedReports: number,
- *   bySubmission: Record<ReportSubmission, SubmissionTotals>
+ *   bySubmission: Record<ReportSubmission, SubmissionTotals>,
+ *   stillLatestExtraTonnage: SectionTonnage
  * }} DuplicateRowImpactTotals
- */
-
-/**
- * @typedef {{ logs: SummaryLogFinding[], totals: DuplicateRowImpactTotals }} DuplicateRowImpact
  */
 
 /**
@@ -130,9 +96,7 @@ const groupBySummaryLog = (rows) => {
       groups.set(row.fileId, [row])
     }
   }
-  return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, logRows]) => logRows)
+  return [...groups.values()]
 }
 
 /** @param {WasteBalanceLedgerId} ledgerId */
@@ -150,38 +114,17 @@ const ledgerKey = ({
   ])
 
 /**
- * @param {Repositories['organisationsRepository']} organisationsRepository
- * @param {WasteBalanceLedgerId[]} ledgerIds
- * @returns {Promise<(ledgerId: WasteBalanceLedgerId) => InternalLedgerId>}
+ * @param {ReportSummary} report
+ * @param {ReportSummary | undefined} currentSubmission
+ * @returns {ReportSubmission}
  */
-const internalLedgerIds = async (organisationsRepository, ledgerIds) => {
-  const organisations = await organisationsRepository.findByOrganisationNumbers(
-    [...new Set(ledgerIds.map(({ organisationNumber }) => organisationNumber))]
-  )
-  return ({
-    organisationNumber,
-    registrationNumber,
-    accreditationNumber,
-    year
-  }) => {
-    const organisation = organisations.find(
-      (candidate) => candidate.organisationNumber === organisationNumber
-    )
-    const registration = organisation?.registrations.find(
-      (candidate) => candidate.registrationNumber === registrationNumber
-    )
-    const accreditation = organisation?.accreditations.find(
-      (candidate) =>
-        accreditationNumber !== null &&
-        candidate.accreditationNumber === accreditationNumber
-    )
-    return {
-      organisationId: organisation?.id ?? null,
-      registrationId: registration?.id ?? null,
-      accreditationId: accreditation?.id ?? null,
-      year
-    }
+const placement = (report, currentSubmission) => {
+  if (report === currentSubmission) {
+    return REPORT_SUBMISSION.CURRENT
   }
+  return report.submittedAt === null
+    ? REPORT_SUBMISSION.NEVER
+    : REPORT_SUBMISSION.EARLIER
 }
 
 /**
@@ -201,12 +144,7 @@ const submissionsIn = ({ current, previousSubmissions }) => {
     .sort((a, b) => b.submissionNumber - a.submissionNumber)
   return reports.map((report) => ({
     id: report.id,
-    submission:
-      report === currentSubmission
-        ? REPORT_SUBMISSION.CURRENT
-        : report.submittedAt === null
-          ? REPORT_SUBMISSION.NEVER
-          : REPORT_SUBMISSION.EARLIER
+    submission: placement(report, currentSubmission)
   }))
 }
 
@@ -228,7 +166,7 @@ const reportsOfRegistrationYear = (reportsRepository) => {
   return ({ organisationNumber, registrationNumber, year }) => {
     const key = JSON.stringify([organisationNumber, registrationNumber, year])
     const cached = read.get(key)
-    if (cached) {
+    if (cached !== undefined) {
       return cached
     }
     const reports = reportsRepository
@@ -253,14 +191,58 @@ const reportsOfRegistrationYear = (reportsRepository) => {
  * it. A report that does not say what it reports is undetermined.
  *
  * @param {Report} stored
+ * @param {LogState[]} logStates
  * @param {DuplicatedRow[]} rows
  * @returns {ReportOverstatement}
  */
-const overstatementOf = (stored, rows) => {
+const overstatementOf = (stored, logStates, rows) => {
   const report = measuredReportOf(stored)
   return report
-    ? measureReportOverstatement(report, rows)
+    ? measureReportOverstatement(report, logStates, rows)
     : { outcome: REPORT_OVERSTATEMENT.UNDETERMINED, overstatedTonnage: {} }
+}
+
+/**
+ * Whether one summary log is still its ledger's latest, the tonnage its extra
+ * states count a second time in the live figures while it is, and how far its
+ * duplicated rows overstate each report created from it. The log's states are
+ * read only where a report was created from it.
+ *
+ * @param {DuplicatedRow[]} rows - the log's duplicated rows
+ * @param {Omit<Repositories, 'reportsRepository'> & {
+ *   reportsOf: (ledgerId: WasteBalanceLedgerId) => Promise<PlacedReport[]>
+ * }} readers
+ * @returns {Promise<{
+ *   stillLatest: boolean,
+ *   extraTonnage: TonnageFigures,
+ *   reports: MeasuredReportOverstatement[]
+ * }>}
+ */
+const measureSummaryLog = async (
+  rows,
+  { summaryLogsRepository, summaryLogRowStatesRepository, reportsOf }
+) => {
+  const [{ fileId, ledgerId }] = rows
+  const latest = await summaryLogsRepository.findLatestSubmitted(ledgerId)
+  const reports = (await reportsOf(ledgerId)).filter(
+    ({ stored }) => stored.source?.summaryLogId === fileId
+  )
+  const logStates =
+    reports.length === 0
+      ? []
+      : await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
+          ledgerId,
+          fileId
+        )
+  const stillLatest = latest?.summaryLog.file.id === fileId
+  return {
+    stillLatest,
+    extraTonnage: stillLatest ? extraTonnageOf(rows) : {},
+    reports: reports.map(({ stored, submission }) => ({
+      submission,
+      ...overstatementOf(stored, logStates, rows)
+    }))
+  }
 }
 
 /**
@@ -310,132 +292,93 @@ const extraStateWriteTimes = (rows) =>
   })
 
 /**
- * @param {TonnageFigures[]} figures
- * @returns {TonnageFigures}
+ * @param {ReportOverstatement[]} reports
+ * @param {ReportOverstatementOutcome} outcome
  */
-const sumFigures = (figures) => {
-  /** @type {TonnageFigures} */
-  const sums = {}
-  for (const [name, value] of figures.flatMap(Object.entries)) {
-    sums[name] = toNumber(add(sums[name] ?? 0, value))
+const countReports = (reports, outcome) =>
+  reports.filter((report) => report.outcome === outcome).length
+
+/**
+ * @param {MeasuredReportOverstatement[]} measured
+ * @param {ReportSubmission} submission
+ * @returns {SubmissionTotals}
+ */
+const submissionTotals = (measured, submission) => {
+  const inGroup = measured.filter((report) => report.submission === submission)
+  return {
+    reports: inGroup.length,
+    overstatedReports: countReports(inGroup, REPORT_OVERSTATEMENT.OVERSTATED),
+    undeterminedReports: countReports(
+      inGroup,
+      REPORT_OVERSTATEMENT.UNDETERMINED
+    ),
+    overstatedTonnage: tonnageBySection(
+      sumFigures(inGroup.map((report) => report.overstatedTonnage))
+    )
   }
-  return sums
 }
 
 /**
- * Measures how far the duplicated rows reach: which summary logs hold them,
- * whether each is still its ledger's latest, how their states differ, when
- * the extra states were written, and which reports created from them are
- * overstated. Totals go by whether the regulator has a report's figures, so
- * a period superseded by a submission from the same log counts once in each.
+ * Measures how far the duplicated rows reach: how many summary logs, ledgers
+ * and organisations hold them, how many of the logs are still their ledger's
+ * latest and what their extra states add to the live figures, how their
+ * states differ, when the extra states were written, and how many reports
+ * created from the logs are overstated. Totals go by whether
+ * the regulator has a report's figures, so a period superseded by a
+ * submission from the same log counts once in each.
  *
  * @param {DuplicatedRow[]} duplicatedRows
  * @param {Repositories} repositories
- * @returns {Promise<DuplicateRowImpact>}
+ * @returns {Promise<DuplicateRowImpactTotals>}
  */
 export const measureDuplicateRowImpact = async (
   duplicatedRows,
-  { summaryLogsRepository, reportsRepository, organisationsRepository }
+  { reportsRepository, ...readers }
 ) => {
   const byLog = groupBySummaryLog(duplicatedRows)
-  const ledgerIds = byLog.map(([{ ledgerId }]) => ledgerId)
-  const toInternalLedgerId = await internalLedgerIds(
-    organisationsRepository,
-    ledgerIds
-  )
   const reportsOf = reportsOfRegistrationYear(reportsRepository)
-
   const logs = []
-  /** @type {(AffectedReport & { overstatedTonnage: TonnageFigures })[]} */
-  const measured = []
   for (const rows of byLog) {
-    const [{ fileId, ledgerId }] = rows
-    const latest = await summaryLogsRepository.findLatestSubmitted(ledgerId)
-    const reports = (await reportsOf(ledgerId))
-      .filter(({ stored }) => stored.source?.summaryLogId === fileId)
-      .map(({ stored, submission }) => ({
-        id: stored.id,
-        submission,
-        ...overstatementOf(stored, rows)
-      }))
-    measured.push(...reports)
-    logs.push({
-      summaryLogFileId: fileId,
-      ledger: toInternalLedgerId(ledgerId),
-      duplicatedRows: rows.length,
-      stillLatest: latest?.summaryLog.file.id === fileId,
-      differingFields: countDifferingFields(rows),
-      rowsWithoutLiveState: rows.filter(({ states }) => !findLiveState(states))
-        .length,
-      extraStatesWritten: writeTimesOf(extraStateWriteTimes(rows)),
-      reports: reports.map(({ id, outcome, submission }) => ({
-        id,
-        outcome,
-        submission
-      }))
-    })
+    logs.push(await measureSummaryLog(rows, { ...readers, reportsOf }))
   }
-
-  const countReports = (
-    /** @type {AffectedReport[]} */ reports,
-    /** @type {ReportOverstatementOutcome} */ outcome
-  ) => reports.filter((report) => report.outcome === outcome).length
-  const submissionTotals = (/** @type {ReportSubmission} */ submission) => {
-    const inGroup = measured.filter(
-      (report) => report.submission === submission
-    )
-    return {
-      reports: inGroup.length,
-      overstatedReports: countReports(inGroup, REPORT_OVERSTATEMENT.OVERSTATED),
-      undeterminedReports: countReports(
-        inGroup,
-        REPORT_OVERSTATEMENT.UNDETERMINED
-      ),
-      overstatedTonnage: tonnageBySection(
-        sumFigures(
-          inGroup
-            .filter(
-              ({ outcome }) => outcome === REPORT_OVERSTATEMENT.OVERSTATED
-            )
-            .map((report) => report.overstatedTonnage)
-        )
-      )
-    }
-  }
+  const measured = logs.flatMap(({ reports }) => reports)
+  const ledgerIds = byLog.map(([{ ledgerId }]) => ledgerId)
 
   return {
-    logs,
-    totals: {
-      summaryLogs: logs.length,
-      ledgers: new Set(ledgerIds.map(ledgerKey)).size,
-      organisations: new Set(
-        ledgerIds.map(({ organisationNumber }) => organisationNumber)
-      ).size,
-      duplicatedRows: duplicatedRows.length,
-      stillLatest: logs.filter(({ stillLatest }) => stillLatest).length,
-      rowsWithoutLiveState: logs.reduce(
-        (sum, log) => sum + log.rowsWithoutLiveState,
-        0
-      ),
-      extraStatesWritten: writeTimesOf(extraStateWriteTimes(duplicatedRows)),
-      reports: measured.length,
-      overstatedReports: countReports(
+    summaryLogs: byLog.length,
+    ledgers: new Set(ledgerIds.map(ledgerKey)).size,
+    organisations: new Set(
+      ledgerIds.map(({ organisationNumber }) => organisationNumber)
+    ).size,
+    duplicatedRows: duplicatedRows.length,
+    stillLatest: logs.filter(({ stillLatest }) => stillLatest).length,
+    rowsWithoutLiveState: duplicatedRows.filter(
+      ({ states }) => !findLiveState(states)
+    ).length,
+    differingFields: countDifferingFields(duplicatedRows),
+    extraStatesWritten: writeTimesOf(extraStateWriteTimes(duplicatedRows)),
+    reports: measured.length,
+    overstatedReports: countReports(measured, REPORT_OVERSTATEMENT.OVERSTATED),
+    undeterminedReports: countReports(
+      measured,
+      REPORT_OVERSTATEMENT.UNDETERMINED
+    ),
+    bySubmission: {
+      [REPORT_SUBMISSION.CURRENT]: submissionTotals(
         measured,
-        REPORT_OVERSTATEMENT.OVERSTATED
+        REPORT_SUBMISSION.CURRENT
       ),
-      undeterminedReports: countReports(
+      [REPORT_SUBMISSION.EARLIER]: submissionTotals(
         measured,
-        REPORT_OVERSTATEMENT.UNDETERMINED
+        REPORT_SUBMISSION.EARLIER
       ),
-      bySubmission: {
-        [REPORT_SUBMISSION.CURRENT]: submissionTotals(
-          REPORT_SUBMISSION.CURRENT
-        ),
-        [REPORT_SUBMISSION.EARLIER]: submissionTotals(
-          REPORT_SUBMISSION.EARLIER
-        ),
-        [REPORT_SUBMISSION.NEVER]: submissionTotals(REPORT_SUBMISSION.NEVER)
-      }
-    }
+      [REPORT_SUBMISSION.NEVER]: submissionTotals(
+        measured,
+        REPORT_SUBMISSION.NEVER
+      )
+    },
+    stillLatestExtraTonnage: tonnageBySection(
+      sumFigures(logs.map(({ extraTonnage }) => extraTonnage))
+    )
   }
 }
