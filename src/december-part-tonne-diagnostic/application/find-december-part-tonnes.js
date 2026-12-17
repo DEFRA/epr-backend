@@ -10,6 +10,7 @@ import { POOL, ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 /** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
 /** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { Year } from '#common/helpers/dates/year.js' */
 
 const YEAR = utcYearOf('2026-01-01')
 
@@ -29,6 +30,7 @@ const prnTonnageColumns = (tonnageByStatus) => ({
 
 /**
  * @typedef {Omit<WasteBalanceLedgerId, 'year'> & {
+ *   accreditationStatus: string,
  *   material: string,
  *   wasteProcessingType: string,
  *   nonDecemberAvailable: number,
@@ -38,7 +40,7 @@ const prnTonnageColumns = (tonnageByStatus) => ({
  */
 
 /**
- * @typedef {{ material: string, withDecemberBalance: number, affected: number }} MaterialPartTonnes
+ * @typedef {{ material: string, withDecemberAvailable: number, affected: number }} MaterialPartTonnes
  */
 
 /**
@@ -62,10 +64,10 @@ const totalByMaterial = (accreditations) => {
   for (const { material, affected } of accreditations) {
     const total = totals.get(material) ?? {
       material,
-      withDecemberBalance: 0,
+      withDecemberAvailable: 0,
       affected: 0
     }
-    total.withDecemberBalance += 1
+    total.withDecemberAvailable += 1
     total.affected += affected ? 1 : 0
     totals.set(material, total)
   }
@@ -80,7 +82,7 @@ const totalByMaterial = (accreditations) => {
  *   ledgerRepository: Pick<WasteBalanceLedgerRepository, 'findLatestInLedgers'>,
  *   packagingRecyclingNotesRepository: Pick<PackagingRecyclingNotesRepository, 'sumTonnageByAccreditation'>
  * }} dependencies
- * @returns {Promise<{ accreditations: DecemberPartTonnes[], materials: MaterialPartTonnes[] }>}
+ * @returns {Promise<{ year: Year, accreditations: DecemberPartTonnes[], materials: MaterialPartTonnes[] }>}
  */
 export const findDecemberPartTonnes = async ({
   organisationReadRepository,
@@ -122,14 +124,14 @@ export const findDecemberPartTonnes = async ({
       POOL.DECEMBER
     )
     if (decemberAvailable > 0) {
-      const { registration } = /** @type {LedgerAccreditation} */ (
-        ledgers.get(ledgerKey(event))
-      )
+      const { registration, accreditation } =
+        /** @type {LedgerAccreditation} */ (ledgers.get(ledgerKey(event)))
       const nonDecemberAvailable = availableForPool(event.closingBalance)
       accreditations.push({
         organisationNumber: event.organisationNumber,
         registrationNumber: event.registrationNumber,
         accreditationNumber: event.accreditationNumber,
+        accreditationStatus: accreditation.status.current,
         material: registration.material,
         wasteProcessingType: registration.wasteProcessingType,
         nonDecemberAvailable,
@@ -140,5 +142,9 @@ export const findDecemberPartTonnes = async ({
     }
   }
 
-  return { accreditations, materials: totalByMaterial(accreditations) }
+  return {
+    year: YEAR,
+    accreditations,
+    materials: totalByMaterial(accreditations)
+  }
 }

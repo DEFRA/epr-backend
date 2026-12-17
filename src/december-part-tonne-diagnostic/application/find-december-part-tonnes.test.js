@@ -5,8 +5,12 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import {
+  accreditationsByYear,
+  approvedStatusFrom,
+  buildReadAccreditation,
   buildReadApprovedOrganisation,
-  createInMemoryOrganisationReadRepository
+  createInMemoryOrganisationReadRepository,
+  nextReadOrganisationNumber
 } from '#organisation-read-model/test-support.js'
 import {
   buildAwaitingAcceptancePrn,
@@ -22,7 +26,7 @@ import {
 
 import { findDecemberPartTonnes } from './find-december-part-tonnes.js'
 
-/** @import { Organisation, ReprocessorRegistration } from '#organisation-read-model/index.js' */
+/** @import { Organisation, ReprocessorAccreditation, ReprocessorRegistration } from '#organisation-read-model/index.js' */
 
 const YEAR_2026 = utcYearOf('2026-01-01')
 
@@ -65,14 +69,38 @@ describe('findDecemberPartTonnes', () => {
   })
 
   /**
-   * @param {{ nonDecember: number, december?: number, material?: ReprocessorRegistration['material'] }} balances
+   * @param {{
+   *   nonDecember: number,
+   *   december?: number,
+   *   material?: ReprocessorRegistration['material'],
+   *   status?: ReprocessorAccreditation['status']['current']
+   * }} balances
    */
-  const accreditationWith = async ({ nonDecember, december, material }) => {
+  const accreditationWith = async ({
+    nonDecember,
+    december,
+    material,
+    status
+  }) => {
+    const organisationNumber = nextReadOrganisationNumber()
     const organisation = buildReadApprovedOrganisation({
-      overrides: material ? { material } : {}
+      organisationNumber,
+      overrides: {
+        ...(material && { material }),
+        ...(status && {
+          accreditations: accreditationsByYear(
+            buildReadAccreditation({
+              accreditationNumber: toAccreditationNumber(
+                `ACC${organisationNumber}`
+              ),
+              year: YEAR_2026,
+              status: { ...approvedStatusFrom('2026-01-01'), current: status }
+            })
+          )
+        })
+      }
     })
     organisations.push(organisation)
-    const { organisationNumber } = organisation
     const availableAmount = toNumber(add(nonDecember, december ?? 0))
     await ledgerRepository.appendEvents([
       buildLedgerEvent({
@@ -104,6 +132,7 @@ describe('findDecemberPartTonnes', () => {
         organisationNumber: organisation.organisationNumber,
         registrationNumber: `REG${organisation.organisationNumber}`,
         accreditationNumber: `ACC${organisation.organisationNumber}`,
+        accreditationStatus: 'approved',
         material: 'glass_re_melt',
         wasteProcessingType: 'reprocessor',
         nonDecemberAvailable: 10.6,
@@ -150,6 +179,26 @@ describe('findDecemberPartTonnes', () => {
     ])
   })
 
+  it("reports the accreditation's current status", async () => {
+    await accreditationWith({
+      nonDecember: 0.6,
+      december: 0.5,
+      status: 'cancelled'
+    })
+
+    const { accreditations } = await find()
+
+    expect(accreditations).toMatchObject([
+      { accreditationStatus: 'cancelled', affected: true }
+    ])
+  })
+
+  it('reports the year it read', async () => {
+    const { year } = await find()
+
+    expect(year).toBe(YEAR_2026)
+  })
+
   it('does not count part-tonnes that fall short of a whole tonne', async () => {
     await accreditationWith({ nonDecember: 0.3, december: 0.5 })
 
@@ -192,7 +241,7 @@ describe('findDecemberPartTonnes', () => {
     expect(accreditations).toStrictEqual([])
   })
 
-  it('totals accreditations with a December balance and those affected by material', async () => {
+  it('totals accreditations with December tonnage available and those affected by material', async () => {
     await accreditationWith({ nonDecember: 0.6, december: 0.5 })
     await accreditationWith({ nonDecember: 0.1, december: 0.5 })
     await accreditationWith({
@@ -204,8 +253,8 @@ describe('findDecemberPartTonnes', () => {
     const { materials } = await find()
 
     expect(materials).toStrictEqual([
-      { material: 'glass_re_melt', withDecemberBalance: 2, affected: 1 },
-      { material: 'paper', withDecemberBalance: 1, affected: 1 }
+      { material: 'glass_re_melt', withDecemberAvailable: 2, affected: 1 },
+      { material: 'paper', withDecemberAvailable: 1, affected: 1 }
     ])
   })
 })

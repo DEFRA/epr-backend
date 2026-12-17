@@ -43,7 +43,10 @@ describe('runDecemberPartTonneDiagnostic', () => {
     year: utcYearOf('2026-01-01')
   }
 
+  const GENERATED_AT = '2026-12-17T12:00:00.000Z'
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(GENERATED_AT) })
     ledgerRepository = createInMemoryLedgerRepository()()
     packagingRecyclingNotesRepository =
       createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
@@ -59,6 +62,10 @@ describe('runDecemberPartTonneDiagnostic', () => {
       locker: partialMock({ lock: vi.fn().mockResolvedValue(lock) }),
       logger: partialMock({ info: vi.fn(), error: vi.fn() })
     })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   const strandATonne = () =>
@@ -93,7 +100,7 @@ describe('runDecemberPartTonneDiagnostic', () => {
     })
   })
 
-  it('logs one line per accreditation with a December balance, then each material, then the summary', async () => {
+  it('logs one line per accreditation with December tonnage available, then each material, then the summary', async () => {
     await strandATonne()
     await packagingRecyclingNotesRepository.create(
       buildAwaitingAcceptancePrn(underAccreditation(numbers, { tonnage: 3 }))
@@ -104,30 +111,27 @@ describe('runDecemberPartTonneDiagnostic', () => {
     expect(vi.mocked(server.logger.info).mock.calls).toStrictEqual([
       [
         {
-          message: `December part-tonnes: organisationNumber=${organisationNumber} registrationNumber=REG${organisationNumber} accreditationNumber=ACC${organisationNumber} material=glass_re_melt wasteProcessingType=reprocessor nonDecemberAvailable=0.6 decemberAvailable=0.5 affected=true awaitingAuthorisationTonnage=0 awaitingAcceptanceTonnage=3 awaitingCancellationTonnage=0 acceptedTonnage=0 cancelledTonnage=0`
+          message: `December part-tonnes: generatedAt=${GENERATED_AT} organisationNumber=${organisationNumber} registrationNumber=REG${organisationNumber} accreditationNumber=ACC${organisationNumber} accreditationStatus=approved material=glass_re_melt wasteProcessingType=reprocessor nonDecemberAvailable=0.6 decemberAvailable=0.5 affected=true awaitingAuthorisationTonnage=0 awaitingAcceptanceTonnage=3 awaitingCancellationTonnage=0 acceptedTonnage=0 cancelledTonnage=0`
         }
       ],
       [
         {
-          message:
-            'December part-tonnes by material: material=glass_re_melt withDecemberBalance=1 affected=1 recoverableTonnes=1'
+          message: `December part-tonnes by material: generatedAt=${GENERATED_AT} material=glass_re_melt withDecemberAvailable=1 affected=1 recoverableTonnes=1`
         }
       ],
       [
         {
-          message:
-            'December part-tonne diagnostic: year=2026 withDecemberBalance=1 affected=1 recoverableTonnes=1'
+          message: `December part-tonne diagnostic: generatedAt=${GENERATED_AT} year=2026 withDecemberAvailable=1 affected=1 recoverableTonnes=1`
         }
       ]
     ])
   })
 
-  it('logs only the summary when no accreditation has a December balance', async () => {
+  it('logs only the summary when no accreditation has December tonnage available', async () => {
     await runDecemberPartTonneDiagnostic(server)
 
     expect(server.logger.info).toHaveBeenCalledExactlyOnceWith({
-      message:
-        'December part-tonne diagnostic: year=2026 withDecemberBalance=0 affected=0 recoverableTonnes=0'
+      message: `December part-tonne diagnostic: generatedAt=${GENERATED_AT} year=2026 withDecemberAvailable=0 affected=0 recoverableTonnes=0`
     })
   })
 
