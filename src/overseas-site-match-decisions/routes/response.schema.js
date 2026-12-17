@@ -8,13 +8,13 @@ import {
 } from './ors-id-changes.schema.js'
 import { RESOURCE_TYPE } from './resource.js'
 
-const selfLink = Joi.object({ self: Joi.string().required() })
+const selfLink = Joi.object({ self: Joi.string().required() }).label('SelfLink')
 
 const person = Joi.object({
   id: Joi.string().required(),
   email: Joi.string().required(),
   name: Joi.string()
-})
+}).label('Person')
 
 /** What every application holds, whatever its status. */
 const applicationSent = {
@@ -34,17 +34,20 @@ const applicationSent = {
 
 /** What applying its registration's changes did to a site. */
 const application = Joi.alternatives().try(
-  Joi.object({ ...applicationSent, status: Joi.valid('pending').required() }),
+  Joi.object({
+    ...applicationSent,
+    status: Joi.valid('pending').required()
+  }).label('PendingApplication'),
   Joi.object({
     ...applicationSent,
     status: Joi.valid('applied').required(),
     pairs: Joi.array().items(pairOutcome).required()
-  }),
+  }).label('AppliedApplication'),
   Joi.object({
     ...applicationSent,
     status: Joi.valid('refused').required(),
     problems: Joi.array().items(problem).required()
-  })
+  }).label('RefusedApplication')
 )
 
 /**
@@ -53,7 +56,7 @@ const application = Joi.alternatives().try(
  * recorded in.
  */
 const decisionResource = Joi.object({
-  type: Joi.valid(RESOURCE_TYPE).required(),
+  type: Joi.valid(RESOURCE_TYPE).label('DecisionResourceType').required(),
   id: Joi.string().required(),
   links: selfLink.required(),
   attributes: Joi.object({
@@ -68,26 +71,33 @@ const decisionResource = Joi.object({
   })
     .and('counterpart', 'reason', 'decidedBy', 'decidedAt')
     .or('decidedBy', 'application')
+    .label('DecisionAttributes')
     .required()
-})
+}).label('DecisionResource')
 
 /** The document that holds one decision. */
 export const decisionResponseSchema = Joi.object({
   data: decisionResource.required(),
   links: selfLink.required()
-})
+}).label('DecisionDocument')
 
 /** The document that holds every decision, by registration number then ORS ID. */
 export const decisionsResponseSchema = Joi.object({
-  data: Joi.array().items(decisionResource).required(),
+  data: Joi.array()
+    .items(decisionResource)
+    .label('DecisionResources')
+    .required(),
   links: selfLink.required()
-})
+}).label('DecisionsDocument')
 
 /**
  * The document that holds the records an apply has just written, by ORS ID,
  * with the registration service's answer, which is not kept.
  */
 export const appliedResponseSchema = Joi.object({
-  data: Joi.array().items(decisionResource).required(),
+  data: Joi.array()
+    .items(decisionResource)
+    .label('DecisionResources')
+    .required(),
   meta: applyMetaSchema.required()
-})
+}).label('AppliedDocument')

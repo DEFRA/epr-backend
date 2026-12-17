@@ -29,15 +29,17 @@ export const orsIdChange = Joi.object({
   copy: counterpartCopy.required(),
   currentOrsId: Joi.string().required(),
   newOrsId: orsIdKey.allow(null).required()
-})
+}).label('OrsIdChange')
 
 /**
  * A change as a client may ask for it. A copy with no ORS ID is let through,
  * so the handler can refuse it with a reason.
  */
-const askedChange = orsIdChange.keys({
-  currentOrsId: Joi.string().allow(null).required()
-})
+const askedChange = orsIdChange
+  .keys({
+    currentOrsId: Joi.string().allow(null).required()
+  })
+  .label('AskedOrsIdChange')
 
 /**
  * Joi compares the items even when one has no copy, which the item schema
@@ -60,7 +62,11 @@ const changeTheSameCopy = (a, b) => {
 }
 
 /** A registration's changes, at most one for each copy. */
-const changes = Joi.array().items(askedChange).min(1).unique(changeTheSameCopy)
+const changes = Joi.array()
+  .items(askedChange)
+  .min(1)
+  .unique(changeTheSameCopy)
+  .label('AskedOrsIdChanges')
 
 /** The attributes the server sets when it records who applied and when. */
 export const APPLIER_ATTRIBUTES = ['appliedBy', 'appliedAt']
@@ -86,24 +92,31 @@ export const correctionDocumentSchema = Joi.object({
       ...registrationKey,
       changes: changes.required(),
       ...Object.fromEntries(APPLIER_ATTRIBUTES.map((name) => [name, Joi.any()]))
-    }).required()
-  }).required()
-})
+    })
+      .label('CorrectionAttributes')
+      .required()
+  })
+    .label('CorrectionResource')
+    .required()
+}).label('CorrectionDocument')
 
 /** A problem the registration service names. */
 export const problem = Joi.object({
   code: Joi.string().required(),
   detail: Joi.string(),
   orsIds: Joi.array().items(Joi.string())
-})
+}).label('Problem')
 
 /** What the registration service did with one pair. */
 export const pairOutcome = Joi.object({
   from: Joi.string().required(),
   to: Joi.string().required(),
   outcome: Joi.string().required(),
-  years: Joi.array().items(Joi.number().integer()).required()
-})
+  years: Joi.array()
+    .items(Joi.number().integer())
+    .label('PairOutcomeYears')
+    .required()
+}).label('PairOutcome')
 
 /**
  * What the registration service says it did with a request, apart from the
@@ -119,7 +132,7 @@ const answer = {
         year: Joi.number().integer().required(),
         applicationReference: Joi.string(),
         accreditationNumber: Joi.string()
-      })
+      }).label('OrsIdApplication')
     )
     .required()
 }
@@ -128,7 +141,7 @@ const answer = {
 const result = Joi.object({
   pairs: Joi.array().items(pairOutcome).required(),
   ...answer
-})
+}).label('OrsIdChangeResult')
 
 /**
  * The registration service's answer to an apply, which is not kept: the
@@ -137,7 +150,7 @@ const result = Joi.object({
 export const applyMetaSchema = Joi.object({
   requestId: Joi.string().required(),
   ...answer
-})
+}).label('ApplyMeta')
 
 /**
  * The document that says what a correction would change. A preview is not
@@ -145,12 +158,16 @@ export const applyMetaSchema = Joi.object({
  */
 export const previewResponseSchema = Joi.object({
   data: Joi.object({
-    type: Joi.valid(PREVIEW_TYPE).required(),
+    type: Joi.valid(PREVIEW_TYPE).label('PreviewResourceType').required(),
     id: Joi.string().required(),
     attributes: Joi.object({
       organisationNumber: Joi.string().required(),
       registrationNumber: Joi.string().required(),
       result: result.required()
-    }).required()
-  }).required()
-})
+    })
+      .label('PreviewAttributes')
+      .required()
+  })
+    .label('PreviewResource')
+    .required()
+}).label('PreviewDocument')
