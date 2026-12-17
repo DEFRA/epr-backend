@@ -68,6 +68,13 @@ const differ = (states, read) =>
   states.some((state) => !isDeepStrictEqual(read(state), read(states[0])))
 
 /**
+ * @param {string} name
+ * @param {(state: StoredRowState) => unknown} read
+ * @returns {[string, (state: StoredRowState) => unknown]}
+ */
+const fieldReader = (name, read) => [name, read]
+
+/**
  * The names of the fields in which the states differ, never their values.
  *
  * @param {StoredRowState[]} states
@@ -78,18 +85,19 @@ export const differingFields = (states) => {
     ...new Set(states.flatMap((state) => Object.keys(state.data)))
   ]
   const readers = [
-    ['processingType', (/** @type {StoredRowState} */ s) => s.processingType],
-    ['link', (/** @type {StoredRowState} */ s) => s.link],
-    ...CLASSIFICATION_PARTS.map((part) => [
-      `classification.${part}`,
-      (/** @type {StoredRowState} */ s) => s.classification[part]
-    ]),
-    ...dataFields.map((field) => [
-      `data.${field}`,
-      (/** @type {StoredRowState} */ s) => s.data[field]
-    ])
+    fieldReader('processingType', (state) => state.processingType),
+    fieldReader('link', (state) => state.link),
+    ...CLASSIFICATION_PARTS.map((part) =>
+      fieldReader(
+        `classification.${part}`,
+        (state) => state.classification[part]
+      )
+    ),
+    ...dataFields.map((field) =>
+      fieldReader(`data.${field}`, (state) => state.data[field])
+    )
   ]
-  return /** @type {[string, (state: StoredRowState) => unknown][]} */ (readers)
+  return readers
     .filter(([, read]) => differ(states, read))
     .map(([name]) => name)
     .sort((a, b) => a.localeCompare(b))

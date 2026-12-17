@@ -1,3 +1,4 @@
+import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 import { ONE_STATE_PER_ROW_INDEX_NAME } from '../repository/one-state-per-row-index.js'
@@ -5,7 +6,6 @@ import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '../repository/mongodb.js
 
 /**
  * @import { Db, Document, ObjectId } from 'mongodb'
- * @import { SummaryLogFileId } from '#summary-logs/domain/ids.js'
  * @import { DuplicatedRow, StoredRowState } from './duplicated-row.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  */
@@ -139,7 +139,7 @@ const duplicatesOfRow = (documents) => {
     return states.length > 1
       ? [
           {
-            fileId: /** @type {SummaryLogFileId} */ (fileId),
+            fileId: toSummaryLogFileId(fileId),
             ledgerId: pickLedgerId(/** @type {WasteBalanceLedgerId} */ (first)),
             wasteRecordType: first.wasteRecordType,
             rowId: first.rowId,

@@ -31,6 +31,7 @@ import { duplicateRowImpactPlugin } from './duplicate-row-impact.plugin.js'
 /** @import { Plugin, Server } from '@hapi/hapi' */
 /** @import { Db } from 'mongodb' */
 /** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
+/** @import { ReportStatus } from '#reports/domain/report-status.js' */
 
 // The measurement is fire-and-forget at start, so this starts a server with
 // the production repository plugins over a real database and reads what it
@@ -268,13 +269,13 @@ const seedDuplicates = async (database) => {
   const moveTo = (
     /** @type {string} */ reportId,
     /** @type {number} */ version,
-    /** @type {string} */ status,
+    /** @type {ReportStatus} */ status,
     /** @type {string} */ slot
   ) =>
     reports.updateReportStatus({
       reportId,
       version,
-      status: /** @type {*} */ (status),
+      status,
       slot,
       changedBy: DEFAULT_CHANGED_BY,
       ...(status === REPORT_STATUS.SUBMITTED && {
