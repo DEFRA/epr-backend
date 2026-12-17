@@ -16,8 +16,10 @@ import {
   buildAwaitingAcceptancePrn,
   buildAwaitingAuthorisationPrn,
   createInMemoryPackagingRecyclingNotesRepository,
+  seedPrns,
   underAccreditation
 } from '#packaging-recycling-notes/test-support.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
   buildLedgerEvent,
@@ -37,12 +39,19 @@ describe('findDecemberPartTonnes', () => {
   let ledgerRepository
   /** @type {ReturnType<ReturnType<typeof createInMemoryPackagingRecyclingNotesRepository>>} */
   let packagingRecyclingNotesRepository
+  /** @type {ReturnType<typeof createLaggingStores>} */
+  let laggingStores
 
   beforeEach(() => {
     organisations = []
     ledgerRepository = createInMemoryLedgerRepository()()
+    laggingStores = createLaggingStores()
     packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
+      createInMemoryPackagingRecyclingNotesRepository(
+        [],
+        [],
+        laggingStores
+      )(createMockLogger())
   })
 
   const find = () =>
@@ -149,17 +158,15 @@ describe('findDecemberPartTonnes', () => {
       december: 0.5
     })
     const numbers = numbersOf(organisationNumber)
-    await packagingRecyclingNotesRepository.create(
+    await seedPrns(
+      packagingRecyclingNotesRepository,
+      laggingStores,
       buildAwaitingAcceptancePrn(
         underAccreditation({ ...numbers, year: YEAR_2026 }, { tonnage: 20 })
-      )
-    )
-    await packagingRecyclingNotesRepository.create(
+      ),
       buildAwaitingAuthorisationPrn(
         underAccreditation({ ...numbers, year: YEAR_2026 }, { tonnage: 5 })
-      )
-    )
-    await packagingRecyclingNotesRepository.create(
+      ),
       buildAwaitingAcceptancePrn(
         underAccreditation(
           { ...numbers, year: utcYearOf('2027-01-01') },

@@ -10,8 +10,10 @@ import {
 import {
   buildAwaitingAcceptancePrn,
   createInMemoryPackagingRecyclingNotesRepository,
+  seedPrns,
   underAccreditation
 } from '#packaging-recycling-notes/test-support.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
   buildLedgerEvent,
@@ -33,6 +35,8 @@ describe('runDecemberPartTonneDiagnostic', () => {
   let ledgerRepository
   /** @type {ReturnType<ReturnType<typeof createInMemoryPackagingRecyclingNotesRepository>>} */
   let packagingRecyclingNotesRepository
+  /** @type {ReturnType<typeof createLaggingStores>} */
+  let laggingStores
 
   const organisation = buildReadApprovedOrganisation()
   const { organisationNumber } = organisation
@@ -48,8 +52,13 @@ describe('runDecemberPartTonneDiagnostic', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(GENERATED_AT) })
     ledgerRepository = createInMemoryLedgerRepository()()
+    laggingStores = createLaggingStores()
     packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository()(createMockLogger())
+      createInMemoryPackagingRecyclingNotesRepository(
+        [],
+        [],
+        laggingStores
+      )(createMockLogger())
     lock = partialMock({ free: vi.fn().mockResolvedValue(true) })
     server = partialMock({
       app: partialMock({
@@ -102,7 +111,9 @@ describe('runDecemberPartTonneDiagnostic', () => {
 
   it('logs one line per accreditation with December tonnage available, then each material, then the summary', async () => {
     await strandATonne()
-    await packagingRecyclingNotesRepository.create(
+    await seedPrns(
+      packagingRecyclingNotesRepository,
+      laggingStores,
       buildAwaitingAcceptancePrn(underAccreditation(numbers, { tonnage: 3 }))
     )
 
