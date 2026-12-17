@@ -62,6 +62,7 @@ export const summaryLogResponseSchema = Joi.object({
       SUMMARY_LOG_STATUS.VALIDATION_FAILED,
       SUMMARY_LOG_STATUS.SUBMISSION_FAILED
     )
+    .label('SummaryLogStatusValue')
     .required(),
   validation: Joi.object({
     failures: Joi.array().items(validationIssueSchema).required(),
@@ -95,21 +96,28 @@ export const summaryLogResponseSchema = Joi.object({
           .valid(LEDGER_ACCREDITATION_KIND.ACCREDITED)
           .required(),
         accreditationNumber: Joi.string().required()
-      }),
+      }).label('AccreditedLedgerAccreditation'),
       Joi.object({
         kind: Joi.string()
           .valid(LEDGER_ACCREDITATION_KIND.REGISTERED_ONLY)
           .required()
-      })
+      }).label('RegisteredOnlyLedgerAccreditation')
     )
     .required()
-})
+}).label('SummaryLogResponse')
 
-const statusOnlyResponseSchema = (status) =>
-  Joi.object({ status: Joi.string().valid(status).required() })
+/**
+ * @param {string} status
+ * @param {string} name
+ */
+const statusOnlyResponseSchema = (status, name) =>
+  Joi.object({
+    status: Joi.string().valid(status).label(`${name}Status`).required()
+  }).label(name)
 
 const placeholderResponseSchema = statusOnlyResponseSchema(
-  SUMMARY_LOG_STATUS.PREPROCESSING
+  SUMMARY_LOG_STATUS.PREPROCESSING,
+  'SummaryLogPlaceholder'
 )
 
 export const summaryLogGetResponseSchema = Joi.alternatives().conditional(
@@ -118,5 +126,6 @@ export const summaryLogGetResponseSchema = Joi.alternatives().conditional(
 )
 
 export const summaryLogSubmitResponseSchema = statusOnlyResponseSchema(
-  SUMMARY_LOG_STATUS.SUBMITTING
+  SUMMARY_LOG_STATUS.SUBMITTING,
+  'SummaryLogSubmitResponse'
 )

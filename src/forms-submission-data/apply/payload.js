@@ -21,12 +21,24 @@ export const formSubmissionDocumentation = Joi.object({
   meta: Joi.object({
     definition: Joi.object({
       name: Joi.string(),
-      pages: Joi.array().items(
-        Joi.object({ components: Joi.array().items(Joi.object()) }).unknown()
-      )
-    }).unknown()
-  }).unknown(),
-  data: Joi.object({ main: Joi.object().unknown() }).unknown()
+      pages: Joi.array()
+        .items(
+          Joi.object({
+            components: Joi.array().items(Joi.object()).label('FormComponents')
+          })
+            .label('FormPage')
+            .unknown()
+        )
+        .label('FormPages')
+    })
+      .label('FormDefinition')
+      .unknown()
+  })
+    .label('FormSubmissionMeta')
+    .unknown(),
+  data: Joi.object({ main: Joi.object().unknown().label('FormMain') })
+    .label('FormSubmissionData')
+    .unknown()
 })
   .unknown()
   .label('FormSubmission')
