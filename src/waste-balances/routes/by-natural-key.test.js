@@ -903,19 +903,22 @@ describe('GET R/accreditations/{year}/ledger response validation', () => {
     // reaches the schema as a note-kind event carrying a summary log.
     const ledgerRepository = {
       ...createInMemoryLedgerRepository()(),
-      findAllInLedger: async () => [
-        {
-          id: 'stored-event-1',
-          ...accreditedLedgerId,
-          number: 1,
-          kind: LEDGER_EVENT_KIND.PRN_ISSUED,
-          payload: { summaryLogId: 'log-1', creditTotal: 100 },
-          openingBalance: { amount: 0, availableAmount: 0 },
-          closingBalance: { amount: 100, availableAmount: 100 },
-          createdAt: new Date('2026-01-15T10:00:00.000Z'),
-          createdBy: { id: 'user-1' }
-        }
-      ]
+      findAllInLedger: async () => ({
+        version: 1,
+        value: [
+          {
+            id: 'stored-event-1',
+            ...accreditedLedgerId,
+            number: 1,
+            kind: LEDGER_EVENT_KIND.PRN_ISSUED,
+            payload: { summaryLogId: 'log-1', creditTotal: 100 },
+            openingBalance: { amount: 0, availableAmount: 0 },
+            closingBalance: { amount: 100, availableAmount: 100 },
+            createdAt: new Date('2026-01-15T10:00:00.000Z'),
+            createdBy: { id: 'user-1' }
+          }
+        ]
+      })
     }
     const server = await createTestServer({
       repositories: {
