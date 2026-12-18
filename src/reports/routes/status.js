@@ -24,6 +24,7 @@ const payloadSchema = Joi.object({
       REPORT_STATUS.READY_TO_SUBMIT,
       REPORT_STATUS.SUBMITTED
     )
+    .label('ReportStatusTransition')
     .required(),
   version: Joi.number().integer().min(1).required(),
   submissionDeclaredBy: Joi.string()
@@ -35,7 +36,7 @@ const payloadSchema = Joi.object({
       then: Joi.required(),
       otherwise: Joi.forbidden()
     })
-})
+}).label('ReportStatusPayload')
 
 export const reportsStatus = {
   method: 'POST',

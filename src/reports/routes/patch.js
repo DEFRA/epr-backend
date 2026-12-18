@@ -25,7 +25,9 @@ const payloadSchema = Joi.object({
   tonnageRecycled: Joi.number().min(0).custom(maxTwoDecimalPlaces),
   tonnageNotRecycled: Joi.number().min(0).custom(maxTwoDecimalPlaces),
   tonnageNotExported: Joi.number().min(0).custom(maxTwoDecimalPlaces)
-}).min(1)
+})
+  .min(1)
+  .label('ReportPatchPayload')
 
 /**
  * Merges user-entered PRN data with the existing prn object and computes averagePricePerTonne.

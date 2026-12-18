@@ -589,7 +589,7 @@ describe('PATCH /organisations/{organisationNumber}/registrations/{registrationN
       const { statusCode, body } = await patchReport({})
 
       expect(statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-      expect(body.message).toBe('"value" must have at least 1 key')
+      expect(body.message).toBe('"ReportPatchPayload" must have at least 1 key')
     })
 
     it('returns 422 when supporting information exceeds max length', async () => {
