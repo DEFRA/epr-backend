@@ -290,6 +290,34 @@ const repositoryOver = (store) => ({
    */
   streamRowStatesForSummaryLogs: async function* (summaryLogIds) {
     yield* submittedRowStatesForSummaryLogs(store.secondary(), summaryLogIds)
+  },
+
+  /**
+   * @param {WasteBalanceLedgerId} ledgerId
+   * @param {SummaryLogFileId} summaryLogId
+   * @param {{ wasteRecordType: string, dataFields: readonly string[] }} rows
+   */
+  streamRowDataInSummaryLog: async function* (
+    ledgerId,
+    summaryLogId,
+    { wasteRecordType, dataFields }
+  ) {
+    for (const doc of rowStatesForSummaryLog(
+      store.secondary(),
+      ledgerId,
+      summaryLogId
+    )) {
+      if (doc.wasteRecordType === wasteRecordType) {
+        yield {
+          rowId: doc.rowId,
+          data: Object.fromEntries(
+            dataFields
+              .filter((field) => Object.hasOwn(doc.data, field))
+              .map((field) => [field, doc.data[field]])
+          )
+        }
+      }
+    }
   }
 })
 

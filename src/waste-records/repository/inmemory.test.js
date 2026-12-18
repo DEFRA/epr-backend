@@ -131,6 +131,20 @@ describe('summary-log row states repository - in-memory implementation', () => {
           }
           return streamed
         }
+      ],
+      [
+        'streamRowDataInSummaryLog',
+        async (repository) => {
+          const streamed = []
+          for await (const row of repository.streamRowDataInSummaryLog(
+            DEFAULT_LEDGER_ID,
+            fileId,
+            { wasteRecordType: entry.wasteRecordType, dataFields: [] }
+          )) {
+            streamed.push(row)
+          }
+          return streamed
+        }
       ]
     ]
 

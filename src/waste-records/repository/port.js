@@ -81,6 +81,15 @@
  * @property {(summaryLogIds: SummaryLogFileId[]) => AsyncIterable<SubmittedRowState>} streamRowStatesForSummaryLogs
  *   Yield each state document whose membership contains at least one of
  *   `summaryLogIds`, at most once however many of them it holds.
+ * @property {(ledgerId: WasteBalanceLedgerId, summaryLogId: SummaryLogFileId, rows: { wasteRecordType: WasteRecordType, dataFields: readonly string[] }) => AsyncIterable<RowData>} streamRowDataInSummaryLog
+ *   Yield each row of one waste record type that `ledgerId` holds at the
+ *   summary log `summaryLogId`, its data cut to `dataFields`. The narrow
+ *   read for a caller that needs a few fields of many rows, and may stop
+ *   early: stopping releases the read. Order unspecified.
+ */
+
+/**
+ * @typedef {{ rowId: string, data: Record<string, unknown> }} RowData
  */
 
 /**
