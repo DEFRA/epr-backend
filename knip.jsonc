@@ -8,7 +8,6 @@
   // Each module's callers reach past its interface until the modular-monolith
   // boundary lint covers it. Remove an entry once knip hints it is stale.
   "ignoreFiles": [
-    "src/market-insights/index.js",
     "src/waste-balances/index.js"
   ],
   "ignoreDependencies": [

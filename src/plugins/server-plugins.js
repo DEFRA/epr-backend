@@ -9,6 +9,7 @@ import { requestLogger } from '#common/helpers/logging/request-logger.js'
 import { pulse } from '#common/helpers/pulse.js'
 import { requestTracing } from '#common/helpers/request-tracing.js'
 import { incompleteLoadsRoutesPlugin } from '#incomplete-loads/plugin.js'
+import { marketInsightsRoutesPlugin } from '#market-insights/plugin.js'
 import { securitySchemes } from '#openapi/index.js'
 import { openapiRoutesPlugin } from '#openapi/plugin.js'
 import { organisationsRoutesPlugin } from '#organisations/plugin.js'
@@ -80,6 +81,7 @@ export const moduleRoutePlugins = (config) => {
       options: { devEndpoints }
     },
     incompleteLoadsRoutesPlugin,
+    marketInsightsRoutesPlugin,
     openapiRoutesPlugin,
     {
       plugin: overseasSiteMatchDecisionsRoutesPlugin,
