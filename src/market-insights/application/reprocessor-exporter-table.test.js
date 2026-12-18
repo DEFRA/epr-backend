@@ -1,5 +1,5 @@
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE } from '#reports/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect, vi } from 'vitest'
 import {
@@ -165,7 +165,7 @@ const prn = (
  *
  * @param {ReturnType<typeof makeOperator>} operator
  * @param {number} period
- * @param {Partial<import('#reports/repository/port.js').CreateReportBase>} figures
+ * @param {Partial<import('#reports/index.js').CreateReportBase>} figures
  */
 const monthlyReport = (operator, period, figures = {}) => ({
   organisationNumber: operator.organisationNumber,
@@ -184,7 +184,7 @@ const monthlyReport = (operator, period, figures = {}) => ({
  *
  * @param {{
  *   organisations: Organisation[],
- *   reports?: Partial<import('#reports/repository/port.js').CreateReportParams>[],
+ *   reports?: Partial<import('#reports/index.js').CreateReportParams>[],
  *   inFlightResubmissions?: ReturnType<typeof monthlyReport>[],
  *   months?: import('#common/helpers/dates/year-month.js').YearMonth[],
  *   regulator?: import('#domain/organisations/model.js').RegulatorValue
@@ -208,7 +208,7 @@ const run = async ({
   for (const report of inFlightResubmissions) {
     await seedInFlightResubmission(seededReports, laggingStores, report)
   }
-  /** @type {import('#reports/repository/port.js').ReportsRepository} */
+  /** @type {import('#reports/index.js').ReportsRepository} */
   const reportsRepository = {
     ...seededReports,
     findAllPeriodicReports: async () => {

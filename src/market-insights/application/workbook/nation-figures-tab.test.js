@@ -14,7 +14,7 @@ import {
   buildSubmittedReport,
   uniqueRegistrationNumber
 } from '#reports/test-support.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import { createAccreditedOperatorInserter } from '#market-insights/accredited-operator-test-helpers.js'
 import {
   accreditationsByYear,
   approvedStatusFrom,
@@ -44,8 +44,8 @@ const insertAccreditedOperator =
 /** @import { YearMonth } from '#common/helpers/dates/year-month.js' */
 /** @import { Material, RegulatorValue } from '#domain/organisations/model.js' */
 /** @import { AccreditationStatus, OrganisationReadRepository, StatusTimeline } from '#organisation-read-model/index.js' */
-/** @import { CreateReportBase, ReportsRepository } from '#reports/repository/port.js' */
-/** @import { AccreditedFor } from '#vite/helpers/insert-accredited-operator.js' */
+/** @import { CreateReportBase, ReportsRepository } from '#reports/index.js' */
+/** @import { AccreditedFor } from '#market-insights/accredited-operator-test-helpers.js' */
 /** @import { TabContents } from './cells.js' */
 /** @import { NationFiguresTabName } from './nation-figures-tab.js' */
 
@@ -169,7 +169,7 @@ const seedOperator = async ({ served }, { regulator, ...accreditedFor }) => {
  * Submits the operator's monthly report for one month of 2026.
  *
  * @param {Register} register
- * @param {{ reportKey: import('#reports/repository/port.js').RegistrationKey }} operator
+ * @param {{ reportKey: import('#reports/index.js').RegistrationKey }} operator
  * @param {number} period
  * @param {Partial<CreateReportBase>} figures
  */

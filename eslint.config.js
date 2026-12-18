@@ -176,6 +176,11 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence('reports', 'the reports module', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
             ...moduleFence('system-logs', 'the system logs module', [
               './index.js',
               './plugin.js',

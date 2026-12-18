@@ -24,6 +24,7 @@ import { externalApiErrorFormatter } from '#plugins/external-api-error-formatter
 import { overseasSitesRoutesPlugin } from '#overseas-sites/plugin.js'
 import { router } from '#plugins/router.js'
 import { publicRegisterRoutesPlugin } from '#public-register/plugin.js'
+import { reportsRoutesPlugin } from '#reports/plugin.js'
 import {
   applyRoutesPlugin,
   formsSubmissionDataRoutesPlugin
@@ -93,6 +94,7 @@ export const moduleRoutePlugins = (config) => {
     },
     publicRegisterRoutesPlugin,
     registrationAccreditationAdminRoutesPlugin,
+    reportsRoutesPlugin,
     {
       plugin: packagingRecyclingNotesRoutesPlugin,
       options: {

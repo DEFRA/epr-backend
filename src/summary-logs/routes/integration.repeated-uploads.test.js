@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb'
 import { createInMemoryUploadsRepository } from '#adapters/repositories/uploads/inmemory.js'
 import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
 import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import {

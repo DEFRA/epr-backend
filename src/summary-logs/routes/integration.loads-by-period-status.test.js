@@ -7,10 +7,7 @@ import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#summary-logs/domain/status.js'
-import {
-  MONTHLY_PERIODS,
-  QUARTERLY_PERIODS
-} from '#reports/domain/period-labels.js'
+import { MONTHLY_PERIODS, QUARTERLY_PERIODS } from '#reports/index.js'
 import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { createAndSubmitReport } from '#reports/test-support.js'

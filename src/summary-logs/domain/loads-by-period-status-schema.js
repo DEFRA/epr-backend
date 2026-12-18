@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { wasteRecordTypeSchema } from '#waste-records/index.js'
-import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
+import { periodRefSchema } from '#reports/index.js'
 
 /**
  * Shared Joi schema for loads classified by reporting period status.
@@ -9,7 +9,7 @@ import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
  * Used by both repository (storage validation) and route (response validation).
  */
 
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
 
 /**
  * A load's stable identity and exclusion reason codes, computed once and

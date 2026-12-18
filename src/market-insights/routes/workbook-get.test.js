@@ -7,7 +7,7 @@ import { createTestServer } from '#test/create-test-server.js'
 import { asOperator, asRegulator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { buildSubmittedReport } from '#reports/test-support.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import { createAccreditedOperatorInserter } from '#market-insights/accredited-operator-test-helpers.js'
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
 import { buildMarketInsightsWorkbook } from '#market-insights/application/build-workbook.js'
 import {

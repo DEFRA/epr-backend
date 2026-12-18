@@ -10,11 +10,11 @@ import {
   servedOrganisations,
   whileRegAccredIsDown
 } from '#organisation-read-model/test-support.js'
-import { CADENCE } from '#reports/domain/cadence.js'
 import {
+  CADENCE,
   OPERATOR_CATEGORY,
   reportOperatorCategory
-} from '#reports/domain/operator-category.js'
+} from '#reports/index.js'
 import {
   registrationForSummaryLog,
   reportingCadenceOf

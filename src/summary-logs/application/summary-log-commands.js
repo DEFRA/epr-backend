@@ -11,7 +11,7 @@ import { submitSummaryLog } from '#summary-logs/application/submit.js'
 
 /**
  * @import { SubmitUser } from '#summary-logs/domain/worker/port.js'
- * @import { OnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
+ * @import { OnSummaryLogUploaded } from '#reports/index.js'
  */
 
 /** @typedef {import('#common/helpers/logging/logger.js').TypedLogger} TypedLogger */
@@ -20,8 +20,8 @@ import { submitSummaryLog } from '#summary-logs/application/submit.js'
 /** @typedef {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository */
 /** @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService */
 /** @typedef {import('#summary-logs/domain/extractor/port.js').SummaryLogExtractor} SummaryLogExtractor */
-/** @typedef {import('#reports/domain/period-key.js').PeriodRef} PeriodRef */
-/** @typedef {import('#reports/application/report-service.js').ReportsService} ReportsService */
+/** @typedef {import('#reports/index.js').PeriodRef} PeriodRef */
+/** @typedef {import('#reports/index.js').ReportsService} ReportsService */
 
 /**
  * @typedef {object} SummaryLogHandlerDeps
