@@ -22,7 +22,6 @@
       "#common/*": ["./src/common/*"],
       "#data/*": ["./src/data/*"],
       "#domain/*": ["./src/domain/*"],
-      "#feature-flags/*": ["./src/feature-flags/*"],
       "#forms-submission-data/*": ["./src/forms-submission-data/*"],
       "#plugins/*": ["./src/plugins/*"],
       "#repositories/*": ["./src/repositories/*"],

@@ -154,6 +154,10 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence('market-insights', 'the market insights module', [
+              './index.js',
+              './plugin.js'
+            ]),
             ...moduleFence('openapi', 'the OpenAPI module', [
               './index.js',
               './plugin.js'
