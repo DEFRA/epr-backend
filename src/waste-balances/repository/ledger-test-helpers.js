@@ -38,6 +38,20 @@ export const buildLedgerEvent = (overrides = {}) => ({
 })
 
 /**
+ * Build a summary-log-submitted event for the given summary log.
+ * @param {string} summaryLogId
+ * @param {object} [overrides]
+ */
+export const buildSubmissionEvent = (summaryLogId, overrides = {}) =>
+  buildLedgerEvent({
+    payload: {
+      summaryLogId: toSummaryLogFileId(summaryLogId),
+      creditTotal: 100
+    },
+    ...overrides
+  })
+
+/**
  * Build a PRN-created event.
  * @param {object} [overrides]
  */

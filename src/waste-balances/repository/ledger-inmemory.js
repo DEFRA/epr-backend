@@ -226,6 +226,24 @@ export const createInMemoryLedgerRepository = (
       doFindLedgerHead(storage, ledgerId, minimumVersion),
 
     /**
+     * @param {WasteBalanceLedgerId} ledgerId
+     */
+    findClosingBalance: async (ledgerId) =>
+      structuredClone(
+        eventsInLedger(storage, ledgerId).at(-1)?.closingBalance ?? null
+      ),
+
+    /**
+     * @param {WasteBalanceLedgerId} ledgerId
+     */
+    findLatestSubmission: async (ledgerId) =>
+      structuredClone(
+        eventsInLedger(storage, ledgerId).findLast(
+          ({ kind }) => kind === LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
+        ) ?? null
+      ),
+
+    /**
      * @param {WasteBalanceLedgerId[]} ledgerIds
      */
     findLatestInLedgers: async (ledgerIds) =>

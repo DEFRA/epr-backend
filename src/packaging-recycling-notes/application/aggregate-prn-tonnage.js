@@ -190,22 +190,22 @@ const registrationTypeFor = ({ wasteProcessingType, reprocessingType }) => {
 }
 
 /**
- * The accreditation's balances, read from the head of its ledger. An
+ * The accreditation's balances, read from its ledger's closing balance. An
  * accreditation whose ledger has no events yet holds nothing.
  *
  * @param {WasteBalanceLedgerRepository} ledgerRepository
  * @param {WasteBalanceLedgerId} ledgerId
  */
 const balancesFor = async (ledgerRepository, ledgerId) => {
-  const head = await ledgerRepository.findLedgerHead(ledgerId)
+  const closingBalance = await ledgerRepository.findClosingBalance(ledgerId)
 
-  if (head === null) {
+  if (closingBalance === null) {
     return ZERO_BALANCES
   }
 
   return {
-    wasteBalance: head.latest.closingBalance.amount,
-    availableWasteBalance: head.latest.closingBalance.availableAmount
+    wasteBalance: closingBalance.amount,
+    availableWasteBalance: closingBalance.availableAmount
   }
 }
 

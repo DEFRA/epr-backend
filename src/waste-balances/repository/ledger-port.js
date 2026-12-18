@@ -106,6 +106,10 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
+ * @typedef {import('./ledger-schema.js').LedgerBalanceSnapshot} LedgerBalanceSnapshot
+ */
+
+/**
  * One ledger partition's latest submitted summary log: its ledger, and the
  * `summaryLogId` carried by the highest-numbered `summary log submitted` event
  * in that partition.
@@ -137,16 +141,24 @@ export class LedgerSequenceError extends Error {
  * an event the first one saw. A caller that decides an append reads the
  * ledger's head first, and waits for its version in every other ledger read it
  * decides on. An append decided on less can still take the next slot, so the
- * slot index does not catch it.
+ * slot index does not catch it. The closing balance and the latest submission
+ * each have a narrow read of their own for callers that only report them, and
+ * no append is decided on either.
  *
  * @typedef {Object} WasteBalanceLedgerRepository
  * @property {(ledgerId: WasteBalanceLedgerId, minimumVersion?: number) => Promise<LedgerHead | null>} findLedgerHead
- *   Return the ledger's head: its version, its highest-numbered event and its
- *   latest submission as of that event, or `null` if the ledger has no events.
- *   All three come from one read, so the submission is never older or newer
- *   than the event says. With a `minimumVersion`, wait until the read has
+ *   Return the ledger's head, which is the read an append is decided on: its
+ *   version, its highest-numbered event and its latest submission as of that
+ *   event, or `null` if the ledger has no events. All three come from one
+ *   read, so the submission is never older or newer than the event says. With a `minimumVersion`, wait until the read has
  *   reached that version. Throws a consistency timeout when the ledger does
  *   not reach it in time.
+ * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerBalanceSnapshot | null>} findClosingBalance
+ *   Return the closing balance of the ledger's highest-numbered event, or
+ *   `null` if the ledger has no events.
+ * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>} findLatestSubmission
+ *   Return the ledger's highest-numbered `summary log submitted` event, or
+ *   `null` if the ledger has none.
  * @property {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LedgerEvent[]>} findLatestInLedgers
  *   Return the highest-numbered event of each named ledger that has events.
  *   Order is unspecified.

@@ -267,6 +267,25 @@ const performFindLedgerHead =
   }
 
 /**
+ * @param {Collection} collection
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findClosingBalance']}
+ */
+const performFindClosingBalance = (collection) => async (ledgerId) => {
+  const [latest] = await collection.aggregate(headOfLedger(ledgerId)).toArray()
+  return latest ? toLedgerEvent(latest).closingBalance : null
+}
+
+/**
+ * @param {Collection} collection
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestSubmission']}
+ */
+const performFindLatestSubmission = (collection) => async (ledgerId) => {
+  const [latestSubmission] =
+    (await readLedgerHead(collection, ledgerId))?.submissions ?? []
+  return latestSubmission ? toLedgerEvent(latestSubmission) : null
+}
+
+/**
  * A note's events, with the head of the ledger they were read from as the
  * `version` the read reached.
  *
@@ -449,6 +468,8 @@ export const createMongoLedgerRepository = async (
 
   return () => ({
     findLedgerHead: performFindLedgerHead(collection, consistencyBudget),
+    findClosingBalance: performFindClosingBalance(collection),
+    findLatestSubmission: performFindLatestSubmission(collection),
     findLatestInLedgers: performFindLatestInLedgers(collection),
     findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(
       collection,

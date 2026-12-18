@@ -1,5 +1,7 @@
 import { testAppendEventsBehaviour } from './ledger-contract/appendEvents.contract.js'
 import { testFindLedgerHeadBehaviour } from './ledger-contract/findLedgerHead.contract.js'
+import { testFindClosingBalanceBehaviour } from './ledger-contract/findClosingBalance.contract.js'
+import { testFindLatestSubmissionBehaviour } from './ledger-contract/findLatestSubmission.contract.js'
 import { testFindLatestInLedgersBehaviour } from './ledger-contract/findLatestInLedgers.contract.js'
 import { testFindEventsByPrnIdAfterBehaviour } from './ledger-contract/findEventsByPrnIdAfter.contract.js'
 import { testFindAllInLedgerBehaviour } from './ledger-contract/findAllInLedger.contract.js'
@@ -24,6 +26,8 @@ const VERSIONED_LEDGER = buildLedgerId({
 export const testLedgerRepositoryContract = (it) => {
   testAppendEventsBehaviour(it)
   testFindLedgerHeadBehaviour(it)
+  testFindClosingBalanceBehaviour(it)
+  testFindLatestSubmissionBehaviour(it)
   testFindLatestInLedgersBehaviour(it)
   testFindEventsByPrnIdAfterBehaviour(it)
   testFindAllInLedgerBehaviour(it)
