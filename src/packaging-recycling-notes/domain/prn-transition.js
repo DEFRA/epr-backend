@@ -16,7 +16,7 @@ import { closedYearRefusal } from './closed-year.js'
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import {PrnStatus, PrnActor} from './model.js'
  * @import {LedgerBalanceSnapshot, LedgerEventKind, PrnAcceptedPayload} from '#waste-balances/repository/ledger-schema.js'
- * @import {BalanceEvent, PrnCommandRejection, PrnDecision} from '#waste-balances/domain/commands.js'
+ * @import {BalanceEvent, PrnBalanceCheck, PrnBalanceRejection, PrnDecision} from '#waste-balances/domain/commands.js'
  * @import {IssuingAccreditation} from './issuing-accreditation.js'
  */
 
@@ -137,11 +137,10 @@ const hasBeenIssued = (status) =>
 export const LEDGER_MISSING_AFTER_ISSUE = 'ledger-missing-after-issue'
 
 /**
- * Why a transition cannot proceed against the ledger state it was ruled
- * against: one of the deciders' own rejections, or this module's ruling that
- * the ledger is missing under a PRN that must have one.
+ * Why a transition cannot proceed for want of a ledger: none for a PRN never
+ * raised, or none under a PRN that must have one.
  *
- * @typedef {PrnCommandRejection | typeof LEDGER_MISSING_AFTER_ISSUE} PrnLedgerRejection
+ * @typedef {typeof PRN_COMMAND_REJECTION.NO_LEDGER | typeof LEDGER_MISSING_AFTER_ISSUE} PrnLedgerRejection
  */
 
 /**
@@ -160,6 +159,24 @@ export class PrnLedgerRejectionError extends Error {
     this.reason = reason
     this.fromStatus = fromStatus
     this.newStatus = newStatus
+  }
+}
+
+/**
+ * A transition the ledger's balance cannot cover. Carries the figures the
+ * decider refused it on, so the refusal can be logged with them.
+ */
+export class PrnBalanceRejectionError extends Error {
+  /**
+   * @param {PrnBalanceRejection} reason
+   * @param {PrnBalanceCheck} balanceCheck
+   * @param {PrnStatus} fromStatus
+   * @param {PrnStatus} newStatus
+   */
+  constructor(reason, balanceCheck, fromStatus, newStatus) {
+    super(`${fromStatus} -> ${newStatus} refused by the ledger: ${reason}`)
+    this.reason = reason
+    this.balanceCheck = balanceCheck
   }
 }
 
@@ -282,8 +299,9 @@ export function decidePrnTransition({
   const decision = effect.decide(balance, payload)
   return decision.status === PRN_COMMAND_STATUS.REJECTED
     ? {
-        error: new PrnLedgerRejectionError(
+        error: new PrnBalanceRejectionError(
           decision.reason,
+          decision.balanceCheck,
           fromStatus,
           newStatus
         )

@@ -27,12 +27,12 @@ import { createWasteBalanceService } from '#waste-balances/application/waste-bal
 import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
 import {
   availableForPool,
-  exceededAvailableWasteBalance,
-  isEnoughWasteBalanceAvailable
+  balanceExceededBy
 } from '#waste-balances/domain/pool-balances.js'
 import { ZERO_BALANCE } from '#waste-balances/repository/ledger-schema.js'
 import {
   INSUFFICIENT_AVAILABLE_BALANCE_CODE,
+  balanceRefusalReason,
   insufficientAvailableBalanceConflict
 } from '#packaging-recycling-notes/application/insufficient-balance-conflict.js'
 import { packagingRecyclingNotesCreatePayloadSchema } from './post.schema.js'
@@ -182,7 +182,7 @@ const throwCreatePrnError = (error, logger) => {
  *
  * The raise is bounded by the lower of the pool the ringfence will debit and
  * the combined available balance (ADR-0049). The rule is shared with the
- * decider (`isEnoughWasteBalanceAvailable`) so the pre-check and the ringfence
+ * decider (`balanceExceededBy`) so the pre-check and the ringfence
  * cannot disagree.
  *
  * @param {Object} params
@@ -204,11 +204,17 @@ const assertSufficientAvailableBalance = async ({
     await createWasteBalanceService(ledgerRepository).currentBalance(ledgerId)
 
   const currentBalance = balance ?? ZERO_BALANCE
-  if (!isEnoughWasteBalanceAvailable(currentBalance, pool, tonnage)) {
-    const exceededBalance = exceededAvailableWasteBalance(currentBalance, pool)
+  const balanceCheck = {
+    tonnage,
+    pool,
+    poolBalance: availableForPool(currentBalance, pool),
+    combinedBalance: currentBalance.availableAmount
+  }
+  const exceededBalance = balanceExceededBy(balanceCheck)
+  if (exceededBalance) {
     throw insufficientAvailableBalanceConflict(exceededBalance, {
       action: LOGGING_EVENT_ACTIONS.REQUEST_FAILURE,
-      reason: `tonnage=${tonnage} pool=${pool} poolAvailable=${availableForPool(currentBalance, pool)} combinedAvailable=${currentBalance.availableAmount} exceededBalance=${exceededBalance} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
+      reason: `${balanceRefusalReason(balanceCheck, exceededBalance)} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
     })
   }
 }

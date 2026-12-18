@@ -5,10 +5,7 @@ import {
   EXCEEDED_BALANCE,
   availableForPool,
   amountForPool,
-  exceededAvailableWasteBalance,
-  exceededTotalWasteBalance,
-  isEnoughTotalWasteBalance,
-  isEnoughWasteBalanceAvailable
+  balanceExceededBy
 } from './pool-balances.js'
 
 describe('availableForPool', () => {
@@ -69,212 +66,48 @@ describe('amountForPool', () => {
   })
 })
 
-const storyExample = {
-  amount: -1,
-  availableAmount: -1,
-  decemberAmount: 10,
-  decemberAvailableAmount: 10
-}
-const negativeDecember = {
-  amount: 15,
-  availableAmount: 15,
-  decemberAmount: -5,
-  decemberAvailableAmount: -5
-}
-const bothPoolsPositive = {
-  amount: 1000,
-  availableAmount: 1000,
-  decemberAmount: 300,
-  decemberAvailableAmount: 300
-}
-const noDecemberPortion = { amount: 100, availableAmount: 100 }
-
-describe('isEnoughWasteBalanceAvailable', () => {
+describe('balanceExceededBy', () => {
   it.each([
-    ['the story example, December', storyExample, POOL.DECEMBER, 1, false],
+    ['below both', { tonnage: 5, poolBalance: 10, combinedBalance: 20 }],
     [
-      'a negative December pool, general',
-      negativeDecember,
-      POOL.GENERAL,
-      15,
-      true
+      'equal to the lower, the combined',
+      { tonnage: 15, poolBalance: 20, combinedBalance: 15 }
     ],
     [
-      'a negative December pool, general',
-      negativeDecember,
-      POOL.GENERAL,
-      16,
-      false
-    ],
-    [
-      'both pools positive, general',
-      bothPoolsPositive,
-      POOL.GENERAL,
-      700,
-      true
-    ],
-    [
-      'both pools positive, general',
-      bothPoolsPositive,
-      POOL.GENERAL,
-      701,
-      false
-    ],
-    [
-      'both pools positive, December',
-      bothPoolsPositive,
-      POOL.DECEMBER,
-      300,
-      true
-    ],
-    [
-      'both pools positive, December',
-      bothPoolsPositive,
-      POOL.DECEMBER,
-      301,
-      false
-    ],
-    [
-      'no December portion, general',
-      noDecemberPortion,
-      POOL.GENERAL,
-      100,
-      true
-    ],
-    [
-      'no December portion, general',
-      noDecemberPortion,
-      POOL.GENERAL,
-      101,
-      false
+      'equal to the lower, the pool',
+      { tonnage: 10, poolBalance: 10, combinedBalance: 20 }
     ]
-  ])(
-    'has enough available waste balance up to the lower of the pool and the combined balance: %s, %i t',
-    (_case, balance, pool, tonnage, expected) => {
-      expect(isEnoughWasteBalanceAvailable(balance, pool, tonnage)).toBe(
-        expected
-      )
-    }
-  )
-})
-
-describe('exceededAvailableWasteBalance', () => {
-  it.each([
-    ['the story example, December', storyExample, POOL.DECEMBER],
-    ['a negative December pool, general', negativeDecember, POOL.GENERAL]
-  ])(
-    'names the combined balance as exceeded when it is lower than the pool: %s',
-    (_case, balance, pool) => {
-      expect(exceededAvailableWasteBalance(balance, pool)).toBe(
-        EXCEEDED_BALANCE.COMBINED
-      )
-    }
-  )
+  ])('names no balance when the tonnage is %s', (_case, check) => {
+    expect(balanceExceededBy(check)).toBeUndefined()
+  })
 
   it.each([
-    ['both pools positive, general', bothPoolsPositive, POOL.GENERAL],
-    ['both pools positive, December', bothPoolsPositive, POOL.DECEMBER],
-    ['no December portion, general', noDecemberPortion, POOL.GENERAL]
-  ])(
-    'names the pool as exceeded when the pool is lower or equal: %s',
-    (_case, balance, pool) => {
-      expect(exceededAvailableWasteBalance(balance, pool)).toBe(
-        EXCEEDED_BALANCE.POOL
-      )
-    }
-  )
-})
-
-describe('isEnoughTotalWasteBalance', () => {
-  it.each([
-    ['the story example, December', storyExample, POOL.DECEMBER, 1, false],
     [
-      'a negative December pool, general',
-      negativeDecember,
-      POOL.GENERAL,
-      15,
-      true
+      'the story example: December 10t, combined -1t',
+      { tonnage: 10, poolBalance: 10, combinedBalance: -1 },
+      EXCEEDED_BALANCE.COMBINED
     ],
     [
-      'a negative December pool, general',
-      negativeDecember,
-      POOL.GENERAL,
-      16,
-      false
+      'one over the combined balance',
+      { tonnage: 16, poolBalance: 20, combinedBalance: 15 },
+      EXCEEDED_BALANCE.COMBINED
     ],
     [
-      'both pools positive, general',
-      bothPoolsPositive,
-      POOL.GENERAL,
-      700,
-      true
+      'both exceeded, the pool lower',
+      { tonnage: 30, poolBalance: 5, combinedBalance: 20 },
+      EXCEEDED_BALANCE.POOL
     ],
     [
-      'both pools positive, general',
-      bothPoolsPositive,
-      POOL.GENERAL,
-      701,
-      false
+      'one over the pool',
+      { tonnage: 11, poolBalance: 10, combinedBalance: 20 },
+      EXCEEDED_BALANCE.POOL
     ],
     [
-      'both pools positive, December',
-      bothPoolsPositive,
-      POOL.DECEMBER,
-      300,
-      true
-    ],
-    [
-      'both pools positive, December',
-      bothPoolsPositive,
-      POOL.DECEMBER,
-      301,
-      false
-    ],
-    [
-      'no December portion, general',
-      noDecemberPortion,
-      POOL.GENERAL,
-      100,
-      true
-    ],
-    [
-      'no December portion, general',
-      noDecemberPortion,
-      POOL.GENERAL,
-      101,
-      false
+      'the two equal, as with no December portion',
+      { tonnage: 101, poolBalance: 100, combinedBalance: 100 },
+      EXCEEDED_BALANCE.POOL
     ]
-  ])(
-    'has enough total waste balance up to the lower of the pool and the combined balance: %s, %i t',
-    (_case, balance, pool, tonnage, expected) => {
-      expect(isEnoughTotalWasteBalance(balance, pool, tonnage)).toBe(expected)
-    }
-  )
-})
-
-describe('exceededTotalWasteBalance', () => {
-  it.each([
-    ['the story example, December', storyExample, POOL.DECEMBER],
-    ['a negative December pool, general', negativeDecember, POOL.GENERAL]
-  ])(
-    'names the combined total balance as exceeded when it is lower than the pool: %s',
-    (_case, balance, pool) => {
-      expect(exceededTotalWasteBalance(balance, pool)).toBe(
-        EXCEEDED_BALANCE.COMBINED
-      )
-    }
-  )
-
-  it.each([
-    ['both pools positive, general', bothPoolsPositive, POOL.GENERAL],
-    ['both pools positive, December', bothPoolsPositive, POOL.DECEMBER],
-    ['no December portion, general', noDecemberPortion, POOL.GENERAL]
-  ])(
-    "names the pool as exceeded when the pool's total is lower or equal: %s",
-    (_case, balance, pool) => {
-      expect(exceededTotalWasteBalance(balance, pool)).toBe(
-        EXCEEDED_BALANCE.POOL
-      )
-    }
-  )
+  ])('names the lower balance as exceeded: %s', (_case, check, expected) => {
+    expect(balanceExceededBy(check)).toBe(expected)
+  })
 })

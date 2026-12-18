@@ -3,6 +3,7 @@ import { EXCEEDED_BALANCE } from '#waste-balances/domain/pool-balances.js'
 
 /**
  * @import { CdpBoomEvent } from '#common/helpers/logging/cdp-boom.js'
+ * @import { PrnBalanceCheck } from '#waste-balances/domain/commands.js'
  * @import { ExceededBalance } from '#waste-balances/domain/pool-balances.js'
  */
 
@@ -17,6 +18,19 @@ const MESSAGE = Object.freeze({
   [EXCEEDED_BALANCE.POOL]: 'Insufficient available waste balance',
   [EXCEEDED_BALANCE.COMBINED]: 'Insufficient combined available waste balance'
 })
+
+/**
+ * The figures a balance refusal was decided on, for its log line.
+ *
+ * @param {PrnBalanceCheck} balanceCheck
+ * @param {ExceededBalance} exceededBalance
+ * @returns {string}
+ */
+export const balanceRefusalReason = (
+  { tonnage, pool, poolBalance, combinedBalance },
+  exceededBalance
+) =>
+  `tonnage=${tonnage} pool=${pool} poolBalance=${poolBalance} combinedBalance=${combinedBalance} exceededBalance=${exceededBalance}`
 
 /**
  * The 409 a raise refused for insufficient available balance answers with,

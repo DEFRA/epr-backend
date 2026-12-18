@@ -291,7 +291,7 @@ describe('createWasteBalanceService', () => {
         amount: 100
       })
 
-      expect(decision).toEqual({
+      expect(decision).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE
       })
@@ -337,7 +337,7 @@ describe('createWasteBalanceService', () => {
         amount: 100
       })
 
-      expect(decision).toEqual({
+      expect(decision).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE
       })

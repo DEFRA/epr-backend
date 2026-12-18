@@ -49,45 +49,29 @@ export const EXCEEDED_BALANCE = Object.freeze(
 /** @typedef {(typeof EXCEEDED_BALANCE)[keyof typeof EXCEEDED_BALANCE]} ExceededBalance */
 
 /**
- * @param {LedgerBalanceSnapshot} balance
- * @param {Pool | undefined} pool
- * @param {number} tonnage
- * @returns {boolean}
+ * A PRN's tonnage beside the two balances it is limited by: its pool and the
+ * combined balance of both pools, both available for a raise or both total for
+ * an issue.
+ *
+ * @typedef {{ tonnage: number, poolBalance: number, combinedBalance: number }} BalanceCheck
  */
-export const isEnoughWasteBalanceAvailable = (balance, pool, tonnage) =>
-  tonnage <= Math.min(availableForPool(balance, pool), balance.availableAmount)
 
 /**
- * The balance a refused raise exceeded: the combined available balance when
- * it is lower than the pool's, else the pool.
+ * The balance the tonnage exceeds, or `undefined` when both cover it. When both
+ * are exceeded the lower one is named; when they are equal, the pool.
  *
- * @param {LedgerBalanceSnapshot} balance
- * @param {Pool | undefined} pool
- * @returns {ExceededBalance}
+ * @param {BalanceCheck} check
+ * @returns {ExceededBalance | undefined}
  */
-export const exceededAvailableWasteBalance = (balance, pool) =>
-  balance.availableAmount < availableForPool(balance, pool)
+export const balanceExceededBy = ({
+  tonnage,
+  poolBalance,
+  combinedBalance
+}) => {
+  if (tonnage <= Math.min(poolBalance, combinedBalance)) {
+    return undefined
+  }
+  return combinedBalance < poolBalance
     ? EXCEEDED_BALANCE.COMBINED
     : EXCEEDED_BALANCE.POOL
-
-/**
- * @param {LedgerBalanceSnapshot} balance
- * @param {Pool | undefined} pool
- * @param {number} tonnage
- * @returns {boolean}
- */
-export const isEnoughTotalWasteBalance = (balance, pool, tonnage) =>
-  tonnage <= Math.min(amountForPool(balance, pool), balance.amount)
-
-/**
- * The balance a refused issue exceeded: the combined total balance when it is
- * lower than the pool's, else the pool.
- *
- * @param {LedgerBalanceSnapshot} balance
- * @param {Pool | undefined} pool
- * @returns {ExceededBalance}
- */
-export const exceededTotalWasteBalance = (balance, pool) =>
-  balance.amount < amountForPool(balance, pool)
-    ? EXCEEDED_BALANCE.COMBINED
-    : EXCEEDED_BALANCE.POOL
+}

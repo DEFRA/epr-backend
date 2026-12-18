@@ -134,7 +134,7 @@ describe('createPrn', () => {
           amount: 100
         }
       )
-    ).toEqual({
+    ).toMatchObject({
       status: PRN_COMMAND_STATUS.REJECTED,
       reason: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE
     })
@@ -184,7 +184,7 @@ describe('createPrn', () => {
           },
           { prnId: 'prn-1', amount: 100, pool: POOL.DECEMBER }
         )
-      ).toEqual({
+      ).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE
       })
@@ -204,7 +204,7 @@ describe('createPrn', () => {
     it('rejects a general raise above total available minus the December reserve', () => {
       expect(
         createPrn(openingWithDecember, { prnId: 'prn-1', amount: 701 })
-      ).toEqual({
+      ).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE
       })
@@ -265,7 +265,7 @@ describe('issuePrn', () => {
           amount: 100
         }
       )
-    ).toEqual({
+    ).toMatchObject({
       status: PRN_COMMAND_STATUS.REJECTED,
       reason: PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE
     })
@@ -315,7 +315,7 @@ describe('issuePrn', () => {
           },
           { prnId: 'prn-1', amount: 100, pool: POOL.DECEMBER }
         )
-      ).toEqual({
+      ).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE
       })
@@ -333,7 +333,7 @@ describe('issuePrn', () => {
     it('rejects a general issue above total minus the December reserve', () => {
       expect(
         issuePrn(openingWithDecember, { prnId: 'prn-1', amount: 701 })
-      ).toEqual({
+      ).toMatchObject({
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE
       })
@@ -363,9 +363,10 @@ describe('issuePrn', () => {
 })
 
 describe('limiting a raise to the combined available balance', () => {
-  const rejectedFor = (reason) => ({
+  const rejectedFor = (reason, balanceCheck) => ({
     status: PRN_COMMAND_STATUS.REJECTED,
-    reason
+    reason,
+    balanceCheck
   })
 
   it('rejects a December raise beyond the combined available balance when the non-December pool is negative', () => {
@@ -380,7 +381,15 @@ describe('limiting a raise to the combined available balance', () => {
         { prnId: 'prn-1', amount: 10, pool: POOL.DECEMBER }
       )
     ).toEqual(
-      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE)
+      rejectedFor(
+        PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE,
+        {
+          tonnage: 10,
+          pool: POOL.DECEMBER,
+          poolBalance: 10,
+          combinedBalance: -1
+        }
+      )
     )
   })
 
@@ -393,7 +402,10 @@ describe('limiting a raise to the combined available balance', () => {
 
   it('rejects a general raise beyond the combined available balance when the December pool is negative', () => {
     expect(createPrn(negativeDecember, { prnId: 'prn-1', amount: 18 })).toEqual(
-      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE)
+      rejectedFor(
+        PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE,
+        { tonnage: 18, poolBalance: 20, combinedBalance: 15 }
+      )
     )
   })
 
@@ -418,7 +430,15 @@ describe('limiting a raise to the combined available balance', () => {
         pool: POOL.DECEMBER
       })
     ).toEqual(
-      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE)
+      rejectedFor(
+        PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE,
+        {
+          tonnage: 101,
+          pool: POOL.DECEMBER,
+          poolBalance: 300,
+          combinedBalance: 100
+        }
+      )
     )
   })
 
@@ -443,14 +463,22 @@ describe('limiting a raise to the combined available balance', () => {
         },
         { prnId: 'prn-1', amount: 30, pool: POOL.DECEMBER }
       )
-    ).toEqual(rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE))
+    ).toEqual(
+      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE, {
+        tonnage: 30,
+        pool: POOL.DECEMBER,
+        poolBalance: 5,
+        combinedBalance: 20
+      })
+    )
   })
 })
 
 describe('limiting an issue to the combined total balance', () => {
-  const rejectedFor = (reason) => ({
+  const rejectedFor = (reason, balanceCheck) => ({
     status: PRN_COMMAND_STATUS.REJECTED,
-    reason
+    reason,
+    balanceCheck
   })
 
   it('rejects a December issue beyond the combined total balance when the non-December pool is negative', () => {
@@ -465,7 +493,12 @@ describe('limiting an issue to the combined total balance', () => {
         { prnId: 'prn-1', amount: 10, pool: POOL.DECEMBER }
       )
     ).toEqual(
-      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE)
+      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE, {
+        tonnage: 10,
+        pool: POOL.DECEMBER,
+        poolBalance: 10,
+        combinedBalance: -1
+      })
     )
   })
 
@@ -478,7 +511,11 @@ describe('limiting an issue to the combined total balance', () => {
 
   it('rejects a general issue beyond the combined total balance when the December pool is negative', () => {
     expect(issuePrn(negativeDecember, { prnId: 'prn-1', amount: 18 })).toEqual(
-      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE)
+      rejectedFor(PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE, {
+        tonnage: 18,
+        poolBalance: 20,
+        combinedBalance: 15
+      })
     )
   })
 
