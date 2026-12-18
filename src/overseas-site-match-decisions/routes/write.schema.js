@@ -11,7 +11,7 @@ export const counterpartCopy = Joi.object({
   year: Joi.number().integer().required(),
   applicationReference: text,
   siteId: Joi.number().integer().required()
-})
+}).label('CounterpartCopy')
 
 /**
  * Joi compares the items even when one is not a copy, which the item schema
@@ -27,6 +27,7 @@ const counterpart = Joi.array()
   .items(counterpartCopy)
   .unique(areSameCopy)
   .allow(null)
+  .label('Counterpart')
 
 /**
  * An empty reason means the person gave none. A site that needs investigating
@@ -75,9 +76,13 @@ export const createDocumentSchema = Joi.object({
       counterpart: counterpart.required(),
       reason: reason.default(''),
       ...readOnly(SERVER_SET_ATTRIBUTES)
-    }).required()
-  }).required()
-})
+    })
+      .label('CreateDecisionAttributes')
+      .required()
+  })
+    .label('CreateDecisionResource')
+    .required()
+}).label('CreateDecisionDocument')
 
 /** The JSON:API document that changes a decision, naming only what changes. */
 export const changeDocumentSchema = Joi.object({
@@ -93,6 +98,9 @@ export const changeDocumentSchema = Joi.object({
     })
       .min(1)
       .with('counterpart', 'reason')
+      .label('ChangeDecisionAttributes')
       .required()
-  }).required()
-})
+  })
+    .label('ChangeDecisionResource')
+    .required()
+}).label('ChangeDecisionDocument')
