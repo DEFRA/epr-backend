@@ -47,4 +47,17 @@ describe('committed OpenAPI document', () => {
       'api-spec.json is stale: run `npm run openapi`'
     ).toMatchFileSnapshot('./api-spec.json')
   })
+
+  it('names every schema', () => {
+    const { schemas } = JSON.parse(response.payload).components
+
+    const generatedNames = Object.keys(schemas).filter((name) =>
+      /^Model\d+$/.test(name)
+    )
+
+    expect(
+      generatedNames,
+      'give each Joi schema a `.label()`; hapi-swagger numbers the unlabelled ones'
+    ).toStrictEqual([])
+  })
 })
