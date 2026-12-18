@@ -553,6 +553,32 @@ const performStreamRowStatesForSummaryLogs = (collection) =>
   }
 
 /**
+ * Newest states first: a recently added or changed row is the likelier to be
+ * the one a caller stopping early is looking for.
+ *
+ * @param {Collection} collection
+ * @returns {import('./port.js').SummaryLogRowStatesRepository['streamRowDataInSummaryLog']}
+ */
+const performStreamRowDataInSummaryLog = (collection) =>
+  async function* (ledgerId, summaryLogId, { wasteRecordType, dataFields }) {
+    yield* collection
+      .find(
+        { ...buildSummaryLogFilter(ledgerId, summaryLogId), wasteRecordType },
+        {
+          projection: {
+            _id: 0,
+            rowId: 1,
+            ...Object.fromEntries(
+              dataFields.map((field) => [`data.${field}`, 1])
+            )
+          }
+        }
+      )
+      .sort({ _id: -1 })
+      .map(({ rowId, data }) => ({ rowId, data }))
+  }
+
+/**
  * Creates a MongoDB-backed summary-log row state repository.
  *
  * @param {Db} db
@@ -571,6 +597,7 @@ export const createMongoSummaryLogRowStatesRepository = async (db) => {
       performFindRowStatesForSummaryLogFile(collection),
     findRowStatesInSummaryLog: performFindRowStatesInSummaryLog(collection),
     streamRowStatesForSummaryLogs:
-      performStreamRowStatesForSummaryLogs(collection)
+      performStreamRowStatesForSummaryLogs(collection),
+    streamRowDataInSummaryLog: performStreamRowDataInSummaryLog(collection)
   })
 }

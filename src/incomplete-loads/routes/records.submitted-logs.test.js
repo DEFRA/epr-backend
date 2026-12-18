@@ -97,11 +97,13 @@ describe('GET the incomplete loads records of a submitted 2026 log', () => {
             rowId: 1502,
             ...EXPORTED_IN_DECEMBER_2026,
             wasteRefused: 'Yes',
+            wasteStopped: null,
             dateRepatriated: '2026-12-31'
           },
           {
             rowId: 1503,
             ...EXPORTED_IN_DECEMBER_2026,
+            wasteRefused: null,
             wasteStopped: 'Yes',
             dateRepatriated: '2026-12-31'
           }

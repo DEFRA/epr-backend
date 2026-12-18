@@ -494,6 +494,12 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       refusedField: FIELDS.WAS_THE_WASTE_REFUSED
     },
     completeConditionsMetBy,
+    completeConditionFields: [
+      FIELDS.DATE_RECEIVED_BY_OSR,
+      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED,
+      FIELDS.WAS_THE_WASTE_REFUSED,
+      FIELDS.WAS_THE_WASTE_STOPPED
+    ],
     requiredOnPreviousYearRow: [
       { require: RECEIPT_COLUMNS },
       {

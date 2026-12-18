@@ -4,6 +4,7 @@ import { testFindWasteRecordStatesInPeriodBehaviour } from './contract/findWaste
 import { testFindRowStatesForSummaryLogFileBehaviour } from './contract/findRowStatesForSummaryLogFile.contract.js'
 import { testFindRowStatesInSummaryLogBehaviour } from './contract/findRowStatesInSummaryLog.contract.js'
 import { testStreamRowStatesForSummaryLogsBehaviour } from './contract/streamRowStatesForSummaryLogs.contract.js'
+import { testStreamRowDataInSummaryLogBehaviour } from './contract/streamRowDataInSummaryLog.contract.js'
 import { testNumbersBehaviour } from './contract/numbers.contract.js'
 import { testYearBehaviour } from './contract/year.contract.js'
 
@@ -14,6 +15,7 @@ export const testSummaryLogRowStatesRepositoryContract = (it) => {
   testFindRowStatesForSummaryLogFileBehaviour(it)
   testFindRowStatesInSummaryLogBehaviour(it)
   testStreamRowStatesForSummaryLogsBehaviour(it)
+  testStreamRowDataInSummaryLogBehaviour(it)
   testNumbersBehaviour(it)
   testYearBehaviour(it)
 }

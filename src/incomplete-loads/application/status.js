@@ -1,7 +1,7 @@
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
-import { incompleteLoadsOf } from './records.js'
+import { hasIncompleteLoad } from './records.js'
 import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
 
 /**
@@ -9,7 +9,7 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { OrganisationReadRepository, Registration } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
- * @import { SummaryLogRowStatesRepository, WasteRecordState } from '#waste-records/repository/port.js'
+ * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
  * @import { IncompleteLoadsStream } from './records.js'
  */
@@ -28,38 +28,32 @@ import { laterYearLinkingOf, ledgerIdOf } from './stream.js'
  */
 
 /**
- * The stream, its latest submitted log, how the next year links to it and its
- * incomplete loads come with `available`, so a reader serves what decided it.
- *
- * @typedef {({
- *   status: typeof INCOMPLETE_LOADS_STATUS.AVAILABLE,
- *   loads: [WasteRecordState, ...WasteRecordState[]]
- * } & IncompleteLoadsStream) | {
- *   status: Exclude<IncompleteLoadsStatus, typeof INCOMPLETE_LOADS_STATUS.AVAILABLE>
- * }} IncompleteLoadsStanding
- */
-
-/**
- * @template T
- * @param {T[]} items
- * @returns {items is [T, ...T[]]}
- */
-const isNonEmpty = (items) => items.length > 0
-
-/**
- * @param {{
+ * @typedef {{
  *   organisationReadRepository: OrganisationReadRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository,
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository
- * }} repositories
- * @param {IncompleteLoadsKey & { registration: Registration }} stream
- * @returns {Promise<IncompleteLoadsStanding>}
+ * }} StatusRepositories
  */
-export const incompleteLoadsStatusOf = async (
-  repositories,
+
+/**
+ * The statuses decided before any row is read.
+ *
+ * @typedef {Exclude<IncompleteLoadsStatus,
+ *   typeof INCOMPLETE_LOADS_STATUS.AVAILABLE | typeof INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS
+ * >} NoLoadsToReadStatus
+ */
+
+/**
+ * The stream whose loads to read, or why there are none to read.
+ *
+ * @param {Omit<StatusRepositories, 'summaryLogRowStatesRepository'>} repositories
+ * @param {IncompleteLoadsKey & { registration: Registration }} stream
+ * @returns {Promise<{ stream: IncompleteLoadsStream } | { status: NoLoadsToReadStatus }>}
+ */
+export const incompleteLoadsStreamOf = async (
+  { organisationReadRepository, ledgerRepository },
   { registration, ...key }
 ) => {
-  const { organisationReadRepository, ledgerRepository } = repositories
   if (registration.wasteProcessingType !== WASTE_PROCESSING_TYPE.EXPORTER) {
     return { status: INCOMPLETE_LOADS_STATUS.NOT_AN_EXPORTER }
   }
@@ -75,9 +69,20 @@ export const incompleteLoadsStatusOf = async (
   if (!summaryLog) {
     return { status: INCOMPLETE_LOADS_STATUS.NO_SUBMITTED_SUMMARY_LOG }
   }
-  const stream = { ledgerId, summaryLog, linking }
-  const loads = await incompleteLoadsOf(repositories, stream)
-  return isNonEmpty(loads)
-    ? { status: INCOMPLETE_LOADS_STATUS.AVAILABLE, ...stream, loads }
-    : { status: INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS }
+  return { stream: { ledgerId, summaryLog, linking } }
+}
+
+/**
+ * @param {StatusRepositories} repositories
+ * @param {IncompleteLoadsKey & { registration: Registration }} stream
+ * @returns {Promise<IncompleteLoadsStatus>}
+ */
+export const incompleteLoadsStatusOf = async (repositories, stream) => {
+  const resolved = await incompleteLoadsStreamOf(repositories, stream)
+  if ('status' in resolved) {
+    return resolved.status
+  }
+  return (await hasIncompleteLoad(repositories, resolved.stream))
+    ? INCOMPLETE_LOADS_STATUS.AVAILABLE
+    : INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS
 }

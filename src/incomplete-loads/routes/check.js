@@ -65,7 +65,7 @@ const checkAt = (accredited) => ({
     const { registration } =
       await findOrganisationAndRegistrationReadModels(request)
     const key = { ...request.params, accredited }
-    const { status } = await incompleteLoadsStatusOf(request, {
+    const status = await incompleteLoadsStatusOf(request, {
       ...key,
       registration
     })
