@@ -118,7 +118,7 @@
   "overrides": {
     "@apidevtools/json-schema-ref-parser": "15.3.6",
     "@apidevtools/swagger-parser": "12.1.0",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "glob": "14.0.7",
     "joi": "18.3.1",
     "mongodb-memory-server-core": {
