@@ -87,15 +87,24 @@ export const checkResponseSchema = Joi.object({
     links: Joi.object({
       self: Joi.string().required(),
       records: Joi.string()
-    }).required(),
+    })
+      .label('IncompleteLoadsResourceLinks')
+      .required(),
     attributes: Joi.object({
       status: Joi.string()
         .valid(...Object.values(INCOMPLETE_LOADS_STATUS))
+        .label('IncompleteLoadsStatus')
         .required()
-    }).required()
-  }).required(),
-  links: Joi.object({ self: Joi.string().required() }).required()
-})
+    })
+      .label('IncompleteLoadsAttributes')
+      .required()
+  })
+    .label('IncompleteLoadsResource')
+    .required(),
+  links: Joi.object({ self: Joi.string().required() })
+    .label('IncompleteLoadsLinks')
+    .required()
+}).label('IncompleteLoadsResponse')
 
 export const refuseInvalidRequest = invalidRequestRefusal(
   "The path does not name a registration's stream for a year"

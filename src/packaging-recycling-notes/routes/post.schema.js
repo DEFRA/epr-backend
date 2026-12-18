@@ -15,9 +15,11 @@ export const packagingRecyclingNotesCreatePayloadSchema = Joi.object({
   tonnage: wholeTonnage().min(POSITIVE_INTEGER).required(),
   notes: Joi.string().max(MAX_NOTES_LENGTH).allow('').optional(),
   isDecemberWaste: Joi.boolean().default(false)
-}).messages({
-  'any.required': '{#label} is required',
-  'number.min': '{#label} must be at least {#limit}',
-  'number.integer': '{#label} must be a whole number',
-  'string.max': '{#label} must be at most {#limit} characters'
 })
+  .label('CreatePrnPayload')
+  .messages({
+    'any.required': '{#label} is required',
+    'number.min': '{#label} must be at least {#limit}',
+    'number.integer': '{#label} must be a whole number',
+    'string.max': '{#label} must be at most {#limit} characters'
+  })

@@ -47,12 +47,13 @@ const INTERNAL_ACTOR_BY_STATUS = Object.freeze({
 const updateStatusPayloadSchema = Joi.object({
   status: Joi.string()
     .valid(...statusValues)
+    .label('UpdatePrnStatusValue')
     .required()
     .messages({
       'any.only': `Status must be one of: ${statusValues.join(', ')}`,
       'any.required': 'Status is required'
     })
-})
+}).label('UpdatePrnStatusPayload')
 
 /**
  * Builds the acting user from request credentials, defaulting id/name when

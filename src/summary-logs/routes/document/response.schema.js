@@ -7,4 +7,6 @@ import Joi from 'joi'
  */
 export const summaryLogDocumentResponseSchema = Joi.object({
   version: Joi.number().required()
-}).unknown(true)
+})
+  .label('SummaryLogDocumentResponse')
+  .unknown(true)

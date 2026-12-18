@@ -46,6 +46,7 @@ export const uploadCompletedPayloadSchema = Joi.object({
     .required()
     .unknown(true)
 })
+  .label('UploadCompletedPayload')
   .unknown(true)
   .messages({
     'any.required': '{#label} is required',
