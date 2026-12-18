@@ -3,11 +3,11 @@ import { classifyByPeriodStatus } from './period-status.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 import { MAX_ROWS_PER_BUCKET } from '#summary-logs/domain/loads-by-period-status-schema.js'
-import { OPERATOR_CATEGORY } from '#reports/domain/operator-category.js'
+import { OPERATOR_CATEGORY } from '#reports/index.js'
 import { RECORD_CHANGE } from './record-change.js'
 
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
-/** @import {PeriodicReport} from '#reports/repository/port.js' */
+/** @import {PeriodicReport} from '#reports/index.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */

@@ -11,7 +11,7 @@ import {
   createMongoExternalAccreditationsRepository
 } from '#organisation-read-model/test-support.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
-import { MONTHLY_PERIODS } from '#reports/domain/period-labels.js'
+import { MONTHLY_PERIODS } from '#reports/index.js'
 import {
   buildOverseasSite,
   createMongoOverseasSitesRepository
@@ -22,10 +22,10 @@ import {
 } from '#packaging-recycling-notes/test-support.js'
 import {
   buildCreateReportParams,
-  uniqueRegistrationNumber
+  uniqueRegistrationNumber,
+  createReportsRepository
 } from '#reports/test-support.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
-import { createReportsRepository } from '#reports/repository/mongodb.js'
 import {
   buildRegistration,
   createOrganisationBuilders

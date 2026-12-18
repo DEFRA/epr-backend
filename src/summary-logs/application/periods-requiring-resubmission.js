@@ -1,24 +1,26 @@
-import { aggregateReportDetail } from '#reports/domain/aggregation/aggregate-report-detail.js'
-import { orsDetailsOf } from '#reports/domain/ors-details.js'
-import { latestSubmitted } from '#reports/domain/build-calendar-periods.js'
-import { findPeriodSlot } from '#reports/domain/find-period-slot.js'
-import { diffReports } from '#reports/domain/resubmission/reported-data-equivalence.js'
+import {
+  aggregateReportDetail,
+  orsDetailsOf,
+  latestSubmitted,
+  findPeriodSlot,
+  diffReports,
+  reportOperatorCategory
+} from '#reports/index.js'
 import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
 import { wasteRecordStatesForHead } from '#waste-records/index.js'
-import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {SummaryLogRegistration} from './registration-for-summary-log.js' */
-/** @import {ReportRegistration} from '#reports/domain/operator-category.js' */
-/** @import {PeriodicReport, Report, ReportPerPeriod} from '#reports/repository/port.js' */
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
-/** @import {ReportsService} from '#reports/application/report-service.js' */
-/** @import {ReportableWasteRecordState} from '#reports/domain/aggregation/aggregate-report-detail.js' */
-/** @import {Cadence} from '#reports/domain/cadence.js' */
-/** @import {OperatorCategory} from '#reports/domain/operator-category.js' */
-/** @import {OrsDetails} from '#reports/domain/ors-details.js' */
+/** @import {ReportRegistration} from '#reports/index.js' */
+/** @import {PeriodicReport, Report, ReportPerPeriod} from '#reports/index.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
+/** @import {ReportsService} from '#reports/index.js' */
+/** @import {ReportableWasteRecordState} from '#reports/index.js' */
+/** @import {Cadence} from '#reports/index.js' */
+/** @import {OperatorCategory} from '#reports/index.js' */
+/** @import {OrsDetails} from '#reports/index.js' */
 /** @import {WasteRecordType} from '#waste-records/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */

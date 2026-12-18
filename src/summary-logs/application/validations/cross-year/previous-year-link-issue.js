@@ -12,7 +12,7 @@ import {
 import { buildCellLocation } from '../data-syntax.js'
 
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {ComparedLinkedRow, LinkedRow} from './index.js' */
 /** @import {PreviousYearLink} from '../../fill-in-linked-rows.js' */

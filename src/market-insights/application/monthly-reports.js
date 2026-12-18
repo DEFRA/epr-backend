@@ -1,13 +1,13 @@
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import { filterPeriodsFromDate } from '#reports/domain/filter-periods-from-date.js'
 import {
+  CADENCE,
+  generateAllPeriodsForYear,
+  filterPeriodsFromDate,
   mergeReportingPeriods,
-  selectSubmittedReports
-} from '#reports/domain/merge-reporting-periods.js'
-import { groupByRegistration } from '#reports/application/report-compliance.js'
-import { periodicReportForYear } from '#reports/domain/periodic-report-for-year.js'
+  selectSubmittedReports,
+  groupByRegistration,
+  periodicReportForYear
+} from '#reports/index.js'
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'
 import { grantedRegistrations } from '#market-insights/application/accredited-months.js'
 import { recordOf } from '#common/helpers/record-of.js'
@@ -93,7 +93,7 @@ const owedPeriods = (served, years, { window, accreditation }) =>
  *
  * @param {Object} params
  * @param {Organisation[]} params.organisations - as the organisation read model serves them
- * @param {import('#reports/repository/port.js').PeriodicReport[]} params.periodicReports
+ * @param {import('#reports/index.js').PeriodicReport[]} params.periodicReports
  * @param {YearMonth[]} params.months - the reporting months served
  * @param {CoversRegistration} [params.covers] - narrows the walk to the registrations a caller publishes
  * @returns {Generator<OwedReport>}

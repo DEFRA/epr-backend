@@ -13,7 +13,7 @@ import {
   UPLOAD_STATUS
 } from '#summary-logs/domain/status.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'

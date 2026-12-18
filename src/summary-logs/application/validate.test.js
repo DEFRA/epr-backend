@@ -24,7 +24,7 @@ import {
   buildSummaryLogRowStateEntry,
   seedSummaryLogRowStates
 } from '#waste-records/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import {

@@ -11,7 +11,7 @@ import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-clas
 /** @import {SummaryLogMeta} from '#summary-logs/domain/model.js' */
 /** @import {WasteRecordType} from '#waste-records/index.js' */
 /** @import {RowClassification} from '#waste-records/index.js' */
-/** @import {OrsDetails} from '#reports/domain/ors-details.js' */
+/** @import {OrsDetails} from '#reports/index.js' */
 
 const FORMULA_INJECTION_PREFIX = /^[=+\-@]/
 

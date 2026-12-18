@@ -12,8 +12,11 @@ import { createOrganisationsRepository } from '#repositories/organisations/mongo
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createMongoSummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createReportsRepository } from '#reports/repository/mongodb.js'
-import { buildSubmittedReport, reportKeyOf } from '#reports/test-support.js'
+import {
+  createReportsRepository,
+  buildSubmittedReport,
+  reportKeyOf
+} from '#reports/test-support.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
@@ -54,7 +57,7 @@ const januaryToFebruary2026 = marketInsightsWasteBalancePath
  *     organisationAdministrationRepository: import('#repositories/organisations/port.js').OrganisationsRepository,
  *     organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
  *     summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
- *     reportsRepository: import('#reports/repository/port.js').ReportsRepository
+ *     reportsRepository: import('#reports/index.js').ReportsRepository
  *   }
  * }} TestServerWithRealDb
  */

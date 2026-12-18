@@ -1,7 +1,9 @@
 import { toYearMonth, yearOf } from '#common/helpers/dates/year-month.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import { reportableRegistrations } from '#reports/application/reportable-registrations.js'
+import {
+  CADENCE,
+  generateAllPeriodsForYear,
+  reportableRegistrations
+} from '#reports/index.js'
 import { validityOf } from '#waste-balances/application/read-model-accreditations.js'
 import { accreditationWindow } from '#common/helpers/dates/accreditation.js'
 import { toCalendarDate } from '#common/helpers/date-formatter.js'

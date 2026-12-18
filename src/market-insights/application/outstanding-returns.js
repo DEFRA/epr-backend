@@ -76,7 +76,7 @@ export const countOutstandingReturns = (params) => {
  *
  * @param {Object} params
  * @param {import('#organisation-read-model/index.js').OrganisationReadRepository} params.organisationReadRepository
- * @param {import('#reports/repository/port.js').ReportsRepository} params.reportsRepository
+ * @param {import('#reports/index.js').ReportsRepository} params.reportsRepository
  * @param {Year} params.year - the reporting year the months fall in
  * @param {YearMonth[]} params.months - the reporting months to publish
  * @param {Date} params.now - clock reading supplied by the caller

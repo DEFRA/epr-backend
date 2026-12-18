@@ -1,6 +1,6 @@
 import { transform } from '#public-register/application/public-register-transformer.js'
 import { generateCsv } from '#public-register/application/csv-generator.js'
-import { generateReportCompliance } from '#reports/application/report-compliance.js'
+import { generateReportCompliance } from '#reports/index.js'
 import { randomUUID } from 'node:crypto'
 import { logger } from '#common/helpers/logging/logger.js'
 
@@ -25,7 +25,7 @@ function formatDateYYYYMMDD(date) {
  *
  * @param {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository - Organisation read model
  * @param {import('#public-register/repository/port.js').PublicRegisterRepository} publicRegisterRepo - Public register repository
- * @param {import('#reports/repository/port.js').ReportsRepository} reportsRepository - Reports repository
+ * @param {import('#reports/index.js').ReportsRepository} reportsRepository - Reports repository
  * @param {Year} year - The year the register is for
  * @returns {Promise<import('#public-register/repository/port.js').PresignedUrlResult>} Pre-signed URL with expiry info for the generated public register file
  */

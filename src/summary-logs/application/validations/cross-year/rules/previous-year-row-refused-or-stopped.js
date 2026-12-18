@@ -1,13 +1,12 @@
 import { VALIDATION_CODE } from '#common/enums/validation.js'
 import { LINKED_COLUMN_CHECK } from '#summary-logs/domain/linked-row.js'
-import { cadenceFor } from '#reports/domain/cadence.js'
-import { reportedPeriodForDate } from '#reports/domain/period-for-date.js'
+import { cadenceFor, reportedPeriodForDate } from '#reports/index.js'
 
 import { toPreviousYearLinkIssue } from '../previous-year-link-issue.js'
 
 /** @import {Year} from '#common/helpers/dates/year.js' */
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
-/** @import {Cadence} from '#reports/domain/cadence.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
+/** @import {Cadence} from '#reports/index.js' */
 /** @import {ComparedLinkedRow} from '../index.js' */
 /** @import {LinkedRowRule} from './index.js' */
 

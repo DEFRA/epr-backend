@@ -58,7 +58,7 @@ export const marketInsightsWorkbookGet = {
    *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
    *   summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
-   *   reportsRepository: import('#reports/repository/port.js').ReportsRepository
+   *   reportsRepository: import('#reports/index.js').ReportsRepository
    * }} request
    * @param {HapiResponseToolkit} h
    */

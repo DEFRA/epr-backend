@@ -23,7 +23,7 @@ import {
 } from '#summary-logs/test-support.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
 
