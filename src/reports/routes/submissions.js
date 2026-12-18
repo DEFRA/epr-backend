@@ -37,6 +37,7 @@ export const getReportSubmissions = {
             Joi.object({
               regulator: Joi.string()
                 .valid(...Object.values(REGULATOR_DISPLAY))
+                .label('SubmittingRegulator')
                 .required(),
               organisationName: Joi.string().required(),
               organisationNumber: Joi.string().required(),
@@ -77,10 +78,11 @@ export const getReportSubmissions = {
               tonnageExportedThatWasRefused: tonnageValue,
               tonnageRepatriated: tonnageValue,
               noteToRegulator: Joi.string().allow('').required()
-            })
+            }).label('ReportSubmissionRow')
           )
+          .label('ReportSubmissionRows')
           .required()
-      }),
+      }).label('ReportSubmissionsResponse'),
       failAction: reportResponseFailAction
     }
   },
