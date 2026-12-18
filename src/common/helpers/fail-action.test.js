@@ -14,6 +14,13 @@ import { config } from '#root/config.js'
  * @typedef {Error & { isJoi: boolean, details: object[] }} JoiLikeError
  */
 
+// A label replaces the field name in Joi's message, but not in its path
+const labelledSchema = Joi.object({
+  data: Joi.object({
+    status: Joi.string().valid('draft').label('StatusValue').required()
+  })
+})
+
 describe('#fail-action', () => {
   afterEach(() => {
     config.reset('cdpEnvironment')
@@ -173,11 +180,26 @@ describe('#fail-action', () => {
       const logCall = mockRequest.logger.warn.mock.calls[0][0]
       expect(logCall.event).toEqual({
         category: 'server',
-        action: 'response_failure'
+        action: 'response_failure',
+        reason: 'redirectUrl:any.required'
       })
       expect(logCall.http.response.status_code).toBe(
         StatusCodes.UNPROCESSABLE_ENTITY
       )
+    })
+
+    test('logs the path of a field whose schema has a label', () => {
+      const mockRequest = createMockRequest()
+      const { error: joiError } = labelledSchema.validate(
+        { data: { status: 'secret-value' } },
+        { abortEarly: false }
+      )
+      assertPresent(joiError)
+
+      expect(() => failAction(mockRequest, {}, joiError)).toThrow()
+
+      const logCall = mockRequest.logger.warn.mock.calls[0][0]
+      expect(logCall.event.reason).toBe('data.status:any.only')
     })
   })
 
@@ -274,12 +296,37 @@ describe('#fail-action (production)', () => {
       new Error('"redirectUrl" is required')
     )
     joiError.isJoi = true
-    joiError.details = [{ message: '"redirectUrl" is required' }]
+    joiError.details = [
+      {
+        message: '"redirectUrl" is required',
+        path: ['redirectUrl'],
+        type: 'any.required'
+      }
+    ]
 
     expect(() => failAction(mockRequest, {}, joiError)).toThrow()
 
     const logCall = mockRequest.logger.warn.mock.calls[0][0]
     expect(logCall.message).toBe('"redirectUrl" is required')
     expect(logCall.message).not.toContain('validation error(s)')
+  })
+
+  test('logs the path and rule of each failing field, without its value', () => {
+    const mockRequest = /** @type {MockRequest} */ (
+      /** @type {unknown} */ ({
+        logger: { warn: vi.fn() }
+      })
+    )
+    const { error: joiError } = labelledSchema.validate(
+      { data: { status: 'secret-value' } },
+      { abortEarly: false }
+    )
+    assertPresent(joiError)
+
+    expect(() => failAction(mockRequest, {}, joiError)).toThrow()
+
+    const logCall = mockRequest.logger.warn.mock.calls[0][0]
+    expect(logCall.event.reason).toBe('data.status:any.only')
+    expect(JSON.stringify(logCall)).not.toContain('secret-value')
   })
 })
