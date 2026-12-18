@@ -774,9 +774,34 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-      expect(JSON.parse(response.payload).code).toBe(
-        'INSUFFICIENT_AVAILABLE_BALANCE'
-      )
+      expect(JSON.parse(response.payload)).toMatchObject({
+        code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+        exceededBalance: 'pool'
+      })
+      expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
+    })
+
+    it('returns 409 naming the combined balance when a December raise exceeds it, even when the December pool covers it', async () => {
+      vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
+      ledgerRepository = seedStream({
+        amount: -1,
+        availableAmount: -1,
+        decemberAmount: 10,
+        decemberAvailableAmount: 10
+      })
+
+      const response = await createPrn({
+        ...validPayload,
+        tonnage: 10,
+        isDecemberWaste: true
+      })
+
+      expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+      expect(JSON.parse(response.payload)).toMatchObject({
+        message: 'Insufficient combined available waste balance',
+        code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+        exceededBalance: 'combined'
+      })
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
     })
 
@@ -796,9 +821,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-      expect(JSON.parse(response.payload).code).toBe(
-        'INSUFFICIENT_AVAILABLE_BALANCE'
-      )
+      expect(JSON.parse(response.payload)).toMatchObject({
+        code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+        exceededBalance: 'pool'
+      })
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
     })
 

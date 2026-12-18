@@ -100,16 +100,57 @@ describe('toTransitionError', () => {
   })
 
   it.each([
-    [PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE, 'available'],
-    [PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE, 'total']
-  ])('raises a 409 for an exhausted %s balance', (reason, balance) => {
-    expect(
-      toTransitionError(refusal(reason), ACCREDITATION_NUMBER)
-    ).toMatchObject({
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE,
+      'Insufficient available waste balance',
+      'pool'
+    ],
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE,
+      'Insufficient combined available waste balance',
+      'combined'
+    ]
+  ])(
+    'raises a 409 carrying the code and exceeded balance for %s',
+    (reason, message, exceededBalance) => {
+      expect(
+        toTransitionError(refusal(reason), ACCREDITATION_NUMBER)
+      ).toMatchObject({
+        isBoom: true,
+        event: {
+          reason: expect.stringContaining(
+            `accreditationNumber=${ACCREDITATION_NUMBER} exceededBalance=${exceededBalance}`
+          )
+        },
+        output: {
+          statusCode: 409,
+          payload: {
+            message,
+            code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+            exceededBalance
+          }
+        }
+      })
+    }
+  )
+
+  it.each([
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE,
+      'Insufficient total waste balance'
+    ],
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE,
+      'Insufficient combined total waste balance'
+    ]
+  ])('raises a 409 with the message only for %s', (reason, message) => {
+    const error = toTransitionError(refusal(reason), ACCREDITATION_NUMBER)
+
+    expect(error).toMatchObject({
       isBoom: true,
-      output: { statusCode: 409 },
-      message: `Insufficient ${balance} waste balance`
+      output: { statusCode: 409, payload: { message } }
     })
+    expect(error).not.toHaveProperty('output.payload.code')
   })
 
   it('raises a 500 naming the transition when an issued PRN has no ledger', () => {

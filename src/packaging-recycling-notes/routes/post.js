@@ -7,7 +7,6 @@ import {
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { conflict } from '#common/helpers/logging/cdp-boom.js'
 import {
   WASTE_PROCESSING_TYPE,
   ACCREDITATION_STATUS
@@ -26,7 +25,15 @@ import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { prnMetrics } from '#packaging-recycling-notes/application/metrics.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
-import { availableForPool } from '#waste-balances/domain/pool-balances.js'
+import {
+  exceededAvailableWasteBalance,
+  isEnoughWasteBalanceAvailable
+} from '#waste-balances/domain/pool-balances.js'
+import { ZERO_BALANCE } from '#waste-balances/repository/ledger-schema.js'
+import {
+  INSUFFICIENT_AVAILABLE_BALANCE_CODE,
+  insufficientAvailableBalanceConflict
+} from '#packaging-recycling-notes/application/insufficient-balance-conflict.js'
 import { packagingRecyclingNotesCreatePayloadSchema } from './post.schema.js'
 
 /**
@@ -52,13 +59,6 @@ import { packagingRecyclingNotesCreatePayloadSchema } from './post.schema.js'
  */
 
 const CREATE_PRN_FAILURE = 'Failure creating a PRN'
-
-/**
- * Response-body `code` the create-draft 409 carries when tonnage exceeds the
- * available balance. Contract shared with the frontend, which discriminates on
- * `error.output.payload.code` to render a friendly inline tonnage error.
- */
-const INSUFFICIENT_AVAILABLE_BALANCE_CODE = 'INSUFFICIENT_AVAILABLE_BALANCE'
 
 /**
  * The accreditation as it stands when the PRN is raised, which the PRN states
@@ -175,15 +175,14 @@ const throwCreatePrnError = (error, logger) => {
  * transition. An empty ledger resolves to zero available, so any positive
  * tonnage is refused.
  *
- * The 409 carries a machine-readable `code` in its body so the frontend can
- * render a friendly inline tonnage error rather than the raw error page; the
- * frontend discriminates on `error.output.payload.code`.
+ * The 409 carries a machine-readable `code` and `exceededBalance` in its body
+ * so the frontend can render a friendly inline tonnage error rather than the
+ * raw error page.
  *
- * The pool checked matches the one the ringfence will debit (ADR-0049): a
- * December raise (`pool === 'december'`) is bounded by the December pool, a
- * general raise by the derived non-December, which reserves December tonnage.
- * The arithmetic is shared with the decider (`availableForPool`) so the
- * pre-check and the ringfence cannot disagree.
+ * The raise is bounded by the lower of the pool the ringfence will debit and
+ * the combined available balance (ADR-0049). The rule is shared with the
+ * decider (`isEnoughWasteBalanceAvailable`) so the pre-check and the ringfence
+ * cannot disagree.
  *
  * @param {Object} params
  * @param {WasteBalanceLedgerRepository} params.ledgerRepository
@@ -203,22 +202,13 @@ const assertSufficientAvailableBalance = async ({
   const balance =
     await createWasteBalanceService(ledgerRepository).currentBalance(ledgerId)
 
-  const availableAmount = availableForPool(
-    balance ?? { amount: 0, availableAmount: 0 },
-    pool
-  )
-  if (tonnage > availableAmount) {
-    throw conflict(
-      'Insufficient available waste balance',
-      INSUFFICIENT_AVAILABLE_BALANCE_CODE,
-      {
-        event: {
-          action: LOGGING_EVENT_ACTIONS.REQUEST_FAILURE,
-          reason: `tonnage=${tonnage} available=${availableAmount} pool=${pool} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
-        },
-        payload: { code: INSUFFICIENT_AVAILABLE_BALANCE_CODE }
-      }
-    )
+  const currentBalance = balance ?? ZERO_BALANCE
+  if (!isEnoughWasteBalanceAvailable(currentBalance, pool, tonnage)) {
+    const exceededBalance = exceededAvailableWasteBalance(currentBalance, pool)
+    throw insufficientAvailableBalanceConflict(exceededBalance, {
+      action: LOGGING_EVENT_ACTIONS.REQUEST_FAILURE,
+      reason: `tonnage=${tonnage} pool=${pool} exceededBalance=${exceededBalance} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
+    })
   }
 }
 

@@ -11,11 +11,16 @@ import {
   PrnLedgerRejectionError
 } from '#packaging-recycling-notes/domain/prn-transition.js'
 import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
+import { EXCEEDED_BALANCE } from '#waste-balances/domain/pool-balances.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/event.js'
+import {
+  INSUFFICIENT_AVAILABLE_BALANCE_CODE,
+  insufficientAvailableBalanceConflict
+} from './insufficient-balance-conflict.js'
 
 /**
  * Operational system log capturing that a waste balance write committed: one
@@ -61,6 +66,16 @@ export const LOG_OPERATION_BY_EVENT_KIND = Object.freeze({
 })
 
 /**
+ * @param {import('#domain/organisations/numbers.js').AccreditationNumber} accreditationNumber
+ * @param {import('#waste-balances/domain/pool-balances.js').ExceededBalance} exceededBalance
+ */
+const refusedRaise = (accreditationNumber, exceededBalance) =>
+  insufficientAvailableBalanceConflict(exceededBalance, {
+    action: LOGGING_EVENT_ACTIONS.REQUEST_FAILURE,
+    reason: `accreditationNumber=${accreditationNumber} exceededBalance=${exceededBalance} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
+  })
+
+/**
  * Turn a ledger rejection into the error its callers expect. The domain reports
  * the rejection as data; the contextual HTTP-shaped error is built here, where
  * the ledger identity is in hand.
@@ -72,10 +87,16 @@ const REJECTION_TO_ERROR = Object.freeze({
     Boom.badRequest(
       `No waste balance found for accreditation: ${accreditationNumber}`
     ),
-  [PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE]: () =>
-    Boom.conflict('Insufficient available waste balance'),
+  [PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE]: (
+    accreditationNumber
+  ) => refusedRaise(accreditationNumber, EXCEEDED_BALANCE.POOL),
+  [PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE]: (
+    accreditationNumber
+  ) => refusedRaise(accreditationNumber, EXCEEDED_BALANCE.COMBINED),
   [PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE]: () =>
     Boom.conflict('Insufficient total waste balance'),
+  [PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE]: () =>
+    Boom.conflict('Insufficient combined total waste balance'),
   [LEDGER_MISSING_AFTER_ISSUE]: (
     accreditationNumber,
     { fromStatus, newStatus }

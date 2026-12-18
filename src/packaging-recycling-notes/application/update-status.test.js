@@ -1170,6 +1170,116 @@ describe('updatePrnStatus', () => {
       )
     })
 
+    it('refuses an exporter December raise beyond the combined balance, moving nothing, when the non-December pool is negative', async () => {
+      const storyExample = {
+        amount: -1,
+        availableAmount: -1,
+        decemberAmount: 10,
+        decemberAvailableAmount: 10
+      }
+      const repositories = seedRepositories({
+        prn: buildPrn({
+          tonnage: 10,
+          isExport: true,
+          isDecemberWaste: true,
+          status: { currentStatus: PRN_STATUS.DRAFT, history: [] }
+        }),
+        balance: storyExample,
+        accreditation: { wasteProcessingType: 'exporter' }
+      })
+
+      await expect(
+        callUpdate({
+          ...repositories,
+          newStatus: PRN_STATUS.AWAITING_AUTHORISATION,
+          actor: PRN_ACTOR.REPROCESSOR_EXPORTER
+        })
+      ).rejects.toMatchObject({
+        output: {
+          statusCode: 409,
+          payload: {
+            code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+            exceededBalance: 'combined'
+          }
+        }
+      })
+
+      expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
+        storyExample
+      )
+    })
+
+    it('leaves a December PRN awaiting authorisation when its issue exceeds the combined total balance', async () => {
+      const afterRaise = {
+        amount: 1000,
+        availableAmount: 900,
+        decemberAmount: 300,
+        decemberAvailableAmount: 200
+      }
+      const afterResubmission = {
+        amount: 50,
+        availableAmount: -50,
+        decemberAmount: 300,
+        decemberAvailableAmount: 200
+      }
+      const repositories = seedRepositories({
+        prn: buildPrn({
+          tonnage: 100,
+          isExport: true,
+          isDecemberWaste: true,
+          lastAppliedEventNumber: 2,
+          status: {
+            currentStatus: PRN_STATUS.AWAITING_AUTHORISATION,
+            history: []
+          }
+        }),
+        ledgerEvents: [
+          buildOpeningBalanceEvent({
+            amount: 1000,
+            availableAmount: 1000,
+            decemberAmount: 300,
+            decemberAvailableAmount: 300
+          }),
+          buildPrnLedgerEvent({
+            kind: LEDGER_EVENT_KIND.PRN_CREATED,
+            number: 2,
+            pool: POOL.DECEMBER,
+            amount: 100,
+            openingBalance: {
+              amount: 1000,
+              availableAmount: 1000,
+              decemberAmount: 300,
+              decemberAvailableAmount: 300
+            },
+            closingBalance: afterRaise
+          }),
+          {
+            ...buildOpeningBalanceEvent(afterResubmission),
+            number: 3,
+            openingBalance: afterRaise
+          }
+        ],
+        accreditation: { wasteProcessingType: 'exporter' }
+      })
+
+      await expect(
+        callUpdate({
+          ...repositories,
+          newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
+          actor: PRN_ACTOR.SIGNATORY
+        })
+      ).rejects.toThrow('Insufficient combined total waste balance')
+
+      expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
+        afterResubmission
+      )
+      await repositories.laggingStores.settled()
+      const reread = await repositories.prnRepository.findById(PRN_ID)
+      expect(reread?.status.currentStatus).toBe(
+        PRN_STATUS.AWAITING_AUTHORISATION
+      )
+    })
+
     it('draws the general balance for an output reprocessor that self-declares December', async () => {
       // An output accreditation accrues no December waste (its summary log
       // never populates a December portion), so its balance carries none. A
