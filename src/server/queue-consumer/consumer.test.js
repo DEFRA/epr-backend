@@ -30,7 +30,7 @@ import {
   DEFAULT_REG_NUMBER,
   createAndSubmitReport
 } from '#reports/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { nextYear, toYear } from '#common/helpers/dates/year.js'
 import { toSummaryLogId } from '#summary-logs/domain/ids.js'
@@ -1252,7 +1252,7 @@ describe('createCommandQueueConsumer', () => {
 
         /**
          * @param {string} createdAt
-         * @param {Partial<import('#reports/repository/port.js').CreateReportParams>} [reportOverrides]
+         * @param {Partial<import('#reports/index.js').CreateReportParams>} [reportOverrides]
          */
         const submitLogCreatedAt = async (
           createdAt,

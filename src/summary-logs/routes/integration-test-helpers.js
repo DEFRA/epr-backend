@@ -35,15 +35,13 @@ import {
 } from '#reports/test-support.js'
 import {
   createReportForPeriod,
-  createReportsService
-} from '#reports/application/report-service.js'
-import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import {
+  createReportsService,
+  cadenceAccreditationFor,
+  generateAllPeriodsForYear,
   REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
-import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
+  REPORT_STATUS_SLOT,
+  createOnSummaryLogUploaded
+} from '#reports/index.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'

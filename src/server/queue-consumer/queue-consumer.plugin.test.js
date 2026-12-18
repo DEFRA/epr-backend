@@ -11,7 +11,10 @@ import { commandQueueConsumerPlugin } from './queue-consumer.plugin.js'
 
 vi.mock('#common/helpers/sqs/sqs-client.js')
 vi.mock('#summary-logs/application/extractor.js')
-vi.mock('#reports/application/summary-log-events.js')
+vi.mock(import('#reports/index.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  createOnSummaryLogUploaded: vi.fn()
+}))
 vi.mock('./consumer.js')
 vi.mock('#summary-logs/application/summary-log-commands.js', () => ({
   summaryLogCommandHandlers: [{ command: 'summary-log-sentinel' }]
@@ -24,8 +27,7 @@ vi.mock('#overseas-sites/plugin.js', async (importOriginal) => ({
 const { createSqsClient } = await import('#common/helpers/sqs/sqs-client.js')
 const { createSummaryLogExtractor } =
   await import('#summary-logs/application/extractor.js')
-const { createOnSummaryLogUploaded } =
-  await import('#reports/application/summary-log-events.js')
+const { createOnSummaryLogUploaded } = await import('#reports/index.js')
 const { createCommandQueueConsumer } = await import('./consumer.js')
 
 describe('commandQueueConsumerPlugin', () => {

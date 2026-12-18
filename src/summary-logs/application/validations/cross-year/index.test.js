@@ -21,7 +21,7 @@ import { checkCrossYearRules } from './index.js'
 
 /** @import {FilledInRow} from '../../fill-in-linked-rows.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
 /** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {YearLinking} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {CrossYearTableSchema} from './index.js' */

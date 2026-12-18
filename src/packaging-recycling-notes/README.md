@@ -32,4 +32,4 @@ Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs fr
 - **The non-prod data reset deletes from the PRN collection directly,** and a status history test in the registration and accreditation admin module reads it. The rule: a module's capability is used "only through its port, never through its adapter or its store".
 - **Tests replace services built from the module's ports.** `routes/prn-tonnage.test.js` replaces the tonnage aggregation, and `application/run-reconcile-stale-prn-projections.test.js` replaces the sweep and its drift query. The rule: "Tests replace a port, never anything built from it."
 
-Imports from code that is not yet in a module, such as `#domain/organisations/`, the waste balances ledger or the reports module, are out of scope here until that code is fenced.
+Imports from code that is not yet in a module, such as `#domain/organisations/` or the waste balances ledger, are out of scope here until that code is fenced.

@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { generateCsv } from './csv-generator.js'
 
 /** @import {PublicRegisterRow} from './types.js' */
-/** @import {CompliancePeriod} from '#reports/domain/compliance-reporting-periods.js' */
+/** @import {CompliancePeriod} from '#reports/index.js' */
 
 describe('generateCsv', () => {
   const mockInput = [

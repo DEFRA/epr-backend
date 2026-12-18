@@ -22,7 +22,7 @@ import { writeConflictRefusal } from './write-conflict-refusal.js'
  * @import { HapiRequest, MachineCredentials } from '#common/hapi-types.js'
  * @import { PrnStatus } from '#packaging-recycling-notes/domain/model.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
- * @import { OnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+ * @import { OnPrnCancelled } from '#reports/index.js'
  */
 
 /**

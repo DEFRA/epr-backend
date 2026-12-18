@@ -1,4 +1,4 @@
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE } from '#reports/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { describe, beforeEach, expect } from 'vitest'
@@ -11,9 +11,11 @@ import { createTestServer } from '#test/create-test-server.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
-import { createReportsRepository } from '#reports/repository/mongodb.js'
-import { buildSubmittedReport } from '#reports/test-support.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import {
+  createReportsRepository,
+  buildSubmittedReport
+} from '#reports/test-support.js'
+import { createAccreditedOperatorInserter } from '#market-insights/accredited-operator-test-helpers.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { NATION, REGULATOR } from '#domain/organisations/model.js'
@@ -46,7 +48,7 @@ const januaryToFebruary2026 = januaryToFebruary2026For(
  *   db: Db,
  *   repositories: {
  *     organisationAdministrationRepository: import('#repositories/organisations/port.js').OrganisationsRepository,
- *     reportsRepository: import('#reports/repository/port.js').ReportsRepository
+ *     reportsRepository: import('#reports/index.js').ReportsRepository
  *   }
  * }} TestServerWithRealDb
  */

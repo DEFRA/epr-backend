@@ -24,7 +24,7 @@ import { writeConflictRefusal } from './write-conflict-refusal.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
  * @import { PackagingRecyclingNote, PrnStatus } from '#packaging-recycling-notes/domain/model.js'
  * @import { HapiRequest, TypedLogger } from '#common/hapi-types.js'
- * @import { OnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+ * @import { OnPrnCancelled } from '#reports/index.js'
  * @import { PrnKeys } from './at-prn-keys.js'
  */
 

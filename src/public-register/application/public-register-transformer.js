@@ -5,7 +5,7 @@
 /** @import {AppliedForMaterial, Material, TonnageBand} from '#domain/organisations/model.js' */
 /** @import {AccreditationCommon, AccreditationStatus, Organisation, Registration} from '#organisation-read-model/index.js' */
 /** @import {PublicRegisterRow} from './types.js' */
-/** @import {ReportComplianceData, ReportComplianceEntry} from '#reports/application/report-compliance.js' */
+/** @import {ReportComplianceData, ReportComplianceEntry} from '#reports/index.js' */
 /** @import {RegistrationNumber} from '#domain/organisations/numbers.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
 
@@ -29,7 +29,7 @@ import {
   uppercaseString
 } from '#common/helpers/formatters.js'
 import { formatDate } from '#common/helpers/date-formatter.js'
-import { reportableRegistrations } from '#reports/application/reportable-registrations.js'
+import { reportableRegistrations } from '#reports/index.js'
 import chunk from 'lodash.chunk'
 import { config } from '#root/config.js'
 

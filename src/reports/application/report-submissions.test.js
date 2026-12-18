@@ -17,9 +17,11 @@ import {
   servedOrganisations
 } from '#organisation-read-model/test-support.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
-import { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
+import {
+  buildSubmittedReport,
+  buildUnsubmittedReport,
+  seedInFlightResubmission
+} from '#reports/report-builders-test-helpers.js'
 import {
   DEFAULT_CHANGED_BY,
   reportKeyOf

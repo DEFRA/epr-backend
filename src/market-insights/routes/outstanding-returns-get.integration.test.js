@@ -10,8 +10,11 @@ import { createTestServer } from '#test/create-test-server.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
-import { createReportsRepository } from '#reports/repository/mongodb.js'
-import { buildSubmittedReport, reportKeyOf } from '#reports/test-support.js'
+import {
+  createReportsRepository,
+  buildSubmittedReport,
+  reportKeyOf
+} from '#reports/test-support.js'
 import { createApprovedOrgBuilder } from '#vite/helpers/build-approved-org.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
@@ -43,7 +46,7 @@ const januaryToFebruary2026 = marketInsightsOutstandingReturnsPath
  *   db: Db,
  *   repositories: {
  *     organisationAdministrationRepository: import('#repositories/organisations/port.js').OrganisationsRepository,
- *     reportsRepository: import('#reports/repository/port.js').ReportsRepository
+ *     reportsRepository: import('#reports/index.js').ReportsRepository
  *   }
  * }} TestServerWithRealDb
  */
