@@ -11,7 +11,9 @@ ignore:
   # (unzipper Extract / Open.directory write-to-path APIs). The summary-log
   # parser reads the xlsx zip in memory via unzipper.Open.buffer() and never
   # writes extracted entries to the filesystem, so the traversal sink is not
-  # reachable. No upstream patch is available for unzipper.
+  # reachable. exceljs's nested unzipper 0.10 is loaded only by its streaming
+  # WorkbookReader, which the backend does not use. No upstream patch is
+  # available for unzipper.
   SNYK-JS-UNZIPPER-18365659:
     - '*':
         reason: >-
@@ -24,7 +26,7 @@ ignore:
   # notifications-node-client, which runs on Node's default http adapter and
   # sends every request to the fixed GOV.UK Notify base URL. No upstream patch.
   SNYK-JS-AXIOS-24427179:
-    - '*':
+    - 'notifications-node-client > axios':
         reason: >-
           Unreachable — only notifications-node-client uses axios, on the Node
           http adapter (not Fetch), with the fixed GOV.UK Notify base URL; no
@@ -36,14 +38,14 @@ ignore:
   # neither exceljs's workbook.csv API nor @fast-csv/parse, and writes CSV only
   # through the root @fast-csv/format 5.0.8.
   SNYK-JS-FASTCSV-24506686:
-    - '*':
+    - 'exceljs > fast-csv':
         reason: >-
           Unreachable — parser-only sink; the backend never reads CSV via
           exceljs workbook.csv or fast-csv. Fix 5.0.9 is outside exceljs 4.4.0's
           ^4.3.1 range.
         expires: 2027-03-18T00:00:00.000Z
   SNYK-JS-FASTCSVPARSE-24506685:
-    - '*':
+    - 'exceljs > fast-csv > @fast-csv/parse':
         reason: >-
           Unreachable — parser-only sink; the backend never reads CSV via
           exceljs workbook.csv or fast-csv. Fix 5.0.9 is outside exceljs 4.4.0's
@@ -53,7 +55,7 @@ ignore:
   # to disk. exceljs's xlsx.load (used by the ORS spreadsheet parser) reads
   # entries into in-memory streams keyed by name and writes nothing to disk.
   SNYK-JS-JSZIP-24427184:
-    - '*':
+    - 'exceljs > jszip':
         reason: >-
           Unreachable — jszip does no file I/O and exceljs xlsx.load keeps
           entries in memory; nothing writes entry names to disk. No upstream
