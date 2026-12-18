@@ -6,9 +6,9 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/event.js'
+import { logFeatureFlagStates } from '#common/helpers/log-feature-flag-states.js'
 import { logger } from '#common/helpers/logging/logger.js'
 import { validateConfig } from '#common/helpers/validate-config.js'
-import { logFeatureFlagStates } from '#feature-flags/log-feature-flag-states.js'
 
 import { getConfig } from '#root/config.js'
 

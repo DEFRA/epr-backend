@@ -6,7 +6,6 @@ import * as wasteBalanceRoutes from '#waste-balances/routes/index.js'
 import { wasteBalanceRoutesByNaturalKey } from '#waste-balances/routes/by-natural-key.js'
 import * as tonnageMonitoringRoutes from '#routes/v1/tonnage-monitoring/index.js'
 import * as wasteBalanceAvailabilityRoutes from '#routes/v1/waste-balance-availability/index.js'
-import * as marketInsightsRoutes from '#market-insights/routes/index.js'
 import * as linkedOrganisationsRoutes from '#routes/v1/linked-organisations/index.js'
 import { summaryLogRoutesByNaturalKey } from '#summary-logs/routes/by-natural-key.js'
 import { summaryLogUploadsReportRoutes } from '#summary-logs/routes/reports/uploads/index.js'
@@ -36,7 +35,6 @@ const router = {
         ...Object.values(wasteBalanceAvailabilityRoutes),
         ...Object.values(linkedOrganisationsRoutes),
         ...summaryLogUploadsReportRoutes,
-        ...Object.values(marketInsightsRoutes),
         adminMeGet,
         dlqMessagesGet,
         dlqPurgePost

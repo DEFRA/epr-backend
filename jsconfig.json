@@ -10,7 +10,6 @@
       "#common/*": ["./src/common/*"],
       "#data/*": ["./src/data/*"],
       "#domain/*": ["./src/domain/*"],
-      "#feature-flags/*": ["./src/feature-flags/*"],
       "#forms-submission-data/*": ["./src/forms-submission-data/*"],
       "#packaging-recycling-notes/*": ["./src/packaging-recycling-notes/*"],
       "#plugins/*": ["./src/plugins/*"],

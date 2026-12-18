@@ -14,7 +14,6 @@
     "#data/*": "./src/data/*",
     "#december-part-tonne-diagnostic/*": "./src/december-part-tonne-diagnostic/*",
     "#domain/*": "./src/domain/*",
-    "#feature-flags/*": "./src/feature-flags/*",
     "#forms-submission-data/*": "./src/forms-submission-data/*",
     "#incomplete-loads/*": "./src/incomplete-loads/*",
     "#market-insights/*": "./src/market-insights/*",
