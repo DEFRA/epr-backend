@@ -22,5 +22,6 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs from.
 
-- **`index.js` loads config, the logger and Boom.** The aggregation imports the reports, organisation read model and waste balances code, and that code reaches the config module, the logger and the auditing client. So importing `index.js` validates config. The rule: `index.js` "loads no route, adapter or Hapi code."
+- **`index.js` loads config, the logger and Boom.** The aggregation and the reprocessor and exporter table import `parse-test-organisations.js`, which reads the `testOrganisations` setting from the config module when it loads. The config module reaches Boom, and the reports code reaches the logger and the auditing client. So importing `index.js` validates config. The rule: `index.js` "loads no route, adapter or Hapi code."
+- **The module reads config itself.** The plugin takes no options, and the test organisation numbers come from the config module at import time. The rule: "A route plugin takes its config as options."
 - **The aggregation imports other modules' internals.** It imports the waste balances module's ledger schema, read model accreditations and classification, and the summary logs module's table schemas, by path. The rule: "Code outside a module reaches it through these three files only." Lint does not enforce this until those modules are fenced.
