@@ -3,13 +3,13 @@ import { getTargetAmount } from '#waste-balances/application/target-amount.js'
 import { MAX_ROWS_PER_BUCKET } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
-import { reportingDateFieldsFor } from '#reports/domain/aggregation/fields-by-operator-category.js'
-import { periodForDate } from '#reports/domain/period-for-date.js'
-import { periodKey } from '#reports/domain/period-key.js'
 import {
+  reportingDateFieldsFor,
+  periodForDate,
+  periodKey,
   buildSubmittedPeriods,
   isDateInSubmittedPeriod
-} from '#reports/domain/submitted-periods.js'
+} from '#reports/index.js'
 import { recordKey } from '#waste-records/index.js'
 import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
@@ -19,15 +19,15 @@ const PERIOD_STATUS = Object.freeze({ OPEN: 'open', CLOSED: 'closed' })
 /** @typedef {typeof PERIOD_STATUS[keyof typeof PERIOD_STATUS]} PeriodStatus */
 
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
-/** @import {PeriodicReport} from '#reports/repository/port.js' */
+/** @import {PeriodicReport} from '#reports/index.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {TableSchema, TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {LoadsByReportingPeriod, PeriodStatusByRecordChange, RowDetail, RowIdentity} from '#summary-logs/domain/loads-by-period-status-schema.js' */
-/** @import {PeriodRef} from '#reports/domain/period-key.js' */
-/** @import {Cadence} from '#reports/domain/cadence.js' */
-/** @import {OperatorCategory} from '#reports/domain/operator-category.js' */
+/** @import {PeriodRef} from '#reports/index.js' */
+/** @import {Cadence} from '#reports/index.js' */
+/** @import {OperatorCategory} from '#reports/index.js' */
 /** @import {RecordChange} from './record-change.js' */
 
 /**

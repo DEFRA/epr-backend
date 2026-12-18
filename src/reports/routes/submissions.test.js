@@ -12,7 +12,7 @@ import {
   buildReadReprocessorRegistration
 } from '#organisation-read-model/test-support.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
+import { buildSubmittedReport } from '#reports/report-builders-test-helpers.js'
 import { getReportSubmissionsPath } from './submissions.js'
 
 describe(`GET ${getReportSubmissionsPath}`, () => {

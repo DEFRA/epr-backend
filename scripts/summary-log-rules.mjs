@@ -28,7 +28,7 @@ import {
 import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { ORS_VALIDATION_DISABLED } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
-import { reportMandatoryPolicyFor } from '#reports/domain/report-mandatory/index.js'
+import { reportMandatoryPolicyFor } from '#reports/index.js'
 
 export const TOOL_PATH = 'scripts/generate-summary-log-rules.mjs'
 export const TOOL_REPO = 'DEFRA/epr-backend'

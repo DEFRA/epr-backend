@@ -10,7 +10,7 @@ import {
 } from '#summary-logs/domain/table-schemas/index.js'
 import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
-import { orsDetailsOf } from '#reports/domain/ors-details.js'
+import { orsDetailsOf } from '#reports/index.js'
 import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
   indexByLedger,

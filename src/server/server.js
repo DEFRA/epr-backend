@@ -39,7 +39,7 @@ import {
   mongoSummaryLogRowStatesRepositoryPlugin,
   tonnageQueryPlugin
 } from '#waste-records/plugin.js'
-import { mongoReportsRepositoryPlugin } from '#reports/repository/mongodb.plugin.js'
+import { mongoReportsRepositoryPlugin } from '#reports/plugin.js'
 import { getConfig } from '#root/config.js'
 import { commandQueueConsumerPlugin } from '#server/queue-consumer/queue-consumer.plugin.js'
 import { runFormsDataMigration } from '#server/run-forms-data-migration.js'

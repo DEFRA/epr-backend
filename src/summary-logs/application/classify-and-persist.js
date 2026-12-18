@@ -1,7 +1,7 @@
 import { isNil } from '#common/helpers/is-nil.js'
 import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { classifyByPeriodStatus } from './period-status.js'
-import { reportOperatorCategory } from '#reports/domain/operator-category.js'
+import { reportOperatorCategory } from '#reports/index.js'
 import { reportingCadenceOf } from './registration-for-summary-log.js'
 import { classifyRecordChanges } from './classify-record-changes.js'
 import {
@@ -19,7 +19,7 @@ import {
 /** @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
 /** @import {RecordChange} from './record-change.js' */
-/** @typedef {import('#reports/application/report-service.js').ReportsService} ReportsService */
+/** @typedef {import('#reports/index.js').ReportsService} ReportsService */
 
 /**
  * Filters waste records to only those from tables that participate in waste balance.
@@ -40,7 +40,7 @@ export const filterWasteBalanceRecords = (wasteRecords, tableSchemas) =>
  * @param {string} params.status - Summary log status after validation
  * @param {ValidatedWasteRecord[] | null} params.wasteRecords - All waste records
  * @param {ValidatedWasteRecord[]} params.wasteBalanceRecords - Waste-balance-eligible records
- * @param {import('#reports/repository/port.js').PeriodicReport | null} params.periodicReport
+ * @param {import('#reports/index.js').PeriodicReport | null} params.periodicReport
  * @param {RowClassificationContext} [params.classificationContext] - absent when validation stopped before reading the registration
  * @param {SummaryLogRegistration} [params.registration]
  * @param {Map<string, WasteRecordState>} [params.submittedRowStatesByKey]
@@ -113,7 +113,7 @@ export const classifyLoads = ({
  * @param {string} params.status
  * @param {SubmittedSummaryLog} params.summaryLog
  * @param {ReportsService} params.reportsService
- * @returns {Promise<import('#reports/repository/port.js').PeriodicReport | null>}
+ * @returns {Promise<import('#reports/index.js').PeriodicReport | null>}
  */
 export const fetchPeriodicReport = async ({
   registration,

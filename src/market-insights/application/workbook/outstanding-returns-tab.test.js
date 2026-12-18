@@ -13,7 +13,7 @@ import {
   createInMemoryReportsRepository,
   buildSubmittedReport
 } from '#reports/test-support.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import { createAccreditedOperatorInserter } from '#market-insights/accredited-operator-test-helpers.js'
 import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import { buildOutstandingReturnsTable } from '#market-insights/application/outstanding-returns.js'
 import { readMarketInsightsFigures } from '#market-insights/application/read-figures.js'
@@ -35,9 +35,9 @@ const insertAccreditedOperator =
 /** @import ExcelJS from 'exceljs' */
 /** @import { YearMonth } from '#common/helpers/dates/year-month.js' */
 /** @import { Material, RegulatorValue, TonnageBand } from '#domain/organisations/model.js' */
-/** @import { AccreditedFor } from '#vite/helpers/insert-accredited-operator.js' */
+/** @import { AccreditedFor } from '#market-insights/accredited-operator-test-helpers.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { ReportsRepository } from '#reports/repository/port.js' */
+/** @import { ReportsRepository } from '#reports/index.js' */
 
 const JANUARY_TO_MARCH_2026 = ['2026-01', '2026-02', '2026-03'].map(toYearMonth)
 

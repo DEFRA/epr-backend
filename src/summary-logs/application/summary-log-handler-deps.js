@@ -1,6 +1,8 @@
 import { createSummaryLogExtractor } from '#summary-logs/application/extractor.js'
-import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import {
+  createOnSummaryLogUploaded,
+  createReportsService
+} from '#reports/index.js'
 
 /** @import { ServerApp } from '#common/hapi-types.js' */
 /** @import { SummaryLogHandlerDeps } from './summary-log-commands.js' */

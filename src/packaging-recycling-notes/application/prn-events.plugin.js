@@ -1,10 +1,10 @@
-import { createOnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+import { createOnPrnCancelled } from '#reports/index.js'
 import { registerDependency } from '#plugins/register-dependency.js'
 
 /**
- * @import { ReportsRepository } from '#reports/repository/port.js'
+ * @import { ReportsRepository } from '#reports/index.js'
  * @import { SystemLogsRepository } from '#system-logs/index.js'
- * @import { PrnCancelledParams } from '#reports/application/prn-cancellation-events.js'
+ * @import { PrnCancelledParams } from '#reports/index.js'
  */
 
 /**
