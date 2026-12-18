@@ -427,6 +427,96 @@
         },
         "required": ["mode", "windowOpen"]
       },
+      "PrnIssuingWindowType": {
+        "type": "string",
+        "enum": ["prnIssuingWindows"]
+      },
+      "PrnIssuingWindowStatus": {
+        "type": "string",
+        "enum": ["open", "closed"]
+      },
+      "PrnIssuingWindowClosedReason": {
+        "type": "string",
+        "enum": ["deadlinePassed"]
+      },
+      "PrnIssuingPeriod": {
+        "type": "object",
+        "properties": {
+          "to": { "type": "string", "x-format": { "isoDate": true } }
+        },
+        "required": ["to"]
+      },
+      "PrnIssuingWindowAttributes": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/PrnIssuingWindowStatus" },
+          "reason": {
+            "$ref": "#/components/schemas/PrnIssuingWindowClosedReason"
+          },
+          "period": { "$ref": "#/components/schemas/PrnIssuingPeriod" }
+        },
+        "required": ["status", "reason", "period"]
+      },
+      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
+      "AccreditationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AccreditationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "AccreditationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "PrnIssuingWindowRelationships": {
+        "type": "object",
+        "properties": {
+          "accreditation": {
+            "$ref": "#/components/schemas/AccreditationRelationship"
+          }
+        },
+        "required": ["accreditation"]
+      },
+      "PrnIssuingWindowLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "PrnIssuingWindow": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/PrnIssuingWindowType" },
+          "id": { "type": "string" },
+          "attributes": {
+            "$ref": "#/components/schemas/PrnIssuingWindowAttributes"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/PrnIssuingWindowRelationships"
+          },
+          "links": { "$ref": "#/components/schemas/PrnIssuingWindowLinks" }
+        },
+        "required": ["type", "id", "attributes", "relationships", "links"]
+      },
+      "PrnIssuingWindowDocumentLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "PrnIssuingWindowDocument": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/PrnIssuingWindow" },
+          "links": {
+            "$ref": "#/components/schemas/PrnIssuingWindowDocumentLinks"
+          }
+        },
+        "required": ["data", "links"]
+      },
       "UpdatePrnStatusValue": {
         "type": "string",
         "enum": [
@@ -592,22 +682,6 @@
         "type": "object",
         "properties": {
           "data": { "$ref": "#/components/schemas/RegistrationIdentifier" }
-        },
-        "required": ["data"]
-      },
-      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
-      "AccreditationIdentifier": {
-        "type": "object",
-        "properties": {
-          "type": { "$ref": "#/components/schemas/AccreditationType" },
-          "id": { "type": "string" }
-        },
-        "required": ["type", "id"]
-      },
-      "AccreditationRelationship": {
-        "type": "object",
-        "properties": {
-          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
         },
         "required": ["data"]
       },
@@ -3448,6 +3522,43 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/DecemberEligibility" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/packaging-recycling-notes/issuing-window": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearPackagingrecyclingnotesIssuingwindow",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrnIssuingWindowDocument"
+                }
               }
             }
           }
