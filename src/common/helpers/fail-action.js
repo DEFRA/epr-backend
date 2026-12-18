@@ -3,6 +3,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '../enums/index.js'
+import { summariseViolations } from '#common/helpers/log-response-violation.js'
 import { isProductionEnvironment } from '#root/config.js'
 
 /** @import { HapiRequest } from '../hapi-types.js' */
@@ -74,7 +75,9 @@ export function failAction(request, _h, error) {
       message,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
-        action: LOGGING_EVENT_ACTIONS.RESPONSE_FAILURE
+        action: LOGGING_EVENT_ACTIONS.RESPONSE_FAILURE,
+        // A Joi label replaces the field name in the message, not in the path
+        reason: summariseViolations(error)
       },
       http: {
         response: {
