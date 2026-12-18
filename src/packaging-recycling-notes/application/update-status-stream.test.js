@@ -110,20 +110,28 @@ const buildLedgerEvent = (kind, number = APPENDED_WATERMARK) => ({
  * Seed the ledger with a summary-log submission so the read fold resolves a
  * non-zero balance with room to spare. The first PRN command then appends at
  * APPENDED_WATERMARK.
+ *
+ * @param {import('#common/helpers/lagging-store.js').LaggingStores} [laggingStores]
  */
-const buildSeededLedgerRepository = () =>
-  createInMemoryLedgerRepository([
-    {
-      ...LEDGER,
-      number: SEED_NUMBER,
-      kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
-      payload: { summaryLogId: toSummaryLogFileId('seed'), creditTotal: 1000 },
-      openingBalance: { amount: 0, availableAmount: 0 },
-      closingBalance: { amount: 1000, availableAmount: 1000 },
-      createdAt: EVENT_AT,
-      createdBy: USER
-    }
-  ])()
+const buildSeededLedgerRepository = (laggingStores) =>
+  createInMemoryLedgerRepository(
+    [
+      {
+        ...LEDGER,
+        number: SEED_NUMBER,
+        kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
+        payload: {
+          summaryLogId: toSummaryLogFileId('seed'),
+          creditTotal: 1000
+        },
+        openingBalance: { amount: 0, availableAmount: 0 },
+        closingBalance: { amount: 1000, availableAmount: 1000 },
+        createdAt: EVENT_AT,
+        createdBy: USER
+      }
+    ],
+    laggingStores
+  )()
 
 /** @param {{ status?: 'approved' | 'suspended' | 'cancelled' }} [accreditation] */
 const buildOrganisationReadRepository = (accreditation = {}) =>
@@ -137,7 +145,10 @@ const buildLedgerRepositories = (storedPrn, events = []) => {
       [],
       laggingStores
     )(buildLogger())
-  const ledgerRepository = createInMemoryLedgerRepository(events)()
+  const ledgerRepository = createInMemoryLedgerRepository(
+    events,
+    laggingStores
+  )()
   return {
     laggingStores,
     packagingRecyclingNotesRepository,
@@ -174,7 +185,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
         [],
         laggingStores
       )(buildLogger())
-    const ledgerRepository = buildSeededLedgerRepository()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await callUpdate({
       prnRepository: packagingRecyclingNotesRepository,
@@ -247,7 +258,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
         [],
         laggingStores
       )(buildLogger())
-    const ledgerRepository = buildSeededLedgerRepository()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await callUpdate({
       prnRepository: packagingRecyclingNotesRepository,
@@ -259,8 +270,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       obligationYear: toYear(2027)
     })
 
-    const latest = await ledgerRepository.findLatestInLedger(LEDGER)
     await laggingStores.settled()
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
 
     // Acceptance moves no pool, so it loads no accreditation and writes none -
@@ -345,7 +356,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       .fn()
       .mockRejectedValue(new Error('doc write failed'))
     const prnRepository = { findById: vi.fn(), persistProjection }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await expect(
       callUpdate({
@@ -360,7 +372,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       })
     ).rejects.toThrow('doc write failed')
 
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    await laggingStores.settled()
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
   })
@@ -375,7 +388,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       })
       .mockImplementation(async ({ projection }) => projection)
     const prnRepository = { findById: vi.fn(), persistProjection }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await callUpdate({
       prnRepository,
@@ -396,7 +410,9 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     expect(persistProjection).toHaveBeenCalledTimes(3)
 
     const { prnNumber } = persistProjection.mock.calls[1][0].projection
-    const issueEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+    await laggingStores.settled()
+    const issueEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(issueEvent?.payload).toEqual({
       prnId: PRN_ID,
       amount: TONNAGE,
@@ -411,7 +427,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       .fn()
       .mockRejectedValue(new PrnNumberConflictError('ER2600001'))
     const prnRepository = { findById: vi.fn(), persistProjection }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await expect(
       callUpdate({
@@ -430,7 +447,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     ).rejects.toThrow(/Unable to generate unique PRN number/)
 
     // Numbering runs first, so exhausting every suffix announces no issuance.
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    await laggingStores.settled()
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(1)
     expect(all.at(-1)?.number).toBe(SEED_NUMBER)
   })
@@ -484,7 +502,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       .fn()
       .mockRejectedValue(new Error('doc write failed'))
     const prnRepository = { findById: vi.fn(), persistProjection }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await expect(
       callUpdate({
@@ -502,7 +521,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       })
     ).rejects.toThrow('doc write failed')
 
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    await laggingStores.settled()
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(1)
     expect(all.at(-1)?.number).toBe(SEED_NUMBER)
   })
@@ -513,7 +533,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       .mockImplementationOnce(async ({ projection }) => projection)
       .mockRejectedValue(new Error('doc write failed'))
     const prnRepository = { findById: vi.fn(), persistProjection }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await expect(
       callUpdate({
@@ -531,7 +552,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       })
     ).rejects.toThrow('doc write failed')
 
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    await laggingStores.settled()
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
     expect(persistProjection.mock.calls[0]?.[0].projection.prnNumber).toEqual(
@@ -549,17 +571,20 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
         history: []
       }
     })
+    const laggingStores = createLaggingStores()
     const packagingRecyclingNotesRepository =
-      createInMemoryPackagingRecyclingNotesRepository([storedPrn])(
-        buildLogger()
-      )
+      createInMemoryPackagingRecyclingNotesRepository(
+        [storedPrn],
+        [],
+        laggingStores
+      )(buildLogger())
     const prnRepository = {
       findById: packagingRecyclingNotesRepository.findById,
       persistProjection: vi
         .fn()
         .mockRejectedValue(new Error('doc write failed'))
     }
-    const ledgerRepository = buildSeededLedgerRepository()
+    const ledgerRepository = buildSeededLedgerRepository(laggingStores)
 
     await expect(
       callUpdate({
@@ -573,6 +598,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
       })
     ).rejects.toThrow('doc write failed')
 
+    await laggingStores.settled()
     const recovered = await getProjectedPrnById({
       packagingRecyclingNotesRepository,
       ledgerRepository,

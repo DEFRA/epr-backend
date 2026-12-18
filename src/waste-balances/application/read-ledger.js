@@ -255,7 +255,7 @@ const toEventResource = (event, noteNumbers) => {
  * @returns {Promise<LedgerResource>}
  */
 export const readLedger = async (ledgerRepository, noteReader, ledgerId) => {
-  const events = await ledgerRepository.findAllInLedger(ledgerId)
+  const { value: events } = await ledgerRepository.findAllInLedger(ledgerId)
   const noteNumbers = await noteNumbersById(noteReader, ledgerId, events)
 
   return {

@@ -44,8 +44,8 @@ describe('findDecemberPartTonnes', () => {
 
   beforeEach(() => {
     organisations = []
-    ledgerRepository = createInMemoryLedgerRepository()()
     laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     packagingRecyclingNotesRepository =
       createInMemoryPackagingRecyclingNotesRepository(
         [],
@@ -125,6 +125,7 @@ describe('findDecemberPartTonnes', () => {
         }
       })
     ])
+    await laggingStores.settled()
     return organisation
   }
 

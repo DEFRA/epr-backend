@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryLedgerRepository } from '../repository/ledger-inmemory.js'
 import {
   buildLedgerEvent,
@@ -7,7 +8,8 @@ import {
   buildPrnAcceptedEvent,
   buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
-  buildPrnIssuedEvent
+  buildPrnIssuedEvent,
+  seedLedgerEvents
 } from '../repository/ledger-test-helpers.js'
 import { readLedger } from './read-ledger.js'
 
@@ -23,9 +25,12 @@ describe('reading a waste balance ledger', () => {
   let ledgerRepository
   /** @type {ReturnType<typeof noteReaderHolding>} */
   let noteReader
+  /** @type {import('#common/helpers/lagging-store.js').LaggingStores} */
+  let laggingStores
 
   beforeEach(() => {
-    ledgerRepository = createInMemoryLedgerRepository()()
+    laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     noteReader = noteReaderHolding([])
   })
 
@@ -40,7 +45,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('gives each event one balance holding its opening and closing totals', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({
         openingBalance: { amount: 10, availableAmount: 8 },
         closingBalance: { amount: 30, availableAmount: 28 }
@@ -64,7 +69,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('names the summary log a submission event credits', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({ payload: { summaryLogId: 'log-7', creditTotal: 250 } })
     ])
 
@@ -80,7 +85,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('names the note a PRN event concerns, and its tonnage', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnAcceptedEvent({ payload: { prnId: 'prn-9', amount: 40 } })
     ])
     noteReader = noteReaderHolding([{ id: 'prn-9', prnNumber: 'EX123456789' }])
@@ -99,7 +104,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('gives a PRN event no number while the note it names holds none', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnAcceptedEvent({ payload: { prnId: 'prn-9', amount: 40 } })
     ])
     noteReader = noteReaderHolding([{ id: 'prn-9' }])
@@ -118,7 +123,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('gives a PRN event no number when the note reader no longer holds the note', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnAcceptedEvent({ payload: { prnId: 'prn-9', amount: 40 } })
     ])
     noteReader = noteReaderHolding([{ id: 'a-different-note' }])
@@ -137,7 +142,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('gives a PRN event no number while the ledger has not issued the note, though the note holds one', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnCreatedEvent({ payload: { prnId: 'prn-9', amount: 40 } })
     ])
     noteReader = noteReaderHolding([{ id: 'prn-9', prnNumber: 'EX123456789' }])
@@ -156,7 +161,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('gives every event of an issued note the number its issue event carries, and reads no note', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnCreatedEvent({
         number: 1,
         payload: { prnId: 'prn-9', amount: 40 }
@@ -192,13 +197,16 @@ describe('reading a waste balance ledger', () => {
     })
 
     beforeEach(() => {
-      ledgerRepository = createInMemoryLedgerRepository([
-        buildPrnCreatedEvent({
-          number: 1,
-          payload: { prnId: 'prn-9', amount: 40 }
-        }),
-        storedWithoutNumber
-      ])()
+      ledgerRepository = createInMemoryLedgerRepository(
+        [
+          buildPrnCreatedEvent({
+            number: 1,
+            payload: { prnId: 'prn-9', amount: 40 }
+          }),
+          storedWithoutNumber
+        ],
+        laggingStores
+      )()
     })
 
     it('gives every event of the note the number the note holds', async () => {
@@ -232,7 +240,7 @@ describe('reading a waste balance ledger', () => {
     })
 
     it('reads only that note when another issue event carries its number', async () => {
-      await ledgerRepository.appendEvents([
+      await seedLedgerEvents(ledgerRepository, laggingStores, [
         buildPrnIssuedEvent({
           number: 3,
           payload: { prnId: 'prn-10', amount: 5, prnNumber: 'EX987654321' }
@@ -260,7 +268,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('reads no note for a ledger that has issued none', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildPrnCreatedEvent({ payload: { prnId: 'prn-9', amount: 40 } })
     ])
 
@@ -270,7 +278,9 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('reads no note for a ledger whose events name none', async () => {
-    await ledgerRepository.appendEvents([buildLedgerEvent()])
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildLedgerEvent()
+    ])
 
     await readLedger(ledgerRepository, noteReader, buildLedgerId())
 
@@ -279,7 +289,7 @@ describe('reading a waste balance ledger', () => {
 
   it('reads no note for a registered-only ledger', async () => {
     const ledgerId = buildLedgerId({ accreditationNumber: null })
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({ accreditationNumber: null })
     ])
 
@@ -289,7 +299,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('carries an actor the source knows only the id of', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({ createdBy: { id: 'user-9' } })
     ])
 
@@ -305,7 +315,7 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('carries an actor name and email where the source holds them', async () => {
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({
         createdBy: { id: 'user-9', name: 'Jo Sample', email: 'jo@example.com' }
       })
@@ -329,7 +339,9 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('addresses an event by its number and repeats no ledger id on it', async () => {
-    await ledgerRepository.appendEvents([buildLedgerEvent()])
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildLedgerEvent()
+    ])
 
     const result = await readLedger(
       ledgerRepository,
@@ -343,9 +355,13 @@ describe('reading a waste balance ledger', () => {
   })
 
   it('reads the events of the ledger it names in order', async () => {
-    await ledgerRepository.appendEvents([buildLedgerEvent({ number: 1 })])
-    await ledgerRepository.appendEvents([buildLedgerEvent({ number: 2 })])
-    await ledgerRepository.appendEvents([
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildLedgerEvent({ number: 1 })
+    ])
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildLedgerEvent({ number: 2 })
+    ])
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
       buildLedgerEvent({ accreditationNumber: null, number: 1 })
     ])
 

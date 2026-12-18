@@ -1,5 +1,6 @@
 import { describe, it as base, expect, it } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryLedgerRepository } from './ledger-inmemory.js'
 import { testLedgerRepositoryContract } from './ledger-port.contract.js'
 import { buildLedgerEvent, buildLedgerId } from './ledger-test-helpers.js'
@@ -10,8 +11,15 @@ const extendedIt = base.extend({
     const storage = []
     await use(storage)
   },
-  ledgerRepository: async (/** @type {*} */ { ledgerStorage }, use) => {
-    const factory = createInMemoryLedgerRepository(ledgerStorage)
+  // eslint-disable-next-line no-empty-pattern
+  laggingStores: async ({}, use) => {
+    await use(createLaggingStores())
+  },
+  ledgerRepository: async (
+    /** @type {*} */ { ledgerStorage, laggingStores },
+    use
+  ) => {
+    const factory = createInMemoryLedgerRepository(ledgerStorage, laggingStores)
     await use(factory)
   }
 })
@@ -20,8 +28,7 @@ describe('waste-balances ledger repository - in-memory implementation', () => {
   it('exposes the ledger port surface', () => {
     const repository = createInMemoryLedgerRepository()()
     expect(repository.appendEvents).toBeTypeOf('function')
-    expect(repository.findLatestInLedger).toBeTypeOf('function')
-    expect(repository.findLatestInLedgerByKind).toBeTypeOf('function')
+    expect(repository.findLedgerHead).toBeTypeOf('function')
     expect(repository.findEventsByPrnIdAfter).toBeTypeOf('function')
     expect(repository.findAllInLedger).toBeTypeOf('function')
     expect(repository.findLatestSubmittedSummaryLogPerLedger).toBeTypeOf(

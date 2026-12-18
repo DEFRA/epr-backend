@@ -157,10 +157,11 @@ const startServer = async (
     cancellationEnabled = true
   } = {}
 ) => {
-  ledgerRepository = createInMemoryLedgerRepository(
-    closingBalance ? [partialMock(openingBalanceEvent(closingBalance))] : []
-  )()
   const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(
+    closingBalance ? [partialMock(openingBalanceEvent(closingBalance))] : [],
+    laggingStores
+  )()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
     prn ? [prn] : [],
     [],
@@ -229,7 +230,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     // `rejectedAt` for a PRN that was never rejected.
     expect(stored?.status.rejected).toBeUndefined()
 
-    const latestEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
     expect(latestEvent.payload).toEqual({ prnId, amount: 500 })
     expect(latestEvent.closingBalance).toEqual({
@@ -351,8 +353,10 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
 
     await expect(
-      ledgerRepository.findLatestInLedger(LEDGER)
-    ).resolves.toMatchObject({ kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED })
+      ledgerRepository.findLedgerHead(LEDGER)
+    ).resolves.toMatchObject({
+      value: { latest: { kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED } }
+    })
 
     vi.useRealTimers()
   })
@@ -452,6 +456,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
         })
       )
     ])
+    await server.laggingStores.settled()
 
     const response = await server.inject({
       method: 'POST',
@@ -460,7 +465,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
   })
 
@@ -573,7 +578,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       expect(stored?.status.accepted).toBeUndefined()
       expect(stored?.status.rejected).toBeUndefined()
 
-      const latestEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+      const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+        ?.latest
       expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
       expect(latestEvent.closingBalance).toEqual({
         amount: SEED_BALANCE.amount + 500,
@@ -689,6 +695,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       ...asServiceMaintainerWrite()
     })
     expect(first.statusCode).toBe(StatusCodes.OK)
+    await server.laggingStores.timePassesBetweenRequests()
 
     const second = await server.inject({
       method: 'POST',
@@ -696,8 +703,10 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       ...asServiceMaintainerWrite()
     })
     expect(second.statusCode).toBe(StatusCodes.CONFLICT)
+    await server.laggingStores.settled()
 
-    const latestEvent = await ledgerRepository.findLatestInLedger(LEDGER)
+    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
     expect(latestEvent.closingBalance).toEqual({
       amount: SEED_BALANCE.amount + 500,

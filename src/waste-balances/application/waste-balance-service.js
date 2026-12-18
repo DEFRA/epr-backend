@@ -154,13 +154,15 @@ const createLedgerCommands = (ledgerRepository) => {
         appendAttempted = true
         return append(ledgerId, head, events, createdBy)
       },
-      prnEventsAtHead: ({ prnId, afterEventNumber }) =>
-        ledgerRepository.findEventsByPrnIdAfter(
-          ledgerId,
-          prnId,
-          afterEventNumber,
-          head
-        )
+      prnEventsAtHead: async ({ prnId, afterEventNumber }) =>
+        (
+          await ledgerRepository.findEventsByPrnIdAfter(
+            ledgerId,
+            prnId,
+            afterEventNumber,
+            { minimumVersion: head }
+          )
+        ).value
     }
   }
 
@@ -261,10 +263,12 @@ export const createWasteBalanceService = (
       prnId,
       afterEventNumber
     }) =>
-      ledgerRepository.findEventsByPrnIdAfter(
-        { organisationNumber, registrationNumber, accreditationNumber, year },
-        prnId,
-        afterEventNumber
-      )
+      (
+        await ledgerRepository.findEventsByPrnIdAfter(
+          { organisationNumber, registrationNumber, accreditationNumber, year },
+          prnId,
+          afterEventNumber
+        )
+      ).value
   }
 }
