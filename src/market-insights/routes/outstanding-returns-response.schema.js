@@ -8,8 +8,10 @@ import { byReportingMonth, metaSchema, recordOf } from './response-schema.js'
 
 const outstandingByMaterialSchema = recordOf(
   TONNAGE_MONITORING_MATERIALS,
-  recordOf(Object.values(TONNAGE_BAND), Joi.number().integer().min(0))
-)
+  recordOf(Object.values(TONNAGE_BAND), Joi.number().integer().min(0)).label(
+    'OutstandingReturnsByTonnageBand'
+  )
+).label('OutstandingReturnsByMaterial')
 
 /**
  * Response contract for the count of outstanding monthly returns. Keyed by
@@ -21,7 +23,11 @@ export const outstandingReturnsResponseSchema = Joi.object({
   meta: metaSchema,
   data: Joi.object({
     months: byReportingMonth(
-      Joi.object({ figures: outstandingByMaterialSchema.required() })
+      Joi.object({ figures: outstandingByMaterialSchema.required() }).label(
+        'OutstandingReturnsMonth'
+      )
     )
-  }).required()
-})
+  })
+    .label('OutstandingReturnsData')
+    .required()
+}).label('OutstandingReturnsResponse')

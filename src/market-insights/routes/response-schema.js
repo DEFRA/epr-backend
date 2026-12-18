@@ -15,12 +15,16 @@ export const recordOf = (keys, valueSchema) =>
   )
 
 /**
- * A map keyed by reporting month, `YYYY-MM`.
+ * A map keyed by reporting month, `YYYY-MM`. hapi-swagger names the value of a
+ * pattern `string` whatever its label, so the month goes in an alternative,
+ * which it does name by label.
  *
  * @param {Joi.Schema} monthSchema
  */
 export const byReportingMonth = (monthSchema) =>
-  Joi.object().pattern(REPORTING_MONTH, monthSchema.required()).required()
+  Joi.object()
+    .pattern(REPORTING_MONTH, Joi.alternatives(monthSchema).required())
+    .required()
 
 /**
  * The monthly reports a publication was owed and how many of them arrived.
@@ -28,7 +32,7 @@ export const byReportingMonth = (monthSchema) =>
 export const reportCountSchema = Joi.object({
   expected: Joi.number().integer().min(0).required(),
   submitted: Joi.number().integer().min(0).required()
-})
+}).label('ReportCount')
 
 export const operatorCount = Joi.number().integer().min(0).required()
 
@@ -42,4 +46,6 @@ export const operatorCountKeys = {
 
 export const metaSchema = Joi.object({
   generatedAt: Joi.string().isoDate().required()
-}).required()
+})
+  .label('GeneratedAtMeta')
+  .required()
