@@ -38,6 +38,20 @@ export const buildLedgerEvent = (overrides = {}) => ({
 })
 
 /**
+ * Build a summary-log-submitted event for the given summary log.
+ * @param {string} summaryLogId
+ * @param {object} [overrides]
+ */
+export const buildSubmissionEvent = (summaryLogId, overrides = {}) =>
+  buildLedgerEvent({
+    payload: {
+      summaryLogId: toSummaryLogFileId(summaryLogId),
+      creditTotal: 100
+    },
+    ...overrides
+  })
+
+/**
  * Build a PRN-created event.
  * @param {object} [overrides]
  */
@@ -116,3 +130,25 @@ export const buildPrnRejectedEvent = (overrides = {}) =>
     closingBalance: { amount: 100, availableAmount: 50 },
     ...overrides
   })
+
+/**
+ * What every ledger contract test is given: the repository under test, and
+ * the test's lagging stores, which hold its in-memory store.
+ *
+ * @typedef {object} LedgerContractContext
+ * @property {import('./ledger-port.js').WasteBalanceLedgerRepositoryFactory} ledgerRepository
+ * @property {{ settled: () => Promise<void> }} laggingStores
+ */
+
+/**
+ * Appends the events a test sets up, and waits until they can be read.
+ *
+ * @param {import('./ledger-port.js').WasteBalanceLedgerRepository} repository
+ * @param {{ settled: () => Promise<void> }} laggingStores
+ * @param {import('./ledger-schema.js').LedgerEventInsert[]} events
+ */
+export const seedLedgerEvents = async (repository, laggingStores, events) => {
+  const appended = await repository.appendEvents(events)
+  await laggingStores.settled()
+  return appended
+}

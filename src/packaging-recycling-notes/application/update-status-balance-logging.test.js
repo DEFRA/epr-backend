@@ -89,8 +89,7 @@ const setupRepositories = async ({ prnSeed, balanceSeed }) => {
   const prnFactory = createInMemoryPackagingRecyclingNotesRepository([prnSeed])
   const prnRepository = prnFactory(logger)
 
-  const ledgerRepository = createInMemoryLedgerRepository()()
-  await ledgerRepository.appendEvents([
+  const ledgerRepository = createInMemoryLedgerRepository([
     buildLedgerEvent({
       ...LEDGER,
       number: 1,
@@ -99,7 +98,7 @@ const setupRepositories = async ({ prnSeed, balanceSeed }) => {
         availableAmount: balanceSeed.availableAmount
       }
     })
-  ])
+  ])()
 
   const organisationReadRepository = readRepositoryHolding(LEDGER)
   const prnEvents = { onCancelled: vi.fn().mockResolvedValue(undefined) }

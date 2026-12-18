@@ -86,6 +86,7 @@ const seedSubmittedSummaryLog = async ({
       payload: { summaryLogId, creditTotal: 0 }
     })
   ])
+  await laggingStores.settled()
 }
 
 // ============================================================================
@@ -485,8 +486,8 @@ describe('SummaryLogsValidator', () => {
   }
 
   beforeEach(async () => {
-    ledgerRepository = createInMemoryLedgerRepository()()
     laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     summaryLogRowStatesRepository = createInMemorySummaryLogRowStatesRepository(
       undefined,
       laggingStores

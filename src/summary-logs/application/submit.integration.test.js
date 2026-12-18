@@ -290,7 +290,7 @@ const setupSubmit = async ({
     }
   }
 
-  const ledgerRepository = createInMemoryLedgerRepository()()
+  const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
 
   const deps = {
     logger,
@@ -912,7 +912,7 @@ describe('submitSummaryLog commits what validation saved', () => {
   })
 
   it("stamps a registered-only submission's event with the submitter's name", async () => {
-    const { deps, summaryLogId, submittingVersion, summaryLog } =
+    const { deps, summaryLogId, submittingVersion, summaryLog, laggingStores } =
       await setupSubmit({
         accreditationId: null,
         accreditationNumber: null
@@ -923,9 +923,10 @@ describe('submitSummaryLog commits what validation saved', () => {
       user: { ...SUBMIT_USER, name: 'Olive Operator' }
     })
 
-    const event = await deps.ledgerRepository.findLatestInLedger(
-      pickLedgerId(summaryLog)
-    )
+    await laggingStores.settled()
+    const event = (
+      await deps.ledgerRepository.findLedgerHead(pickLedgerId(summaryLog))
+    ).value?.latest
     expect(event?.createdBy).toEqual({
       id: SUBMIT_USER.id,
       name: 'Olive Operator',

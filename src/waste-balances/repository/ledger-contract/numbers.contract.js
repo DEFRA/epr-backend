@@ -1,6 +1,11 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 const NUMBERS = Object.freeze({
   organisationNumber: '500001',
@@ -18,18 +23,30 @@ const REGISTERED_ONLY_LEDGER_ID = Object.freeze(
 export const testNumbersBehaviour = (it) => {
   describe('numbers', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
-    beforeEach(async (/** @type {*} */ { ledgerRepository }) => {
-      repository = await ledgerRepository()
-    })
+    beforeEach(
+      async (
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
+        }
+      ) => {
+        repository = await ledgerRepository()
+        laggingStores = testLaggingStores
+      }
+    )
 
     it('stores the numbers it is given', async () => {
-      const [event] = await repository.appendEvents([buildLedgerEvent(NUMBERS)])
+      const [event] = await seedLedgerEvents(repository, laggingStores, [
+        buildLedgerEvent(NUMBERS)
+      ])
 
       expect(event).toMatchObject(NUMBERS)
-      expect(await repository.findLatestInLedger(NUMBERS)).toMatchObject(
-        NUMBERS
-      )
+      expect(
+        (await repository.findLedgerHead(NUMBERS)).value?.latest
+      ).toMatchObject(NUMBERS)
     })
 
     it('does not store the ids of the ledger', async () => {
@@ -41,7 +58,8 @@ export const testNumbersBehaviour = (it) => {
           accreditationId: 'acc-1'
         }
       ])
-      const stored = await repository.findLatestInLedger(NUMBERS)
+      await laggingStores.settled()
+      const stored = (await repository.findLedgerHead(NUMBERS)).value?.latest
 
       for (const written of [event, stored]) {
         expect(written).not.toHaveProperty('organisationId')
@@ -51,13 +69,13 @@ export const testNumbersBehaviour = (it) => {
     })
 
     it('stores a null accreditation number for a registered-only ledger', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({ ...REGISTERED_ONLY_LEDGER_ID })
       ])
 
       expect(
-        (await repository.findLatestInLedger(REGISTERED_ONLY_LEDGER_ID))
-          .accreditationNumber
+        ((await repository.findLedgerHead(REGISTERED_ONLY_LEDGER_ID)).value
+          ?.latest).accreditationNumber
       ).toBeNull()
     })
 
@@ -71,7 +89,7 @@ export const testNumbersBehaviour = (it) => {
       await expect(repository.appendEvents([withoutNumbers])).rejects.toThrow(
         'Invalid ledger event data: "organisationNumber" is required; "registrationNumber" is required'
       )
-      expect(await repository.findLatestInLedger(LEDGER_ID)).toBeNull()
+      expect((await repository.findLedgerHead(LEDGER_ID)).value).toBeNull()
     })
 
     it('refuses an accredited event without its accreditation number', async () => {

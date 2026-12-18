@@ -1,5 +1,4 @@
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
-import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 
 /**
  * The latest submitted summary log for a ledger — its `summaryLogId` together
@@ -12,12 +11,10 @@ import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
  * @returns {Promise<{ summaryLogId: SummaryLogFileId, submittedAt: Date, number: number } | null>}
  */
 export const latestSubmittedSummaryLog = async (ledgerRepository, ledgerId) => {
-  const latest = await ledgerRepository.findLatestInLedgerByKind(
-    ledgerId,
-    LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
-  )
+  const { value: latest } =
+    await ledgerRepository.findLatestSubmission(ledgerId)
 
-  if (latest === null) {
+  if (!latest) {
     return null
   }
 

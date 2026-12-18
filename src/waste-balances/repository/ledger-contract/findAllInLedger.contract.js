@@ -1,35 +1,44 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 export const testFindAllInLedgerBehaviour = (it) => {
   describe('findAllInLedger', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
-    it('returns an empty array when no events exist for the ledger', async () => {
+    it('returns no events at version 0 when the ledger is empty', async () => {
       const result = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-empty',
           accreditationNumber: 'ACC-empty'
         })
       )
-      expect(result).toEqual([])
+      expect(result).toEqual({ version: 0, value: [] })
     })
 
     it('returns all events ordered by number ascending', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-all',
           accreditationNumber: 'ACC-all',
@@ -37,7 +46,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
           closingBalance: { amount: 10, availableAmount: 10 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-all',
           accreditationNumber: 'ACC-all',
@@ -45,7 +54,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
           closingBalance: { amount: 20, availableAmount: 18 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-all',
           accreditationNumber: 'ACC-all',
@@ -54,7 +63,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-all',
           accreditationNumber: 'ACC-all'
@@ -68,14 +77,14 @@ export const testFindAllInLedgerBehaviour = (it) => {
     })
 
     it('does not return events from a different ledgerId', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-b',
           accreditationNumber: 'ACC-b',
@@ -83,7 +92,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a'
@@ -96,7 +105,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
     })
 
     it('reads the ledger a registration holds with no accreditation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-registered-only',
           accreditationNumber: null,
@@ -104,7 +113,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-registered-only',
           accreditationNumber: null
@@ -116,7 +125,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
     })
 
     it('does not read an accreditation of the registration whose unaccredited ledger it names', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-both',
           accreditationNumber: 'ACC-both',
@@ -124,7 +133,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-both',
           accreditationNumber: null
@@ -135,7 +144,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
     })
 
     it('does not read a ledger named under a different organisation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-owned',
           accreditationNumber: 'ACC-owned',
@@ -143,7 +152,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           organisationNumber: anotherOrganisationNumber(),
           registrationNumber: 'REG-owned',

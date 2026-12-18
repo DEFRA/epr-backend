@@ -206,6 +206,10 @@ const laggingRepositoryConfigs = (laggingStores) => [
     name: 'packagingRecyclingNotesRepository',
     createDefault: () =>
       createInMemoryPackagingRecyclingNotesRepositoryPlugin([], laggingStores)
+  },
+  {
+    name: 'ledgerRepository',
+    createDefault: () => createInMemoryLedgerRepositoryPlugin(laggingStores)
   }
 ]
 
@@ -222,10 +226,6 @@ const repositoryConfigs = [
   {
     name: 'formsFileUploadsRepository',
     createDefault: createInMemoryFormsFileUploadsRepositoryPlugin
-  },
-  {
-    name: 'ledgerRepository',
-    createDefault: createInMemoryLedgerRepositoryPlugin
   },
   {
     name: 'wasteBalanceService',

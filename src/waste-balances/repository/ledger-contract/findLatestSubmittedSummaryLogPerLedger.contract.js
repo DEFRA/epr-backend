@@ -1,9 +1,11 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import {
   buildLedgerEvent,
   buildLedgerId,
-  buildPrnCreatedEvent
+  buildPrnCreatedEvent,
+  seedLedgerEvents
 } from '../ledger-test-helpers.js'
 
 /**
@@ -18,14 +20,18 @@ const entryFor = (entries, accreditationNumber) =>
 export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
   describe('findLatestSubmittedSummaryLogPerLedger', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -36,7 +42,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
     })
 
     it('returns the summaryLogId of the highest-numbered submission per partition', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-latest',
           accreditationNumber: 'ACC-latest',
@@ -44,7 +50,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
           payload: { summaryLogId: 'log-1', creditTotal: 100 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-latest',
           accreditationNumber: 'ACC-latest',
@@ -52,7 +58,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
           payload: { summaryLogId: 'log-2', creditTotal: 200 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-latest',
           accreditationNumber: 'ACC-latest',
@@ -75,7 +81,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
     })
 
     it('takes the latest submission, not the latest event', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-mixed',
           accreditationNumber: 'ACC-mixed',
@@ -83,7 +89,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
           payload: { summaryLogId: 'log-submitted', creditTotal: 100 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-mixed',
           accreditationNumber: 'ACC-mixed',
@@ -105,7 +111,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
     })
 
     it('returns one entry per partition', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a',
@@ -113,7 +119,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
           payload: { summaryLogId: 'log-a', creditTotal: 100 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-b',
           accreditationNumber: 'ACC-b',
@@ -134,7 +140,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
     })
 
     it('includes registered-only partitions (accreditationNumber null) as their own entries', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-accredited',
           accreditationNumber: 'ACC-present',
@@ -142,7 +148,7 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
           payload: { summaryLogId: 'log-accredited', creditTotal: 100 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-registered-only',
           accreditationNumber: null,
@@ -164,14 +170,14 @@ export const testFindLatestSubmittedSummaryLogPerLedgerBehaviour = (it) => {
     })
 
     it('excludes accredited partitions with no submitted summary log', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-no-submission',
           accreditationNumber: 'ACC-no-submission',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-submitted',
           accreditationNumber: 'ACC-submitted',

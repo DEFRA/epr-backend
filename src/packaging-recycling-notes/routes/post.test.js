@@ -73,10 +73,15 @@ const SEED_BALANCE = { amount: 500, availableAmount: 500 }
  * against it. Passing `null` leaves the ledger absent, which resolves to zero
  * available.
  *
+ * @param {LaggingStores} laggingStores
  * @param {{ amount: number, availableAmount: number, decemberAmount?: number, decemberAvailableAmount?: number } | null} [closingBalance]
  * @param {Year} [year] - the year of the accreditation whose ledger is opened
  */
-const seedStream = (closingBalance = SEED_BALANCE, year = PRN_YEAR) =>
+const seedStream = (
+  laggingStores,
+  closingBalance = SEED_BALANCE,
+  year = PRN_YEAR
+) =>
   createInMemoryLedgerRepository(
     closingBalance
       ? [REPROCESSOR_NUMBER, EXPORTER_NUMBER].map((number) =>
@@ -93,7 +98,8 @@ const seedStream = (closingBalance = SEED_BALANCE, year = PRN_YEAR) =>
             })
           )
         )
-      : []
+      : [],
+    laggingStores
   )()
 
 /** @type {import('#organisation-read-model/index.js').StatusTimeline<import('#organisation-read-model/index.js').AccreditationStatus>} */
@@ -220,7 +226,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       )(createMockLogger())
     createSpy = vi.spyOn(packagingRecyclingNotesRepository, 'create')
     vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
-    ledgerRepository = seedStream()
+    ledgerRepository = seedStream(laggingStores)
     await useAccreditation()
   })
 
@@ -344,7 +350,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('sets obligationYear from the accreditation year', async () => {
       vi.setSystemTime(new Date('2027-03-01T12:00:00.000Z'))
-      ledgerRepository = seedStream(SEED_BALANCE, toYear(2027))
+      ledgerRepository = seedStream(laggingStores, SEED_BALANCE, toYear(2027))
       await useAccreditation({ year: 2027 })
 
       await createPrn()
@@ -605,7 +611,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
   describe('waste balance validation', () => {
     it('returns 409 and creates no draft when tonnage exceeds the available balance', async () => {
-      ledgerRepository = seedStream({ amount: 50, availableAmount: 50 })
+      ledgerRepository = seedStream(laggingStores, {
+        amount: 50,
+        availableAmount: 50
+      })
 
       const response = await createPrn({ ...validPayload, tonnage: 51 })
 
@@ -618,7 +627,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('creates the draft when tonnage equals the available balance', async () => {
-      ledgerRepository = seedStream({ amount: 100, availableAmount: 100 })
+      ledgerRepository = seedStream(laggingStores, {
+        amount: 100,
+        availableAmount: 100
+      })
 
       const response = await createPrn({ ...validPayload, tonnage: 100 })
 
@@ -628,7 +640,10 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 for an exporter (PERN) journey when tonnage exceeds the balance', async () => {
       await useAccreditation({ exporting: true })
-      ledgerRepository = seedStream({ amount: 50, availableAmount: 50 })
+      ledgerRepository = seedStream(laggingStores, {
+        amount: 50,
+        availableAmount: 50
+      })
 
       const response = await createPrn({ ...validPayload, tonnage: 51 })
 
@@ -643,7 +658,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     it('returns 409 when the accreditation has no credited balance yet', async () => {
       // A newly-approved accreditation that has submitted no summary logs has
       // no ledger, so its available balance is zero and any tonnage exceeds it.
-      ledgerRepository = seedStream(null)
+      ledgerRepository = seedStream(laggingStores, null)
 
       const response = await createPrn({ ...validPayload, tonnage: 1 })
 
@@ -667,6 +682,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           closingBalance: { amount: 500, availableAmount: 100 }
         })
       ])
+      await server.laggingStores.settled()
 
       const second = await createPrn({ ...validPayload, tonnage: 200 })
       expect(second.statusCode).toBe(StatusCodes.CONFLICT)
@@ -699,7 +715,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     it('creates the draft for an input reprocessor declaring December inside the window', async () => {
       vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
       await useAccreditation({ reprocessingType: REPROCESSING_TYPE.INPUT })
-      ledgerRepository = seedStream(decemberBalance)
+      ledgerRepository = seedStream(laggingStores, decemberBalance)
 
       const response = await createPrn({
         ...validPayload,
@@ -713,7 +729,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     it('creates the draft for an exporter declaring December inside the window', async () => {
       vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
       await useAccreditation({ exporting: true })
-      ledgerRepository = seedStream(decemberBalance)
+      ledgerRepository = seedStream(laggingStores, decemberBalance)
 
       const response = await createPrn({
         ...validPayload,
@@ -744,7 +760,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 when an exporter December raise exceeds the December pool, even when the total balance covers it', async () => {
       vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
-      ledgerRepository = seedStream({
+      ledgerRepository = seedStream(laggingStores, {
         amount: 500,
         availableAmount: 500,
         decemberAmount: 50,
@@ -766,7 +782,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('reserves the December pool from a general raise, refusing above total minus December', async () => {
       // available 500, December reserve 450 -> general cap 50
-      ledgerRepository = seedStream({
+      ledgerRepository = seedStream(laggingStores, {
         amount: 500,
         availableAmount: 500,
         decemberAmount: 450,
@@ -787,7 +803,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('permits a general raise up to the December-reserved cap', async () => {
-      ledgerRepository = seedStream({
+      ledgerRepository = seedStream(laggingStores, {
         amount: 500,
         availableAmount: 500,
         decemberAmount: 450,

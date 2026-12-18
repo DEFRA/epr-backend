@@ -201,17 +201,20 @@ describe('PRN routes by natural key', () => {
         laggingStores
       )
     packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
-    ledgerRepository = createInMemoryLedgerRepository([
-      partialMock(
-        buildLedgerEvent({
-          ...ownNumbers,
-          number: 1,
-          payload: { summaryLogId: 'log-1', creditTotal: 500 },
-          openingBalance: { amount: 0, availableAmount: 0 },
-          closingBalance: { amount: 500, availableAmount: 500 }
-        })
-      )
-    ])()
+    ledgerRepository = createInMemoryLedgerRepository(
+      [
+        partialMock(
+          buildLedgerEvent({
+            ...ownNumbers,
+            number: 1,
+            payload: { summaryLogId: 'log-1', creditTotal: 500 },
+            openingBalance: { amount: 0, availableAmount: 0 },
+            closingBalance: { amount: 500, availableAmount: 500 }
+          })
+        )
+      ],
+      laggingStores
+    )()
 
     server = await createTestServer({
       laggingStores,
@@ -433,6 +436,7 @@ describe('PRN routes by natural key', () => {
             closingBalance: { amount: 400, availableAmount: 400 }
           })
         ])
+        await server.laggingStores.settled()
 
         const response = await server.inject({
           url: `${prns}?statuses=awaiting_acceptance`,
@@ -452,6 +456,7 @@ describe('PRN routes by natural key', () => {
             })
           )
         ])
+        await server.laggingStores.settled()
 
         const response = await server.inject({ url: prns, ...asOperator() })
 
@@ -582,6 +587,7 @@ describe('PRN routes by natural key', () => {
           closingBalance: { amount: 400, availableAmount: 400 }
         })
       ])
+      await server.laggingStores.settled()
 
       const response = await server.inject({
         url: `${prns}?prnNumber=${reservedNumber}`,
@@ -778,11 +784,14 @@ describe('PRN routes by natural key', () => {
         payload: { status: PRN_STATUS.AWAITING_AUTHORISATION },
         ...asOperator()
       })
+      await server.laggingStores.settled()
 
-      const latest = await ledgerRepository.findLatestInLedger({
-        ...ownNumbers,
-        year: toYear(2026)
-      })
+      const latest = (
+        await ledgerRepository.findLedgerHead({
+          ...ownNumbers,
+          year: toYear(2026)
+        })
+      ).value?.latest
       expect(latest).toMatchObject({
         kind: 'prn-created',
         payload: { prnId: draft.id },

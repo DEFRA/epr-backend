@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { ObjectId } from 'mongodb'
+import { StatusCodes } from 'http-status-codes'
 import { http, HttpResponse } from 'msw'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
@@ -120,6 +121,7 @@ describe('Waste balance arithmetic integration tests', () => {
    * balance decision is supplied on its own.
    */
   const debitTotalBalanceOutOfBand = async (env, prnId, amount) => {
+    await env.server.laggingStores.timePassesBetweenRequests()
     const { balance, append } =
       await env.wasteBalanceService.readBalanceForUpdate(ledgerIdOf(env), {
         id: 'test-user'
@@ -140,6 +142,7 @@ describe('Waste balance arithmetic integration tests', () => {
    * being authorised.
    */
   const debitAvailableBalanceOutOfBand = async (env, prnId, amount) => {
+    await env.server.laggingStores.timePassesBetweenRequests()
     const { balance, append } =
       await env.wasteBalanceService.readBalanceForUpdate(ledgerIdOf(env), {
         id: 'test-user'
@@ -172,18 +175,49 @@ describe('Waste balance arithmetic integration tests', () => {
     return JSON.parse(response.payload)
   }
 
-  const transitionPrnStatus = async (env, prnId, status) => {
+  const requestPrnStatus = async (env, prnId, status) => {
     const { server } = env
 
     await server.laggingStores.timePassesBetweenRequests()
-    const response = await server.inject({
+    return server.inject({
       method: 'POST',
       url: `${accreditationUrl}/packaging-recycling-notes/${prnId}/status`,
       ...asOperator(),
       payload: { status }
     })
+  }
 
-    return JSON.parse(response.payload)
+  const transitionPrnStatus = async (env, prnId, status) =>
+    JSON.parse((await requestPrnStatus(env, prnId, status)).payload)
+
+  /**
+   * Send both transitions at once. At most one may be refused as a conflict,
+   * and that one is sent again, as the 409 tells the client to.
+   */
+  const transitionBothAtOnceRetryingTheRefused = async (env, first, second) => {
+    const transitions = [first, second]
+    const responses = await Promise.all(
+      transitions.map(({ prnId, status }) =>
+        requestPrnStatus(env, prnId, status)
+      )
+    )
+    const isConflict = ({ statusCode }) => statusCode === StatusCodes.CONFLICT
+    const refused = transitions.filter((_, index) =>
+      isConflict(responses[index])
+    )
+    expect(refused.length).toBeLessThanOrEqual(1)
+
+    const retried = await Promise.all(
+      refused.map(({ prnId, status }) => requestPrnStatus(env, prnId, status))
+    )
+    const finalResponses = [
+      ...responses.filter((response) => !isConflict(response)),
+      ...retried
+    ]
+    expect(finalResponses.map(({ statusCode }) => statusCode)).toEqual([
+      StatusCodes.OK,
+      StatusCodes.OK
+    ])
   }
 
   describe('series of credits and debits', () => {
@@ -1059,7 +1093,7 @@ describe('Waste balance arithmetic integration tests', () => {
   })
 
   describe('balance integrity under contention and supersession', () => {
-    it('credits availableAmount for both PRNs when two concurrent pending cancellations race', async () => {
+    it('credits availableAmount for both PRNs when two concurrent pending cancellations race and the refused one retries', async () => {
       const env = await setupWasteBalanceIntegrationEnvironment({
         processingType: 'exporter'
       })
@@ -1077,10 +1111,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnB = await createPrn(env, 50)
       await transitionPrnStatus(env, prnB.id, PRN_STATUS.AWAITING_AUTHORISATION)
 
-      await Promise.allSettled([
-        transitionPrnStatus(env, prnA.id, PRN_STATUS.DELETED),
-        transitionPrnStatus(env, prnB.id, PRN_STATUS.DELETED)
-      ])
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
+        { prnId: prnA.id, status: PRN_STATUS.DELETED },
+        { prnId: prnB.id, status: PRN_STATUS.DELETED }
+      )
 
       const balanceAfter = await getWasteBalance(env)
       expect(balanceAfter.amount).toBe(200)
@@ -1112,7 +1147,7 @@ describe('Waste balance arithmetic integration tests', () => {
       expect(balanceAfter.availableAmount).toBe(50)
     })
 
-    it('debits availableAmount for both PRNs when two concurrent creations race on the same accreditation with sufficient balance', async () => {
+    it('debits availableAmount for both PRNs when two concurrent creations race on the same accreditation with sufficient balance and the refused one retries', async () => {
       const env = await setupWasteBalanceIntegrationEnvironment({
         processingType: 'exporter'
       })
@@ -1128,10 +1163,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnA = await createPrn(env, 30)
       const prnB = await createPrn(env, 30)
 
-      await Promise.allSettled([
-        transitionPrnStatus(env, prnA.id, PRN_STATUS.AWAITING_AUTHORISATION),
-        transitionPrnStatus(env, prnB.id, PRN_STATUS.AWAITING_AUTHORISATION)
-      ])
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
+        { prnId: prnA.id, status: PRN_STATUS.AWAITING_AUTHORISATION },
+        { prnId: prnB.id, status: PRN_STATUS.AWAITING_AUTHORISATION }
+      )
 
       const balanceAfter = await getWasteBalance(env)
       expect(balanceAfter.amount).toBe(200)
@@ -1202,8 +1238,9 @@ describe('Waste balance arithmetic integration tests', () => {
       expect(balance.availableAmount).toBe(250) // 300 - 50 ringfenced
 
       // The document watermark is the event the raise appended, not just any number.
-      const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
       await env.server.laggingStores.settled()
+      const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+        .value?.latest
       const stored = await packagingRecyclingNotesRepository.findById(prn.id)
       assert(stored)
       expect(stored.lastAppliedEventNumber).toBe(latest?.number)
@@ -1253,7 +1290,7 @@ describe('Waste balance arithmetic integration tests', () => {
       expect(balance.availableAmount).toBe(100) // ringfence released
     })
 
-    it('debits available balance once per PRN when two raises are submitted together on the same accreditation', async () => {
+    it('debits available balance once per PRN when two raises are submitted together on the same accreditation and the refused one retries', async () => {
       const env = await setupLedgerEnv()
 
       await performSummaryLogSubmission(
@@ -1267,10 +1304,11 @@ describe('Waste balance arithmetic integration tests', () => {
       const prnA = await createPrn(env, 30)
       const prnB = await createPrn(env, 30)
 
-      await Promise.allSettled([
-        transitionPrnStatus(env, prnA.id, PRN_STATUS.AWAITING_AUTHORISATION),
-        transitionPrnStatus(env, prnB.id, PRN_STATUS.AWAITING_AUTHORISATION)
-      ])
+      await transitionBothAtOnceRetryingTheRefused(
+        env,
+        { prnId: prnA.id, status: PRN_STATUS.AWAITING_AUTHORISATION },
+        { prnId: prnB.id, status: PRN_STATUS.AWAITING_AUTHORISATION }
+      )
 
       const balance = await getWasteBalance(env)
       expect(balance.amount).toBe(200)

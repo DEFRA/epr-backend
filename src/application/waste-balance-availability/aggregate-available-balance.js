@@ -39,7 +39,7 @@ export const aggregateAvailableBalance = async (
 
   /** @type {Map<string, DecimalValue>} */
   const totals = new Map()
-  for (const event of latestEvents) {
+  for (const { value: event } of latestEvents) {
     const { registration } = /** @type {LedgerAccreditation} */ (
       accreditations.get(ledgerKey(event))
     )

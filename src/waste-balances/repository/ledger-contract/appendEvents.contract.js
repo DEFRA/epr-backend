@@ -1,3 +1,4 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
@@ -13,14 +14,18 @@ import { LedgerSequenceError, LedgerSlotConflictError } from '../ledger-port.js'
 export const testAppendEventsBehaviour = (it) => {
   describe('appendEvents', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
@@ -54,7 +59,10 @@ export const testAppendEventsBehaviour = (it) => {
       })
 
       const [appended] = await repository.appendEvents([event])
-      const [read] = await repository.findAllInLedger(buildLedgerId(ledger))
+      await laggingStores.settled()
+      const {
+        value: [read]
+      } = await repository.findAllInLedger(buildLedgerId(ledger))
 
       expect(appended.payload).toEqual(event.payload)
       expect(read.payload).toEqual(event.payload)
@@ -254,7 +262,7 @@ export const testAppendEventsBehaviour = (it) => {
       expect(stored).toEqual([])
     })
 
-    it('appended events are visible via findLatestInLedger', async () => {
+    it('appended events are visible as the head of the ledger', async () => {
       const events = [
         buildLedgerEvent({
           registrationNumber: 'REG-vis',
@@ -270,14 +278,16 @@ export const testAppendEventsBehaviour = (it) => {
       ]
 
       await repository.appendEvents(events)
+      await laggingStores.settled()
 
-      const latest = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-vis',
-          accreditationNumber: 'ACC-vis'
-        })
-      )
-      expect(latest).not.toBeNull()
+      const latest = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-vis',
+            accreditationNumber: 'ACC-vis'
+          })
+        )
+      ).value?.latest
       expect(latest.number).toBe(2)
     })
   })

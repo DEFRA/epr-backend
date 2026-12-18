@@ -51,8 +51,8 @@ describe('runDecemberPartTonneDiagnostic', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(GENERATED_AT) })
-    ledgerRepository = createInMemoryLedgerRepository()()
     laggingStores = createLaggingStores()
+    ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
     packagingRecyclingNotesRepository =
       createInMemoryPackagingRecyclingNotesRepository(
         [],
@@ -77,8 +77,8 @@ describe('runDecemberPartTonneDiagnostic', () => {
     vi.useRealTimers()
   })
 
-  const strandATonne = () =>
-    ledgerRepository.appendEvents([
+  const strandATonne = async () => {
+    await ledgerRepository.appendEvents([
       buildLedgerEvent({
         ...numbers,
         closingBalance: {
@@ -89,6 +89,8 @@ describe('runDecemberPartTonneDiagnostic', () => {
         }
       })
     ])
+    await laggingStores.settled()
+  }
 
   it('acquires a lock scoped to the diagnostic and releases it afterwards', async () => {
     await runDecemberPartTonneDiagnostic(server)
