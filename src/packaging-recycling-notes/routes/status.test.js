@@ -100,6 +100,8 @@ const organisationReadRepositoryWith = async ({
   return createInMemoryOrganisationReadRepository([organisation])()
 }
 
+/** @import { LedgerBalanceSnapshot } from '#waste-balances/repository/ledger-schema.js' */
+
 const SEED_BALANCE = { amount: 500, availableAmount: 500 }
 
 /**
@@ -109,7 +111,7 @@ const SEED_BALANCE = { amount: 500, availableAmount: 500 }
  * `NO_LEDGER`.
  *
  * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
- * @param {import('#waste-balances/repository/ledger-schema.js').LedgerBalanceSnapshot | null} [closingBalance]
+ * @param {LedgerBalanceSnapshot | null} [closingBalance]
  */
 const seedStream = (laggingStores, closingBalance = SEED_BALANCE) =>
   createInMemoryLedgerRepository(

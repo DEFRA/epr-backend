@@ -26,6 +26,7 @@ import { prnMetrics } from '#packaging-recycling-notes/application/metrics.js'
 import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
 import {
+  availableForPool,
   exceededAvailableWasteBalance,
   isEnoughWasteBalanceAvailable
 } from '#waste-balances/domain/pool-balances.js'
@@ -169,8 +170,8 @@ const throwCreatePrnError = (error, logger) => {
 
 /**
  * Reject draft creation when the requested tonnage exceeds the available waste
- * balance, reusing the 409 the confirm-time transition raises for
- * INSUFFICIENT_AVAILABLE_BALANCE. Point-in-time validation, not a reservation:
+ * balance, with the same 409 the confirm-time transition raises when the
+ * ringfence is refused. Point-in-time validation, not a reservation:
  * the balance is ringfenced only at the draft → awaiting_authorisation
  * transition. An empty ledger resolves to zero available, so any positive
  * tonnage is refused.
@@ -207,7 +208,7 @@ const assertSufficientAvailableBalance = async ({
     const exceededBalance = exceededAvailableWasteBalance(currentBalance, pool)
     throw insufficientAvailableBalanceConflict(exceededBalance, {
       action: LOGGING_EVENT_ACTIONS.REQUEST_FAILURE,
-      reason: `tonnage=${tonnage} pool=${pool} exceededBalance=${exceededBalance} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
+      reason: `tonnage=${tonnage} pool=${pool} poolAvailable=${availableForPool(currentBalance, pool)} combinedAvailable=${currentBalance.availableAmount} exceededBalance=${exceededBalance} rejected=${INSUFFICIENT_AVAILABLE_BALANCE_CODE}`
     })
   }
 }

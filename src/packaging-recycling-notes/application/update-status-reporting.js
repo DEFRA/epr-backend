@@ -23,6 +23,11 @@ import {
 } from './insufficient-balance-conflict.js'
 
 /**
+ * @import { AccreditationNumber } from '#domain/organisations/numbers.js'
+ * @import { ExceededBalance } from '#waste-balances/domain/pool-balances.js'
+ */
+
+/**
  * Operational system log capturing that a waste balance write committed: one
  * line per event appended, labelled by what the event was.
  *
@@ -66,8 +71,8 @@ export const LOG_OPERATION_BY_EVENT_KIND = Object.freeze({
 })
 
 /**
- * @param {import('#domain/organisations/numbers.js').AccreditationNumber} accreditationNumber
- * @param {import('#waste-balances/domain/pool-balances.js').ExceededBalance} exceededBalance
+ * @param {AccreditationNumber} accreditationNumber
+ * @param {ExceededBalance} exceededBalance
  */
 const refusedRaise = (accreditationNumber, exceededBalance) =>
   insufficientAvailableBalanceConflict(exceededBalance, {
