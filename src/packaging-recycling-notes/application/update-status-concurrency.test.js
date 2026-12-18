@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
+
 import {
   PRN_STATUS,
   PRN_ACTOR,
@@ -73,6 +75,7 @@ const LEDGER = {
   year: PRN_YEAR
 }
 const TONNAGE = 50
+const HELD_NUMBER = 'ER2600001'
 const RINGFENCED_AVAILABLE = 950
 const ISSUED_AMOUNT = 950
 
@@ -233,6 +236,26 @@ const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
 
 const buildOrganisationReadRepository = () => readRepositoryHolding(LEDGER)
 
+/**
+ * A PRN repository holding `seeds`, whose reads lag its writes until the test
+ * releases its lagging stores.
+ *
+ * @param {...import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} seeds
+ */
+const prnRepositoryHolding = (...seeds) => {
+  const laggingStores = createLaggingStores()
+  const prnRepository = createInMemoryPackagingRecyclingNotesRepository(
+    seeds,
+    [],
+    laggingStores
+  )(noopLogger())
+  return { laggingStores, prnRepository }
+}
+
+/**
+ * @typedef {ReturnType<typeof prnRepositoryHolding>} LaggingPrns
+ */
+
 const COMMITTED_EVENT_NUMBER = 2
 
 /**
@@ -242,13 +265,13 @@ const COMMITTED_EVENT_NUMBER = 2
  *
  * @param {PromiseSettledResult<unknown>[]} results
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
- * @param {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} prnRepository
+ * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
 const expectOneCommittedTransition = async (
   results,
   ledgerRepository,
-  prnRepository,
+  { laggingStores, prnRepository },
   expectedStatus
 ) => {
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
@@ -256,6 +279,7 @@ const expectOneCommittedTransition = async (
   const latest = await ledgerRepository.findLatestInLedger(LEDGER)
   expect(latest?.number).toBe(COMMITTED_EVENT_NUMBER)
 
+  await laggingStores.settled()
   const prn = await prnRepository.findById(PRN_ID)
   expect(prn?.status.currentStatus).toBe(expectedStatus)
 }
@@ -268,13 +292,13 @@ const expectOneCommittedTransition = async (
  *
  * @param {PromiseSettledResult<unknown>[]} results
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
- * @param {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} prnRepository
+ * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
 const expectOneWinsOneStreamConflict = async (
   results,
   ledgerRepository,
-  prnRepository,
+  prns,
   expectedStatus
 ) => {
   const rejected = results.filter((r) => r.status === 'rejected')
@@ -285,7 +309,7 @@ const expectOneWinsOneStreamConflict = async (
   await expectOneCommittedTransition(
     results,
     ledgerRepository,
-    prnRepository,
+    prns,
     expectedStatus
   )
 }
@@ -297,13 +321,13 @@ const expectOneWinsOneStreamConflict = async (
  *
  * @param {PromiseSettledResult<unknown>[]} results
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
- * @param {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} prnRepository
+ * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
 const expectOneWinsOneDocumentConflict = async (
   results,
   ledgerRepository,
-  prnRepository,
+  prns,
   expectedStatus
 ) => {
   const rejected = results.filter((r) => r.status === 'rejected')
@@ -314,7 +338,7 @@ const expectOneWinsOneDocumentConflict = async (
   await expectOneCommittedTransition(
     results,
     ledgerRepository,
-    prnRepository,
+    prns,
     expectedStatus
   )
 }
@@ -323,10 +347,8 @@ describe('updatePrnStatus concurrency', () => {
   pinClockWithinPrnYear()
 
   it('debits the waste balance only once when two issuances race for the same PRN', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const prns = prnRepositoryHolding(buildIssuableSeed())
+    const { prnRepository } = prns
 
     const balanceSeed = buildBalanceSeed()
     const ledgerRepository = createInMemoryLedgerRepository()()
@@ -352,16 +374,23 @@ describe('updatePrnStatus concurrency', () => {
     await expectOneWinsOneDocumentConflict(
       results,
       ledgerRepository,
-      prnRepository,
+      prns,
       PRN_STATUS.AWAITING_ACCEPTANCE
     )
+
+    const stored = await prnRepository.findById(PRN_ID)
+    const issueEvents = (await ledgerRepository.findAllInLedger(LEDGER)).filter(
+      (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
+    )
+    expect(stored?.prnNumber).toEqual(expect.any(String))
+    expect(issueEvents.map(({ payload }) => payload)).toEqual([
+      expect.objectContaining({ prnNumber: stored?.prnNumber })
+    ])
   })
 
   it('credits the waste balance only once when two deletes race for an awaiting_authorisation PRN', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const prns = prnRepositoryHolding(buildIssuableSeed())
+    const { prnRepository } = prns
 
     const balanceSeed = buildBalanceSeed({
       availableAmount: RINGFENCED_AVAILABLE
@@ -389,16 +418,14 @@ describe('updatePrnStatus concurrency', () => {
     await expectOneWinsOneStreamConflict(
       results,
       ledgerRepository,
-      prnRepository,
+      prns,
       PRN_STATUS.DELETED
     )
   })
 
   it('credits the waste balance only once when two cancels race for an awaiting_cancellation PRN', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildAwaitingCancellationSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const prns = prnRepositoryHolding(buildAwaitingCancellationSeed())
+    const { prnRepository } = prns
 
     const balanceSeed = buildBalanceSeed({
       availableAmount: RINGFENCED_AVAILABLE,
@@ -427,7 +454,7 @@ describe('updatePrnStatus concurrency', () => {
     await expectOneWinsOneStreamConflict(
       results,
       ledgerRepository,
-      prnRepository,
+      prns,
       PRN_STATUS.CANCELLED
     )
   })
@@ -488,10 +515,8 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('rules on the accreditation against a read taken after the fold, not before it', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { laggingStores, prnRepository } =
+      prnRepositoryHolding(buildIssuableSeed())
 
     const seeded = createInMemoryLedgerRepository()()
     await seedClosingBalance(seeded, buildBalanceSeed())
@@ -514,6 +539,7 @@ describe('updatePrnStatus concurrency', () => {
       })
     ).rejects.toBeInstanceOf(AccreditationStatusError)
 
+    await laggingStores.settled()
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_AUTHORISATION)
     expect(await ledgerRepository.findLatestInLedger(LEDGER)).toMatchObject({
@@ -633,10 +659,8 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('refuses a discard whose creation event is already on the ledger but not yet projected', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildDraftSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { laggingStores, prnRepository } =
+      prnRepositoryHolding(buildDraftSeed())
 
     const ledgerRepository = createInMemoryLedgerRepository()()
     await seedClosingBalance(ledgerRepository, {
@@ -678,27 +702,28 @@ describe('updatePrnStatus concurrency', () => {
       })
     ).rejects.toBeInstanceOf(StatusConflictError)
 
+    await laggingStores.settled()
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.DRAFT)
   })
 
   it('states the note number on the issuing event to a read landing as it commits', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
-      buildIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    const { prnRepository } = prnRepositoryHolding(buildIssuableSeed())
 
     const committedLedger = createInMemoryLedgerRepository()()
     await seedClosingBalance(committedLedger, buildBalanceSeed())
 
     /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
     const reads = []
+    /** @type {Array<string | null | undefined>} */
+    const storedNumbers = []
     const ledgerRepository = {
       ...committedLedger,
       appendEvents: async (
         /** @type {Parameters<typeof committedLedger.appendEvents>[0]} */ events
       ) => {
         const appended = await committedLedger.appendEvents(events)
+        storedNumbers.push((await prnRepository.findById(PRN_ID))?.prnNumber)
         reads.push(await readLedger(committedLedger, prnRepository, LEDGER))
         return appended
       }
@@ -721,17 +746,73 @@ describe('updatePrnStatus concurrency', () => {
       .flatMap((read) => read.events)
       .find((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
 
+    // The read lands before the PRN store has the note's number.
+    expect(storedNumbers).toEqual([undefined])
     expect(issuingEvent).toBeDefined()
     expect(issued.prnNumber).toEqual(expect.any(String))
     expect(issuingEvent?.prn?.prnNumber).toBe(issued.prnNumber)
   })
 
-  it('lets only one of two notes issuing at once onto the ledger', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
+  it('states the note number on every event of the note to a read that holds no note', async () => {
+    const prnRepository = createInMemoryPackagingRecyclingNotesRepository([
+      buildIssuableSeed()
+    ])(noopLogger())
+    const noNotes = createInMemoryPackagingRecyclingNotesRepository([])(
+      noopLogger()
+    )
+
+    const committedLedger = createInMemoryLedgerRepository()()
+    await seedClosingBalance(committedLedger, buildBalanceSeed())
+    await committedLedger.appendEvents([
+      buildPrnCreatedEvent({
+        ...LEDGER,
+        number: 2,
+        payload: { prnId: PRN_ID, amount: TONNAGE }
+      })
+    ])
+
+    /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
+    const reads = []
+    const ledgerRepository = {
+      ...committedLedger,
+      appendEvents: async (
+        /** @type {Parameters<typeof committedLedger.appendEvents>[0]} */ events
+      ) => {
+        const appended = await committedLedger.appendEvents(events)
+        reads.push(await readLedger(committedLedger, noNotes, LEDGER))
+        return appended
+      }
+    }
+
+    const issued = await updatePrnStatus({
+      prnRepository,
+      ledgerRepository,
+      organisationReadRepository: buildOrganisationReadRepository(),
+      prnEvents: { onCancelled: vi.fn().mockResolvedValue(undefined) },
+      logger: noopLogger(),
+      id: PRN_ID,
+      accreditationNumbers: LEDGER,
+      newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
+      actor: PRN_ACTOR.SIGNATORY,
+      user: { id: 'user-789', name: 'Test User' }
+    })
+
+    const [read] = reads
+    expect(read.events.flatMap((event) => event.prn ?? [])).toEqual([
+      { id: PRN_ID, prnNumber: issued.prnNumber, tonnage: TONNAGE },
+      { id: PRN_ID, prnNumber: issued.prnNumber, tonnage: TONNAGE }
+    ])
+  })
+
+  /**
+   * Two notes issue at once against one ledger. Both take a number, and only
+   * one of them reaches the ledger.
+   */
+  const issueTwoNotesAtOnce = async () => {
+    const prns = prnRepositoryHolding(
       buildIssuableSeed(),
       buildSecondIssuableSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    )
 
     const ledgerRepository = createInMemoryLedgerRepository()()
     await seedClosingBalance(ledgerRepository, buildBalanceSeed())
@@ -739,7 +820,7 @@ describe('updatePrnStatus concurrency', () => {
 
     const issue = (/** @type {string} */ id) =>
       updatePrnStatus({
-        prnRepository,
+        prnRepository: prns.prnRepository,
         ledgerRepository,
         organisationReadRepository,
         prnEvents: { onCancelled: vi.fn().mockResolvedValue(undefined) },
@@ -755,6 +836,28 @@ describe('updatePrnStatus concurrency', () => {
       issue(PRN_ID),
       issue(SECOND_PRN_ID)
     ])
+    const refusedId = results[0].status === 'rejected' ? PRN_ID : SECOND_PRN_ID
+
+    return { ...prns, ledgerRepository, issue, results, refusedId }
+  }
+
+  /**
+   * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+   */
+  const issueEventsOn = async (ledgerRepository) =>
+    (await ledgerRepository.findAllInLedger(LEDGER)).filter(
+      (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
+    )
+
+  it('lets only one of two notes issuing at once onto the ledger', async () => {
+    const {
+      laggingStores,
+      prnRepository,
+      ledgerRepository,
+      issue,
+      results,
+      refusedId
+    } = await issueTwoNotesAtOnce()
 
     const fulfilled = results.filter((r) => r.status === 'fulfilled')
     const rejected = results.filter((r) => r.status === 'rejected')
@@ -765,12 +868,10 @@ describe('updatePrnStatus concurrency', () => {
       PRN_STATUS.AWAITING_ACCEPTANCE
     )
 
-    const events = await ledgerRepository.findAllInLedger(LEDGER)
-    expect(
-      events.filter((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
-    ).toHaveLength(1)
+    expect(await issueEventsOn(ledgerRepository)).toHaveLength(1)
 
     // Both notes took a number before reaching the ledger.
+    await laggingStores.settled()
     const notes = await Promise.all([
       prnRepository.findById(PRN_ID),
       prnRepository.findById(SECOND_PRN_ID)
@@ -781,20 +882,42 @@ describe('updatePrnStatus concurrency', () => {
     ])
     expect(notes[0]?.prnNumber).not.toBe(notes[1]?.prnNumber)
 
-    // The refused note keeps its number for its next attempt.
-    const refusedIndex =
-      notes[0]?.status.currentStatus === PRN_STATUS.AWAITING_AUTHORISATION
-        ? 0
-        : 1
-    const reissued = await issue(refusedIndex === 0 ? PRN_ID : SECOND_PRN_ID)
+    // The refused note keeps its number for its next attempt, and its issue
+    // event states that number.
+    const kept = notes.find((note) => note?.id === refusedId)?.prnNumber
+    await laggingStores.timePassesBetweenRequests()
+    const reissued = await issue(refusedId)
 
     expect(reissued.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
-    expect(reissued.prnNumber).toBe(notes[refusedIndex]?.prnNumber)
+    expect(reissued.prnNumber).toBe(kept)
 
-    const afterRetry = await ledgerRepository.findAllInLedger(LEDGER)
-    expect(
-      afterRetry.filter((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
-    ).toHaveLength(2)
+    const afterRetry = await issueEventsOn(ledgerRepository)
+    expect(afterRetry).toHaveLength(2)
+    expect(afterRetry.at(-1)?.payload).toEqual(
+      expect.objectContaining({ prnId: refusedId, prnNumber: kept })
+    )
+  })
+
+  it('refuses a retry that reads the refused note before its number, and issues it under that number once it can be read', async () => {
+    const { laggingStores, prnRepository, ledgerRepository, issue, refusedId } =
+      await issueTwoNotesAtOnce()
+
+    await expect(issue(refusedId)).rejects.toMatchObject({
+      data: { kind: PRN_VERSION_CONFLICT }
+    })
+    expect(await issueEventsOn(ledgerRepository)).toHaveLength(1)
+
+    await laggingStores.settled()
+    const kept = (await prnRepository.findById(refusedId))?.prnNumber
+    expect(kept).toEqual(expect.any(String))
+
+    await laggingStores.timePassesBetweenRequests()
+    const reissued = await issue(refusedId)
+
+    expect(reissued.prnNumber).toBe(kept)
+    expect((await issueEventsOn(ledgerRepository)).at(-1)?.payload).toEqual(
+      expect.objectContaining({ prnId: refusedId, prnNumber: kept })
+    )
   })
 
   it.each([
@@ -814,8 +937,14 @@ describe('updatePrnStatus concurrency', () => {
     },
     {
       transition: 'issue',
-      seed: () => ({ ...buildIssuableSeed(), prnNumber: 'ER2600001' }),
-      committedEvent: buildPrnIssuedEvent,
+      seed: () => ({ ...buildIssuableSeed(), prnNumber: HELD_NUMBER }),
+      committedEvent: (
+        /** @type {Parameters<typeof buildPrnIssuedEvent>[0]} */ overrides
+      ) =>
+        buildPrnIssuedEvent({
+          ...overrides,
+          payload: { prnId: PRN_ID, amount: TONNAGE, prnNumber: HELD_NUMBER }
+        }),
       newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
       actor: PRN_ACTOR.SIGNATORY
     },

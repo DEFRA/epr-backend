@@ -6,6 +6,18 @@ import { PrnNumberConflictError } from '#packaging-recycling-notes/repository/po
 const COLLISION_SUFFIXES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
 /**
+ * A note that holds its number.
+ *
+ * @typedef {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote & { prnNumber: string }} NumberedPrn
+ */
+
+/**
+ * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} prn
+ * @returns {prn is NumberedPrn}
+ */
+const holdsNumber = (prn) => Boolean(prn.prnNumber)
+
+/**
  * Give the note a number if it has not got one, retrying with a new suffix
  * while the generated one is already taken. The number is generated rather than
  * stored, so the unique index on it is the only way to find out it collides.
@@ -14,10 +26,10 @@ const COLLISION_SUFFIXES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
  * @param {Object} issuing
  * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} issuing.prn
  * @param {{ submittedToRegulator: import('#domain/organisations/model.js').RegulatorValue }} issuing.accreditation
- * @returns {Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote>}
+ * @returns {Promise<NumberedPrn>}
  */
 export async function reservePrnNumber(prnRepository, { prn, accreditation }) {
-  if (prn.prnNumber) {
+  if (holdsNumber(prn)) {
     return prn
   }
 
@@ -38,7 +50,7 @@ export async function reservePrnNumber(prnRepository, { prn, accreditation }) {
       if (!result) {
         throw Boom.badImplementation("Failed to write the PRN's number")
       }
-      return result
+      return { ...result, prnNumber }
     } catch (error) {
       if (error instanceof PrnNumberConflictError) {
         continue

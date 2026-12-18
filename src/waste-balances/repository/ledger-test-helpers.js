@@ -57,7 +57,7 @@ export const buildPrnCreatedEvent = (overrides = {}) =>
 export const buildPrnIssuedEvent = (overrides = {}) =>
   buildLedgerEvent({
     kind: LEDGER_EVENT_KIND.PRN_ISSUED,
-    payload: { prnId: 'prn-1', amount: 50 },
+    payload: { prnId: 'prn-1', amount: 50, prnNumber: 'ER2600001' },
     openingBalance: { amount: 100, availableAmount: 50 },
     closingBalance: { amount: 50, availableAmount: 50 },
     ...overrides

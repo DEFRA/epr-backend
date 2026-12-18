@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 import { loggedResponse } from '#common/helpers/log-response-violation.js'
 import { registrationServiceOverseasSitesResponseSchema } from './response.schema.js'
@@ -10,7 +11,10 @@ import {
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { toWireOrgId } from '#common/helpers/organisation-wire.js'
-import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import {
+  REGISTRATION_NUMBER_PATTERN,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { fetchRegistrationServiceApplications } from '#overseas-sites/registration-service-applications.js'
 
@@ -30,6 +34,8 @@ export const adminRegistrationServiceOverseasSitesListPath =
 
 /** How many registrations the registration service is asked about at once. */
 const CONCURRENT_REQUESTS = 5
+
+/** @typedef {{ 'filter[registrationNumber]'?: string }} RegistrationServiceOverseasSitesQuery */
 
 /**
  * @typedef {{
@@ -60,6 +66,22 @@ const exporterRegistrations = (organisations) =>
       )
     )
     .sort((a, b) => a.registrationNumber.localeCompare(b.registrationNumber))
+
+/**
+ * @param {ExporterRegistrationOf[]} exporters
+ * @param {string | undefined} registrationNumber - every exporter when left out
+ * @returns {ExporterRegistrationOf[]}
+ */
+const withRegistrationNumber = (exporters, registrationNumber) =>
+  registrationNumber === undefined
+    ? exporters
+    : exporters.filter(
+        (exporter) => exporter.registrationNumber === registrationNumber
+      )
+
+/** @param {string | undefined} registrationNumber */
+const filterNote = (registrationNumber) =>
+  registrationNumber === undefined ? '' : `, filtered to ${registrationNumber}`
 
 /**
  * `fn` applied to each item, with no more than `limit` calls pending at once,
@@ -170,24 +192,38 @@ export const adminRegistrationServiceOverseasSitesList = ({
   options: {
     auth: getAuthConfig([SCOPES.adminRead]),
     tags: ['api'],
+    validate: {
+      query: Joi.object({
+        'filter[registrationNumber]': Joi.string()
+          .pattern(REGISTRATION_NUMBER_PATTERN)
+          .description(
+            'Narrows the rows to one exporter registration. A number no exporter registration has returns no rows.'
+          )
+      })
+    },
     response: loggedResponse(registrationServiceOverseasSitesResponseSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {
+   *   query: RegistrationServiceOverseasSitesQuery,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository
    * }} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { logger, organisationReadRepository } = request
+    const { logger, organisationReadRepository, query } = request
+    const registrationNumberFilter = query['filter[registrationNumber]']
     if (!regAccredApi.sharedSecret) {
       throw Boom.serverUnavailable(
         'The connection to the registration service is not configured'
       )
     }
 
-    const exporters = exporterRegistrations(
-      await organisationReadRepository.findAllInAllYears()
+    const exporters = withRegistrationNumber(
+      exporterRegistrations(
+        await organisationReadRepository.findAllInAllYears()
+      ),
+      registrationNumberFilter
     )
 
     let applicationsByExporter
@@ -212,7 +248,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
         }
       })
       throw Boom.badGateway(
-        'The registration service could not serve every registration'
+        'The registration service could not serve the registrations asked for'
       )
     }
 
@@ -225,7 +261,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
     )
 
     logger.info({
-      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations`,
+      message: `Admin listed ${rows.length} registration service overseas sites across ${exporters.length} exporter registrations${filterNote(registrationNumberFilter)}`,
       event: {
         category: LOGGING_EVENT_CATEGORIES.SERVER,
         action: LOGGING_EVENT_ACTIONS.REQUEST_SUCCESS

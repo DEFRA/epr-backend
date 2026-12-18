@@ -36,7 +36,6 @@ import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
 import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
 import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
 import {
-  duplicateRowImpactPlugin,
   mongoSummaryLogRowStatesRepositoryPlugin,
   tonnageQueryPlugin
 } from '#waste-records/plugin.js'
@@ -45,6 +44,7 @@ import { getConfig } from '#root/config.js'
 import { commandQueueConsumerPlugin } from '#server/queue-consumer/queue-consumer.plugin.js'
 import { runFormsDataMigration } from '#server/run-forms-data-migration.js'
 import { seedDatabase } from '#server/seed/seed-database.js'
+import { runDecemberPartTonneDiagnostic } from '#december-part-tonne-diagnostic/run.js'
 
 /** @import { Lifecycle } from '@hapi/hapi' */
 /** @import { StartedServer } from '#common/hapi-types.js' */
@@ -164,11 +164,7 @@ function getProductionPlugins(config) {
     reconcileStalePrnProjectionsPlugin
   ]
 
-  plugins.push(
-    mongoReportsRepositoryPlugin,
-    prnEventsPlugin,
-    duplicateRowImpactPlugin
-  )
+  plugins.push(mongoReportsRepositoryPlugin, prnEventsPlugin)
 
   return [
     ...plugins,
@@ -211,6 +207,7 @@ async function createServer(options = {}) {
       /** @type {unknown} */ (server)
     )
     void runFormsDataMigration(startedServer)
+    void runDecemberPartTonneDiagnostic(startedServer)
   })
 
   return server

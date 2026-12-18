@@ -160,11 +160,13 @@ const startServer = async (
   ledgerRepository = createInMemoryLedgerRepository(
     closingBalance ? [partialMock(openingBalanceEvent(closingBalance))] : []
   )()
+  const laggingStores = createLaggingStores()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
-    prn ? [prn] : []
+    prn ? [prn] : [],
+    [],
+    laggingStores
   )
   packagingRecyclingNotesRepository = prnRepositoryFactory(createMockLogger())
-  const laggingStores = createLaggingStores()
   const reportsRepositoryFactory = createInMemoryReportsRepository(
     reports,
     laggingStores
@@ -209,6 +211,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     expect(body.obligationYear).toBe(2026)
     expect(body.tonnage).toBe(500)
 
+    await server.laggingStores.settled()
+
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.CANCELLED)
     expect(stored?.status.cancelled?.by).toEqual({
@@ -250,6 +254,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       url: cancelUrl,
       ...asServiceMaintainerWrite({ email: 'named.maintainer@example.com' })
     })
+
+    await server.laggingStores.settled()
 
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.cancelled?.by.name).toBe(
@@ -339,6 +345,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     expect(payload.message).toMatch(/2026/)
     expect(payload.message).toMatch(/31 January 2027/)
 
+    await server.laggingStores.settled()
+
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
 
@@ -364,6 +372,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
 
     expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
 
+    await server.laggingStores.settled()
+
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
   })
@@ -385,6 +395,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+
+    await server.laggingStores.settled()
 
     const stored = await packagingRecyclingNotesRepository.findById(prnId)
     expect(stored?.status.currentStatus).toBe(currentStatus)
@@ -552,6 +564,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       const body = JSON.parse(response.payload)
       expect(body.status).toBe(PRN_STATUS.CANCELLED)
 
+      await server.laggingStores.settled()
+
       const stored = await packagingRecyclingNotesRepository.findById(prnId)
       expect(stored?.status.currentStatus).toBe(PRN_STATUS.CANCELLED)
       // Never accepted or rejected, so neither slot should be stamped by the
@@ -656,6 +670,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       const payload = JSON.parse(response.payload)
       expect(payload.message).toMatch(/2026/)
       expect(payload.message).toMatch(/31 January 2027/)
+
+      await server.laggingStores.settled()
 
       const stored = await packagingRecyclingNotesRepository.findById(prnId)
       expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)

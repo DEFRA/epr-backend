@@ -6,7 +6,8 @@ import {
   LEDGER_EVENT_KIND_TO_PRN_STATUS,
   LEDGER_MISSING_AFTER_ISSUE,
   PRN_TRANSITION_EFFECTS,
-  PrnLedgerRejectionError
+  PrnLedgerRejectionError,
+  withIssuedNumber
 } from './prn-transition.js'
 import {
   AccreditationStatusError,
@@ -19,6 +20,7 @@ import {
 import { RelevantYearWindowExpiredError } from './relevant-year.js'
 import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 
 /**
  * @import {PrnStatus, PrnActor} from './model.js'
@@ -270,5 +272,31 @@ describe('a ledger that cannot carry the transition', () => {
         )
       })
     })
+  })
+})
+
+describe('stating the issued number', () => {
+  const balanceEvent = (
+    /** @type {import('#waste-balances/repository/ledger-schema.js').LedgerEventKind} */ kind
+  ) => ({
+    kind,
+    payload: PAYLOAD,
+    openingBalance: AMPLE,
+    closingBalance: AMPLE
+  })
+
+  it('states the number on the issue event and on no other', () => {
+    const events = withIssuedNumber(
+      [
+        balanceEvent(LEDGER_EVENT_KIND.PRN_CREATED),
+        balanceEvent(LEDGER_EVENT_KIND.PRN_ISSUED)
+      ],
+      'ER2612345'
+    )
+
+    expect(events.map(({ payload }) => payload)).toEqual([
+      PAYLOAD,
+      { ...PAYLOAD, prnNumber: 'ER2612345' }
+    ])
   })
 })
