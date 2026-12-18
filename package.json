@@ -53,6 +53,7 @@
     "knip:fix": "knip --fix",
     "postinstall": "npm run setup:husky",
     "lint": "eslint --cache --cache-strategy content \"**/*.js\"",
+    "lint:openapi": "redocly lint src/openapi/api-spec.json",
     "lint:fix": "npm run lint -- --fix",
     "lint:types": "tsc -p jsconfig.typecheck.json",
     "lint:types:tests": "tsc -p jsconfig.typecheck.tests.json",
@@ -130,6 +131,7 @@
     }
   },
   "devDependencies": {
+    "@redocly/cli": "2.91.0",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "eslint": "9.39.2",
