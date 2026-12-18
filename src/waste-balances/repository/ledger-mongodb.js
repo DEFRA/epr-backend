@@ -295,10 +295,10 @@ const performFindClosingBalance =
   async (ledgerId, { minimumVersion = 0 } = {}) => {
     const { version, latest } = await readAtMinimumVersion(
       async () => {
-        const [latest] = await collection
+        const [head] = await collection
           .aggregate(headOfLedger(ledgerId))
           .toArray()
-        return { version: versionReached(latest), latest }
+        return { version: versionReached(head), latest: head }
       },
       minimumVersion,
       consistencyBudget
@@ -401,8 +401,11 @@ const performFindAllInLedger =
           .find(ledgerFilter(ledgerId))
           .sort({ number: 1 })
           .toArray()
-        const events = docs.map(toLedgerEvent)
-        return { version: versionReached(events.at(-1)), events }
+        const ledgerEvents = docs.map(toLedgerEvent)
+        return {
+          version: versionReached(ledgerEvents.at(-1)),
+          events: ledgerEvents
+        }
       },
       minimumVersion,
       consistencyBudget
