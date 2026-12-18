@@ -168,24 +168,35 @@ function selectLatestAccreditation(accreditations) {
 }
 
 /**
- * Checks if a registration is linked to an approved accreditation
+ * The statuses of an accreditation that has been granted. A suspended or
+ * cancelled accreditation was approved first, and is still served for its
+ * year, so a later application must not take its place.
  */
-function isLinkedToApprovedAccreditation(registration, accreditations) {
+const GRANTED_ACCREDITATION_STATUSES = new Set([
+  ACCREDITATION_STATUS.APPROVED,
+  ACCREDITATION_STATUS.SUSPENDED,
+  ACCREDITATION_STATUS.CANCELLED
+])
+
+/**
+ * Checks if a registration is linked to a granted accreditation
+ */
+function isLinkedToGrantedAccreditation(registration, accreditations) {
   const linkedAccreditation = accreditations.find(
     (acc) => acc.id === registration.accreditationId
   )
-  return linkedAccreditation?.status === ACCREDITATION_STATUS.APPROVED
+  return GRANTED_ACCREDITATION_STATUSES.has(linkedAccreditation?.status)
 }
 
 /**
- * Finds registrations that are eligible for linking to accreditations
- * Excludes approved registrations that are already linked to approved accreditations
- * This preserves existing links and prevents re-linking approved registrations
+ * Finds registrations that are eligible for linking to accreditations.
+ * Excludes registrations already linked to a granted accreditation, so the
+ * link is preserved and a later application cannot replace it.
  */
 function findRegistrationsToLink(registrations, accreditations) {
   return registrations.filter(
     (registration) =>
-      !isLinkedToApprovedAccreditation(registration, accreditations)
+      !isLinkedToGrantedAccreditation(registration, accreditations)
   )
 }
 
