@@ -6,7 +6,7 @@ import { formatDateTimeDots } from '#common/helpers/date-formatter.js'
 /**
  * Generates a CSV string from transformed data
  * @param {PublicRegisterRow[]} rows - Output from transform function
- * @param {import('#reports/domain/compliance-reporting-periods.js').CompliancePeriod[]} [periods] - Compliance periods for dynamic columns
+ * @param {import('#reports/index.js').CompliancePeriod[]} [periods] - Compliance periods for dynamic columns
  * @returns {Promise<string>} - CSV string with BOM
  */
 export async function generateCsv(rows, periods = []) {

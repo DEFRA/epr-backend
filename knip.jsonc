@@ -9,7 +9,6 @@
   // boundary lint covers it. Remove an entry once knip hints it is stale.
   "ignoreFiles": [
     "src/market-insights/index.js",
-    "src/reports/index.js",
     "src/waste-balances/index.js"
   ],
   "ignoreDependencies": [

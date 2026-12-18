@@ -158,19 +158,16 @@ const findDuplicateKeyWriteError = (error) => {
 const ledgerFilter = pickLedgerId
 
 /**
- * @param {Collection} collection
- * @returns {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>}
+ * The version a read of one ledger reached: the number of the highest-numbered
+ * event it saw, or 0 when it saw none.
+ *
+ * @param {{ number?: number } | undefined} highest - the event as stored
  */
-const performFindLatestInLedger = (collection) => async (ledgerId) => {
-  const doc = await collection.findOne(ledgerFilter(ledgerId), {
-    sort: { number: -1 }
-  })
-  return doc ? toLedgerEvent(doc) : null
-}
+const versionReached = (highest) => highest?.number ?? 0
 
 /**
  * @param {Collection} collection
- * @returns {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LedgerEvent[]>}
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
  */
 const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
   // $or rejects an empty array
@@ -192,21 +189,15 @@ const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
     ])
     .toArray()
 
-  return docs.map(toLedgerEvent)
+  return docs.map((doc) => {
+    const value = toLedgerEvent(doc)
+    return {
+      ledgerId: pickLedgerId(value),
+      version: versionReached(value),
+      value
+    }
+  })
 }
-
-/**
- * @param {Collection} collection
- * @returns {(ledgerId: WasteBalanceLedgerId, kind: string) => Promise<LedgerEvent | null>}
- */
-const performFindLatestInLedgerByKind =
-  (collection) => async (ledgerId, kind) => {
-    const doc = await collection.findOne(
-      { ...ledgerFilter(ledgerId), kind },
-      { sort: { number: -1 } }
-    )
-    return doc ? toLedgerEvent(doc) : null
-  }
 
 /**
  * The stages that read a ledger's highest-numbered event, for a query that goes
@@ -226,46 +217,119 @@ const headOfLedger = (ledgerId) => [
 ]
 
 /**
+ * The ledger's head as stored, with the latest submission at or before it.
+ *
  * @param {Collection} collection
- * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestWithSubmissionInLedger']}
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @returns {Promise<{ version: number, latest: object | null, submissions: object[] }>}
  */
-const performFindLatestWithSubmissionInLedger =
-  (collection) => async (ledgerId) => {
-    const [read] = await collection
-      .aggregate([
-        ...headOfLedger(ledgerId),
-        { $project: { _id: 0, latest: '$$ROOT' } },
-        {
-          $lookup: {
-            from: collection.collectionName,
-            let: { head: '$latest.number' },
-            pipeline: [
-              {
-                $match: {
-                  ...ledgerFilter(ledgerId),
-                  kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
-                  $expr: { $lte: ['$number', '$$head'] }
-                }
-              },
-              { $sort: { number: -1 } },
-              { $limit: 1 }
-            ],
-            as: 'submissions'
-          }
+const readLedgerHead = async (collection, ledgerId) => {
+  const [read] = await collection
+    .aggregate([
+      ...headOfLedger(ledgerId),
+      { $project: { _id: 0, latest: '$$ROOT' } },
+      {
+        $lookup: {
+          from: collection.collectionName,
+          let: { head: '$latest.number' },
+          pipeline: [
+            {
+              $match: {
+                ...ledgerFilter(ledgerId),
+                kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
+                $expr: { $lte: ['$number', '$$head'] }
+              }
+            },
+            { $sort: { number: -1 } },
+            { $limit: 1 }
+          ],
+          as: 'submissions'
         }
-      ])
-      .toArray()
+      }
+    ])
+    .toArray()
 
-    if (!read) {
-      return null
-    }
+  return {
+    version: versionReached(read?.latest),
+    latest: read?.latest ?? null,
+    submissions: read?.submissions ?? []
+  }
+}
 
-    const [latestSubmission] = read.submissions
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLedgerHead']}
+ */
+const performFindLedgerHead =
+  (collection, consistencyBudget) =>
+  async (ledgerId, { minimumVersion = 0 } = {}) => {
+    const {
+      version,
+      latest,
+      submissions: [latestSubmission]
+    } = await readAtMinimumVersion(
+      () => readLedgerHead(collection, ledgerId),
+      minimumVersion,
+      consistencyBudget
+    )
+
     return {
-      latest: toLedgerEvent(read.latest),
-      latestSubmission: latestSubmission
-        ? toLedgerEvent(latestSubmission)
-        : null
+      version,
+      value: latest && {
+        latest: toLedgerEvent(latest),
+        latestSubmission: latestSubmission
+          ? toLedgerEvent(latestSubmission)
+          : null
+      }
+    }
+  }
+
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findClosingBalance']}
+ */
+const performFindClosingBalance =
+  (collection, consistencyBudget) =>
+  async (ledgerId, { minimumVersion = 0 } = {}) => {
+    const { version, latest } = await readAtMinimumVersion(
+      async () => {
+        const [head] = await collection
+          .aggregate(headOfLedger(ledgerId))
+          .toArray()
+        return { version: versionReached(head), latest: head }
+      },
+      minimumVersion,
+      consistencyBudget
+    )
+
+    return {
+      version,
+      value: latest ? toLedgerEvent(latest).closingBalance : null
+    }
+  }
+
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestSubmission']}
+ */
+const performFindLatestSubmission =
+  (collection, consistencyBudget) =>
+  async (ledgerId, { minimumVersion = 0 } = {}) => {
+    const {
+      version,
+      submissions: [latestSubmission]
+    } = await readAtMinimumVersion(
+      () => readLedgerHead(collection, ledgerId),
+      minimumVersion,
+      consistencyBudget
+    )
+
+    return {
+      version,
+      value: latestSubmission ? toLedgerEvent(latestSubmission) : null
     }
   }
 
@@ -283,7 +347,7 @@ const readPrnEvents = async (collection, ledgerId, prnId, afterNumber) => {
   const [read] = await collection
     .aggregate([
       ...headOfLedger(ledgerId),
-      { $project: { _id: 0, version: '$number' } },
+      { $project: { _id: 0, number: 1 } },
       {
         $lookup: {
           from: collection.collectionName,
@@ -303,9 +367,7 @@ const readPrnEvents = async (collection, ledgerId, prnId, afterNumber) => {
     ])
     .toArray()
 
-  return /** @type {{ version: number, docs: object[] }} */ (
-    read ?? { version: 0, docs: [] }
-  )
+  return { version: versionReached(read), docs: read?.docs ?? [] }
 }
 
 /**
@@ -315,28 +377,42 @@ const readPrnEvents = async (collection, ledgerId, prnId, afterNumber) => {
  */
 const performFindEventsByPrnIdAfter =
   (collection, consistencyBudget) =>
-  async (ledgerId, prnId, afterNumber, minimumNumber = 0) => {
-    const { docs } = await readAtMinimumVersion(
+  async (ledgerId, prnId, afterNumber, { minimumVersion = 0 } = {}) => {
+    const { version, docs } = await readAtMinimumVersion(
       () => readPrnEvents(collection, ledgerId, prnId, afterNumber),
-      minimumNumber,
+      minimumVersion,
       consistencyBudget
     )
 
-    return docs.map(toLedgerEvent)
+    return { version, value: docs.map(toLedgerEvent) }
   }
 
 /**
  * @param {Collection} collection
- * @returns {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent[]>}
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findAllInLedger']}
  */
-const performFindAllInLedger = (collection) => async (ledgerId) => {
-  const docs = await collection
-    .find(ledgerFilter(ledgerId))
-    .sort({ number: 1 })
-    .toArray()
+const performFindAllInLedger =
+  (collection, consistencyBudget) =>
+  async (ledgerId, { minimumVersion = 0 } = {}) => {
+    const { version, events } = await readAtMinimumVersion(
+      async () => {
+        const docs = await collection
+          .find(ledgerFilter(ledgerId))
+          .sort({ number: 1 })
+          .toArray()
+        const ledgerEvents = docs.map(toLedgerEvent)
+        return {
+          version: versionReached(ledgerEvents.at(-1)),
+          events: ledgerEvents
+        }
+      },
+      minimumVersion,
+      consistencyBudget
+    )
 
-  return docs.map(toLedgerEvent)
-}
+    return { version, value: events }
+  }
 
 /**
  * One entry per ledger partition with a submitted summary log, carrying the
@@ -451,16 +527,21 @@ export const createMongoLedgerRepository = async (
   const collection = await ensureLedgerCollection(db)
 
   return () => ({
-    findLatestInLedger: performFindLatestInLedger(collection),
-    findLatestWithSubmissionInLedger:
-      performFindLatestWithSubmissionInLedger(collection),
+    findLedgerHead: performFindLedgerHead(collection, consistencyBudget),
+    findClosingBalance: performFindClosingBalance(
+      collection,
+      consistencyBudget
+    ),
+    findLatestSubmission: performFindLatestSubmission(
+      collection,
+      consistencyBudget
+    ),
     findLatestInLedgers: performFindLatestInLedgers(collection),
-    findLatestInLedgerByKind: performFindLatestInLedgerByKind(collection),
     findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(
       collection,
       consistencyBudget
     ),
-    findAllInLedger: performFindAllInLedger(collection),
+    findAllInLedger: performFindAllInLedger(collection, consistencyBudget),
     findLatestSubmittedSummaryLogPerLedger:
       performFindLatestSubmittedSummaryLogPerLedger(collection),
     deleteAllInLedger: performDeleteInLedger(collection),

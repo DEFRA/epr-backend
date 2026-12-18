@@ -1,32 +1,36 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { errorCodes } from '#common/enums/error-codes.js'
-
 import { LEDGER_EVENT_KIND } from '../ledger-schema.js'
 import {
   buildLedgerId,
+  buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
-  buildPrnCancelledAfterIssueEvent
+  seedLedgerEvents
 } from '../ledger-test-helpers.js'
 
 export const testFindEventsByPrnIdAfterBehaviour = (it) => {
   describe('findEventsByPrnIdAfter', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
     it('returns events with number greater than the watermark', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-prn',
           accreditationNumber: 'ACC-prn',
@@ -34,7 +38,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
           payload: { prnId: 'prn-watermark', amount: 50 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCancelledAfterIssueEvent({
           registrationNumber: 'REG-prn',
           accreditationNumber: 'ACC-prn',
@@ -43,7 +47,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           registrationNumber: 'REG-prn',
           accreditationNumber: 'ACC-prn'
@@ -60,7 +64,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
     })
 
     it('filters out events at or below the watermark', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-wm',
           accreditationNumber: 'ACC-wm',
@@ -68,7 +72,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
           payload: { prnId: 'prn-filter', amount: 50 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCancelledAfterIssueEvent({
           registrationNumber: 'REG-wm',
           accreditationNumber: 'ACC-wm',
@@ -77,7 +81,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           registrationNumber: 'REG-wm',
           accreditationNumber: 'ACC-wm'
@@ -91,7 +95,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
     })
 
     it('returns an empty array when no events exist after watermark', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-caught-up',
           accreditationNumber: 'ACC-caught-up',
@@ -100,7 +104,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           registrationNumber: 'REG-caught-up',
           accreditationNumber: 'ACC-caught-up'
@@ -113,7 +117,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
     })
 
     it('returns an empty array when no events exist for the prnId', async () => {
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           registrationNumber: 'REG-none',
           accreditationNumber: 'ACC-none'
@@ -126,7 +130,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
     })
 
     it('does not return events from a different ledger', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a',
@@ -134,7 +138,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
           payload: { prnId: 'prn-shared', amount: 50 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-b',
           accreditationNumber: 'ACC-b',
@@ -143,7 +147,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a'
@@ -164,7 +168,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
       })
 
       it("returns the note's events once the ledger has reached the minimum, whichever note that event concerns", async () => {
-        const [noteEvent] = await repository.appendEvents([
+        const [noteEvent] = await seedLedgerEvents(repository, laggingStores, [
           buildPrnCreatedEvent({
             ...ledgerId,
             number: 1,
@@ -178,40 +182,35 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         ])
 
         expect(
-          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 2)
-        ).toEqual([noteEvent])
+          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, {
+            minimumVersion: 2
+          })
+        ).toEqual({ version: 2, value: [noteEvent] })
         expect(
-          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 1, 2)
+          (
+            await repository.findEventsByPrnIdAfter(
+              ledgerId,
+              'prn-minimum',
+              1,
+              {
+                minimumVersion: 2
+              }
+            )
+          ).value
         ).toEqual([])
       })
 
       it('returns an empty array from an empty ledger when the minimum is zero', async () => {
         expect(
-          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 0)
-        ).toEqual([])
-      })
-
-      it('throws a consistency timeout when the ledger does not reach the minimum', async () => {
-        await repository.appendEvents([
-          buildPrnCreatedEvent({
-            ...ledgerId,
-            number: 1,
-            payload: { prnId: 'prn-minimum', amount: 50 }
+          await repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, {
+            minimumVersion: 0
           })
-        ])
-
-        await expect(
-          repository.findEventsByPrnIdAfter(ledgerId, 'prn-minimum', 0, 2)
-        ).rejects.toMatchObject({
-          isBoom: true,
-          code: errorCodes.consistencyTimeout,
-          output: { statusCode: 500 }
-        })
+        ).toEqual({ version: 0, value: [] })
       })
     })
 
     it('does not read a ledger named under a different organisation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildPrnCreatedEvent({
           registrationNumber: 'REG-owned',
           accreditationNumber: 'ACC-owned',
@@ -220,7 +219,7 @@ export const testFindEventsByPrnIdAfterBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findEventsByPrnIdAfter(
+      const { value: result } = await repository.findEventsByPrnIdAfter(
         buildLedgerId({
           organisationNumber: anotherOrganisationNumber(),
           registrationNumber: 'REG-owned',

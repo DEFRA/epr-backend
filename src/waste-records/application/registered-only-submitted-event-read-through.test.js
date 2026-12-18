@@ -68,9 +68,11 @@ describe('registered-only summary-log submitted event — read-through', () => {
   it('returns the membership once the reg-only event is emitted (gap closed)', async () => {
     const summaryLogRowStatesRepository =
       await repositoryHoldingMembership('log-1')
-    const ledgerRepository = createInMemoryLedgerRepository()()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
 
     await emitRegOnlyEvent(ledgerRepository, 'log-1')
+    await laggingStores.settled()
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository,
@@ -85,9 +87,11 @@ describe('registered-only summary-log submitted event — read-through', () => {
 
 describe('registered-only summary-log submitted event — balance neutrality', () => {
   it('leaves the registered-only ledger with a zero balance', async () => {
-    const ledgerRepository = createInMemoryLedgerRepository()()
+    const laggingStores = createLaggingStores()
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
 
     await emitRegOnlyEvent(ledgerRepository, 'log-1')
+    await laggingStores.settled()
 
     const balance = await createWasteBalanceService(
       ledgerRepository

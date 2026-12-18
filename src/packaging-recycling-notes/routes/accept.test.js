@@ -93,10 +93,11 @@ let packagingRecyclingNotesRepository
  * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote | null} prn
  */
 const startServer = async (prn) => {
-  ledgerRepository = createInMemoryLedgerRepository([
-    partialMock(openingBalanceEvent())
-  ])()
   const laggingStores = createLaggingStores()
+  ledgerRepository = createInMemoryLedgerRepository(
+    [partialMock(openingBalanceEvent())],
+    laggingStores
+  )()
   const prnRepositoryFactory = createInMemoryPackagingRecyclingNotesRepository(
     prn ? [prn] : [],
     [],
@@ -186,7 +187,8 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     expect(stored?.updatedBy).toEqual(rpd)
     expect(stored?.status.accepted?.by).toEqual(rpd)
 
-    const latestEvent = await ledgerRepository.findLatestInLedger(PRN_LEDGER_ID)
+    const latestEvent = (await ledgerRepository.findLedgerHead(PRN_LEDGER_ID))
+      .value?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)
     expect(latestEvent.createdBy).toEqual(rpd)
     // Acceptance is balance-neutral: the closing balance matches the opening one.

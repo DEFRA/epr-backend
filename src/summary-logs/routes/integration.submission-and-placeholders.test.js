@@ -13,7 +13,7 @@ import {
   UPLOAD_STATUS
 } from '#summary-logs/domain/status.js'
 import { createInMemoryReportsRepository } from '#reports/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
+import { createReportsService } from '#reports/index.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
@@ -319,7 +319,7 @@ describe('Submission and placeholder tests', () => {
 
       // Validate reads and submit writes the same latest-submitted row states,
       // so both paths must share one ledger and one row-state repository.
-      ledgerRepository = createInMemoryLedgerRepository()()
+      ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
       summaryLogRowStatesRepository =
         createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
       const organisationReadRepository =
@@ -699,7 +699,7 @@ describe('Submission and placeholder tests', () => {
             undefined,
             laggingStores
           )(),
-        ledgerRepository: createInMemoryLedgerRepository()(),
+        ledgerRepository: createInMemoryLedgerRepository([], laggingStores)(),
         summaryLogExtractor,
         logger: mockLogger,
         reportsService: createReportsService(

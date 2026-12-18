@@ -25,7 +25,7 @@ const SCOPES = Object.freeze([
  * @property {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
  * @property {import('#waste-records/index.js').SummaryLogRowStatesRepository} summaryLogRowStatesRepository
  * @property {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository
- * @property {import('#reports/repository/port.js').ReportsRepository} reportsRepository
+ * @property {import('#reports/index.js').ReportsRepository} reportsRepository
  * @property {import('#common/hapi-types.js').TypedLogger} logger
  * @property {Year} year
  * @property {YearMonth[]} months - the reporting months to publish, in order

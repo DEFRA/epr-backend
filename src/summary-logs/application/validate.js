@@ -53,7 +53,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogExtractor} from './extractor.js' */
 /** @import {Loads} from '#summary-logs/domain/loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from '#summary-logs/domain/loads-by-period-status-schema.js' */
-/** @import {ReportsService} from '#reports/application/report-service.js' */
+/** @import {ReportsService} from '#reports/index.js' */
 /** @import {SummaryLogContext} from './classification-context.js' */
 /** @import {SummaryLogCommit} from '#summary-logs/domain/commit.js' */
 /** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */

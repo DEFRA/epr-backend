@@ -17,7 +17,7 @@ import { recordOf } from '#common/helpers/record-of.js'
 /**
  * The parts of a submitted report the figures are read from.
  *
- * @typedef {Pick<import('#reports/repository/port.js').ReportSummary,
+ * @typedef {Pick<import('#reports/index.js').ReportSummary,
  *   'recyclingActivity' | 'exportActivity' | 'wasteSent' | 'prn'>} ReportedActivity
  */
 

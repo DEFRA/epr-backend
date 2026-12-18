@@ -7,9 +7,11 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateReportCompliance } from './report-compliance.js'
 import { createInMemoryReportsRepository } from '#reports/repository/inmemory.js'
-import { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-import { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
-import { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
+import {
+  buildSubmittedReport,
+  seedInFlightResubmission,
+  buildUnsubmittedReport
+} from '#reports/report-builders-test-helpers.js'
 import { reportKeyOf } from '#reports/repository/contract/test-data.js'
 import { registrationKey } from '#reports/domain/registration-key.js'
 import {

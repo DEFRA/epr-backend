@@ -3,11 +3,13 @@ import { badRequest } from '#common/helpers/logging/cdp-boom.js'
 import { toYearMonth } from '#common/helpers/dates/year-month.js'
 import { formatLocalDateTime } from '#common/helpers/dates/local-datetime.js'
 import { UK_TIME_ZONE } from '#common/helpers/dates/uk-time-zone.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import { periodRefSchema } from '#reports/domain/period-ref.schema.js'
-import { periodBounds } from '#reports/domain/reporting-period.js'
-import { errorCodes } from '#reports/enums/error-codes.js'
+import {
+  CADENCE,
+  generateAllPeriodsForYear,
+  periodRefSchema,
+  periodBounds,
+  errorCodes
+} from '#reports/index.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 

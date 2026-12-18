@@ -62,7 +62,7 @@ const reprocessorExporterFiguresRoute = ({ path, action, paramsSchema }) => ({
    * @param {HapiRequest & {
    *   params: { year: Year, cadence: 'monthly', period: number, nation?: string },
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
-   *   reportsRepository: import('#reports/repository/port.js').ReportsRepository
+   *   reportsRepository: import('#reports/index.js').ReportsRepository
    * }} request
    * @param {HapiResponseToolkit} h
    * @returns {Promise<import('#common/hapi-types.js').HapiResponseObject>}

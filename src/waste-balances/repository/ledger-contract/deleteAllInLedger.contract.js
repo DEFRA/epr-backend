@@ -1,34 +1,42 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
-
-/**
- * @typedef {object} LedgerContractContext
- * @property {import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory} ledgerRepository
- */
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 export const testDeleteAllInLedgerBehaviour = (it) => {
   describe('deleteAllInLedger (@migration PAE-1382)', () => {
     /** @type {import('../ledger-port.js').WasteBalanceLedgerRepository} */
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
-      async (/** @type {LedgerContractContext} */ { ledgerRepository }) => {
+      async (
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
+        }
+      ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
     it('deletes all events for the given ledgerId and returns the count', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-del',
           accreditationNumber: 'ACC-del',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-del',
           accreditationNumber: 'ACC-del',
@@ -45,14 +53,18 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(2)
+      await laggingStores.settled()
 
-      const latest = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-del',
-          accreditationNumber: 'ACC-del'
-        })
-      )
-      expect(latest).toBeNull()
+      expect(
+        (
+          await repository.findLedgerHead(
+            buildLedgerId({
+              registrationNumber: 'REG-del',
+              accreditationNumber: 'ACC-del'
+            })
+          )
+        ).value
+      ).toBeNull()
     })
 
     it('returns 0 when the ledger is empty', async () => {
@@ -67,14 +79,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
     })
 
     it('does not affect events in other ledgers', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-keep',
           accreditationNumber: 'ACC-keep',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-remove',
           accreditationNumber: 'ACC-remove',
@@ -88,21 +100,23 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
           accreditationNumber: 'ACC-remove'
         })
       )
+      await laggingStores.settled()
 
-      const kept = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-keep',
-          accreditationNumber: 'ACC-keep'
-        })
-      )
-      expect(kept).not.toBeNull()
+      const kept = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-keep',
+            accreditationNumber: 'ACC-keep'
+          })
+        )
+      ).value?.latest
       expect(kept?.registrationNumber).toBe(
         buildLedgerId({ registrationNumber: 'REG-keep' }).registrationNumber
       )
     })
 
     it('deletes nothing from a ledger named under a different organisation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-owned',
           accreditationNumber: 'ACC-owned',
@@ -119,26 +133,28 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(0)
+      await laggingStores.settled()
 
-      const survivor = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-owned',
-          accreditationNumber: 'ACC-owned'
-        })
-      )
-      expect(survivor).not.toBeNull()
+      const survivor = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-owned',
+            accreditationNumber: 'ACC-owned'
+          })
+        )
+      ).value?.latest
       expect(survivor?.number).toBe(1)
     })
 
     it("deletes one accreditation's ledgerId without touching the same registration's registered-only ledger", async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-shared',
           accreditationNumber: 'ACC-1',
           number: 1
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-shared',
           accreditationNumber: null,
@@ -156,22 +172,27 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       )
 
       expect(count).toBe(1)
+      await laggingStores.settled()
 
-      const accreditationLedger = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-shared',
-          accreditationNumber: 'ACC-1'
-        })
-      )
-      expect(accreditationLedger).toBeNull()
+      expect(
+        (
+          await repository.findLedgerHead(
+            buildLedgerId({
+              registrationNumber: 'REG-shared',
+              accreditationNumber: 'ACC-1'
+            })
+          )
+        ).value
+      ).toBeNull()
 
-      const registeredOnlyLedger = await repository.findLatestInLedger(
-        buildLedgerId({
-          registrationNumber: 'REG-shared',
-          accreditationNumber: null
-        })
-      )
-      expect(registeredOnlyLedger).not.toBeNull()
+      const registeredOnlyLedger = (
+        await repository.findLedgerHead(
+          buildLedgerId({
+            registrationNumber: 'REG-shared',
+            accreditationNumber: null
+          })
+        )
+      ).value?.latest
       expect(registeredOnlyLedger?.accreditationNumber).toBeNull()
     })
   })

@@ -1,6 +1,6 @@
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 /** @import { SummaryLog } from '#summary-logs/domain/model.js' */
-/** @import { CreateReportParams } from '#reports/repository/port.js' */
+/** @import { CreateReportParams } from '#reports/index.js' */
 import { toYear } from '#common/helpers/dates/year.js'
 import { vi } from 'vitest'
 import { ObjectId } from 'mongodb'
@@ -26,8 +26,10 @@ import {
   reportKeyOf,
   createInMemoryReportsRepository
 } from '#reports/test-support.js'
-import { createReportsService } from '#reports/application/report-service.js'
-import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
+import {
+  createReportsService,
+  createOnSummaryLogUploaded
+} from '#reports/index.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { emptyLoadsByReportingPeriod } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import {
@@ -186,7 +188,7 @@ const buildTestOrg = (organisationId, registrationId) => {
  *
  * @param {object} options
  * @param {LaggingStores} [options.laggingStores] - the test's lagging stores, which hold the summary logs, row states and reports repositories
- * @param {import('#reports/repository/port.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
+ * @param {import('#reports/index.js').ReportsRepository} [options.reportsRepository] - a reports repository on `laggingStores`, so pass both or neither
  * @param {string} [options.createdAt] - immutable creation timestamp of the log
  * @param {import('#summary-logs/domain/extractor/port.js').ParsedSummaryLog['data']} [options.data] - summary log sheet data, defaults to RECEIVED_DATA
  * @param {import('#summary-logs/domain/loads-by-period-status-schema.js').LoadsByReportingPeriod} [options.loadsByReportingPeriod] - persisted period-status artefact
@@ -288,7 +290,7 @@ const setupSubmit = async ({
     }
   }
 
-  const ledgerRepository = createInMemoryLedgerRepository()()
+  const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
 
   const deps = {
     logger,
@@ -910,7 +912,7 @@ describe('submitSummaryLog commits what validation saved', () => {
   })
 
   it("stamps a registered-only submission's event with the submitter's name", async () => {
-    const { deps, summaryLogId, submittingVersion, summaryLog } =
+    const { deps, summaryLogId, submittingVersion, summaryLog, laggingStores } =
       await setupSubmit({
         accreditationId: null,
         accreditationNumber: null
@@ -921,9 +923,10 @@ describe('submitSummaryLog commits what validation saved', () => {
       user: { ...SUBMIT_USER, name: 'Olive Operator' }
     })
 
-    const event = await deps.ledgerRepository.findLatestInLedger(
-      pickLedgerId(summaryLog)
-    )
+    await laggingStores.settled()
+    const event = (
+      await deps.ledgerRepository.findLedgerHead(pickLedgerId(summaryLog))
+    ).value?.latest
     expect(event?.createdBy).toEqual({
       id: SUBMIT_USER.id,
       name: 'Olive Operator',

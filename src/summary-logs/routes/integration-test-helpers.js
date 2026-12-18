@@ -35,15 +35,13 @@ import {
 } from '#reports/test-support.js'
 import {
   createReportForPeriod,
-  createReportsService
-} from '#reports/application/report-service.js'
-import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
-import {
+  createReportsService,
+  cadenceAccreditationFor,
+  generateAllPeriodsForYear,
   REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
-import { createOnSummaryLogUploaded } from '#reports/application/summary-log-events.js'
+  REPORT_STATUS_SLOT,
+  createOnSummaryLogUploaded
+} from '#reports/index.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 
 import { uploadCompletedPath } from './natural-key-paths.js'
@@ -82,6 +80,7 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 
 /** @import { TestServer } from '#test/create-test-server.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
+/** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import { StatusHistoryEntryOf } from '#domain/organisations/accreditation.js' */
 /** @import { AppliedForMaterial, Material, StoredRegistrationStatus, ReprocessingType } from '#domain/organisations/model.js' */
 
@@ -111,13 +110,15 @@ export const ledgerIdOf = ({
 })
 
 /**
- * Reads an accreditation's waste balance from the environment's service and
- * asserts it is present, so callers can read its fields without a null guard at
- * every assertion site. The ledger id is taken entirely from the environment.
+ * Reads an accreditation's waste balance from the environment's service, once
+ * every write so far has settled, and asserts it is present, so callers can
+ * read its fields without a null guard at every assertion site. The ledger id
+ * is taken entirely from the environment.
  *
- * @param {WasteBalanceLedgerId & { wasteBalanceService: ReturnType<typeof createWasteBalanceService> }} env
+ * @param {WasteBalanceLedgerId & { wasteBalanceService: ReturnType<typeof createWasteBalanceService>, server: { laggingStores: LaggingStores } }} env
  */
 export const getWasteBalance = async (env) => {
+  await env.server.laggingStores.settled()
   const balance = await env.wasteBalanceService.currentBalance(ledgerIdOf(env))
   assert(balance)
   return balance
@@ -1232,7 +1233,7 @@ export const createTestInfrastructure = async (
   ])()
 
   const summaryLogExtractor = createInMemorySummaryLogExtractor(extractorData)
-  const ledgerRepository = createInMemoryLedgerRepository()()
+  const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
   const summaryLogRowStatesRepository =
     createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
 
@@ -1299,12 +1300,14 @@ export const setupWasteBalanceIntegrationEnvironment = async ({
   previousYearAccreditationValidFrom,
   previousYearAccreditationSuspendedOn,
   config,
-  ledgerRepository = createInMemoryLedgerRepository()(),
+  ledgerRepository: givenLedgerRepository,
   summaryLogRowStatesRepository: givenRowStatesRepository
 } = {}) => {
   keepTheClockIn(year)
   const accreditationId = 'ACC-123'
   const laggingStores = createLaggingStores()
+  const ledgerRepository =
+    givenLedgerRepository ?? createInMemoryLedgerRepository([], laggingStores)()
   const summaryLogRowStatesRepository =
     givenRowStatesRepository ??
     createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()

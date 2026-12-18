@@ -25,7 +25,7 @@ const generatePublicRegisterResponseSchema = Joi.object({
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#public-register/repository/port.js').PublicRegisterRepository} PublicRegisterRepository
  * @typedef {import('#system-logs/index.js').SystemLogsRepository} SystemLogsRepository
- * @typedef {import('#reports/repository/port.js').ReportsRepository} ReportsRepository
+ * @typedef {import('#reports/index.js').ReportsRepository} ReportsRepository
  */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 

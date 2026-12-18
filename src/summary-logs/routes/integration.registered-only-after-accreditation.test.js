@@ -6,11 +6,9 @@ import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#summary-logs/domain/status.js'
-import { CADENCE } from '#reports/domain/cadence.js'
-import { QUARTERLY_PERIODS } from '#reports/domain/period-labels.js'
+import { CADENCE, QUARTERLY_PERIODS } from '#reports/index.js'
 import { createAndSubmitReport } from '#reports/test-support.js'
 import { signedCallback } from '#test/upload-callback.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 import {
@@ -166,11 +164,13 @@ describe('an operator accredited in July uploading their registered-only summary
     await pollWhileStatus(server, summaryLogId, {
       waitWhile: SUMMARY_LOG_STATUS.SUBMITTING
     })
+    await env.server.laggingStores.settled()
 
-    const submittedEvent = await env.ledgerRepository.findLatestInLedgerByKind(
-      ledgerIdOf({ ...env, accreditationNumber: null }),
-      LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
-    )
+    const submittedEvent = (
+      await env.ledgerRepository.findLedgerHead(
+        ledgerIdOf({ ...env, accreditationNumber: null })
+      )
+    ).value?.latestSubmission
     expect(submittedEvent).toMatchObject({
       accreditationNumber: null,
       payload: { summaryLogId: fileId }

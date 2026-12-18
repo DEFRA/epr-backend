@@ -1,25 +1,34 @@
+/** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
-import { buildLedgerEvent, buildLedgerId } from '../ledger-test-helpers.js'
+import {
+  buildLedgerEvent,
+  buildLedgerId,
+  seedLedgerEvents
+} from '../ledger-test-helpers.js'
 
 export const testFindLatestInLedgersBehaviour = (it) => {
   describe('findLatestInLedgers', () => {
     let repository
+    /** @type {{ settled: () => Promise<void> }} */
+    let laggingStores
 
     beforeEach(
       async (
-        /** @type {{ ledgerRepository: import('../ledger-port.js').WasteBalanceLedgerRepositoryFactory }} */ {
-          ledgerRepository
+        /** @type {LedgerContractContext} */ {
+          ledgerRepository,
+          laggingStores: testLaggingStores
         }
       ) => {
         repository = await ledgerRepository()
+        laggingStores = testLaggingStores
       }
     )
 
     it('returns an empty array when no ledgers are named', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({ registrationNumber: 'REG-unnamed' })
       ])
 
@@ -27,7 +36,7 @@ export const testFindLatestInLedgersBehaviour = (it) => {
     })
 
     it('returns the highest-numbered event of each named ledger', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a',
@@ -41,7 +50,7 @@ export const testFindLatestInLedgersBehaviour = (it) => {
           closingBalance: { amount: 20, availableAmount: 15 }
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-b',
           accreditationNumber: 'ACC-b',
@@ -62,26 +71,28 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       ])
 
       expect(result).toHaveLength(2)
-      expect(result).toContainEqual(
-        expect.objectContaining({
-          ...buildLedgerId({
-            registrationNumber: 'REG-a',
-            accreditationNumber: 'ACC-a'
-          }),
+      expect(result).toContainEqual({
+        ledgerId: buildLedgerId({
+          registrationNumber: 'REG-a',
+          accreditationNumber: 'ACC-a'
+        }),
+        version: 2,
+        value: expect.objectContaining({
           number: 2,
           closingBalance: { amount: 20, availableAmount: 15 }
         })
-      )
-      expect(result).toContainEqual(
-        expect.objectContaining({
-          ...buildLedgerId({
-            registrationNumber: 'REG-b',
-            accreditationNumber: 'ACC-b'
-          }),
+      })
+      expect(result).toContainEqual({
+        ledgerId: buildLedgerId({
+          registrationNumber: 'REG-b',
+          accreditationNumber: 'ACC-b'
+        }),
+        version: 1,
+        value: expect.objectContaining({
           number: 1,
           closingBalance: { amount: 30, availableAmount: 30 }
         })
-      )
+      })
     })
 
     it('leaves out named ledgers with no events', async () => {
@@ -96,13 +107,13 @@ export const testFindLatestInLedgersBehaviour = (it) => {
     })
 
     it('leaves out ledgers that are not named', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-named',
           accreditationNumber: 'ACC-named'
         })
       ])
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-other',
           accreditationNumber: 'ACC-other'
@@ -117,11 +128,11 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       ])
 
       expect(result).toHaveLength(1)
-      expect(result[0].accreditationNumber).toBe('ACC-named')
+      expect(result[0].ledgerId.accreditationNumber).toBe('ACC-named')
     })
 
     it('does not read a ledger named under a different organisation', async () => {
-      await repository.appendEvents([
+      await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           registrationNumber: 'REG-owned',
           accreditationNumber: 'ACC-owned'

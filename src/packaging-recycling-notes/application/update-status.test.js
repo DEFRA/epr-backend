@@ -33,7 +33,7 @@ import {
 } from '#reports/test-support.js'
 import { whileRegAccredIsDown } from '#organisation-read-model/test-support.js'
 import { readRepositoryHolding } from './issuing-accreditation-test-helpers.js'
-import { createOnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+import { createOnPrnCancelled } from '#reports/index.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import {
@@ -197,7 +197,8 @@ const seedRepositories = ({
     laggingStores
   )(createMockLogger())
   const ledgerRepository = createInMemoryLedgerRepository(
-    ledgerEvents ?? (balance ? [buildOpeningBalanceEvent(balance)] : [])
+    ledgerEvents ?? (balance ? [buildOpeningBalanceEvent(balance)] : []),
+    laggingStores
   )()
   const wasteBalanceService = createWasteBalanceService(ledgerRepository)
   const organisationReadRepository = readRepositoryHolding({
@@ -337,8 +338,10 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER)
+        (await repositories.ledgerRepository.findLedgerHead(LEDGER)).value
+          ?.latest
       ).toMatchObject({
         organisationNumber: TEST_ORGANISATION_NUMBER,
         registrationNumber: TEST_REGISTRATION.registrationNumber,
@@ -456,6 +459,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         { amount: 500, availableAmount: 0 }
       )
@@ -542,8 +546,9 @@ describe('updatePrnStatus', () => {
       expect(reread?.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
       expect(reread?.prnNumber).toMatch(/^ER26\d{5}$/)
 
-      const issueEvent =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER)
+      const issueEvent = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER)
+      ).value?.latest
       expect(issueEvent?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(issueEvent?.payload).toEqual(
         expect.objectContaining({ prnNumber: reread?.prnNumber })
@@ -1040,6 +1045,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1049,8 +1055,9 @@ describe('updatePrnStatus', () => {
         }
       )
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
       expect(latest?.payload).toMatchObject({
         prnId: PRN_ID,
@@ -1117,6 +1124,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 925,
@@ -1187,14 +1195,16 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 1000, availableAmount: 900 })
       expect(balance?.decemberAvailableAmount).toBeUndefined()
 
       // The create resolves the pool from the accreditation and writes it, so
       // the event states general explicitly.
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
     })
   })
@@ -1254,6 +1264,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1330,6 +1341,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1400,6 +1412,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       // The cancellation returns the full December capacity before it is re-drawn.
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
@@ -1418,6 +1431,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1482,6 +1496,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1530,6 +1545,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 1000, availableAmount: 1000 })
       expect(balance?.decemberAvailableAmount).toBeUndefined()
@@ -1567,8 +1583,9 @@ describe('updatePrnStatus', () => {
           availableAmount: 1000
         }
       )
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED)
     })
   })
@@ -1633,6 +1650,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1642,8 +1660,9 @@ describe('updatePrnStatus', () => {
         }
       )
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).toMatchObject({ pool: POOL.DECEMBER })
     })
@@ -1708,6 +1727,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SERVICE_MAINTAINER
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 1000,
@@ -1765,6 +1785,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1774,8 +1795,9 @@ describe('updatePrnStatus', () => {
         }
       )
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
     })
@@ -1813,6 +1835,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       const balance = await readBalance(repositories.wasteBalanceService)
       expect(balance).toMatchObject({ amount: 900, availableAmount: 900 })
       expect(balance?.decemberAmount).toBeUndefined()
@@ -1867,6 +1890,7 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
+      await repositories.laggingStores.settled()
       expect(await readBalance(repositories.wasteBalanceService)).toMatchObject(
         {
           amount: 900,
@@ -1876,8 +1900,9 @@ describe('updatePrnStatus', () => {
         }
       )
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).not.toHaveProperty('pool')
     })
@@ -1937,8 +1962,10 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.REPROCESSOR_EXPORTER
       })
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      await repositories.laggingStores.settled()
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
       expect(findOrganisation).not.toHaveBeenCalled()
@@ -1976,8 +2003,10 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      await repositories.laggingStores.settled()
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).not.toHaveProperty('pool')
     })
@@ -2019,8 +2048,10 @@ describe('updatePrnStatus', () => {
         actor: PRN_ACTOR.SIGNATORY
       })
 
-      const latest =
-        await repositories.ledgerRepository.findLatestInLedger(LEDGER_ID)
+      await repositories.laggingStores.settled()
+      const latest = (
+        await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
       expect(findOrganisation).not.toHaveBeenCalled()

@@ -1,5 +1,6 @@
 export { createInMemoryReportsRepository } from './repository/inmemory.js'
 export { createInMemoryReportsRepositoryPlugin } from './repository/inmemory.plugin.js'
+export { createReportsRepository } from './repository/mongodb.js'
 export {
   DEFAULT_ORG_ID,
   DEFAULT_ORG_NUMBER,
@@ -11,8 +12,10 @@ export {
   reportKeyOf,
   uniqueRegistrationNumber
 } from './repository/contract/test-data.js'
-export { buildDraftReport } from '#vite/helpers/build-draft-report.js'
-export { buildSubmittedReport } from '#vite/helpers/build-submitted-report.js'
-export { buildUnsubmittedReport } from '#vite/helpers/build-unsubmitted-report.js'
-export { createDraftReport } from '#vite/helpers/create-draft-report.js'
-export { seedInFlightResubmission } from '#vite/helpers/seed-inflight-resubmission.js'
+export {
+  buildDraftReport,
+  buildSubmittedReport,
+  buildUnsubmittedReport,
+  createDraftReport,
+  seedInFlightResubmission
+} from './report-builders-test-helpers.js'

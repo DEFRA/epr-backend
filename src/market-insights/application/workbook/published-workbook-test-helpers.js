@@ -48,7 +48,7 @@ export const readParamsFor = (months) => {
   return {
     served,
     laggingStores,
-    ledgerRepository: createInMemoryLedgerRepository()(),
+    ledgerRepository: createInMemoryLedgerRepository([], laggingStores)(),
     summaryLogRowStatesRepository: createInMemorySummaryLogRowStatesRepository(
       undefined,
       laggingStores

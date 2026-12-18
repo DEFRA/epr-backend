@@ -29,7 +29,7 @@ import { writeConflictRefusal } from './write-conflict-refusal.js'
  * @import { PackagingRecyclingNote } from '#packaging-recycling-notes/domain/model.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
  * @import { HapiRequest, TypedLogger } from '#common/hapi-types.js'
- * @import { OnPrnCancelled } from '#reports/application/prn-cancellation-events.js'
+ * @import { OnPrnCancelled } from '#reports/index.js'
  */
 
 export const adminPackagingRecyclingNotesCancelPath =

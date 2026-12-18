@@ -1,5 +1,5 @@
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { CADENCE } from '#reports/domain/cadence.js'
+import { CADENCE } from '#reports/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import {
@@ -30,7 +30,7 @@ import {
   createInMemoryReportsRepository,
   buildSubmittedReport
 } from '#reports/test-support.js'
-import { createAccreditedOperatorInserter } from '#vite/helpers/insert-accredited-operator.js'
+import { createAccreditedOperatorInserter } from '#market-insights/accredited-operator-test-helpers.js'
 import { servedOrganisations } from '#organisation-read-model/test-support.js'
 import {
   marketInsightsNationReprocessorExporterFiguresPath,
@@ -251,7 +251,7 @@ describe(`GET ${marketInsightsReprocessorExporterFiguresPath}`, () => {
 })
 
 /**
- * @param {{ reportKey: import('#reports/repository/port.js').RegistrationKey }} operator
+ * @param {{ reportKey: import('#reports/index.js').RegistrationKey }} operator
  * @param {number} issuedTonnage
  */
 const januaryPrns = ({ reportKey }, issuedTonnage) => ({

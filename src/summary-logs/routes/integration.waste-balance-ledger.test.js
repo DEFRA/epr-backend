@@ -100,8 +100,9 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
-    const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
-    expect(latest).not.toBeNull()
+    await env.server.laggingStores.settled()
+    const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+      .value?.latest
     if (!latest) {
       throw new Error('latest stream event is null')
     }
@@ -128,14 +129,14 @@ describe('Waste balance stream (Exporter)', () => {
     const data = createUploadData([{ rowId: 2001, exportTonnage: 50 }])
 
     await performSubmission(env, 'log-a', 'file-a', data)
-    const afterFirst = await ledgerRepository.findLatestInLedger(
-      ledgerIdOf(env)
-    )
+    await env.server.laggingStores.settled()
+    const afterFirst = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+      .value?.latest
 
     await performSubmission(env, 'log-b', 'file-b', data)
-    const afterSecond = await ledgerRepository.findLatestInLedger(
-      ledgerIdOf(env)
-    )
+    await env.server.laggingStores.settled()
+    const afterSecond = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+      .value?.latest
 
     if (!afterSecond) {
       throw new Error('afterSecond stream event is null')
@@ -185,7 +186,9 @@ describe('Waste balance stream (Exporter)', () => {
       ])
     )
 
-    const latest = await ledgerRepository.findLatestInLedger(ledgerIdOf(env))
+    await env.server.laggingStores.settled()
+    const latest = (await ledgerRepository.findLedgerHead(ledgerIdOf(env)))
+      .value?.latest
     if (!latest) {
       throw new Error('latest stream event is null')
     }

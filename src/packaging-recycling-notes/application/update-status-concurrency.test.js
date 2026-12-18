@@ -134,38 +134,51 @@ const buildBalanceSeed = (overrides = {}) => ({
  * `availableAmount` on read.
  *
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
  * @param {import('#waste-balances/repository/ledger-schema.js').LedgerBalanceSnapshot} balanceSeed
  */
-const seedClosingBalance = (ledgerRepository, balanceSeed) =>
-  ledgerRepository.appendEvents([
+const seedClosingBalance = async (
+  ledgerRepository,
+  laggingStores,
+  balanceSeed
+) => {
+  await ledgerRepository.appendEvents([
     buildLedgerEvent({
       ...LEDGER,
       number: 1,
       closingBalance: balanceSeed
     })
   ])
+  await laggingStores.settled()
+}
 
 /**
- * A ledger whose head moves mid-command: the first
- * `findLatestWithSubmissionInLedger`, the read a command folds from, lands a competing event before it
+ * A ledger whose head moves mid-command: the first `findLedgerHead`, the
+ * read a command folds from, lands a competing event, and reads it, before it
  * resolves. A ruling made after the fold sees that event; one made before it
  * does not.
  *
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
  * @param {import('#waste-balances/repository/ledger-port.js').LedgerEventInsert} competingEvent
  * @returns {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository}
  */
-const withCompetingWriteDuringFold = (ledgerRepository, competingEvent) => {
+const withCompetingWriteDuringFold = (
+  ledgerRepository,
+  laggingStores,
+  competingEvent
+) => {
   let landed = false
 
   return {
     ...ledgerRepository,
-    findLatestWithSubmissionInLedger: async (ledgerId) => {
+    findLedgerHead: async (ledgerId, options) => {
       if (!landed) {
         landed = true
         await ledgerRepository.appendEvents([competingEvent])
+        await laggingStores.settled()
       }
-      return ledgerRepository.findLatestWithSubmissionInLedger(ledgerId)
+      return ledgerRepository.findLedgerHead(ledgerId, options)
     }
   }
 }
@@ -173,7 +186,9 @@ const withCompetingWriteDuringFold = (ledgerRepository, competingEvent) => {
 /**
  * A ledger whose reads of a note's events reach a secondary that has applied
  * only the events up to `applied`, while every other read reaches one that has
- * applied them all. A read that waits for a later event gets it.
+ * applied them all. A read that waits for a later event gets it. The lagging
+ * store has one secondary, so it cannot put a command's fold and its read of
+ * the note's events on different secondaries.
  *
  * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {number} applied
@@ -185,16 +200,18 @@ const withNoteEventsLagging = (ledgerRepository, applied) => ({
     ledgerId,
     prnId,
     afterNumber,
-    minimumNumber = 0
+    { minimumVersion = 0 } = {}
   ) => {
-    const events = await ledgerRepository.findEventsByPrnIdAfter(
+    const reached = Math.max(applied, minimumVersion)
+    const { value } = await ledgerRepository.findEventsByPrnIdAfter(
       ledgerId,
       prnId,
       afterNumber
     )
-    return events.filter(
-      ({ number }) => number <= Math.max(applied, minimumNumber)
-    )
+    return {
+      version: reached,
+      value: value.filter(({ number }) => number <= reached)
+    }
   }
 })
 
@@ -213,11 +230,10 @@ const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
   return {
     ledgerRepository: {
       ...ledgerRepository,
-      findLatestWithSubmissionInLedger: async (
-        /** @type {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} */ ledgerId
-      ) => {
+      /** @type {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository['findLedgerHead']} */
+      findLedgerHead: async (ledgerId, options) => {
         status = ACCREDITATION_STATUS.SUSPENDED
-        return ledgerRepository.findLatestWithSubmissionInLedger(ledgerId)
+        return ledgerRepository.findLedgerHead(ledgerId, options)
       }
     },
     organisationReadRepository: {
@@ -276,10 +292,10 @@ const expectOneCommittedTransition = async (
 ) => {
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
 
-  const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+  await laggingStores.settled()
+  const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
   expect(latest?.number).toBe(COMMITTED_EVENT_NUMBER)
 
-  await laggingStores.settled()
   const prn = await prnRepository.findById(PRN_ID)
   expect(prn?.status.currentStatus).toBe(expectedStatus)
 }
@@ -351,8 +367,11 @@ describe('updatePrnStatus concurrency', () => {
     const { prnRepository } = prns
 
     const balanceSeed = buildBalanceSeed()
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, balanceSeed)
+    const ledgerRepository = createInMemoryLedgerRepository(
+      [],
+      prns.laggingStores
+    )()
+    await seedClosingBalance(ledgerRepository, prns.laggingStores, balanceSeed)
     const organisationReadRepository = buildOrganisationReadRepository()
 
     const issue = () =>
@@ -379,9 +398,9 @@ describe('updatePrnStatus concurrency', () => {
     )
 
     const stored = await prnRepository.findById(PRN_ID)
-    const issueEvents = (await ledgerRepository.findAllInLedger(LEDGER)).filter(
-      (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
-    )
+    const issueEvents = (
+      await ledgerRepository.findAllInLedger(LEDGER)
+    ).value.filter((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
     expect(stored?.prnNumber).toEqual(expect.any(String))
     expect(issueEvents.map(({ payload }) => payload)).toEqual([
       expect.objectContaining({ prnNumber: stored?.prnNumber })
@@ -395,8 +414,11 @@ describe('updatePrnStatus concurrency', () => {
     const balanceSeed = buildBalanceSeed({
       availableAmount: RINGFENCED_AVAILABLE
     })
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, balanceSeed)
+    const ledgerRepository = createInMemoryLedgerRepository(
+      [],
+      prns.laggingStores
+    )()
+    await seedClosingBalance(ledgerRepository, prns.laggingStores, balanceSeed)
     const organisationReadRepository = buildOrganisationReadRepository()
 
     const cancel = () =>
@@ -431,8 +453,11 @@ describe('updatePrnStatus concurrency', () => {
       availableAmount: RINGFENCED_AVAILABLE,
       amount: ISSUED_AMOUNT
     })
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, balanceSeed)
+    const ledgerRepository = createInMemoryLedgerRepository(
+      [],
+      prns.laggingStores
+    )()
+    await seedClosingBalance(ledgerRepository, prns.laggingStores, balanceSeed)
     const organisationReadRepository = buildOrganisationReadRepository()
 
     const cancel = () =>
@@ -460,17 +485,16 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('refuses a cancellation whose event is already on the ledger but not yet projected', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
+    const { laggingStores, prnRepository } = prnRepositoryHolding(
       buildAwaitingCancellationSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    )
 
     const balanceSeed = buildBalanceSeed({
       availableAmount: RINGFENCED_AVAILABLE,
       amount: ISSUED_AMOUNT
     })
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, balanceSeed)
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(ledgerRepository, laggingStores, balanceSeed)
 
     // The cancellation already committed its ledger event and then died before
     // persisting the projection, so the document still reads
@@ -490,6 +514,7 @@ describe('updatePrnStatus concurrency', () => {
         }
       })
     ])
+    await laggingStores.settled()
 
     await expect(
       updatePrnStatus({
@@ -506,7 +531,8 @@ describe('updatePrnStatus concurrency', () => {
       })
     ).rejects.toBeInstanceOf(StatusConflictError)
 
-    const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+    await laggingStores.settled()
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     expect(latest?.number).toBe(2)
     expect(latest?.closingBalance).toEqual({
       amount: ISSUED_AMOUNT + TONNAGE,
@@ -518,8 +544,8 @@ describe('updatePrnStatus concurrency', () => {
     const { laggingStores, prnRepository } =
       prnRepositoryHolding(buildIssuableSeed())
 
-    const seeded = createInMemoryLedgerRepository()()
-    await seedClosingBalance(seeded, buildBalanceSeed())
+    const seeded = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(seeded, laggingStores, buildBalanceSeed())
 
     const { ledgerRepository, organisationReadRepository } =
       withAccreditationSuspendedDuringFold(seeded)
@@ -542,19 +568,20 @@ describe('updatePrnStatus concurrency', () => {
     await laggingStores.settled()
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_AUTHORISATION)
-    expect(await ledgerRepository.findLatestInLedger(LEDGER)).toMatchObject({
+    expect(
+      (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
+    ).toMatchObject({
       number: 1
     })
   })
 
   it('commits a cancellation the stream permits but the unprojected document does not', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
+    const { laggingStores, prnRepository } = prnRepositoryHolding(
       buildAwaitingAcceptanceSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    )
 
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, {
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(ledgerRepository, laggingStores, {
       amount: ISSUED_AMOUNT,
       availableAmount: RINGFENCED_AVAILABLE
     })
@@ -577,6 +604,7 @@ describe('updatePrnStatus concurrency', () => {
         }
       })
     ])
+    await laggingStores.settled()
 
     const cancelled = await updatePrnStatus({
       prnRepository,
@@ -596,7 +624,8 @@ describe('updatePrnStatus concurrency', () => {
     // over by the cancellation that followed it.
     expect(cancelled.status.rejected).toBeDefined()
 
-    const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+    await laggingStores.settled()
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     expect(latest?.number).toBe(3)
     expect(latest?.closingBalance).toEqual({
       amount: ISSUED_AMOUNT + TONNAGE,
@@ -605,13 +634,12 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('rules on the transition against the head the command folded, not an earlier one', async () => {
-    const prnFactory = createInMemoryPackagingRecyclingNotesRepository([
+    const { laggingStores, prnRepository } = prnRepositoryHolding(
       buildAwaitingAcceptanceSeed()
-    ])
-    const prnRepository = prnFactory(noopLogger())
+    )
 
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, {
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(ledgerRepository, laggingStores, {
       amount: ISSUED_AMOUNT,
       availableAmount: RINGFENCED_AVAILABLE
     })
@@ -622,6 +650,7 @@ describe('updatePrnStatus concurrency', () => {
     // ordering the write depends on rather than one the caller can arrange.
     const racingLedger = withCompetingWriteDuringFold(
       ledgerRepository,
+      laggingStores,
       buildPrnAcceptedEvent({
         ...LEDGER,
         number: 2,
@@ -653,7 +682,8 @@ describe('updatePrnStatus concurrency', () => {
     ).rejects.toBeInstanceOf(StatusConflictError)
 
     // A second acceptance would have taken slot 3 with every guard satisfied.
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    await laggingStores.settled()
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all[1].kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)
   })
@@ -662,8 +692,8 @@ describe('updatePrnStatus concurrency', () => {
     const { laggingStores, prnRepository } =
       prnRepositoryHolding(buildDraftSeed())
 
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, {
+    const ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(ledgerRepository, laggingStores, {
       amount: STARTING_TOTAL,
       availableAmount: STARTING_TOTAL
     })
@@ -686,6 +716,7 @@ describe('updatePrnStatus concurrency', () => {
         }
       })
     ])
+    await laggingStores.settled()
 
     await expect(
       updatePrnStatus({
@@ -708,10 +739,11 @@ describe('updatePrnStatus concurrency', () => {
   })
 
   it('states the note number on the issuing event to a read landing as it commits', async () => {
-    const { prnRepository } = prnRepositoryHolding(buildIssuableSeed())
+    const { laggingStores, prnRepository } =
+      prnRepositoryHolding(buildIssuableSeed())
 
-    const committedLedger = createInMemoryLedgerRepository()()
-    await seedClosingBalance(committedLedger, buildBalanceSeed())
+    const committedLedger = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(committedLedger, laggingStores, buildBalanceSeed())
 
     /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
     const reads = []
@@ -724,6 +756,7 @@ describe('updatePrnStatus concurrency', () => {
       ) => {
         const appended = await committedLedger.appendEvents(events)
         storedNumbers.push((await prnRepository.findById(PRN_ID))?.prnNumber)
+        await laggingStores.settled()
         reads.push(await readLedger(committedLedger, prnRepository, LEDGER))
         return appended
       }
@@ -761,8 +794,9 @@ describe('updatePrnStatus concurrency', () => {
       noopLogger()
     )
 
-    const committedLedger = createInMemoryLedgerRepository()()
-    await seedClosingBalance(committedLedger, buildBalanceSeed())
+    const laggingStores = createLaggingStores()
+    const committedLedger = createInMemoryLedgerRepository([], laggingStores)()
+    await seedClosingBalance(committedLedger, laggingStores, buildBalanceSeed())
     await committedLedger.appendEvents([
       buildPrnCreatedEvent({
         ...LEDGER,
@@ -770,6 +804,7 @@ describe('updatePrnStatus concurrency', () => {
         payload: { prnId: PRN_ID, amount: TONNAGE }
       })
     ])
+    await laggingStores.settled()
 
     /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
     const reads = []
@@ -779,6 +814,7 @@ describe('updatePrnStatus concurrency', () => {
         /** @type {Parameters<typeof committedLedger.appendEvents>[0]} */ events
       ) => {
         const appended = await committedLedger.appendEvents(events)
+        await laggingStores.settled()
         reads.push(await readLedger(committedLedger, noNotes, LEDGER))
         return appended
       }
@@ -814,8 +850,15 @@ describe('updatePrnStatus concurrency', () => {
       buildSecondIssuableSeed()
     )
 
-    const ledgerRepository = createInMemoryLedgerRepository()()
-    await seedClosingBalance(ledgerRepository, buildBalanceSeed())
+    const ledgerRepository = createInMemoryLedgerRepository(
+      [],
+      prns.laggingStores
+    )()
+    await seedClosingBalance(
+      ledgerRepository,
+      prns.laggingStores,
+      buildBalanceSeed()
+    )
     const organisationReadRepository = buildOrganisationReadRepository()
 
     const issue = (/** @type {string} */ id) =>
@@ -842,12 +885,17 @@ describe('updatePrnStatus concurrency', () => {
   }
 
   /**
+   * The issue events the ledger stored.
+   *
    * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+   * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
    */
-  const issueEventsOn = async (ledgerRepository) =>
-    (await ledgerRepository.findAllInLedger(LEDGER)).filter(
+  const issueEventsOn = async (ledgerRepository, laggingStores) => {
+    await laggingStores.settled()
+    return (await ledgerRepository.findAllInLedger(LEDGER)).value.filter(
       (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
     )
+  }
 
   it('lets only one of two notes issuing at once onto the ledger', async () => {
     const {
@@ -868,7 +916,7 @@ describe('updatePrnStatus concurrency', () => {
       PRN_STATUS.AWAITING_ACCEPTANCE
     )
 
-    expect(await issueEventsOn(ledgerRepository)).toHaveLength(1)
+    expect(await issueEventsOn(ledgerRepository, laggingStores)).toHaveLength(1)
 
     // Both notes took a number before reaching the ledger.
     await laggingStores.settled()
@@ -891,7 +939,7 @@ describe('updatePrnStatus concurrency', () => {
     expect(reissued.status.currentStatus).toBe(PRN_STATUS.AWAITING_ACCEPTANCE)
     expect(reissued.prnNumber).toBe(kept)
 
-    const afterRetry = await issueEventsOn(ledgerRepository)
+    const afterRetry = await issueEventsOn(ledgerRepository, laggingStores)
     expect(afterRetry).toHaveLength(2)
     expect(afterRetry.at(-1)?.payload).toEqual(
       expect.objectContaining({ prnId: refusedId, prnNumber: kept })
@@ -905,7 +953,7 @@ describe('updatePrnStatus concurrency', () => {
     await expect(issue(refusedId)).rejects.toMatchObject({
       data: { kind: PRN_VERSION_CONFLICT }
     })
-    expect(await issueEventsOn(ledgerRepository)).toHaveLength(1)
+    expect(await issueEventsOn(ledgerRepository, laggingStores)).toHaveLength(1)
 
     await laggingStores.settled()
     const kept = (await prnRepository.findById(refusedId))?.prnNumber
@@ -915,9 +963,9 @@ describe('updatePrnStatus concurrency', () => {
     const reissued = await issue(refusedId)
 
     expect(reissued.prnNumber).toBe(kept)
-    expect((await issueEventsOn(ledgerRepository)).at(-1)?.payload).toEqual(
-      expect.objectContaining({ prnId: refusedId, prnNumber: kept })
-    )
+    expect(
+      (await issueEventsOn(ledgerRepository, laggingStores)).at(-1)?.payload
+    ).toEqual(expect.objectContaining({ prnId: refusedId, prnNumber: kept }))
   })
 
   it.each([
@@ -969,9 +1017,13 @@ describe('updatePrnStatus concurrency', () => {
         seed()
       ])(noopLogger())
 
-      const ledgerRepository = createInMemoryLedgerRepository()()
+      const laggingStores = createLaggingStores()
+      const ledgerRepository = createInMemoryLedgerRepository(
+        [],
+        laggingStores
+      )()
       const balance = buildBalanceSeed()
-      await seedClosingBalance(ledgerRepository, balance)
+      await seedClosingBalance(ledgerRepository, laggingStores, balance)
 
       // The first request's event is on the ledger and its note write is not.
       await ledgerRepository.appendEvents([
@@ -983,6 +1035,7 @@ describe('updatePrnStatus concurrency', () => {
           closingBalance: balance
         })
       ])
+      await laggingStores.settled()
 
       await expect(
         updatePrnStatus({
@@ -999,7 +1052,10 @@ describe('updatePrnStatus concurrency', () => {
         })
       ).rejects.toBeInstanceOf(StatusConflictError)
 
-      expect(await ledgerRepository.findAllInLedger(LEDGER)).toHaveLength(2)
+      await laggingStores.settled()
+      expect(
+        (await ledgerRepository.findAllInLedger(LEDGER)).value
+      ).toHaveLength(2)
     }
   )
 
@@ -1041,8 +1097,12 @@ describe('updatePrnStatus concurrency', () => {
         decemberAmount: 300,
         decemberAvailableAmount: 300
       }
-      const ledgerRepository = createInMemoryLedgerRepository()()
-      await seedClosingBalance(ledgerRepository, opening)
+      const laggingStores = createLaggingStores()
+      const ledgerRepository = createInMemoryLedgerRepository(
+        [],
+        laggingStores
+      )()
+      await seedClosingBalance(ledgerRepository, laggingStores, opening)
       await ledgerRepository.appendEvents([
         buildPrnCreatedEvent({
           ...LEDGER,
@@ -1057,6 +1117,7 @@ describe('updatePrnStatus concurrency', () => {
           }
         })
       ])
+      await laggingStores.settled()
 
       await updatePrnStatus({
         prnRepository,
@@ -1071,7 +1132,9 @@ describe('updatePrnStatus concurrency', () => {
         user: { id: 'user-789', name: 'Test User' }
       })
 
-      const latest = await ledgerRepository.findLatestInLedger(LEDGER)
+      await laggingStores.settled()
+      const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value
+        ?.latest
       expect(latest?.closingBalance).toEqual(closingBalance)
     }
   )

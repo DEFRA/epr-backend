@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
 
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { createInMemoryLedgerRepository } from '../repository/ledger-inmemory.js'
 import { LEDGER_EVENT_KIND } from '../repository/ledger-schema.js'
 import {
   buildLedgerEvent,
-  buildLedgerId
+  buildLedgerId,
+  seedLedgerEvents
 } from '../repository/ledger-test-helpers.js'
 import { currentWasteBalance } from './current-waste-balance.js'
 
@@ -26,6 +28,18 @@ const prnCreatedEvent = (number, amount, closingBalance) =>
     closingBalance
   })
 
+/**
+ * A ledger holding the given events, all of them readable.
+ *
+ * @param {import('../repository/ledger-schema.js').LedgerEventInsert[]} events
+ */
+const ledgerHolding = async (events) => {
+  const laggingStores = createLaggingStores()
+  const repository = createInMemoryLedgerRepository([], laggingStores)()
+  await seedLedgerEvents(repository, laggingStores, events)
+  return repository
+}
+
 describe('currentWasteBalance', () => {
   it('returns null for an empty ledger', async () => {
     const repository = createInMemoryLedgerRepository()()
@@ -34,9 +48,7 @@ describe('currentWasteBalance', () => {
   })
 
   it('resolves balance, head, and credit total from the ledger', async () => {
-    const repository = createInMemoryLedgerRepository()()
-
-    await repository.appendEvents([
+    const repository = await ledgerHolding([
       submissionEvent(1, 1000),
       prnCreatedEvent(2, 300, { amount: 1000, availableAmount: 700 })
     ])
@@ -54,9 +66,7 @@ describe('currentWasteBalance', () => {
   })
 
   it('surfaces the December portion and its credit total when the balance carries one', async () => {
-    const repository = createInMemoryLedgerRepository()()
-
-    await repository.appendEvents([
+    const repository = await ledgerHolding([
       buildLedgerEvent({
         number: 1,
         kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED,
@@ -82,9 +92,7 @@ describe('currentWasteBalance', () => {
   })
 
   it('carries the latest credit total when several submissions precede a PRN', async () => {
-    const repository = createInMemoryLedgerRepository()()
-
-    await repository.appendEvents([
+    const repository = await ledgerHolding([
       submissionEvent(1, 1000),
       submissionEvent(2, 2500)
     ])
@@ -96,9 +104,7 @@ describe('currentWasteBalance', () => {
   })
 
   it('keeps the credit-total base at the latest submission when a PRN follows', async () => {
-    const repository = createInMemoryLedgerRepository()()
-
-    await repository.appendEvents([
+    const repository = await ledgerHolding([
       submissionEvent(1, 1000),
       prnCreatedEvent(2, 300, { amount: 1000, availableAmount: 700 })
     ])
@@ -109,8 +115,7 @@ describe('currentWasteBalance', () => {
   })
 
   it('reports a zero credit total for a ledgerId with no submission event', async () => {
-    const repository = createInMemoryLedgerRepository()()
-    await repository.appendEvents([
+    const repository = await ledgerHolding([
       buildLedgerEvent({
         number: 1,
         kind: LEDGER_EVENT_KIND.PRN_CREATED,
