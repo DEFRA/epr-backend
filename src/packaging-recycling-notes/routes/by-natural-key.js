@@ -33,6 +33,7 @@ import {
   cancelPrnHandler
 } from './admin-cancel.js'
 import { packagingRecyclingNotesDecemberEligibility } from './december-eligibility.js'
+import { prnIssuingWindowGet } from './issuing-window/get.js'
 import { createPrn, packagingRecyclingNotesCreate } from './post.js'
 import {
   packagingRecyclingNotesUpdateStatus,
@@ -533,6 +534,11 @@ export const prnRoutesByNaturalKey = ({ decemberWaste }) => [
       decemberEligibilitySchema
     ),
     `${prnsPath}/december-prn-eligibility`,
+    accreditationParams
+  ),
+  atPrnKeys(
+    prnIssuingWindowGet,
+    `${prnsPath}/issuing-window`,
     accreditationParams
   ),
   atPrnKeys(prnGet, prnPath, prnParams),
