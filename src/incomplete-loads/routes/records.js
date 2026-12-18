@@ -19,9 +19,10 @@ import {
 } from '#routes/organisations/natural-keys.js'
 import {
   incompleteLoadsCsv,
+  incompleteLoadsOf,
   incompleteLoadsTableOf
 } from '../application/records.js'
-import { incompleteLoadsStatusOf } from '../application/status.js'
+import { incompleteLoadsStreamOf } from '../application/status.js'
 import { INCOMPLETE_LOADS_STATUS } from '../index.js'
 import { recordsPath, refuseInvalidRequest } from './resource.js'
 
@@ -67,6 +68,13 @@ const REFUSALS = Object.freeze({
   }
 })
 
+/**
+ * @template T
+ * @param {T[]} items
+ * @returns {items is [T, ...T[]]}
+ */
+const isNonEmpty = (items) => items.length > 0
+
 /** @param {boolean} accredited */
 const recordsAt = (accredited) => ({
   method: 'GET',
@@ -107,16 +115,23 @@ const recordsAt = (accredited) => ({
   handler: async (request, h) => {
     const { registration } =
       await findOrganisationAndRegistrationReadModels(request)
-    const standing = await incompleteLoadsStatusOf(request, {
+    const resolved = await incompleteLoadsStreamOf(request, {
       ...request.params,
       accredited,
       registration
     })
-    if (standing.status !== INCOMPLETE_LOADS_STATUS.AVAILABLE) {
-      throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[standing.status]])
+    if ('status' in resolved) {
+      throw jsonApiFailure(StatusCodes.NOT_FOUND, [REFUSALS[resolved.status]])
     }
-    const { ledgerId, summaryLog } = standing
-    const table = await incompleteLoadsTableOf(request, standing)
+    const { stream } = resolved
+    const loads = await incompleteLoadsOf(request, stream)
+    if (!isNonEmpty(loads)) {
+      throw jsonApiFailure(StatusCodes.NOT_FOUND, [
+        REFUSALS[INCOMPLETE_LOADS_STATUS.NO_INCOMPLETE_LOADS]
+      ])
+    }
+    const { ledgerId, summaryLog } = stream
+    const table = await incompleteLoadsTableOf(request, { ...stream, loads })
 
     request.logger.info({
       message: `Incomplete loads downloaded: organisationNumber=${ledgerId.organisationNumber}, registrationNumber=${ledgerId.registrationNumber}, accreditationNumber=${ledgerId.accreditationNumber ?? 'none'}, year=${ledgerId.year}, summaryLogId=${summaryLog.summaryLogId}`,

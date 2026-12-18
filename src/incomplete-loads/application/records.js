@@ -11,7 +11,7 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
- * @import { SummaryLogRowStatesRepository, WasteRecordState } from '#waste-records/repository/port.js'
+ * @import { RowData, SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { SubmittedSummaryLog } from './status.js'
  */
 
@@ -80,26 +80,77 @@ const linkingRowIdsOf = async (repositories, ledgerId) => {
 }
 
 /**
- * The loads of the stream's latest submitted log that the next year's linking
- * table can still link to, by the rule that refuses a link to a complete row.
+ * The loads of the stream's latest submitted log, with the given fields.
+ *
+ * @param {Pick<RecordsRepositories, 'summaryLogRowStatesRepository'>} repositories
+ * @param {IncompleteLoadsStream} stream
+ * @param {readonly string[]} dataFields
+ */
+const loadsOf = (
+  { summaryLogRowStatesRepository },
+  { ledgerId, summaryLog, linking },
+  dataFields
+) =>
+  summaryLogRowStatesRepository.streamRowDataInSummaryLog(
+    ledgerId,
+    summaryLog.summaryLogId,
+    { wasteRecordType: linking.previousYearTable.wasteRecordType, dataFields }
+  )
+
+/**
+ * Whether the next year's linking table can still link to a load, by the rule
+ * that refuses a link to a complete row.
+ *
+ * @param {IncompleteLoadsStream} stream
+ * @returns {(load: RowData) => boolean}
+ */
+const isIncompleteIn =
+  ({ ledgerId, linking }) =>
+  ({ data }) =>
+    linking.completeConditionsMetBy(data, ledgerId.year).length === 0
+
+/**
+ * Whether any load of the stream's latest submitted log is incomplete.
  *
  * @param {Pick<RecordsRepositories, 'summaryLogRowStatesRepository'>} repositories
  * @param {IncompleteLoadsStream} stream
  */
-export const incompleteLoadsOf = async (
-  { summaryLogRowStatesRepository },
-  { ledgerId, summaryLog, linking }
-) => {
-  const rows =
-    await summaryLogRowStatesRepository.findWasteRecordStatesForSummaryLog(
-      ledgerId,
-      summaryLog.summaryLogId
-    )
-  return rows.filter(
-    (row) =>
-      row.wasteRecordType === linking.previousYearTable.wasteRecordType &&
-      linking.completeConditionsMetBy(row.data, ledgerId.year).length === 0
-  )
+export const hasIncompleteLoad = async (repositories, stream) => {
+  const isIncomplete = isIncompleteIn(stream)
+  for await (const load of loadsOf(
+    repositories,
+    stream,
+    stream.linking.completeConditionFields
+  )) {
+    if (isIncomplete(load)) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * The incomplete loads of the stream's latest submitted log, with their
+ * identifying columns.
+ *
+ * @param {Pick<RecordsRepositories, 'summaryLogRowStatesRepository'>} repositories
+ * @param {IncompleteLoadsStream} stream
+ */
+export const incompleteLoadsOf = async (repositories, stream) => {
+  const { completeConditionFields, previousYearTable } = stream.linking
+  const isIncomplete = isIncompleteIn(stream)
+  const dataFields = new Set([
+    ...completeConditionFields,
+    ...previousYearTable.identifyingColumns.map(({ field }) => field)
+  ])
+  /** @type {RowData[]} */
+  const incomplete = []
+  for await (const load of loadsOf(repositories, stream, [...dataFields])) {
+    if (isIncomplete(load)) {
+      incomplete.push(load)
+    }
+  }
+  return incomplete
 }
 
 /**
@@ -109,7 +160,7 @@ export const incompleteLoadsOf = async (
  *
  * @param {RecordsRepositories} repositories
  * @param {IncompleteLoadsStream & {
- *   loads: [WasteRecordState, ...WasteRecordState[]]
+ *   loads: [RowData, ...RowData[]]
  * }} stream
  * @returns {Promise<IncompleteLoadsTable>}
  */

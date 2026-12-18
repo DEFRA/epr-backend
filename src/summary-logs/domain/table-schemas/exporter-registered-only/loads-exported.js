@@ -167,6 +167,11 @@ export const LOADS_EXPORTED_2027 = {
     previousYearTable: LOADS_EXPORTED,
     prefilledOnLinkedRow: {},
     completeConditionsMetBy,
+    completeConditionFields: [
+      FIELDS.WAS_THE_WASTE_REFUSED,
+      FIELDS.WAS_THE_WASTE_STOPPED,
+      FIELDS.DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED
+    ],
     requiredOnPreviousYearRow: [
       {
         whenAnyOf: EXPORT_DETAIL_COLUMNS,

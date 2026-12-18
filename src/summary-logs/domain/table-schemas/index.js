@@ -28,6 +28,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {{ tonnageField: string, dateField: string }} [exported] - The tonnage exported and date of export, on a table whose linked row may supply them; a previous year's row with a tonnage but no date may have been exported in the later year
  * @property {{ dateField: string, refusedField: string }} [receivedOverseas] - The overseas site's received date and refused answer, on a table that records them; a load the previous year's row has as refused cannot be received on a linked row
  * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly CompleteConditionMet[]} completeConditionsMetBy - The complete conditions the previous year's row meets, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
+ * @property {readonly string[]} completeConditionFields - Every column `completeConditionsMetBy` reads, so a caller can read only those
  * @property {readonly RequiredOnPreviousYearRow[]} requiredOnPreviousYearRow - The columns the previous year's row should have by now; no row can link to it while one is blank, until the correction deadline passes
  * @property {readonly string[]} belongsOnPreviousYearRow - Columns reported in the previous year, so a linked row cannot give one the previous year's row left blank until that year's correction deadline passes
  */

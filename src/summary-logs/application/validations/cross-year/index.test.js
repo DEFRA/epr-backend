@@ -85,6 +85,11 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
         ]
       : [])
   ],
+  completeConditionFields: [
+    'DATE_RECEIVED_BY_OSR',
+    'DATE_REPATRIATED',
+    'WAS_THE_WASTE_STOPPED'
+  ],
   requiredOnPreviousYearRow: [{ require: ['NET_WEIGHT'] }],
   belongsOnPreviousYearRow: []
 }

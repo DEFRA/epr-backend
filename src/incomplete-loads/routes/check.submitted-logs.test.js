@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { toYear } from '#common/helpers/dates/year.js'
 import {
   accredited2026Log,
+  accredited2026LogOf,
   allowFutureDates,
   createRegisteredOnlyMeta,
   createRegisteredOnlyReceivedRow,
@@ -19,6 +20,7 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
   COMPLETE_ACCREDITED_2026_LOAD,
   COMPLETE_REGISTERED_ONLY_2026_LOAD,
+  EXPORTED_IN_DECEMBER_2026,
   setupAccreditedInBothYears
 } from './records-test-helpers.js'
 import { setTheClockBeforeThe2026AccreditedDeadline } from '#summary-logs/routes/clock-test-helpers.js'
@@ -68,6 +70,22 @@ describe('GET the incomplete loads check of a submitted 2026 log', () => {
         status: 'available',
         records: `/organisations/${env.organisationNumber}/registrations/${env.registrationNumber}/accreditations/2026/incomplete-loads/records.csv`
       })
+    })
+
+    it('is available when one load among complete ones is incomplete', async () => {
+      const env = await setupAccreditedInBothYears()
+      await submitted(
+        env,
+        PREVIOUS_YEAR,
+        'log-2026',
+        accredited2026LogOf([
+          { rowId: 1500, ...COMPLETE_ACCREDITED_2026_LOAD },
+          { rowId: 1501, ...EXPORTED_IN_DECEMBER_2026 },
+          { rowId: 1502, ...COMPLETE_ACCREDITED_2026_LOAD }
+        ])
+      )
+
+      expect((await check2026(env)).status).toBe('available')
     })
 
     it('has no incomplete loads, with no records link, when every load is complete', async () => {
