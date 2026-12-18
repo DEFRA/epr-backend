@@ -215,7 +215,7 @@ describe('external PRN transition read-side fold', () => {
     expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
     await server.laggingStores.settled()
 
-    const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     expect(latest.kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)
     expect(latest.createdBy).toEqual({
       id: externalApiClientId,

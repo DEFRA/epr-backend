@@ -1,7 +1,6 @@
 /** @import { LedgerContractContext } from '../ledger-test-helpers.js' */
 import { describe, beforeEach, expect } from 'vitest'
 
-import { errorCodes } from '#common/enums/error-codes.js'
 import { anotherOrganisationNumber } from '#waste-records/test-support.js'
 
 import {
@@ -36,11 +35,14 @@ export const testFindLedgerHeadBehaviour = (it) => {
       }
     )
 
-    it('returns null when the ledger is empty', async () => {
-      expect(await repository.findLedgerHead(LEDGER)).toBeNull()
+    it('returns no head at version 0 when the ledger is empty', async () => {
+      expect(await repository.findLedgerHead(LEDGER)).toEqual({
+        version: 0,
+        value: null
+      })
     })
 
-    it('returns the latest event, its number as the version, and the latest submission before it', async () => {
+    it("returns the latest event and the latest submission before it, at the latest event's number", async () => {
       const [, latestSubmission, , latest] = await seedLedgerEvents(
         repository,
         laggingStores,
@@ -54,8 +56,10 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 4,
-        latest,
-        latestSubmission
+        value: {
+          latest,
+          latestSubmission
+        }
       })
     })
 
@@ -73,8 +77,10 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 4,
-        latest,
-        latestSubmission
+        value: {
+          latest,
+          latestSubmission
+        }
       })
     })
 
@@ -86,8 +92,10 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 2,
-        latest,
-        latestSubmission: latest
+        value: {
+          latest,
+          latestSubmission: latest
+        }
       })
     })
 
@@ -98,8 +106,10 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(LEDGER)).toEqual({
         version: 1,
-        latest,
-        latestSubmission: null
+        value: {
+          latest,
+          latestSubmission: null
+        }
       })
     })
 
@@ -118,8 +128,10 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(otherLedger)).toEqual({
         version: 1,
-        latest,
-        latestSubmission: null
+        value: {
+          latest,
+          latestSubmission: null
+        }
       })
     })
 
@@ -153,13 +165,17 @@ export const testFindLedgerHeadBehaviour = (it) => {
 
       expect(await repository.findLedgerHead(registeredOnly)).toEqual({
         version: 1,
-        latest: registeredOnlySubmission,
-        latestSubmission: registeredOnlySubmission
+        value: {
+          latest: registeredOnlySubmission,
+          latestSubmission: registeredOnlySubmission
+        }
       })
       expect(await repository.findLedgerHead(accredited)).toEqual({
         version: 2,
-        latest: accreditedLatest,
-        latestSubmission: accreditedSubmission
+        value: {
+          latest: accreditedLatest,
+          latestSubmission: accreditedSubmission
+        }
       })
     })
 
@@ -173,7 +189,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
           ...LEDGER,
           organisationNumber: anotherOrganisationNumber()
         })
-      ).toBeNull()
+      ).toEqual({ version: 0, value: null })
     })
 
     it('round-trips high-precision amounts exactly', async () => {
@@ -187,7 +203,7 @@ export const testFindLedgerHeadBehaviour = (it) => {
         })
       ])
 
-      const head = await repository.findLedgerHead(LEDGER)
+      const { value: head } = await repository.findLedgerHead(LEDGER)
 
       expect(head?.latest.closingBalance).toEqual({
         amount: 200.005,
@@ -195,31 +211,6 @@ export const testFindLedgerHeadBehaviour = (it) => {
       })
       expect(head?.latestSubmission?.payload).toMatchObject({
         creditTotal: 200.005
-      })
-    })
-
-    describe('with a minimum version', () => {
-      it('throws a consistency timeout when the ledger does not reach the minimum', async () => {
-        await repository.appendEvents([
-          buildSubmissionEvent('log-1', { ...LEDGER, number: 1 })
-        ])
-
-        await expect(
-          repository.findLedgerHead(LEDGER, 2)
-        ).rejects.toMatchObject({
-          isBoom: true,
-          code: errorCodes.consistencyTimeout,
-          output: { statusCode: 500 }
-        })
-      })
-
-      it('throws a consistency timeout when the ledger is empty', async () => {
-        await expect(
-          repository.findLedgerHead(LEDGER, 1)
-        ).rejects.toMatchObject({
-          isBoom: true,
-          code: errorCodes.consistencyTimeout
-        })
       })
     })
   })

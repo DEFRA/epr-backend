@@ -27,14 +27,14 @@ export const testFindAllInLedgerBehaviour = (it) => {
       }
     )
 
-    it('returns an empty array when no events exist for the ledger', async () => {
+    it('returns no events at version 0 when the ledger is empty', async () => {
       const result = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-empty',
           accreditationNumber: 'ACC-empty'
         })
       )
-      expect(result).toEqual([])
+      expect(result).toEqual({ version: 0, value: [] })
     })
 
     it('returns all events ordered by number ascending', async () => {
@@ -63,7 +63,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-all',
           accreditationNumber: 'ACC-all'
@@ -92,7 +92,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-a',
           accreditationNumber: 'ACC-a'
@@ -113,7 +113,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-registered-only',
           accreditationNumber: null
@@ -133,7 +133,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           registrationNumber: 'REG-both',
           accreditationNumber: null
@@ -152,7 +152,7 @@ export const testFindAllInLedgerBehaviour = (it) => {
         })
       ])
 
-      const result = await repository.findAllInLedger(
+      const { value: result } = await repository.findAllInLedger(
         buildLedgerId({
           organisationNumber: anotherOrganisationNumber(),
           registrationNumber: 'REG-owned',

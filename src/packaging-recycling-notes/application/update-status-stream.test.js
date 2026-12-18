@@ -271,7 +271,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     })
 
     await laggingStores.settled()
-    const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     const reread = await packagingRecyclingNotesRepository.findById(PRN_ID)
 
     // Acceptance moves no pool, so it loads no accreditation and writes none -
@@ -373,7 +373,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     ).rejects.toThrow('doc write failed')
 
     await laggingStores.settled()
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
   })
@@ -411,7 +411,8 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
 
     const { prnNumber } = persistProjection.mock.calls[1][0].projection
     await laggingStores.settled()
-    const issueEvent = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const issueEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(issueEvent?.payload).toEqual({
       prnId: PRN_ID,
       amount: TONNAGE,
@@ -447,7 +448,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
 
     // Numbering runs first, so exhausting every suffix announces no issuance.
     await laggingStores.settled()
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(1)
     expect(all.at(-1)?.number).toBe(SEED_NUMBER)
   })
@@ -521,7 +522,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     ).rejects.toThrow('doc write failed')
 
     await laggingStores.settled()
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(1)
     expect(all.at(-1)?.number).toBe(SEED_NUMBER)
   })
@@ -552,7 +553,7 @@ describe('updatePrnStatus on the ledger (event-first) path', () => {
     ).rejects.toThrow('doc write failed')
 
     await laggingStores.settled()
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
     expect(persistProjection.mock.calls[0]?.[0].projection.prnNumber).toEqual(

@@ -11,7 +11,8 @@
  * @returns {Promise<{ summaryLogId: SummaryLogFileId, submittedAt: Date, number: number } | null>}
  */
 export const latestSubmittedSummaryLog = async (ledgerRepository, ledgerId) => {
-  const latest = await ledgerRepository.findLatestSubmission(ledgerId)
+  const { value: latest } =
+    await ledgerRepository.findLatestSubmission(ledgerId)
 
   if (!latest) {
     return null

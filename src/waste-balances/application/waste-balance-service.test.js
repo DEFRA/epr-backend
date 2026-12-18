@@ -133,7 +133,7 @@ describe('createWasteBalanceService', () => {
       expect(rejected[0].reason).toBeInstanceOf(LedgerSlotConflictError)
 
       await laggingStores.settled()
-      const all = await ledgerRepository.findAllInLedger(ledgerId)
+      const { value: all } = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })
   })
@@ -156,7 +156,7 @@ describe('createWasteBalanceService', () => {
 
     const closingBalance = async () => {
       await laggingStores.settled()
-      return (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      return (await ledgerRepository.findLedgerHead(ledgerId)).value?.latest
         .closingBalance
     }
 
@@ -295,7 +295,7 @@ describe('createWasteBalanceService', () => {
         status: PRN_COMMAND_STATUS.REJECTED,
         reason: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE
       })
-      const all = await ledgerRepository.findAllInLedger(ledgerId)
+      const { value: all } = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })
 
@@ -308,7 +308,9 @@ describe('createWasteBalanceService', () => {
       )
 
       expect(balance).toBeNull()
-      expect(await ledgerRepository.findAllInLedger(ledgerId)).toHaveLength(0)
+      expect(
+        (await ledgerRepository.findAllInLedger(ledgerId)).value
+      ).toHaveLength(0)
     })
 
     it('issuePrn commits a prn-issued event deducting the total balance', async () => {
@@ -443,7 +445,7 @@ describe('createWasteBalanceService', () => {
 
       await service.readBalanceForUpdate(ledgerId, createdBy)
 
-      const all = await ledgerRepository.findAllInLedger(ledgerId)
+      const { value: all } = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })
 
@@ -468,7 +470,9 @@ describe('createWasteBalanceService', () => {
         output: { statusCode: 500 }
       })
       await laggingStores.settled()
-      expect(await ledgerRepository.findAllInLedger(ledgerId)).toHaveLength(2)
+      expect(
+        (await ledgerRepository.findAllInLedger(ledgerId)).value
+      ).toHaveLength(2)
     })
 
     it('commits at the head it folded at, so a competitor that lands first wins the slot', async () => {

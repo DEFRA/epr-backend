@@ -340,7 +340,8 @@ describe('updatePrnStatus', () => {
 
       await repositories.laggingStores.settled()
       expect(
-        (await repositories.ledgerRepository.findLedgerHead(LEDGER))?.latest
+        (await repositories.ledgerRepository.findLedgerHead(LEDGER)).value
+          ?.latest
       ).toMatchObject({
         organisationNumber: TEST_ORGANISATION_NUMBER,
         registrationNumber: TEST_REGISTRATION.registrationNumber,
@@ -547,7 +548,7 @@ describe('updatePrnStatus', () => {
 
       const issueEvent = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER)
-      )?.latest
+      ).value?.latest
       expect(issueEvent?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(issueEvent?.payload).toEqual(
         expect.objectContaining({ prnNumber: reread?.prnNumber })
@@ -1056,7 +1057,7 @@ describe('updatePrnStatus', () => {
 
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
       expect(latest?.payload).toMatchObject({
         prnId: PRN_ID,
@@ -1203,7 +1204,7 @@ describe('updatePrnStatus', () => {
       // the event states general explicitly.
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
     })
   })
@@ -1584,7 +1585,7 @@ describe('updatePrnStatus', () => {
       )
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED)
     })
   })
@@ -1661,7 +1662,7 @@ describe('updatePrnStatus', () => {
 
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).toMatchObject({ pool: POOL.DECEMBER })
     })
@@ -1796,7 +1797,7 @@ describe('updatePrnStatus', () => {
 
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
     })
@@ -1901,7 +1902,7 @@ describe('updatePrnStatus', () => {
 
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).not.toHaveProperty('pool')
     })
@@ -1964,7 +1965,7 @@ describe('updatePrnStatus', () => {
       await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
       expect(findOrganisation).not.toHaveBeenCalled()
@@ -2005,7 +2006,7 @@ describe('updatePrnStatus', () => {
       await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
       expect(latest?.payload).not.toHaveProperty('pool')
     })
@@ -2050,7 +2051,7 @@ describe('updatePrnStatus', () => {
       await repositories.laggingStores.settled()
       const latest = (
         await repositories.ledgerRepository.findLedgerHead(LEDGER_ID)
-      )?.latest
+      ).value?.latest
       expect(latest?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED)
       expect(latest?.payload).toMatchObject({ pool: POOL.GENERAL })
       expect(findOrganisation).not.toHaveBeenCalled()

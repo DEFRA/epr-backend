@@ -608,7 +608,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
 
         await laggingStores.settled()
-        const events = await ledgerRepository.findAllInLedger(LEDGER)
+        const { value: events } = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events.at(-1)?.kind).toBe(LEDGER_EVENT_KIND.PRN_CREATED)
         expect(events.at(-1)?.createdBy).toEqual(
           expect.objectContaining({ id: userId, name: userName })
@@ -633,7 +633,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         })
 
         await laggingStores.settled()
-        const events = await ledgerRepository.findAllInLedger(LEDGER)
+        const { value: events } = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events.at(-1)?.createdBy).toEqual(
           expect.objectContaining({ id: 'unknown', name: 'unknown' })
         )
@@ -1036,7 +1036,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
         expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
         await laggingStores.settled()
-        const events = await ledgerRepository.findAllInLedger(LEDGER)
+        const { value: events } = await ledgerRepository.findAllInLedger(LEDGER)
         expect(events).toHaveLength(1)
         expect(events[0]?.kind).toBe(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED)
       })
@@ -1071,7 +1071,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         }
       }
 
-      const ledgerEvents = () => ledgerRepository.findAllInLedger(LEDGER)
+      const ledgerEvents = async () =>
+        (await ledgerRepository.findAllInLedger(LEDGER)).value
 
       it('refuses a draft to draft self-transition', async () => {
         const { statusCode, body } = await transitionTo(PRN_STATUS.DRAFT)

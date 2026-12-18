@@ -791,7 +791,7 @@ describe('PRN routes by natural key', () => {
           ...ownNumbers,
           year: toYear(2026)
         })
-      )?.latest
+      ).value?.latest
       expect(latest).toMatchObject({
         kind: 'prn-created',
         payload: { prnId: draft.id },

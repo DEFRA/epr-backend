@@ -44,9 +44,9 @@ export const testNumbersBehaviour = (it) => {
       ])
 
       expect(event).toMatchObject(NUMBERS)
-      expect((await repository.findLedgerHead(NUMBERS))?.latest).toMatchObject(
-        NUMBERS
-      )
+      expect(
+        (await repository.findLedgerHead(NUMBERS)).value?.latest
+      ).toMatchObject(NUMBERS)
     })
 
     it('does not store the ids of the ledger', async () => {
@@ -59,7 +59,7 @@ export const testNumbersBehaviour = (it) => {
         }
       ])
       await laggingStores.settled()
-      const stored = (await repository.findLedgerHead(NUMBERS))?.latest
+      const stored = (await repository.findLedgerHead(NUMBERS)).value?.latest
 
       for (const written of [event, stored]) {
         expect(written).not.toHaveProperty('organisationId')
@@ -74,8 +74,8 @@ export const testNumbersBehaviour = (it) => {
       ])
 
       expect(
-        ((await repository.findLedgerHead(REGISTERED_ONLY_LEDGER_ID))?.latest)
-          .accreditationNumber
+        ((await repository.findLedgerHead(REGISTERED_ONLY_LEDGER_ID)).value
+          ?.latest).accreditationNumber
       ).toBeNull()
     })
 
@@ -89,7 +89,7 @@ export const testNumbersBehaviour = (it) => {
       await expect(repository.appendEvents([withoutNumbers])).rejects.toThrow(
         'Invalid ledger event data: "organisationNumber" is required; "registrationNumber" is required'
       )
-      expect(await repository.findLedgerHead(LEDGER_ID)).toBeNull()
+      expect((await repository.findLedgerHead(LEDGER_ID)).value).toBeNull()
     })
 
     it('refuses an accredited event without its accreditation number', async () => {

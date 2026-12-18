@@ -71,26 +71,28 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       ])
 
       expect(result).toHaveLength(2)
-      expect(result).toContainEqual(
-        expect.objectContaining({
-          ...buildLedgerId({
-            registrationNumber: 'REG-a',
-            accreditationNumber: 'ACC-a'
-          }),
+      expect(result).toContainEqual({
+        ledgerId: buildLedgerId({
+          registrationNumber: 'REG-a',
+          accreditationNumber: 'ACC-a'
+        }),
+        version: 2,
+        value: expect.objectContaining({
           number: 2,
           closingBalance: { amount: 20, availableAmount: 15 }
         })
-      )
-      expect(result).toContainEqual(
-        expect.objectContaining({
-          ...buildLedgerId({
-            registrationNumber: 'REG-b',
-            accreditationNumber: 'ACC-b'
-          }),
+      })
+      expect(result).toContainEqual({
+        ledgerId: buildLedgerId({
+          registrationNumber: 'REG-b',
+          accreditationNumber: 'ACC-b'
+        }),
+        version: 1,
+        value: expect.objectContaining({
           number: 1,
           closingBalance: { amount: 30, availableAmount: 30 }
         })
-      )
+      })
     })
 
     it('leaves out named ledgers with no events', async () => {
@@ -126,7 +128,7 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       ])
 
       expect(result).toHaveLength(1)
-      expect(result[0].accreditationNumber).toBe('ACC-named')
+      expect(result[0].ledgerId.accreditationNumber).toBe('ACC-named')
     })
 
     it('does not read a ledger named under a different organisation', async () => {

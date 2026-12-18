@@ -197,7 +197,8 @@ const registrationTypeFor = ({ wasteProcessingType, reprocessingType }) => {
  * @param {WasteBalanceLedgerId} ledgerId
  */
 const balancesFor = async (ledgerRepository, ledgerId) => {
-  const closingBalance = await ledgerRepository.findClosingBalance(ledgerId)
+  const { value: closingBalance } =
+    await ledgerRepository.findClosingBalance(ledgerId)
 
   if (closingBalance === null) {
     return ZERO_BALANCES

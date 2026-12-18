@@ -34,11 +34,14 @@ export const testFindClosingBalanceBehaviour = (it) => {
       }
     )
 
-    it('returns null when the ledger is empty', async () => {
-      expect(await repository.findClosingBalance(LEDGER)).toBeNull()
+    it('returns nothing at version 0 when the ledger is empty', async () => {
+      expect(await repository.findClosingBalance(LEDGER)).toEqual({
+        version: 0,
+        value: null
+      })
     })
 
-    it('returns the closing balance of the latest event', async () => {
+    it('returns the closing balance of the latest event, at its number', async () => {
       await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({
           ...LEDGER,
@@ -54,8 +57,8 @@ export const testFindClosingBalanceBehaviour = (it) => {
       ])
 
       expect(await repository.findClosingBalance(LEDGER)).toEqual({
-        amount: 100,
-        availableAmount: 60
+        version: 2,
+        value: { amount: 100, availableAmount: 60 }
       })
     })
 
@@ -83,11 +86,13 @@ export const testFindClosingBalanceBehaviour = (it) => {
         })
       ])
 
-      expect(await repository.findClosingBalance(registeredOnly)).toEqual({
+      expect(
+        (await repository.findClosingBalance(registeredOnly)).value
+      ).toEqual({
         amount: 10,
         availableAmount: 10
       })
-      expect(await repository.findClosingBalance(accredited)).toEqual({
+      expect((await repository.findClosingBalance(accredited)).value).toEqual({
         amount: 20,
         availableAmount: 20
       })
@@ -103,7 +108,7 @@ export const testFindClosingBalanceBehaviour = (it) => {
           ...LEDGER,
           organisationNumber: anotherOrganisationNumber()
         })
-      ).toBeNull()
+      ).toEqual({ version: 0, value: null })
     })
 
     it('round-trips high-precision amounts exactly', async () => {
@@ -117,7 +122,7 @@ export const testFindClosingBalanceBehaviour = (it) => {
         })
       ])
 
-      expect(await repository.findClosingBalance(LEDGER)).toEqual({
+      expect((await repository.findClosingBalance(LEDGER)).value).toEqual({
         amount: 200.005,
         availableAmount: 200.005
       })

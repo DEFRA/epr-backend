@@ -188,7 +188,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     expect(stored?.status.accepted?.by).toEqual(rpd)
 
     const latestEvent = (await ledgerRepository.findLedgerHead(PRN_LEDGER_ID))
-      ?.latest
+      .value?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)
     expect(latestEvent.createdBy).toEqual(rpd)
     // Acceptance is balance-neutral: the closing balance matches the opening one.

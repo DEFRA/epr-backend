@@ -1,3 +1,7 @@
+import { describe, expect } from 'vitest'
+
+import { errorCodes } from '#common/enums/error-codes.js'
+
 import { testAppendEventsBehaviour } from './ledger-contract/appendEvents.contract.js'
 import { testFindLedgerHeadBehaviour } from './ledger-contract/findLedgerHead.contract.js'
 import { testFindClosingBalanceBehaviour } from './ledger-contract/findClosingBalance.contract.js'
@@ -23,6 +27,51 @@ const VERSIONED_LEDGER = buildLedgerId({
   accreditationNumber: 'ACC-versioned'
 })
 
+/** @typedef {import('./ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository */
+/** @typedef {import('./ledger-port.js').LedgerEvent} LedgerEvent */
+
+/**
+ * Each read of one ledger, given the versioned ledger, and its answer once a
+ * submission and then a note's creation have been written to it.
+ *
+ * @type {Record<string, {
+ *   readAt: (repository: WasteBalanceLedgerRepository, minimumVersion: number) => Promise<{ version: number }>,
+ *   answer: (submission: LedgerEvent, created: LedgerEvent) => unknown
+ * }>}
+ */
+const READS_OF_ONE_LEDGER = {
+  findLedgerHead: {
+    readAt: (repository, minimumVersion) =>
+      repository.findLedgerHead(VERSIONED_LEDGER, { minimumVersion }),
+    answer: (submission, created) => ({
+      latest: created,
+      latestSubmission: submission
+    })
+  },
+  findClosingBalance: {
+    readAt: (repository, minimumVersion) =>
+      repository.findClosingBalance(VERSIONED_LEDGER, { minimumVersion }),
+    answer: (_submission, created) => created.closingBalance
+  },
+  findLatestSubmission: {
+    readAt: (repository, minimumVersion) =>
+      repository.findLatestSubmission(VERSIONED_LEDGER, { minimumVersion }),
+    answer: (submission) => submission
+  },
+  findEventsByPrnIdAfter: {
+    readAt: (repository, minimumVersion) =>
+      repository.findEventsByPrnIdAfter(VERSIONED_LEDGER, 'prn-1', 0, {
+        minimumVersion
+      }),
+    answer: (_submission, created) => [created]
+  },
+  findAllInLedger: {
+    readAt: (repository, minimumVersion) =>
+      repository.findAllInLedger(VERSIONED_LEDGER, { minimumVersion }),
+    answer: (submission, created) => [submission, created]
+  }
+}
+
 export const testLedgerRepositoryContract = (it) => {
   testAppendEventsBehaviour(it)
   testFindLedgerHeadBehaviour(it)
@@ -35,25 +84,49 @@ export const testLedgerRepositoryContract = (it) => {
   testDeleteAllInLedgerBehaviour(it)
   testNumbersBehaviour(it)
   testYearBehaviour(it)
-  testWriteReadableAtItsVersion(
-    it,
-    async (/** @type {LedgerContractContext} */ { ledgerRepository }, use) => {
-      const repository = await ledgerRepository()
-      const [submission, latest] = await repository.appendEvents([
-        buildLedgerEvent({ ...VERSIONED_LEDGER, number: 1 }),
-        buildPrnCreatedEvent({ ...VERSIONED_LEDGER, number: 2 })
-      ])
 
-      const written = {
-        version: latest.number,
-        latest,
-        latestSubmission: submission
-      }
-      await use({
-        written,
-        readAt: (minimumVersion) =>
-          repository.findLedgerHead(VERSIONED_LEDGER, minimumVersion)
+  for (const [read, { readAt, answer }] of Object.entries(
+    READS_OF_ONE_LEDGER
+  )) {
+    describe(`${read}`, () => {
+      it('throws a consistency timeout when the ledger does not reach the minimum version', async (/** @type {LedgerContractContext} */ {
+        ledgerRepository
+      }) => {
+        const repository = await ledgerRepository()
+        await repository.appendEvents([
+          buildLedgerEvent({ ...VERSIONED_LEDGER, number: 1 })
+        ])
+
+        await expect(readAt(repository, 2)).rejects.toMatchObject({
+          isBoom: true,
+          code: errorCodes.consistencyTimeout,
+          output: { statusCode: 500 }
+        })
       })
-    }
-  )
+
+      testWriteReadableAtItsVersion(
+        it,
+        async (
+          /** @type {LedgerContractContext} */ { ledgerRepository },
+          use
+        ) => {
+          const repository = await ledgerRepository()
+          const [submission, created] = await repository.appendEvents([
+            buildLedgerEvent({ ...VERSIONED_LEDGER, number: 1 }),
+            buildPrnCreatedEvent({ ...VERSIONED_LEDGER, number: 2 })
+          ])
+
+          /** @type {import('./ledger-port.js').AtVersion<unknown>} */
+          const written = {
+            version: created.number,
+            value: answer(submission, created)
+          }
+          await use({
+            written,
+            readAt: (minimumVersion) => readAt(repository, minimumVersion)
+          })
+        }
+      )
+    })
+  }
 }

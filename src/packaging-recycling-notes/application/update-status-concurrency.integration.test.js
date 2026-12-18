@@ -214,7 +214,7 @@ describe('PRN status concurrency against real MongoDB', () => {
     })
 
   const cancellationEvents = async () => {
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     return all.filter(
       (event) => event.kind === LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE
     )
@@ -247,7 +247,8 @@ describe('PRN status concurrency against real MongoDB', () => {
     await first
 
     expect(await cancellationEvents()).toHaveLength(1)
-    const balance = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const balance = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(balance?.closingBalance).toEqual({
       amount: OPENING + TONNAGE,
       availableAmount: OPENING + TONNAGE

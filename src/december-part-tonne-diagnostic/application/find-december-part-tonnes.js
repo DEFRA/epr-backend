@@ -118,7 +118,7 @@ export const findDecemberPartTonnes = async ({
 
   /** @type {DecemberPartTonnes[]} */
   const accreditations = []
-  for (const event of latestEvents) {
+  for (const { value: event } of latestEvents) {
     const decemberAvailable = availableForPool(
       event.closingBalance,
       POOL.DECEMBER

@@ -924,7 +924,7 @@ describe('submitSummaryLog commits what validation saved', () => {
     await laggingStores.settled()
     const event = (
       await deps.ledgerRepository.findLedgerHead(pickLedgerId(summaryLog))
-    )?.latest
+    ).value?.latest
     expect(event?.createdBy).toEqual({
       id: SUBMIT_USER.id,
       name: 'Olive Operator',

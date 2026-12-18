@@ -60,7 +60,9 @@ export const testAppendEventsBehaviour = (it) => {
 
       const [appended] = await repository.appendEvents([event])
       await laggingStores.settled()
-      const [read] = await repository.findAllInLedger(buildLedgerId(ledger))
+      const {
+        value: [read]
+      } = await repository.findAllInLedger(buildLedgerId(ledger))
 
       expect(appended.payload).toEqual(event.payload)
       expect(read.payload).toEqual(event.payload)
@@ -285,7 +287,7 @@ export const testAppendEventsBehaviour = (it) => {
             accreditationNumber: 'ACC-vis'
           })
         )
-      )?.latest
+      ).value?.latest
       expect(latest.number).toBe(2)
     })
   })

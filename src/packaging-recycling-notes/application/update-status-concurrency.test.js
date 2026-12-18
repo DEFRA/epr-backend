@@ -172,13 +172,13 @@ const withCompetingWriteDuringFold = (
 
   return {
     ...ledgerRepository,
-    findLedgerHead: async (ledgerId, minimumVersion) => {
+    findLedgerHead: async (ledgerId, options) => {
       if (!landed) {
         landed = true
         await ledgerRepository.appendEvents([competingEvent])
         await laggingStores.settled()
       }
-      return ledgerRepository.findLedgerHead(ledgerId, minimumVersion)
+      return ledgerRepository.findLedgerHead(ledgerId, options)
     }
   }
 }
@@ -200,16 +200,18 @@ const withNoteEventsLagging = (ledgerRepository, applied) => ({
     ledgerId,
     prnId,
     afterNumber,
-    minimumNumber = 0
+    { minimumVersion = 0 } = {}
   ) => {
-    const events = await ledgerRepository.findEventsByPrnIdAfter(
+    const reached = Math.max(applied, minimumVersion)
+    const { value } = await ledgerRepository.findEventsByPrnIdAfter(
       ledgerId,
       prnId,
       afterNumber
     )
-    return events.filter(
-      ({ number }) => number <= Math.max(applied, minimumNumber)
-    )
+    return {
+      version: reached,
+      value: value.filter(({ number }) => number <= reached)
+    }
   }
 })
 
@@ -229,9 +231,9 @@ const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
     ledgerRepository: {
       ...ledgerRepository,
       /** @type {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository['findLedgerHead']} */
-      findLedgerHead: async (ledgerId, minimumVersion) => {
+      findLedgerHead: async (ledgerId, options) => {
         status = ACCREDITATION_STATUS.SUSPENDED
-        return ledgerRepository.findLedgerHead(ledgerId, minimumVersion)
+        return ledgerRepository.findLedgerHead(ledgerId, options)
       }
     },
     organisationReadRepository: {
@@ -291,7 +293,7 @@ const expectOneCommittedTransition = async (
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
 
   await laggingStores.settled()
-  const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+  const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
   expect(latest?.number).toBe(COMMITTED_EVENT_NUMBER)
 
   const prn = await prnRepository.findById(PRN_ID)
@@ -396,9 +398,9 @@ describe('updatePrnStatus concurrency', () => {
     )
 
     const stored = await prnRepository.findById(PRN_ID)
-    const issueEvents = (await ledgerRepository.findAllInLedger(LEDGER)).filter(
-      (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
-    )
+    const issueEvents = (
+      await ledgerRepository.findAllInLedger(LEDGER)
+    ).value.filter((event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED)
     expect(stored?.prnNumber).toEqual(expect.any(String))
     expect(issueEvents.map(({ payload }) => payload)).toEqual([
       expect.objectContaining({ prnNumber: stored?.prnNumber })
@@ -530,7 +532,7 @@ describe('updatePrnStatus concurrency', () => {
     ).rejects.toBeInstanceOf(StatusConflictError)
 
     await laggingStores.settled()
-    const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     expect(latest?.number).toBe(2)
     expect(latest?.closingBalance).toEqual({
       amount: ISSUED_AMOUNT + TONNAGE,
@@ -567,7 +569,7 @@ describe('updatePrnStatus concurrency', () => {
     const stored = await prnRepository.findById(PRN_ID)
     expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_AUTHORISATION)
     expect(
-      (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+      (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     ).toMatchObject({
       number: 1
     })
@@ -623,7 +625,7 @@ describe('updatePrnStatus concurrency', () => {
     expect(cancelled.status.rejected).toBeDefined()
 
     await laggingStores.settled()
-    const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value?.latest
     expect(latest?.number).toBe(3)
     expect(latest?.closingBalance).toEqual({
       amount: ISSUED_AMOUNT + TONNAGE,
@@ -681,7 +683,7 @@ describe('updatePrnStatus concurrency', () => {
 
     // A second acceptance would have taken slot 3 with every guard satisfied.
     await laggingStores.settled()
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
     expect(all[1].kind).toBe(LEDGER_EVENT_KIND.PRN_ACCEPTED)
   })
@@ -890,7 +892,7 @@ describe('updatePrnStatus concurrency', () => {
    */
   const issueEventsOn = async (ledgerRepository, laggingStores) => {
     await laggingStores.settled()
-    return (await ledgerRepository.findAllInLedger(LEDGER)).filter(
+    return (await ledgerRepository.findAllInLedger(LEDGER)).value.filter(
       (event) => event.kind === LEDGER_EVENT_KIND.PRN_ISSUED
     )
   }
@@ -1051,7 +1053,9 @@ describe('updatePrnStatus concurrency', () => {
       ).rejects.toBeInstanceOf(StatusConflictError)
 
       await laggingStores.settled()
-      expect(await ledgerRepository.findAllInLedger(LEDGER)).toHaveLength(2)
+      expect(
+        (await ledgerRepository.findAllInLedger(LEDGER)).value
+      ).toHaveLength(2)
     }
   )
 
@@ -1129,7 +1133,8 @@ describe('updatePrnStatus concurrency', () => {
       })
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(LEDGER)).value
+        ?.latest
       expect(latest?.closingBalance).toEqual(closingBalance)
     }
   )

@@ -56,12 +56,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       await laggingStores.settled()
 
       expect(
-        await repository.findLedgerHead(
-          buildLedgerId({
-            registrationNumber: 'REG-del',
-            accreditationNumber: 'ACC-del'
-          })
-        )
+        (
+          await repository.findLedgerHead(
+            buildLedgerId({
+              registrationNumber: 'REG-del',
+              accreditationNumber: 'ACC-del'
+            })
+          )
+        ).value
       ).toBeNull()
     })
 
@@ -107,7 +109,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
             accreditationNumber: 'ACC-keep'
           })
         )
-      )?.latest
+      ).value?.latest
       expect(kept?.registrationNumber).toBe(
         buildLedgerId({ registrationNumber: 'REG-keep' }).registrationNumber
       )
@@ -140,7 +142,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
             accreditationNumber: 'ACC-owned'
           })
         )
-      )?.latest
+      ).value?.latest
       expect(survivor?.number).toBe(1)
     })
 
@@ -173,12 +175,14 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
       await laggingStores.settled()
 
       expect(
-        await repository.findLedgerHead(
-          buildLedgerId({
-            registrationNumber: 'REG-shared',
-            accreditationNumber: 'ACC-1'
-          })
-        )
+        (
+          await repository.findLedgerHead(
+            buildLedgerId({
+              registrationNumber: 'REG-shared',
+              accreditationNumber: 'ACC-1'
+            })
+          )
+        ).value
       ).toBeNull()
 
       const registeredOnlyLedger = (
@@ -188,7 +192,7 @@ export const testDeleteAllInLedgerBehaviour = (it) => {
             accreditationNumber: null
           })
         )
-      )?.latest
+      ).value?.latest
       expect(registeredOnlyLedger?.accreditationNumber).toBeNull()
     })
   })

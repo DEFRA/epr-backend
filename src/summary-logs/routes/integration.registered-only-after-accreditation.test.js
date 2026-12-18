@@ -171,7 +171,7 @@ describe('an operator accredited in July uploading their registered-only summary
       await env.ledgerRepository.findLedgerHead(
         ledgerIdOf({ ...env, accreditationNumber: null })
       )
-    )?.latestSubmission
+    ).value?.latestSubmission
     expect(submittedEvent).toMatchObject({
       accreditationNumber: null,
       payload: { summaryLogId: fileId }

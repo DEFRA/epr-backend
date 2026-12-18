@@ -263,7 +263,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/reject`, () => {
     expect(stored?.status.rejected?.by).toEqual(rpd)
 
     const latestEvent = (await ledgerRepository.findLedgerHead(PRN_LEDGER_ID))
-      ?.latest
+      .value?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_REJECTED)
     expect(latestEvent.createdBy).toEqual(rpd)
     // Rejection is balance-neutral: the closing balance matches the opening one.

@@ -34,8 +34,11 @@ export const testFindLatestSubmissionBehaviour = (it) => {
       }
     )
 
-    it('returns null when the ledger is empty', async () => {
-      expect(await repository.findLatestSubmission(LEDGER)).toBeNull()
+    it('returns nothing at version 0 when the ledger is empty', async () => {
+      expect(await repository.findLatestSubmission(LEDGER)).toEqual({
+        version: 0,
+        value: null
+      })
     })
 
     it('returns null when the ledger has no submission', async () => {
@@ -43,10 +46,13 @@ export const testFindLatestSubmissionBehaviour = (it) => {
         buildPrnCreatedEvent({ ...LEDGER, number: 1 })
       ])
 
-      expect(await repository.findLatestSubmission(LEDGER)).toBeNull()
+      expect(await repository.findLatestSubmission(LEDGER)).toEqual({
+        version: 1,
+        value: null
+      })
     })
 
-    it('returns the latest submission when other kinds of event come after it', async () => {
+    it("returns the latest submission at the ledger's version when other kinds of event come after it", async () => {
       const [, latestSubmission] = await seedLedgerEvents(
         repository,
         laggingStores,
@@ -58,9 +64,10 @@ export const testFindLatestSubmissionBehaviour = (it) => {
         ]
       )
 
-      expect(await repository.findLatestSubmission(LEDGER)).toEqual(
-        latestSubmission
-      )
+      expect(await repository.findLatestSubmission(LEDGER)).toEqual({
+        version: 4,
+        value: latestSubmission
+      })
     })
 
     it('returns the latest submission when other kinds of event come between submissions', async () => {
@@ -74,7 +81,7 @@ export const testFindLatestSubmissionBehaviour = (it) => {
         ]
       )
 
-      expect(await repository.findLatestSubmission(LEDGER)).toEqual(
+      expect((await repository.findLatestSubmission(LEDGER)).value).toEqual(
         latestSubmission
       )
     })
@@ -99,10 +106,10 @@ export const testFindLatestSubmissionBehaviour = (it) => {
         [buildSubmissionEvent('log-accredited', { ...accredited })]
       )
 
-      expect(await repository.findLatestSubmission(registeredOnly)).toEqual(
-        registeredOnlySubmission
-      )
-      expect(await repository.findLatestSubmission(accredited)).toEqual(
+      expect(
+        (await repository.findLatestSubmission(registeredOnly)).value
+      ).toEqual(registeredOnlySubmission)
+      expect((await repository.findLatestSubmission(accredited)).value).toEqual(
         accreditedSubmission
       )
     })
@@ -117,7 +124,7 @@ export const testFindLatestSubmissionBehaviour = (it) => {
           ...LEDGER,
           organisationNumber: anotherOrganisationNumber()
         })
-      ).toBeNull()
+      ).toEqual({ version: 0, value: null })
     })
   })
 }

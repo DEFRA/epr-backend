@@ -86,7 +86,8 @@ describe('performUpdateViaLedger', () => {
       await submit('log-A', 150)
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
       expect(latest.number).toBe(1)
       expect(latest).toMatchObject(numbers)
       expect(latest.kind).toBe(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED)
@@ -108,7 +109,8 @@ describe('performUpdateViaLedger', () => {
       await submit('log-B', 200)
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
       expect(latest.number).toBe(2)
       expect(latest.payload).toEqual({
         summaryLogId: 'log-B',
@@ -126,7 +128,8 @@ describe('performUpdateViaLedger', () => {
       await submit('log-A', 150)
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
 
       const { systemLogs } = await systemLogsRepository.find({ limit: 10 })
       expect(systemLogs).toHaveLength(1)
@@ -168,7 +171,8 @@ describe('performUpdateViaLedger', () => {
       })
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
       expect(latest.number).toBe(1)
       expect(latest.payload.creditTotal).toBe(100)
 
@@ -182,7 +186,8 @@ describe('performUpdateViaLedger', () => {
       await submit('log-A', 50)
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
       expect(latest.createdBy).toEqual({
         id: user.id,
         name: user.name,
@@ -201,7 +206,8 @@ describe('performUpdateViaLedger', () => {
       })
 
       await laggingStores.settled()
-      const latest = (await ledgerRepository.findLedgerHead(ledgerId))?.latest
+      const latest = (await ledgerRepository.findLedgerHead(ledgerId)).value
+        ?.latest
       expect(latest.createdBy).toEqual({
         id: 'user-2',
         email: 'noname@example.test'
@@ -223,7 +229,7 @@ describe('performUpdateViaLedger', () => {
       expect(rejected[0].reason).toBeInstanceOf(LedgerSlotConflictError)
 
       await laggingStores.settled()
-      const all = await ledgerRepository.findAllInLedger(ledgerId)
+      const { value: all } = await ledgerRepository.findAllInLedger(ledgerId)
       expect(all).toHaveLength(1)
     })
   })

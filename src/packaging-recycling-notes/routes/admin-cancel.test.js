@@ -230,7 +230,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     // `rejectedAt` for a PRN that was never rejected.
     expect(stored?.status.rejected).toBeUndefined()
 
-    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
     expect(latestEvent.payload).toEqual({ prnId, amount: 500 })
     expect(latestEvent.closingBalance).toEqual({
@@ -354,7 +355,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     await expect(
       ledgerRepository.findLedgerHead(LEDGER)
     ).resolves.toMatchObject({
-      latest: { kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED }
+      value: { latest: { kind: LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED } }
     })
 
     vi.useRealTimers()
@@ -464,7 +465,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-    const all = await ledgerRepository.findAllInLedger(LEDGER)
+    const { value: all } = await ledgerRepository.findAllInLedger(LEDGER)
     expect(all).toHaveLength(2)
   })
 
@@ -577,7 +578,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       expect(stored?.status.accepted).toBeUndefined()
       expect(stored?.status.rejected).toBeUndefined()
 
-      const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER))
+      const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
         ?.latest
       expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
       expect(latestEvent.closingBalance).toEqual({
@@ -704,7 +705,8 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     expect(second.statusCode).toBe(StatusCodes.CONFLICT)
     await server.laggingStores.settled()
 
-    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER))?.latest
+    const latestEvent = (await ledgerRepository.findLedgerHead(LEDGER)).value
+      ?.latest
     expect(latestEvent.kind).toBe(LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE)
     expect(latestEvent.closingBalance).toEqual({
       amount: SEED_BALANCE.amount + 500,

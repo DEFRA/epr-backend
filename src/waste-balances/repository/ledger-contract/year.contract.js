@@ -52,12 +52,12 @@ export const testYearBehaviour = (it) => {
         ])
 
         expect(
-          (await repository.findAllInLedger(REGISTERED_ONLY[2026])).map(
+          (await repository.findAllInLedger(REGISTERED_ONLY[2026])).value.map(
             (e) => e.year
           )
         ).toEqual([2026])
         expect(
-          (await repository.findAllInLedger(REGISTERED_ONLY[2027])).map(
+          (await repository.findAllInLedger(REGISTERED_ONLY[2027])).value.map(
             (e) => e.year
           )
         ).toEqual([2027])
@@ -80,12 +80,12 @@ export const testYearBehaviour = (it) => {
         ])
 
         expect(
-          ((await repository.findLedgerHead(REGISTERED_ONLY[2026]))?.latest)
-            .closingBalance
+          ((await repository.findLedgerHead(REGISTERED_ONLY[2026])).value
+            ?.latest).closingBalance
         ).toEqual({ amount: 100, availableAmount: 100 })
         expect(
-          ((await repository.findLedgerHead(REGISTERED_ONLY[2027]))?.latest)
-            .closingBalance
+          ((await repository.findLedgerHead(REGISTERED_ONLY[2027])).value
+            ?.latest).closingBalance
         ).toEqual({ amount: 30, availableAmount: 30 })
         expect(
           await repository.findLatestInLedgers([
@@ -131,7 +131,7 @@ export const testYearBehaviour = (it) => {
           1
         )
         expect(
-          await repository.findAllInLedger(REGISTERED_ONLY[2027])
+          (await repository.findAllInLedger(REGISTERED_ONLY[2027])).value
         ).toHaveLength(1)
       })
     })
@@ -144,7 +144,7 @@ export const testYearBehaviour = (it) => {
       await expect(repository.appendEvents([withoutYear])).rejects.toThrow(
         'Invalid ledger event data: "year" is required'
       )
-      expect(await repository.findLedgerHead(ACCREDITED)).toBeNull()
+      expect((await repository.findLedgerHead(ACCREDITED)).value).toBeNull()
     })
   })
 }

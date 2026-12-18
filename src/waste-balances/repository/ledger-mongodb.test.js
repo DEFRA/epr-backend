@@ -339,8 +339,7 @@ describe('MongoDB ledger repository', () => {
 
       expect(await repository.findLedgerHead(buildLedgerId())).toEqual({
         version: 1,
-        latest: first,
-        latestSubmission: first
+        value: { latest: first, latestSubmission: first }
       })
     })
 
@@ -360,11 +359,11 @@ describe('MongoDB ledger repository', () => {
         await createMongoLedgerRepository(/** @type {*} */ (view))
       )()
 
-      const events = await reader.findEventsByPrnIdAfter(
+      const { value: events } = await reader.findEventsByPrnIdAfter(
         buildLedgerId(),
         'prn-1',
         0,
-        2
+        { minimumVersion: 2 }
       )
 
       expect(events.map(({ number }) => number)).toEqual([1, 2])
@@ -383,9 +382,10 @@ describe('MongoDB ledger repository', () => {
       .collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME)
       .insertOne({ ...event })
 
-    expect(await ledgerRepository().findAllInLedger(buildLedgerId())).toEqual([
-      event
-    ])
+    expect(await ledgerRepository().findAllInLedger(buildLedgerId())).toEqual({
+      version: 1,
+      value: [event]
+    })
   })
 
   describe('appendEvents error translation', () => {
