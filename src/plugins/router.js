@@ -10,8 +10,6 @@ import * as marketInsightsRoutes from '#market-insights/routes/index.js'
 import * as linkedOrganisationsRoutes from '#routes/v1/linked-organisations/index.js'
 import { summaryLogRoutesByNaturalKey } from '#summary-logs/routes/by-natural-key.js'
 import { summaryLogUploadsReportRoutes } from '#summary-logs/routes/reports/uploads/index.js'
-import * as reportsRoutes from '#reports/routes/index.js'
-import { reportRoutesByNaturalKey } from '#reports/routes/by-natural-key.js'
 import { adminMeGet } from '#routes/v1/admin/me/get.js'
 import { dlqMessagesGet } from '#routes/v1/admin/queues/dlq/messages.get.js'
 import { dlqPurgePost } from '#routes/v1/admin/queues/dlq/purge.post.js'
@@ -39,8 +37,6 @@ const router = {
         ...Object.values(linkedOrganisationsRoutes),
         ...summaryLogUploadsReportRoutes,
         ...Object.values(marketInsightsRoutes),
-        ...Object.values(reportsRoutes),
-        ...reportRoutesByNaturalKey,
         adminMeGet,
         dlqMessagesGet,
         dlqPurgePost

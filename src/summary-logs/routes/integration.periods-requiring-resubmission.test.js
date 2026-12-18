@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { generateAllPeriodsForYear } from '#reports/domain/generate-reporting-periods.js'
+import {
+  generateAllPeriodsForYear,
+  MONTHLY_PERIODS,
+  QUARTERLY_PERIODS,
+  createReportForPeriod,
+  cadenceAccreditationFor,
+  REPORT_STATUS,
+  REPORT_STATUS_SLOT
+} from '#reports/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { http, HttpResponse } from 'msw'
 import { ObjectId } from 'mongodb'
@@ -9,16 +17,6 @@ import {
   SUMMARY_LOG_STATUS,
   UPLOAD_STATUS
 } from '#summary-logs/domain/status.js'
-import {
-  MONTHLY_PERIODS,
-  QUARTERLY_PERIODS
-} from '#reports/domain/period-labels.js'
-import { createReportForPeriod } from '#reports/application/report-service.js'
-import { cadenceAccreditationFor } from '#reports/domain/cadence.js'
-import {
-  REPORT_STATUS,
-  REPORT_STATUS_SLOT
-} from '#reports/domain/report-status.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { assertPresent } from '#test/type-helpers.js'

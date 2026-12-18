@@ -6,7 +6,7 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { reportableRegistrations } from '#reports/application/reportable-registrations.js'
+import { reportableRegistrations } from '#reports/index.js'
 import { partialMock } from '#test/type-helpers.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { transform } from './public-register-transformer.js'
