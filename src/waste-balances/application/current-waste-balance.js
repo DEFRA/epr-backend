@@ -16,14 +16,13 @@
  * @returns {Promise<import('../domain/model.js').WasteBalance | null>}
  */
 export const currentWasteBalance = async (ledgerRepository, ledgerId) => {
-  const found =
-    await ledgerRepository.findLatestWithSubmissionInLedger(ledgerId)
+  const { value: head } = await ledgerRepository.findLedgerHead(ledgerId)
 
-  if (!found) {
+  if (!head) {
     return null
   }
 
-  const { latest, latestSubmission } = found
+  const { latest, latestSubmission } = head
 
   const submissionPayload =
     /** @type {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload} */ (

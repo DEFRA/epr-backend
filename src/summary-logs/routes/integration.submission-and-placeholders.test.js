@@ -319,7 +319,7 @@ describe('Submission and placeholder tests', () => {
 
       // Validate reads and submit writes the same latest-submitted row states,
       // so both paths must share one ledger and one row-state repository.
-      ledgerRepository = createInMemoryLedgerRepository()()
+      ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
       summaryLogRowStatesRepository =
         createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
       const organisationReadRepository =
@@ -699,7 +699,7 @@ describe('Submission and placeholder tests', () => {
             undefined,
             laggingStores
           )(),
-        ledgerRepository: createInMemoryLedgerRepository()(),
+        ledgerRepository: createInMemoryLedgerRepository([], laggingStores)(),
         summaryLogExtractor,
         logger: mockLogger,
         reportsService: createReportsService(

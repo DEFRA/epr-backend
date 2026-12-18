@@ -170,6 +170,7 @@ const seedOperator = async (
       })
     )
   ])
+  await laggingStores.settled()
 }
 
 /**

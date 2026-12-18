@@ -212,7 +212,7 @@ describe('Repeated uploads of identical data', () => {
 
       // Validate reads and submit writes the same latest-submitted row states,
       // so both paths must share one ledger and one row-state repository.
-      ledgerRepository = createInMemoryLedgerRepository()()
+      ledgerRepository = createInMemoryLedgerRepository([], laggingStores)()
       summaryLogRowStatesRepository =
         createInMemorySummaryLogRowStatesRepository(undefined, laggingStores)()
       const organisationReadRepository =

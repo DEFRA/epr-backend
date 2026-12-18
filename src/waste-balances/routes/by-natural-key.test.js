@@ -38,7 +38,8 @@ import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
   buildLedgerEvent,
   buildPrnCreatedEvent,
-  buildPrnIssuedEvent
+  buildPrnIssuedEvent,
+  seedLedgerEvents
 } from '#waste-balances/repository/ledger-test-helpers.js'
 import {
   buildAccreditationSnapshot,
@@ -144,21 +145,29 @@ describe('ledger and waste balance routes by natural key', () => {
 
   describe('GET R/ledger/{year}', () => {
     beforeEach(async () => {
-      await server.app.ledgerRepository.appendEvents([
-        registeredOnlyEvent({
-          year: toYear(2025),
-          number: 1,
-          createdAt: new Date('2025-12-31T23:59:59.999Z')
-        })
-      ])
-      await server.app.ledgerRepository.appendEvents([
-        registeredOnlyEvent({
-          year: toYear(2026),
-          number: 1,
-          createdAt: new Date('2026-01-01T00:00:00.000Z'),
-          payload: { summaryLogId: 'file-2026', creditTotal: 5 }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          registeredOnlyEvent({
+            year: toYear(2025),
+            number: 1,
+            createdAt: new Date('2025-12-31T23:59:59.999Z')
+          })
+        ]
+      )
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          registeredOnlyEvent({
+            year: toYear(2026),
+            number: 1,
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+            payload: { summaryLogId: 'file-2026', creditTotal: 5 }
+          })
+        ]
+      )
     })
 
     it('serves the registered-only ledger of the year, and no ids', async () => {
@@ -191,14 +200,18 @@ describe('ledger and waste balance routes by natural key', () => {
     })
 
     it('serves a year the events submitted for it after it ended', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        registeredOnlyEvent({
-          year: toYear(2025),
-          number: 2,
-          createdAt: new Date('2026-01-10T09:00:00.000Z'),
-          payload: { summaryLogId: 'file-2025-late', creditTotal: 7 }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          registeredOnlyEvent({
+            year: toYear(2025),
+            number: 2,
+            createdAt: new Date('2026-01-10T09:00:00.000Z'),
+            payload: { summaryLogId: 'file-2025-late', creditTotal: 7 }
+          })
+        ]
+      )
 
       const year = await get(registeredOnlyLedger(2025))
       const nextYear = await get(registeredOnlyLedger(2026))
@@ -293,27 +306,33 @@ describe('ledger and waste balance routes by natural key', () => {
 
   describe('GET R/accreditations/{year}/ledger', () => {
     it('serves the accreditation’s whole ledger, and no ids', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent({ ...accreditedLedgerId, number: 1 })
-      ])
-      await server.app.ledgerRepository.appendEvents([
-        buildPrnCreatedEvent({
-          ...accreditedLedgerId,
-          number: 2,
-          createdAt: new Date('2027-01-10T10:00:00.000Z'),
-          payload: { prnId: 'prn-numbered', amount: 50 }
-        }),
-        buildPrnIssuedEvent({
-          ...accreditedLedgerId,
-          number: 3,
-          createdAt: new Date('2027-01-11T10:00:00.000Z'),
-          payload: {
-            prnId: 'prn-numbered',
-            amount: 50,
-            prnNumber: 'ER26000123'
-          }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [buildLedgerEvent({ ...accreditedLedgerId, number: 1 })]
+      )
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildPrnCreatedEvent({
+            ...accreditedLedgerId,
+            number: 2,
+            createdAt: new Date('2027-01-10T10:00:00.000Z'),
+            payload: { prnId: 'prn-numbered', amount: 50 }
+          }),
+          buildPrnIssuedEvent({
+            ...accreditedLedgerId,
+            number: 3,
+            createdAt: new Date('2027-01-11T10:00:00.000Z'),
+            payload: {
+              prnId: 'prn-numbered',
+              amount: 50,
+              prnNumber: 'ER26000123'
+            }
+          })
+        ]
+      )
 
       const response = await get(`${accreditationPath(2026)}/ledger`)
 
@@ -426,17 +445,21 @@ describe('ledger and waste balance routes by natural key', () => {
 
   describe('GET R/accreditations/{year}/waste-balance', () => {
     it('serves the accreditation’s balance', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent({
-          ...accreditedLedgerId,
-          closingBalance: {
-            amount: 120,
-            availableAmount: 100,
-            decemberAmount: 10,
-            decemberAvailableAmount: 10
-          }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({
+            ...accreditedLedgerId,
+            closingBalance: {
+              amount: 120,
+              availableAmount: 100,
+              decemberAmount: 10,
+              decemberAvailableAmount: 10
+            }
+          })
+        ]
+      )
 
       const response = await get(`${accreditationPath(2026)}/waste-balance`)
 
@@ -457,17 +480,21 @@ describe('ledger and waste balance routes by natural key', () => {
     })
 
     it('serves a drained December pool as zero, not absent', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent({
-          ...accreditedLedgerId,
-          closingBalance: {
-            amount: 1000,
-            availableAmount: 750,
-            decemberAmount: 0,
-            decemberAvailableAmount: 0
-          }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({
+            ...accreditedLedgerId,
+            closingBalance: {
+              amount: 1000,
+              availableAmount: 750,
+              decemberAmount: 0,
+              decemberAvailableAmount: 0
+            }
+          })
+        ]
+      )
 
       const response = await get(`${accreditationPath(2026)}/waste-balance`)
 
@@ -481,17 +508,21 @@ describe('ledger and waste balance routes by natural key', () => {
     })
 
     it('derives the non-December available amount without float error', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent({
-          ...accreditedLedgerId,
-          closingBalance: {
-            amount: 1000,
-            availableAmount: 10.3,
-            decemberAmount: 400,
-            decemberAvailableAmount: 5.0
-          }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({
+            ...accreditedLedgerId,
+            closingBalance: {
+              amount: 1000,
+              availableAmount: 10.3,
+              decemberAmount: 400,
+              decemberAvailableAmount: 5.0
+            }
+          })
+        ]
+      )
 
       const response = await get(`${accreditationPath(2026)}/waste-balance`)
 
@@ -524,20 +555,26 @@ describe('ledger and waste balance routes by natural key', () => {
       `/organisations/${organisation.organisationNumber}/waste-balances/${year}`
 
     it('serves a balance for each accreditation in the year, keyed by accreditation number', async () => {
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent(accreditedLedgerId)
-      ])
-      await server.app.ledgerRepository.appendEvents([
-        buildLedgerEvent({
-          ...numbered(EXPORTER_NUMBER, EXPORTER_ACCREDITATION_NUMBER),
-          closingBalance: {
-            amount: 120,
-            availableAmount: 100,
-            decemberAmount: 10,
-            decemberAvailableAmount: 10
-          }
-        })
-      ])
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [buildLedgerEvent(accreditedLedgerId)]
+      )
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({
+            ...numbered(EXPORTER_NUMBER, EXPORTER_ACCREDITATION_NUMBER),
+            closingBalance: {
+              amount: 120,
+              availableAmount: 100,
+              decemberAmount: 10,
+              decemberAvailableAmount: 10
+            }
+          })
+        ]
+      )
 
       const response = await get(wasteBalances(2026))
 
@@ -629,7 +666,7 @@ describe('an accreditation held outside re-ex, with no database id', () => {
         ])
       }
     })
-    await server.app.ledgerRepository.appendEvents([
+    await seedLedgerEvents(server.app.ledgerRepository, server.laggingStores, [
       buildLedgerEvent({
         ...externalLedgerId,
         number: 1,
@@ -866,19 +903,22 @@ describe('GET R/accreditations/{year}/ledger response validation', () => {
     // reaches the schema as a note-kind event carrying a summary log.
     const ledgerRepository = {
       ...createInMemoryLedgerRepository()(),
-      findAllInLedger: async () => [
-        {
-          id: 'stored-event-1',
-          ...accreditedLedgerId,
-          number: 1,
-          kind: LEDGER_EVENT_KIND.PRN_ISSUED,
-          payload: { summaryLogId: 'log-1', creditTotal: 100 },
-          openingBalance: { amount: 0, availableAmount: 0 },
-          closingBalance: { amount: 100, availableAmount: 100 },
-          createdAt: new Date('2026-01-15T10:00:00.000Z'),
-          createdBy: { id: 'user-1' }
-        }
-      ]
+      findAllInLedger: async () => ({
+        version: 1,
+        value: [
+          {
+            id: 'stored-event-1',
+            ...accreditedLedgerId,
+            number: 1,
+            kind: LEDGER_EVENT_KIND.PRN_ISSUED,
+            payload: { summaryLogId: 'log-1', creditTotal: 100 },
+            openingBalance: { amount: 0, availableAmount: 0 },
+            closingBalance: { amount: 100, availableAmount: 100 },
+            createdAt: new Date('2026-01-15T10:00:00.000Z'),
+            createdBy: { id: 'user-1' }
+          }
+        ]
+      })
     }
     const server = await createTestServer({
       repositories: {

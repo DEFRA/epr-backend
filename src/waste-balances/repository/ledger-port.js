@@ -106,6 +106,10 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
+ * @typedef {import('./ledger-schema.js').LedgerBalanceSnapshot} LedgerBalanceSnapshot
+ */
+
+/**
  * One ledger partition's latest submitted summary log: its ledger, and the
  * `summaryLogId` carried by the highest-numbered `summary log submitted` event
  * in that partition.
@@ -116,12 +120,40 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
- * A ledger's highest-numbered event, and its latest `summary log submitted`
- * event at or before that one, or `null` when it has none.
+ * A read of one ledger: the caller's answer, and the ledger's version as of
+ * that read, which is the number of the highest-numbered event the read saw,
+ * or 0 when the ledger has no events.
  *
- * @typedef {Object} LatestWithSubmission
+ * @template T
+ * @typedef {Object} AtVersion
+ * @property {number} version
+ * @property {T} value
+ */
+
+/**
+ * How a read of one ledger waits. With a `minimumVersion`, the read waits until
+ * the ledger has reached that version, and throws a consistency timeout when
+ * it does not reach it in time. Without one, the read answers from whatever
+ * it reads first.
+ *
+ * @typedef {Object} LedgerReadOptions
+ * @property {number} [minimumVersion]
+ */
+
+/**
+ * The latest state of one ledger: its highest-numbered event, and its latest
+ * `summary log submitted` event at or before that one, or `null` when it has
+ * none.
+ *
+ * @typedef {Object} LedgerHead
  * @property {LedgerEvent} latest
  * @property {LedgerEvent | null} latestSubmission
+ */
+
+/**
+ * The highest-numbered event of one of the ledgers a cross-ledger read named.
+ *
+ * @typedef {AtVersion<LedgerEvent> & { ledgerId: WasteBalanceLedgerId }} LatestInLedger
  */
 
 /**
@@ -131,35 +163,40 @@ export class LedgerSequenceError extends Error {
  * The exception is `findLatestSubmittedSummaryLogPerLedger`, a cross-ledger
  * reporting query, which scans partitions rather than naming one.
  *
+ * Every read of a single ledger takes `LedgerReadOptions` last and returns
+ * `AtVersion`. A read that spans ledgers takes no minimum version, because a
+ * version belongs to one ledger.
+ *
  * Two reads of a ledger can go to different secondaries, so the second can lack
- * an event the first one saw. A caller that decides an append must read the
- * ledger's latest event first. It must then take every other ledger read it
- * decides on from the same query, or wait for that event's number. An append
- * decided on less can still take the next slot, so the slot index does not
- * catch it.
+ * an event the first one saw. A caller that decides an append reads the
+ * ledger's head first, and waits for its version in every other ledger read it
+ * decides on. An append decided on less can still take the next slot, so the
+ * slot index does not catch it. The closing balance and the latest submission
+ * each have a narrow read of their own for callers that only report them, and
+ * no append is decided on either.
  *
  * @typedef {Object} WasteBalanceLedgerRepository
- * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent | null>} findLatestInLedger
- *   Return the highest-numbered event for the ledger, or `null`
- *   if none exist.
- * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LatestWithSubmission | null>} findLatestWithSubmissionInLedger
- *   Return the ledger's highest-numbered event and its latest submission as of
- *   that event, or `null` if the ledger has no events. Both come from one
- *   read, so the submission is never older or newer than the event says.
- * @property {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LedgerEvent[]>} findLatestInLedgers
+ * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerHead | null>>} findLedgerHead
+ *   Return the ledger's head, which is the read an append is decided on: its
+ *   highest-numbered event and its latest submission as of that event, or
+ *   `null` if the ledger has no events. Both come from one read, so the
+ *   submission is never older or newer than the event says.
+ * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerBalanceSnapshot | null>>} findClosingBalance
+ *   Return the closing balance of the ledger's highest-numbered event, or
+ *   `null` if the ledger has no events.
+ * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerEvent | null>>} findLatestSubmission
+ *   Return the ledger's highest-numbered `summary log submitted` event, or
+ *   `null` if the ledger has none.
+ * @property {(ledgerIds: WasteBalanceLedgerId[]) => Promise<LatestInLedger[]>} findLatestInLedgers
  *   Return the highest-numbered event of each named ledger that has events.
  *   Order is unspecified.
- * @property {(ledgerId: WasteBalanceLedgerId, kind: import('./ledger-schema.js').LedgerEventKind) => Promise<LedgerEvent | null>} findLatestInLedgerByKind
- *   Return the highest-numbered event of the given kind for the ledger,
- *   or `null` if none of that kind exist.
- * @property {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number, minimumNumber?: number) => Promise<LedgerEvent[]>} findEventsByPrnIdAfter
+ * @property {(ledgerId: WasteBalanceLedgerId, prnId: string, afterNumber: number, options?: LedgerReadOptions) => Promise<AtVersion<LedgerEvent[]>>} findEventsByPrnIdAfter
  *   Return events referencing the given `prnId` in `payload.prnId` within
  *   the specified ledger, with `number > afterNumber`, ordered by
- *   `number` ascending. With a `minimumNumber`, wait until the read has
- *   reached that event of the ledger, whichever note it concerns, so none of
- *   the note's events up to it is missing. Throws a consistency timeout when
- *   the ledger does not reach it in time.
- * @property {(ledgerId: WasteBalanceLedgerId) => Promise<LedgerEvent[]>} findAllInLedger
+ *   `number` ascending. The version is the ledger's, whichever note its
+ *   events concern, so a read at a minimum version misses none of the note's
+ *   events up to it.
+ * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerEvent[]>>} findAllInLedger
  *   Return all events for the given ledger, ordered by `number`
  *   ascending. Returns an empty array if the ledger has no events.
  * @property {() => Promise<LatestSubmittedSummaryLogPerLedger[]>} findLatestSubmittedSummaryLogPerLedger
