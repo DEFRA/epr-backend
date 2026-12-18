@@ -783,7 +783,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
 
     it('returns 409 naming the combined balance when a December raise exceeds it, even when the December pool covers it', async () => {
       vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
-      ledgerRepository = seedStream({
+      ledgerRepository = seedStream(laggingStores, {
         amount: -1,
         availableAmount: -1,
         decemberAmount: 10,
