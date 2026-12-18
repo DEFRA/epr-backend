@@ -7,6 +7,7 @@ import {
 } from './update-status-reporting.js'
 import {
   LEDGER_MISSING_AFTER_ISSUE,
+  PrnBalanceRejectionError,
   PrnLedgerRejectionError,
   PRN_TRANSITION_EFFECTS
 } from '#packaging-recycling-notes/domain/prn-transition.js'
@@ -15,6 +16,7 @@ import {
   StatusConflictError
 } from '#packaging-recycling-notes/domain/model.js'
 import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
+import { POOL } from '#waste-balances/repository/ledger-schema.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 
@@ -29,6 +31,24 @@ const refusal = (reason) =>
     reason,
     PRN_STATUS.AWAITING_ACCEPTANCE,
     PRN_STATUS.ACCEPTED
+  )
+
+const BALANCE_CHECK = {
+  tonnage: 10,
+  pool: POOL.DECEMBER,
+  poolBalance: 10,
+  combinedBalance: -1
+}
+
+/**
+ * @param {import('#waste-balances/domain/commands.js').PrnBalanceRejection} reason
+ */
+const balanceRefusal = (reason) =>
+  new PrnBalanceRejectionError(
+    reason,
+    BALANCE_CHECK,
+    PRN_STATUS.DRAFT,
+    PRN_STATUS.AWAITING_AUTHORISATION
   )
 
 describe('LOG_OPERATION_BY_EVENT_KIND', () => {
@@ -100,17 +120,69 @@ describe('toTransitionError', () => {
   })
 
   it.each([
-    [PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE, 'available'],
-    [PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE, 'total']
-  ])('raises a 409 for an exhausted %s balance', (reason, balance) => {
-    expect(
-      toTransitionError(refusal(reason), ACCREDITATION_NUMBER)
-    ).toMatchObject({
-      isBoom: true,
-      output: { statusCode: 409 },
-      message: `Insufficient ${balance} waste balance`
-    })
-  })
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE,
+      'Insufficient available waste balance',
+      'pool'
+    ],
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE,
+      'Insufficient combined available waste balance',
+      'combined'
+    ]
+  ])(
+    'raises a 409 carrying the code and exceeded balance for %s, logged with the figures',
+    (reason, message, exceededBalance) => {
+      expect(
+        toTransitionError(balanceRefusal(reason), ACCREDITATION_NUMBER)
+      ).toMatchObject({
+        isBoom: true,
+        code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+        event: {
+          reason: `accreditationNumber=${ACCREDITATION_NUMBER} tonnage=10 pool=december poolBalance=10 combinedBalance=-1 exceededBalance=${exceededBalance} rejected=INSUFFICIENT_AVAILABLE_BALANCE`
+        },
+        output: {
+          statusCode: 409,
+          payload: {
+            message,
+            code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+            exceededBalance
+          }
+        }
+      })
+    }
+  )
+
+  it.each([
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE,
+      'Insufficient total waste balance',
+      'pool'
+    ],
+    [
+      PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE,
+      'Insufficient combined total waste balance',
+      'combined'
+    ]
+  ])(
+    'raises a 409 with the message only for %s, logged with the figures',
+    (reason, message, exceededBalance) => {
+      const error = toTransitionError(
+        balanceRefusal(reason),
+        ACCREDITATION_NUMBER
+      )
+
+      expect(error).toMatchObject({
+        isBoom: true,
+        code: 'INSUFFICIENT_TOTAL_BALANCE',
+        event: {
+          reason: `accreditationNumber=${ACCREDITATION_NUMBER} tonnage=10 pool=december poolBalance=10 combinedBalance=-1 exceededBalance=${exceededBalance} rejected=INSUFFICIENT_TOTAL_BALANCE`
+        },
+        output: { statusCode: 409, payload: { message } }
+      })
+      expect(error).not.toHaveProperty('output.payload.code')
+    }
+  )
 
   it('raises a 500 naming the transition when an issued PRN has no ledger', () => {
     expect(

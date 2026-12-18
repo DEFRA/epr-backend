@@ -3,7 +3,12 @@ import {
   closingForSummaryLogSubmitted,
   closingForPrn
 } from './ledger-closing-balance.js'
-import { availableForPool, amountForPool } from './pool-balances.js'
+import {
+  EXCEEDED_BALANCE,
+  amountForPool,
+  availableForPool,
+  balanceExceededBy
+} from './pool-balances.js'
 
 /**
  * The ledger state a command decides against: the resolved balance and the
@@ -35,14 +40,25 @@ import { availableForPool, amountForPool } from './pool-balances.js'
  * A PRN command's outcome as data, not control flow: either the balance events
  * to commit, or a reason the command cannot proceed. The deciders never throw —
  * the application layer turns a rejection into the contextual error its callers
- * expect (`reason` plus the ledger identity it holds).
+ * expect (`reason` plus the ledger identity it holds). A rejection carries the
+ * figures it was decided on, so the refusal can be logged with them.
  *
  * @typedef {{ status: 'committed', events: BalanceEvent[] }
- *   | { status: 'rejected', reason: PrnCommandRejection }} PrnDecision
+ *   | { status: 'rejected', reason: PrnBalanceRejection, balanceCheck: PrnBalanceCheck }} PrnDecision
+ */
+
+/**
+ * @typedef {import('./pool-balances.js').BalanceCheck & {
+ *   pool?: import('../repository/ledger-schema.js').Pool
+ * }} PrnBalanceCheck
  */
 
 /**
  * @typedef {typeof PRN_COMMAND_REJECTION[keyof typeof PRN_COMMAND_REJECTION]} PrnCommandRejection
+ */
+
+/**
+ * @typedef {Exclude<PrnCommandRejection, typeof PRN_COMMAND_REJECTION.NO_LEDGER>} PrnBalanceRejection
  */
 
 export const PRN_COMMAND_STATUS = Object.freeze({
@@ -58,7 +74,22 @@ export const PRN_COMMAND_STATUS = Object.freeze({
 export const PRN_COMMAND_REJECTION = Object.freeze({
   NO_LEDGER: 'no-ledger',
   INSUFFICIENT_AVAILABLE_BALANCE: 'insufficient-available-balance',
-  INSUFFICIENT_TOTAL_BALANCE: 'insufficient-total-balance'
+  INSUFFICIENT_COMBINED_AVAILABLE_BALANCE:
+    'insufficient-combined-available-balance',
+  INSUFFICIENT_TOTAL_BALANCE: 'insufficient-total-balance',
+  INSUFFICIENT_COMBINED_TOTAL_BALANCE: 'insufficient-combined-total-balance'
+})
+
+const RAISE_REJECTION = Object.freeze({
+  [EXCEEDED_BALANCE.POOL]: PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE,
+  [EXCEEDED_BALANCE.COMBINED]:
+    PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_AVAILABLE_BALANCE
+})
+
+const ISSUE_REJECTION = Object.freeze({
+  [EXCEEDED_BALANCE.POOL]: PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE,
+  [EXCEEDED_BALANCE.COMBINED]:
+    PRN_COMMAND_REJECTION.INSUFFICIENT_COMBINED_TOTAL_BALANCE
 })
 
 /**
@@ -130,39 +161,57 @@ const committed = (kind, opening, payload) => ({
 })
 
 /**
- * @param {PrnCommandRejection} reason
+ * @param {PrnBalanceRejection} reason
+ * @param {PrnBalanceCheck} balanceCheck
  * @returns {PrnDecision}
  */
-const rejected = (reason) => ({
+const rejected = (reason, balanceCheck) => ({
   status: PRN_COMMAND_STATUS.REJECTED,
-  reason
+  reason,
+  balanceCheck
 })
 
 /**
  * Ringfence available balance for a new PRN. Rejects when the tonnage exceeds
- * the balance available to ringfence.
+ * the lower of the pool and the combined available balance.
  *
  * @param {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} balance
  * @param {import('../repository/ledger-schema.js').PrnPayload} payload
  * @returns {PrnDecision}
  */
-export const createPrn = (balance, payload) =>
-  availableForPool(balance, payload.pool) < payload.amount
-    ? rejected(PRN_COMMAND_REJECTION.INSUFFICIENT_AVAILABLE_BALANCE)
+export const createPrn = (balance, payload) => {
+  const balanceCheck = {
+    tonnage: payload.amount,
+    pool: payload.pool,
+    poolBalance: availableForPool(balance, payload.pool),
+    combinedBalance: balance.availableAmount
+  }
+  const exceeded = balanceExceededBy(balanceCheck)
+  return exceeded
+    ? rejected(RAISE_REJECTION[exceeded], balanceCheck)
     : committed(LEDGER_EVENT_KIND.PRN_CREATED, balance, payload)
+}
 
 /**
  * Deduct total balance as a PRN is issued. Rejects when the tonnage exceeds the
- * total balance.
+ * lower of the pool and the combined total balance.
  *
  * @param {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} balance
  * @param {import('../repository/ledger-schema.js').PrnPayload} payload
  * @returns {PrnDecision}
  */
-export const issuePrn = (balance, payload) =>
-  amountForPool(balance, payload.pool) < payload.amount
-    ? rejected(PRN_COMMAND_REJECTION.INSUFFICIENT_TOTAL_BALANCE)
+export const issuePrn = (balance, payload) => {
+  const balanceCheck = {
+    tonnage: payload.amount,
+    pool: payload.pool,
+    poolBalance: amountForPool(balance, payload.pool),
+    combinedBalance: balance.amount
+  }
+  const exceeded = balanceExceededBy(balanceCheck)
+  return exceeded
+    ? rejected(ISSUE_REJECTION[exceeded], balanceCheck)
     : committed(LEDGER_EVENT_KIND.PRN_ISSUED, balance, payload)
+}
 
 /**
  * Credit the ringfenced available balance back when a pending PRN is deleted.

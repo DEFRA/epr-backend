@@ -100,6 +100,8 @@ const organisationReadRepositoryWith = async ({
   return createInMemoryOrganisationReadRepository([organisation])()
 }
 
+/** @import { LedgerBalanceSnapshot } from '#waste-balances/repository/ledger-schema.js' */
+
 const SEED_BALANCE = { amount: 500, availableAmount: 500 }
 
 /**
@@ -109,7 +111,7 @@ const SEED_BALANCE = { amount: 500, availableAmount: 500 }
  * `NO_LEDGER`.
  *
  * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
- * @param {{ amount: number, availableAmount: number } | null} [closingBalance]
+ * @param {LedgerBalanceSnapshot | null} [closingBalance]
  */
 const seedStream = (laggingStores, closingBalance = SEED_BALANCE) =>
   createInMemoryLedgerRepository(
@@ -688,6 +690,29 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         expect(JSON.parse(response.payload).message).toBe(
           'This PRN was updated by another request. Please try again.'
         )
+      })
+
+      it('returns 409 naming the combined balance when confirming a draft beyond it', async () => {
+        ledgerRepository = seedStream(laggingStores, {
+          amount: 15,
+          availableAmount: 15,
+          decemberAmount: -5,
+          decemberAvailableAmount: -5
+        })
+
+        const response = await server.inject({
+          method: 'POST',
+          url: `${prns}/${prnId}/status`,
+          ...asOperator(),
+          payload: { status: PRN_STATUS.AWAITING_AUTHORISATION }
+        })
+
+        expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+        expect(JSON.parse(response.payload)).toMatchObject({
+          message: 'Insufficient combined available waste balance',
+          code: 'INSUFFICIENT_AVAILABLE_BALANCE',
+          exceededBalance: 'combined'
+        })
       })
 
       it('returns 409 when another writer takes the ledger slot first', async () => {

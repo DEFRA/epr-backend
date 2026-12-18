@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest'
 
 import { POOL } from '../repository/ledger-schema.js'
-import { availableForPool, amountForPool } from './pool-balances.js'
+import {
+  EXCEEDED_BALANCE,
+  availableForPool,
+  amountForPool,
+  balanceExceededBy
+} from './pool-balances.js'
 
 describe('availableForPool', () => {
   const balance = {
@@ -58,5 +63,51 @@ describe('amountForPool', () => {
     expect(
       amountForPool({ amount: 500, availableAmount: 400 }, POOL.DECEMBER)
     ).toBe(0)
+  })
+})
+
+describe('balanceExceededBy', () => {
+  it.each([
+    ['below both', { tonnage: 5, poolBalance: 10, combinedBalance: 20 }],
+    [
+      'equal to the lower, the combined',
+      { tonnage: 15, poolBalance: 20, combinedBalance: 15 }
+    ],
+    [
+      'equal to the lower, the pool',
+      { tonnage: 10, poolBalance: 10, combinedBalance: 20 }
+    ]
+  ])('names no balance when the tonnage is %s', (_case, check) => {
+    expect(balanceExceededBy(check)).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'the story example: December 10t, combined -1t',
+      { tonnage: 10, poolBalance: 10, combinedBalance: -1 },
+      EXCEEDED_BALANCE.COMBINED
+    ],
+    [
+      'one over the combined balance',
+      { tonnage: 16, poolBalance: 20, combinedBalance: 15 },
+      EXCEEDED_BALANCE.COMBINED
+    ],
+    [
+      'both exceeded, the pool lower',
+      { tonnage: 30, poolBalance: 5, combinedBalance: 20 },
+      EXCEEDED_BALANCE.POOL
+    ],
+    [
+      'one over the pool',
+      { tonnage: 11, poolBalance: 10, combinedBalance: 20 },
+      EXCEEDED_BALANCE.POOL
+    ],
+    [
+      'the two equal, as with no December portion',
+      { tonnage: 101, poolBalance: 100, combinedBalance: 100 },
+      EXCEEDED_BALANCE.POOL
+    ]
+  ])('names the lower balance as exceeded: %s', (_case, check, expected) => {
+    expect(balanceExceededBy(check)).toBe(expected)
   })
 })
