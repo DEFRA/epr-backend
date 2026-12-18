@@ -9,9 +9,14 @@ import { availableWasteRecordYears } from '../domain/available-years.js'
 
 const availableWasteRecordYearsResponseSchema = Joi.object({
   years: Joi.array()
-    .items(Joi.object({ year: openYearSchema().required() }))
+    .items(
+      Joi.object({ year: openYearSchema().required() }).label(
+        'AvailableWasteRecordYear'
+      )
+    )
+    .label('AvailableWasteRecordYears')
     .required()
-})
+}).label('AvailableWasteRecordYearsResponse')
 
 export const availableWasteRecordYearsGet = {
   method: 'GET',

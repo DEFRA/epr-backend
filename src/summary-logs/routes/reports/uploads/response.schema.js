@@ -10,11 +10,13 @@ const summaryLogUploadReportRowSchema = Joi.object({
     .valid(
       ...Object.values(REGULATOR).map((regulator) => regulator.toUpperCase())
     )
+    .label('AppropriateAgency')
     .required(),
   type: Joi.string()
     .valid(
       ...Object.values(WASTE_PROCESSING_TYPE).map((type) => capitalize(type))
     )
+    .label('SummaryLogUploadReportType')
     .required(),
   businessName: Joi.string().required(),
   orgId: Joi.number().required(),
@@ -38,11 +40,13 @@ const summaryLogUploadReportRowSchema = Joi.object({
   lastFailedUpload: Joi.string().allow('').required(),
   successfulUploads: Joi.number().required(),
   failedUploads: Joi.number().required()
-})
+}).label('SummaryLogUploadReportRow')
 
 export const summaryLogUploadsReportResponseSchema = Joi.object({
   summaryLogUploads: Joi.array()
     .items(summaryLogUploadReportRowSchema)
     .required(),
   generatedAt: Joi.string().isoDate().required()
-}).required()
+})
+  .label('SummaryLogUploadsReportResponse')
+  .required()

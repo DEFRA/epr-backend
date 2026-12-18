@@ -157,6 +157,7 @@ const prnOperationKeys = {
 
 const prnStatusSchema = Joi.string()
   .valid(...Object.values(PRN_STATUS))
+  .label('PrnResourceStatusValue')
   .required()
 
 const prnSchema = Joi.object({
@@ -168,12 +169,19 @@ const prnSchema = Joi.object({
   status: Joi.object({
     current: prnStatusSchema,
     timeline: Joi.array()
-      .items(Joi.object({ status: prnStatusSchema, ...prnOperationKeys }))
+      .items(
+        Joi.object({ status: prnStatusSchema, ...prnOperationKeys }).label(
+          'PrnStatusChange'
+        )
+      )
+      .label('PrnStatusTimeline')
       .description(
         'Every status change, oldest first. Changes that share a time are in the order they were recorded.'
       )
       .required()
-  }).required(),
+  })
+    .label('PrnResourceStatus')
+    .required(),
   issuedToOrganisation: Joi.object({
     id: Joi.string().required(),
     name: Joi.string().required(),
@@ -226,7 +234,7 @@ const prnSchema = Joi.object({
     then: Joi.forbidden()
   }),
   regulatorCancellable: Joi.boolean().required()
-})
+}).label('PrnResource')
 
 /**
  * The accreditation as it stood when the PRN was raised, which the PRN states
@@ -354,7 +362,9 @@ const prnsList = {
       })
     },
     response: {
-      schema: Joi.object({ items: Joi.array().items(prnSchema).required() })
+      schema: Joi.object({
+        items: Joi.array().items(prnSchema).label('PrnResources').required()
+      }).label('PrnResourceList')
     }
   },
   /**
@@ -494,9 +504,10 @@ const cancelOwnPrn = async (request, h) => {
 const decemberEligibilitySchema = Joi.object({
   mode: Joi.string()
     .valid(...Object.values(DECEMBER_WASTE_CONTROL_MODE))
+    .label('DecemberWasteControlMode')
     .required(),
   windowOpen: Joi.boolean().required()
-})
+}).label('DecemberEligibility')
 
 /**
  * The PRN routes addressed by organisation, registration and accreditation.

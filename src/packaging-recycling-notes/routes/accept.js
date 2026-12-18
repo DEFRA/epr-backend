@@ -16,7 +16,9 @@ const packagingRecyclingNotesAcceptPayloadSchema = Joi.object({
     'string.isoDate': 'acceptedAt must be a valid ISO 8601 date-time'
   }),
   obligationYear: Joi.number().integer().optional()
-}).allow(null)
+})
+  .label('AcceptPrnPayload')
+  .allow(null)
 
 export const packagingRecyclingNotesAccept = {
   method: 'POST',
