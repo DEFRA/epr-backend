@@ -14,4 +14,4 @@ export const overseasSiteCreatePayloadSchema = Joi.object({
   country: Joi.string().required(),
   coordinates: Joi.string().optional(),
   validFrom: Joi.date().allow(null).optional()
-})
+}).label('OverseasSiteCreatePayload')
