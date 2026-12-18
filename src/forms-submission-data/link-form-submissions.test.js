@@ -1,5 +1,6 @@
 import { logger } from '#common/helpers/logging/logger.js'
 import {
+  ACCREDITATION_STATUS,
   MATERIAL,
   ORGANISATION_STATUS,
   REGULATOR,
@@ -908,6 +909,101 @@ describe('linkRegistrationToAccreditations', () => {
     expect(logger.warn).toHaveBeenCalledWith({
       message: `Organisation has accreditations that cant be linked to registrations: orgId=100,orgDbId=${org1Id},unlinked accreditations count=1,unlinked accreditations=[id=${accId2},type=exporter,material=wood],unlinked registrations=[]`
     })
+  })
+
+  it.each([ACCREDITATION_STATUS.SUSPENDED, ACCREDITATION_STATUS.CANCELLED])(
+    'preserve existing link when registration is linked to a %s accreditation and a newer application matches',
+    (status) => {
+      const org1Id = new ObjectId().toString()
+      const reg1Id = new ObjectId().toString()
+      const accId1 = new ObjectId().toString()
+      const accId2 = new ObjectId().toString()
+      const organisations = /** @type {LinkableOrgFixture[]} */ ([
+        {
+          id: org1Id,
+          name: 'Org 1',
+          orgId: 100,
+          registrations: [
+            {
+              id: reg1Id,
+              status: ORGANISATION_STATUS.APPROVED,
+              wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+              material: MATERIAL.WOOD,
+              formSubmission: { id: reg1Id, time: oneDayAgo },
+              accreditationId: accId1
+            }
+          ],
+          accreditations: [
+            {
+              id: accId1,
+              status,
+              wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+              material: MATERIAL.WOOD,
+              formSubmission: { id: accId1, time: oneDayAgo }
+            },
+            {
+              id: accId2,
+              status: ACCREDITATION_STATUS.CREATED,
+              wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+              material: MATERIAL.WOOD,
+              formSubmission: { id: accId2, time: new Date() }
+            }
+          ]
+        }
+      ])
+
+      const result = /** @type {any[]} */ (
+        linkRegistrationToAccreditations(/** @type {any} */ (organisations))
+      )
+      expect(result).toHaveLength(1)
+      expect(result[0].registrations[0].accreditationId).toEqual(accId1)
+    }
+  )
+
+  it('update link when registration is linked to a rejected accreditation and a newer application matches', () => {
+    const org1Id = new ObjectId().toString()
+    const reg1Id = new ObjectId().toString()
+    const accId1 = new ObjectId().toString()
+    const accId2 = new ObjectId().toString()
+    const organisations = /** @type {LinkableOrgFixture[]} */ ([
+      {
+        id: org1Id,
+        name: 'Org 1',
+        orgId: 100,
+        registrations: [
+          {
+            id: reg1Id,
+            status: ORGANISATION_STATUS.APPROVED,
+            wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+            material: MATERIAL.WOOD,
+            formSubmission: { id: reg1Id, time: oneDayAgo },
+            accreditationId: accId1
+          }
+        ],
+        accreditations: [
+          {
+            id: accId1,
+            status: ACCREDITATION_STATUS.REJECTED,
+            wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+            material: MATERIAL.WOOD,
+            formSubmission: { id: accId1, time: oneDayAgo }
+          },
+          {
+            id: accId2,
+            status: ACCREDITATION_STATUS.CREATED,
+            wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER,
+            material: MATERIAL.WOOD,
+            formSubmission: { id: accId2, time: new Date() }
+          }
+        ]
+      }
+    ])
+
+    const result = /** @type {any[]} */ (
+      linkRegistrationToAccreditations(/** @type {any} */ (organisations))
+    )
+    expect(result).toHaveLength(1)
+    expect(result[0].registrations[0].accreditationId).toEqual(accId2)
   })
 
   it('populate link for a approved registration currently not linked to any accreditation', () => {
