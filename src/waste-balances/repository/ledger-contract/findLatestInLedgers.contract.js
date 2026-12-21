@@ -39,9 +39,11 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       const ledgerIds = Array.from({ length: 120 }, (_, index) =>
         buildLedgerId({ registrationNumber: `REG-many-${index}` })
       )
-      for (const ledgerId of ledgerIds) {
-        await repository.appendEvents([buildLedgerEvent({ ...ledgerId })])
-      }
+      await Promise.all(
+        ledgerIds.map((ledgerId) =>
+          repository.appendEvents([buildLedgerEvent({ ...ledgerId })])
+        )
+      )
       await laggingStores.settled()
 
       const result = await repository.findLatestInLedgers(ledgerIds)

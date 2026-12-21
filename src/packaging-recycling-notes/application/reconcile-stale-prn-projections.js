@@ -1,5 +1,6 @@
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
+import { mapInSequence } from '#common/helpers/map-in-sequence.js'
 import { ledgerKey } from '#waste-balances/index.js'
 
 /**
@@ -135,7 +136,7 @@ const stampWatermark = (prnRepository, prn, projection) =>
  * @param {string} id
  * @param {number} ledgerVersion
  * @param {Deps} deps
- * @returns {Promise<{ outcome: string, report?: DriftReport, repairKind?: 'fold' | 'watermark' }>}
+ * @returns {Promise<Omit<ReconciledFinding, 'prnId'>>}
  */
 const reconcileOne = async (id, ledgerVersion, { prnRepository, service }) => {
   const prn = await prnRepository.findById(id, { fromPrimary: true })
@@ -187,56 +188,62 @@ const movedLedgers = async (checkpoints, service) => {
 }
 
 /**
- * What a sweep has found so far, across every ledger it has read.
+ * What the sweep found for one PRN it reconciled.
  *
- * @typedef {Object} Findings
- * @property {{ drifting: number, repaired: number, folded: number, stamped: number, stillDrifting: number, failed: number }} tally
- * @property {DriftReport[]} reports
- * @property {Array<{ prnId: string, error: string }>} failures
+ * @typedef {Object} ReconciledFinding
+ * @property {string} prnId
+ * @property {'current' | 'vanished' | 'repaired' | 'stillDrifting'} outcome
+ * @property {DriftReport} [report]
+ * @property {'fold' | 'watermark'} [repairKind]
  */
 
 /**
- * Reconciles one PRN and records what it found. A PRN still drifting, or one
- * whose reconcile threw, leaves its ledger unsettled.
+ * A PRN whose reconcile threw.
+ *
+ * @typedef {Object} FailedFinding
+ * @property {string} prnId
+ * @property {'failed'} outcome
+ * @property {string} error
+ */
+
+/** @typedef {ReconciledFinding | FailedFinding} PrnFinding */
+
+/**
+ * @param {PrnFinding} finding
+ * @returns {finding is FailedFinding}
+ */
+const isFailed = (finding) => finding.outcome === 'failed'
+
+/**
+ * @param {PrnFinding} finding
+ * @returns {finding is ReconciledFinding}
+ */
+const isReconciled = (finding) => !isFailed(finding)
+
+/**
+ * Reconciles one PRN. A PRN whose reconcile threw is `failed`, with the error.
  *
  * @param {string} id
  * @param {number} ledgerVersion
  * @param {Deps} deps
- * @param {Findings} findings
- * @returns {Promise<boolean>} whether the PRN is settled
+ * @returns {Promise<PrnFinding>}
  */
-const checkPrn = async (
-  id,
-  ledgerVersion,
-  deps,
-  { tally, reports, failures }
-) => {
+const checkPrn = async (id, ledgerVersion, deps) => {
   try {
-    const { outcome, report, repairKind } = await reconcileOne(
-      id,
-      ledgerVersion,
-      deps
-    )
-    if (report) {
-      reports.push(report)
-      tally.drifting += 1
-    }
-    if (outcome === 'repaired') {
-      tally.repaired += 1
-      tally[repairKind === 'fold' ? 'folded' : 'stamped'] += 1
-    } else if (outcome === 'stillDrifting') {
-      tally.stillDrifting += 1
-      return false
-    } else {
-      // 'current' and 'vanished' leave nothing to repair.
-    }
-    return true
+    return { prnId: id, ...(await reconcileOne(id, ledgerVersion, deps)) }
   } catch (err) {
-    failures.push({ prnId: id, error: String(err) })
-    tally.failed += 1
-    return false
+    return { prnId: id, outcome: 'failed', error: String(err) }
   }
 }
+
+/**
+ * A PRN still drifting, or one whose reconcile threw, leaves its ledger
+ * unsettled.
+ *
+ * @param {PrnFinding} finding
+ */
+const isSettled = ({ outcome }) =>
+  outcome !== 'stillDrifting' && outcome !== 'failed'
 
 /**
  * Checks every PRN named by a ledger's events past its checkpoint, and moves
@@ -244,25 +251,53 @@ const checkPrn = async (
  *
  * @param {LedgerCheckpoint} checkpoint
  * @param {Deps} deps
- * @param {Findings} findings
- * @returns {Promise<number>} how many PRNs it checked
+ * @returns {Promise<PrnFinding[]>}
  */
-const sweepLedger = async ({ ledgerId, checkedUpTo }, deps, findings) => {
+const sweepLedger = async ({ ledgerId, checkedUpTo }, deps) => {
   const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
     ledgerId,
     checkedUpTo
   )
-  let settled = true
+  const findings = await mapInSequence(prnIds, (id) =>
+    checkPrn(id, version, deps)
+  )
 
-  for (const id of prnIds) {
-    const prnSettled = await checkPrn(id, version, deps, findings)
-    settled = settled && prnSettled
-  }
-
-  if (settled) {
+  if (findings.every(isSettled)) {
     await deps.checkpointsRepository.advance(ledgerId, version)
   }
-  return prnIds.length
+  return findings
+}
+
+/**
+ * @template {PrnFinding} F
+ * @param {F[]} findings
+ * @param {(finding: F) => boolean} predicate
+ */
+const countOf = (findings, predicate) => findings.filter(predicate).length
+
+/**
+ * The sweep's tally, drift reports and failures, from what it found for each
+ * PRN.
+ *
+ * @param {PrnFinding[]} findings
+ */
+const summarise = (findings) => {
+  const reconciled = findings.filter(isReconciled)
+  const repaired = reconciled.filter(({ outcome }) => outcome === 'repaired')
+  const failed = findings.filter(isFailed)
+  return {
+    drifting: countOf(reconciled, ({ report }) => report !== undefined),
+    repaired: repaired.length,
+    folded: countOf(repaired, ({ repairKind }) => repairKind === 'fold'),
+    stamped: countOf(repaired, ({ repairKind }) => repairKind === 'watermark'),
+    stillDrifting: countOf(
+      reconciled,
+      ({ outcome }) => outcome === 'stillDrifting'
+    ),
+    failed: failed.length,
+    reports: reconciled.flatMap(({ report }) => (report ? [report] : [])),
+    failures: failed.map(({ prnId, error }) => ({ prnId, error }))
+  }
 }
 
 /**
@@ -283,34 +318,16 @@ const sweepLedger = async ({ ledgerId, checkedUpTo }, deps, findings) => {
  * @param {Deps} deps
  */
 export const reconcileStalePrnProjections = async (deps) => {
-  /** @type {Findings} */
-  const findings = {
-    tally: {
-      drifting: 0,
-      repaired: 0,
-      folded: 0,
-      stamped: 0,
-      stillDrifting: 0,
-      failed: 0
-    },
-    reports: [],
-    failures: []
-  }
-
   const checkpoints = await deps.checkpointsRepository.findAll()
   const moved = await movedLedgers(checkpoints, deps.service)
-  let checked = 0
-
-  for (const checkpoint of moved) {
-    checked += await sweepLedger(checkpoint, deps, findings)
-  }
+  const findings = (
+    await mapInSequence(moved, (checkpoint) => sweepLedger(checkpoint, deps))
+  ).flat()
 
   return {
     ledgers: checkpoints.length,
     moved: moved.length,
-    checked,
-    ...findings.tally,
-    reports: findings.reports,
-    failures: findings.failures
+    checked: findings.length,
+    ...summarise(findings)
   }
 }
