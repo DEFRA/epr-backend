@@ -22,6 +22,7 @@ const COLLECTIONS = {
   REGISTRATION: 'registration',
   ACCREDITATION: 'accreditation',
   PACKAGING_RECYCLING_NOTES: 'packaging-recycling-notes',
+  PRN_LEDGER_CHECKPOINTS: 'prn-ledger-checkpoints',
   REPORTS: 'reports',
   SUMMARY_LOGS: 'summary-logs',
   OVERSEAS_SITES: 'overseas-sites',
@@ -33,6 +34,7 @@ const COLLECTIONS = {
 
 const EMPTY_COUNTS = Object.freeze({
   'packaging-recycling-notes': 0,
+  'prn-ledger-checkpoints': 0,
   'waste-balance-events': 0,
   'summary-log-row-states': 0,
   reports: 0,
@@ -75,9 +77,10 @@ const extractCascadeKeys = ({ registrations }) => ({
  * Two different id shapes drive the filters. Most collections store the
  * organisation's id, so they join against organisationId. The
  * 'registration', 'accreditation' and 'organisation' collections (written by
- * the journey-test apply path) are keyed by the numeric orgId. PRNs, reports,
- * summary logs, waste balance events, row states, external accreditations and
- * report system logs carry the organisation number instead.
+ * the journey-test apply path) are keyed by the numeric orgId. PRNs, PRN
+ * ledger checkpoints, reports, summary logs, waste balance events, row states,
+ * external accreditations and report system logs carry the organisation
+ * number instead.
  *
  * @param {Organisation} organisation
  * @param {{ overseasSiteIds: string[] }} keys
@@ -90,6 +93,11 @@ const buildCascadeSteps = (organisation, { overseasSiteIds }) => {
       label: 'packaging-recycling-notes',
       collection: COLLECTIONS.PACKAGING_RECYCLING_NOTES,
       filter: { 'organisation.organisationNumber': organisationNumber }
+    },
+    {
+      label: 'prn-ledger-checkpoints',
+      collection: COLLECTIONS.PRN_LEDGER_CHECKPOINTS,
+      filter: { organisationNumber }
     },
     {
       label: 'waste-balance-events',

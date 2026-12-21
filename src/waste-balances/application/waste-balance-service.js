@@ -247,6 +247,30 @@ export const createWasteBalanceService = (
     readBalanceForUpdate,
 
     /**
+     * The version of each named ledger that has events, for a caller that
+     * only needs to know which ledgers have moved. A ledger with no events is
+     * left out, because its version is 0.
+     *
+     * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId[]} ledgerIds
+     * @returns {Promise<Array<{ ledgerId: import('../repository/ledger-schema.js').WasteBalanceLedgerId, version: number }>>}
+     */
+    ledgerVersions: async (ledgerIds) =>
+      (await ledgerRepository.findLatestInLedgers(ledgerIds)).map(
+        ({ ledgerId, version }) => ({ ledgerId, version })
+      ),
+
+    /**
+     * The PRNs named by the ledger's events past a number, at the version the
+     * read reached. Every PRN with an event up to that version is named.
+     *
+     * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
+     * @param {number} afterEventNumber
+     * @returns {Promise<import('../repository/ledger-port.js').AtVersion<string[]>>}
+     */
+    prnIdsInLedgerAfter: (ledgerId, afterEventNumber) =>
+      ledgerRepository.findPrnIdsInLedgerAfter(ledgerId, afterEventNumber),
+
+    /**
      * The PRN's ledger events after a watermark: the catch-up events a read
      * folds onto a fetched PRN to bring it current. This is a ledger
      * read that happens to be about a PRN, so it names its ledger in full and

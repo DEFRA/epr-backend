@@ -1,8 +1,11 @@
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
+import { ledgerKey } from '#waste-balances/index.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
+ * @typedef {import('#packaging-recycling-notes/repository/ledger-checkpoints/port.js').PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepository
+ * @typedef {import('#packaging-recycling-notes/repository/ledger-checkpoints/port.js').LedgerCheckpoint} LedgerCheckpoint
  * @typedef {import('#packaging-recycling-notes/application/get-projected-prn.js').WasteBalanceService} WasteBalanceService
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote
  */
@@ -19,15 +22,9 @@ import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
  */
 
 /**
- * @typedef {Object} DriftResult
- * @property {number} total - every PRN document, drifting or not
- * @property {string[]} driftingIds - the ids of documents behind their ledger
- */
-
-/**
  * @typedef {Object} Deps
- * @property {() => Promise<DriftResult>} findDrifting
  * @property {PackagingRecyclingNotesRepository} prnRepository
+ * @property {PrnLedgerCheckpointsRepository} checkpointsRepository
  * @property {WasteBalanceService} service
  */
 
@@ -162,18 +159,41 @@ const reconcileOne = async (id, { prnRepository, service }) => {
 }
 
 /**
+ * The listed ledgers that have events past their checkpoint. A ledger whose
+ * version equals its checkpoint has no event the sweep has not seen, so none
+ * of its PRNs can have drifted since.
+ *
+ * @param {LedgerCheckpoint[]} checkpoints
+ * @param {WasteBalanceService} service
+ */
+const movedLedgers = async (checkpoints, service) => {
+  const versions = new Map(
+    (
+      await service.ledgerVersions(
+        checkpoints.map((checkpoint) => checkpoint.ledgerId)
+      )
+    ).map(({ ledgerId, version }) => [ledgerKey(ledgerId), version])
+  )
+  return checkpoints.filter(
+    ({ ledgerId, eventNumber }) =>
+      (versions.get(ledgerKey(ledgerId)) ?? 0) > eventNumber
+  )
+}
+
+/**
  * Reconciles the PRN projections whose stored status lags their ledger — the
  * drift a dropped write-back leaves behind, which the list/download read paths
  * never fold away (ADR-0047).
  *
- * Detection is delegated to `findDrifting`, a single indexed query returning the
- * ids behind their ledger (and the collection `total` for the summary); the tail
- * is then re-read per PRN through the validated catch-up path in `reconcileOne`,
- * so only the affected PRNs are folded. Each fold is persisted under the
- * repository's version CAS and watermark guard, so a lost race is left for the
- * next run rather than forced. A PRN deleted or
- * healed between detection and its re-read is a benign skip; an unreadable
- * document or unmappable event fails only its own PRN (`failed`).
+ * Only a ledger with events past its checkpoint is read. Its PRNs named by
+ * those events are re-read one by one through the validated catch-up path in
+ * `reconcileOne`, and each fold is persisted under the repository's version
+ * CAS and watermark guard, so a lost race is left for the next run rather than
+ * forced. A PRN deleted since its event, or already level, is a benign skip;
+ * an unreadable document or unmappable event fails only its own PRN
+ * (`failed`). The ledger's checkpoint moves to the version it was read at once
+ * every PRN it names is current, repaired or gone, and stays where it was
+ * while any is still drifting or failed, so the next run checks them again.
  *
  * @param {Deps} deps
  */
@@ -191,31 +211,52 @@ export const reconcileStalePrnProjections = async (deps) => {
   /** @type {Array<{ prnId: string, error: string }>} */
   const failures = []
 
-  const { total, driftingIds } = await deps.findDrifting()
+  const checkpoints = await deps.checkpointsRepository.findAll()
+  const moved = await movedLedgers(checkpoints, deps.service)
+  let checked = 0
 
-  for (const id of driftingIds) {
-    try {
-      const { outcome, report, repairKind } = await reconcileOne(id, deps)
-      if (outcome === 'vanished') {
-        continue
+  for (const { ledgerId, eventNumber } of moved) {
+    const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
+      ledgerId,
+      eventNumber
+    )
+    let settled = true
+
+    for (const id of prnIds) {
+      checked += 1
+      try {
+        const { outcome, report, repairKind } = await reconcileOne(id, deps)
+        if (report) {
+          reports.push(report)
+          tally.drifting += 1
+        }
+        if (outcome === 'repaired') {
+          tally.repaired += 1
+          tally[repairKind === 'fold' ? 'folded' : 'stamped'] += 1
+        } else if (outcome === 'stillDrifting') {
+          tally.stillDrifting += 1
+          settled = false
+        } else {
+          // 'current' and 'vanished' leave nothing to repair.
+        }
+      } catch (err) {
+        failures.push({ prnId: id, error: String(err) })
+        tally.failed += 1
+        settled = false
       }
-      if (report) {
-        reports.push(report)
-        tally.drifting += 1
-      }
-      if (outcome === 'repaired') {
-        tally.repaired += 1
-        tally[repairKind === 'fold' ? 'folded' : 'stamped'] += 1
-      } else if (outcome === 'stillDrifting') {
-        tally.stillDrifting += 1
-      } else {
-        // 'current' maps to no repair outcome.
-      }
-    } catch (err) {
-      failures.push({ prnId: id, error: String(err) })
-      tally.failed += 1
+    }
+
+    if (settled) {
+      await deps.checkpointsRepository.advance(ledgerId, version)
     }
   }
 
-  return { total, ...tally, reports, failures }
+  return {
+    ledgers: checkpoints.length,
+    moved: moved.length,
+    checked,
+    ...tally,
+    reports,
+    failures
+  }
 }

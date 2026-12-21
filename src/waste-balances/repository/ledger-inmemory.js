@@ -247,6 +247,25 @@ export const createInMemoryLedgerRepository = (
         minimumVersion
       ),
 
+    findPrnIdsInLedgerAfter: async (
+      ledgerId,
+      afterNumber,
+      { minimumVersion = 0 } = {}
+    ) =>
+      readLedger(
+        storage,
+        ledgerId,
+        (events) => [
+          ...new Set(
+            events
+              .filter((event) => event.number > afterNumber)
+              .map((event) => /** @type {*} */ (event.payload).prnId)
+              .filter((prnId) => typeof prnId === 'string')
+          )
+        ],
+        minimumVersion
+      ),
+
     findAllInLedger: async (ledgerId, { minimumVersion = 0 } = {}) =>
       readLedger(storage, ledgerId, (events) => events, minimumVersion),
 

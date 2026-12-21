@@ -165,40 +165,6 @@ const ledgerFilter = pickLedgerId
 const versionReached = (highest) => highest?.number ?? 0
 
 /**
- * @param {Collection} collection
- * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
- */
-const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
-  // $or rejects an empty array
-  if (ledgerIds.length === 0) {
-    return []
-  }
-
-  const docs = await collection
-    .aggregate([
-      { $match: { $or: ledgerIds.map(ledgerFilter) } },
-      { $sort: { number: -1 } },
-      {
-        $group: {
-          _id: LEDGER_ID_GROUP_KEY,
-          latest: { $first: '$$ROOT' }
-        }
-      },
-      { $replaceRoot: { newRoot: '$latest' } }
-    ])
-    .toArray()
-
-  return docs.map((doc) => {
-    const value = toLedgerEvent(doc)
-    return {
-      ledgerId: pickLedgerId(value),
-      version: versionReached(value),
-      value
-    }
-  })
-}
-
-/**
  * The stages that read a ledger's highest-numbered event, for a query that goes
  * on to look up other events of the same ledger.
  *
@@ -214,6 +180,35 @@ const headOfLedger = (ledgerId) => [
   { $sort: { number: -1 } },
   { $limit: 1 }
 ]
+
+/**
+ * One head read per named ledger, so the cost grows with the number of ledgers
+ * and not with their history. A single query over all of them cannot do that:
+ * MongoDB 7.0 walks every event of every ledger it matches before it can group
+ * them, because it has no distinct scan for a group on several fields.
+ *
+ * @param {Collection} collection
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
+ */
+const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
+  const heads = await Promise.all(
+    ledgerIds.map(async (ledgerId) => {
+      const [head] = await collection
+        .aggregate(headOfLedger(ledgerId))
+        .toArray()
+      return head
+    })
+  )
+
+  return heads.filter(Boolean).map((doc) => {
+    const value = toLedgerEvent(doc)
+    return {
+      ledgerId: pickLedgerId(value),
+      version: versionReached(value),
+      value
+    }
+  })
+}
 
 /**
  * The ledger's head as stored, with the latest submission at or before it.
@@ -387,6 +382,65 @@ const performFindEventsByPrnIdAfter =
   }
 
 /**
+ * The notes named by the ledger's events past a number, with the head of the
+ * ledger they were read from as the `version` the read reached. The number
+ * range runs on the slot index.
+ *
+ * @param {Collection} collection
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {number} afterNumber
+ * @returns {Promise<{ version: number, prnIds: string[] }>}
+ */
+const readPrnIdsAfter = async (collection, ledgerId, afterNumber) => {
+  const [read] = await collection
+    .aggregate([
+      ...headOfLedger(ledgerId),
+      { $project: { _id: 0, number: 1 } },
+      {
+        $lookup: {
+          from: collection.collectionName,
+          pipeline: [
+            {
+              $match: {
+                ...ledgerFilter(ledgerId),
+                number: { $gt: afterNumber },
+                'payload.prnId': { $type: 'string' }
+              }
+            },
+            { $group: { _id: '$payload.prnId' } }
+          ],
+          as: 'prns'
+        }
+      }
+    ])
+    .toArray()
+
+  return {
+    version: versionReached(read),
+    prnIds: (read?.prns ?? []).map(
+      (/** @type {{ _id: string }} */ prn) => prn._id
+    )
+  }
+}
+
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findPrnIdsInLedgerAfter']}
+ */
+const performFindPrnIdsInLedgerAfter =
+  (collection, consistencyBudget) =>
+  async (ledgerId, afterNumber, { minimumVersion = 0 } = {}) => {
+    const { version, prnIds } = await readAtMinimumVersion(
+      () => readPrnIdsAfter(collection, ledgerId, afterNumber),
+      minimumVersion,
+      consistencyBudget
+    )
+
+    return { version, value: prnIds }
+  }
+
+/**
  * @param {Collection} collection
  * @param {ConsistencyBudget} consistencyBudget
  * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findAllInLedger']}
@@ -537,6 +591,10 @@ export const createMongoLedgerRepository = async (
     ),
     findLatestInLedgers: performFindLatestInLedgers(collection),
     findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(
+      collection,
+      consistencyBudget
+    ),
+    findPrnIdsInLedgerAfter: performFindPrnIdsInLedgerAfter(
       collection,
       consistencyBudget
     ),

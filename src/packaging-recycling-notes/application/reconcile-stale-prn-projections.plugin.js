@@ -11,6 +11,7 @@ export const reconcileStalePrnProjectionsPlugin = {
   dependencies: [
     'mongodb',
     'packagingRecyclingNotesRepository',
+    'prnLedgerCheckpointsRepository',
     'wasteBalanceService'
   ],
 

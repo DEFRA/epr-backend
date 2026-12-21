@@ -1,4 +1,5 @@
 import { portAdapter } from '#plugins/port-adapter.js'
+import { createMongoPrnLedgerCheckpointsRepository } from './repository/ledger-checkpoints/mongodb.js'
 import { createMongoPackagingRecyclingNotesRepository } from './repository/mongodb.js'
 import { packagingRecyclingNotesAccept } from './routes/accept.js'
 import { adminPackagingRecyclingNotesCancel } from './routes/admin-cancel.js'
@@ -37,6 +38,20 @@ export const packagingRecyclingNotesRepositoryPlugin = portAdapter({
 })
 
 /**
+ * The MongoDB adapter for the ledger checkpoints of the stale-PRN sweep.
+ */
+export const prnLedgerCheckpointsRepositoryPlugin = portAdapter({
+  provides: 'prnLedgerCheckpointsRepository',
+  needs: ['mongodb'],
+
+  build: async (_options, { mongodb }) => {
+    const createRepository =
+      await createMongoPrnLedgerCheckpointsRepository(mongodb)
+    return () => createRepository()
+  }
+})
+
+/**
  * The PRN routes. With `adminCancellation`, it adds the routes that let the
  * service team cancel a PRN. `decemberWaste` sets when the December Waste
  * declaration window opens.
@@ -45,6 +60,7 @@ export const packagingRecyclingNotesRoutesPlugin = {
   name: 'packaging-recycling-notes-routes',
   dependencies: [
     'packagingRecyclingNotesRepository',
+    'prnLedgerCheckpointsRepository',
     'ledgerRepository',
     'organisationReadRepository',
     'prnEvents',

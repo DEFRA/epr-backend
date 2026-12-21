@@ -584,6 +584,42 @@ describe('createWasteBalanceService', () => {
     })
   })
 
+  describe('ledgerVersions', () => {
+    it('gives the version of each named ledger that has events', async () => {
+      const emptyLedgerId = { ...ledgerId, year: ledgerId.year + 1 }
+      await ledgerRepository.appendEvents([
+        buildPrnCreatedEvent({ number: 1 }),
+        buildPrnCreatedEvent({
+          number: 2,
+          payload: { prnId: 'prn-2', amount: 10 }
+        })
+      ])
+      await laggingStores.settled()
+
+      expect(await service.ledgerVersions([ledgerId, emptyLedgerId])).toEqual([
+        { ledgerId, version: 2 }
+      ])
+    })
+  })
+
+  describe('prnIdsInLedgerAfter', () => {
+    it('gives the PRNs named past the number, at the version read', async () => {
+      await ledgerRepository.appendEvents([
+        buildPrnCreatedEvent({ number: 1 }),
+        buildPrnCreatedEvent({
+          number: 2,
+          payload: { prnId: 'prn-2', amount: 10 }
+        })
+      ])
+      await laggingStores.settled()
+
+      expect(await service.prnIdsInLedgerAfter(ledgerId, 1)).toEqual({
+        version: 2,
+        value: ['prn-2']
+      })
+    })
+  })
+
   describe('currentBalance', () => {
     it('resolves to null for a ledger with no events', async () => {
       expect(await service.currentBalance(ledgerId)).toBeNull()

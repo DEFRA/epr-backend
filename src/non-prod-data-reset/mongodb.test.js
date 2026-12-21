@@ -18,7 +18,8 @@ import {
 } from '#overseas-sites/test-support.js'
 import {
   buildDraftPrn,
-  createMongoPackagingRecyclingNotesRepository
+  createMongoPackagingRecyclingNotesRepository,
+  createMongoPrnLedgerCheckpointsRepository
 } from '#packaging-recycling-notes/test-support.js'
 import {
   buildCreateReportParams,
@@ -78,6 +79,7 @@ const COLLECTIONS = [
   'registration',
   'accreditation',
   'packaging-recycling-notes',
+  'prn-ledger-checkpoints',
   'waste-balance-events',
   'reports',
   'summary-logs',
@@ -143,11 +145,14 @@ const it = /** @type {import('vitest').TestAPI<ResetTestFixtures>} */ (
         await createMongoSummaryLogRowStatesRepository(database)
       const externalAccreditationsFactory =
         await createMongoExternalAccreditationsRepository(database)
+      const prnLedgerCheckpointsFactory =
+        await createMongoPrnLedgerCheckpointsRepository(database)
 
       await use({
         externalAccreditations: externalAccreditationsFactory(),
         organisations,
         prns: prnsFactory(mockLogger),
+        prnLedgerCheckpoints: prnLedgerCheckpointsFactory(),
         reports: reportsFactory(),
         summaryLogs: summaryLogsFactory(mockLogger),
         overseasSites: overseasSitesFactory(),
@@ -266,6 +271,7 @@ const seedDownstreamForOrganisation = async (
   await database
     .collection('waste-balance-events')
     .insertOne(buildLedgerEvent({ ...ledgerId, number: 1 }))
+  await repositories.prnLedgerCheckpoints.registerLedger(ledgerId)
 
   await repositories.summaryLogRowStates.upsertSummaryLogRowStates(
     ledgerId,
@@ -305,6 +311,7 @@ const seedStagingCollections = async (database, organisationNumber) => {
 
 const EMPTY_COUNTS = {
   'packaging-recycling-notes': 0,
+  'prn-ledger-checkpoints': 0,
   'waste-balance-events': 0,
   'summary-log-row-states': 0,
   reports: 0,
@@ -352,6 +359,7 @@ describe('non-prod data reset (mongo)', () => {
 
       expect(counts).toEqual({
         'packaging-recycling-notes': 2,
+        'prn-ledger-checkpoints': 1,
         'waste-balance-events': 1,
         'summary-log-row-states': 1,
         reports: 1,
@@ -408,6 +416,11 @@ describe('non-prod data reset (mongo)', () => {
         await database.collection('packaging-recycling-notes').countDocuments({
           'organisation.organisationNumber':
             other.organisation.organisationNumber
+        })
+      ).toBe(1)
+      expect(
+        await database.collection('prn-ledger-checkpoints').countDocuments({
+          organisationNumber: other.organisation.organisationNumber
         })
       ).toBe(1)
       expect(

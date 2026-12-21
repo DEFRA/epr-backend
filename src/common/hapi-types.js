@@ -12,7 +12,7 @@
  * @import {OrsImportsRepository} from '#overseas-sites/index.js'
  * @import {OverseasSitesRepository} from '#overseas-sites/index.js'
  * @import {PrnEvents} from '#packaging-recycling-notes/index.js'
- * @import {PackagingRecyclingNotesRepository} from '#packaging-recycling-notes/index.js'
+ * @import {PackagingRecyclingNotesRepository, PrnLedgerCheckpointsRepository} from '#packaging-recycling-notes/index.js'
  * @import {RegistrationAccreditationAdminRepository} from '#registration-accreditation-admin/index.js'
  * @import {ReportsRepository} from '#reports/index.js'
  * @import {FormSubmissionsRepository, FormsFileUploadsRepository} from '#forms-submission-data/index.js'
@@ -151,6 +151,7 @@
  *   overseasSitesRepository: OverseasSitesRepository,
  *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,
  *   prnEvents: PrnEvents,
+ *   prnLedgerCheckpointsRepository: PrnLedgerCheckpointsRepository,
  *   publicRegisterRepository: PublicRegisterRepository,
  *   registrationAccreditationAdminRepository: RegistrationAccreditationAdminRepository,
  *   reportsRepository: ReportsRepository,

@@ -1,5 +1,5 @@
-import { createDriftQuery } from '#packaging-recycling-notes/repository/drift-query.mongodb.js'
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
+import { seedLedgerCheckpoints } from './seed-ledger-checkpoints.js'
 
 /** @import { StartedServer } from '#common/hapi-types.js' */
 /** @import { Deps, DriftReport } from './reconcile-stale-prn-projections.js' */
@@ -20,17 +20,12 @@ const formatReport = (report) =>
   ].join(' ')
 
 /**
- * `findDrifting` detects the ids behind their ledger in one indexed query; the
- * sweep then re-reads each through the PRN repository and writes it back
- * through the repository's version CAS. Catch-up events come from the
- * server's waste balance service.
- *
  * @param {StartedServer} server
  * @returns {Deps}
  */
 const buildDependencies = (server) => ({
-  findDrifting: createDriftQuery(server.db),
   prnRepository: server.app.packagingRecyclingNotesRepository,
+  checkpointsRepository: server.app.prnLedgerCheckpointsRepository,
   service: server.app.wasteBalanceService
 })
 
@@ -38,8 +33,17 @@ const buildDependencies = (server) => ({
 const runReconcile = async (server) => {
   const deps = buildDependencies(server)
 
+  const seeded = await seedLedgerCheckpoints(deps)
+  if (seeded !== null) {
+    server.logger.info({
+      message: `Seeded stale PRN sweep ledgers: ledgers=${seeded}`
+    })
+  }
+
   const {
-    total,
+    ledgers,
+    moved,
+    checked,
     drifting,
     repaired,
     folded,
@@ -61,7 +65,7 @@ const runReconcile = async (server) => {
   }
 
   server.logger.info({
-    message: `Reconcile stale PRN projections: total=${total} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
+    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} checked=${checked} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
   })
 }
 

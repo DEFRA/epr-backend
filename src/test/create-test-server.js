@@ -22,7 +22,10 @@ import {
   createInMemoryExternalAccreditationsRepositoryPlugin,
   createInMemoryOrganisationReadRepositoryPlugin
 } from '#organisation-read-model/test-support.js'
-import { createInMemoryPackagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/test-support.js'
+import {
+  createInMemoryPackagingRecyclingNotesRepositoryPlugin,
+  createInMemoryPrnLedgerCheckpointsRepositoryPlugin
+} from '#packaging-recycling-notes/test-support.js'
 import { createInMemoryReportsRepositoryPlugin } from '#reports/test-support.js'
 import { createInMemoryRegistrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/test-support.js'
 import { prnEventsPlugin } from '#packaging-recycling-notes/plugin.js'
@@ -246,6 +249,10 @@ const repositoryConfigs = [
   {
     name: 'organisationReadRepository',
     createDefault: createInMemoryOrganisationReadRepositoryPlugin
+  },
+  {
+    name: 'prnLedgerCheckpointsRepository',
+    createDefault: createInMemoryPrnLedgerCheckpointsRepositoryPlugin
   },
   {
     name: 'tonnageQuery',
