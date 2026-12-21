@@ -8,7 +8,6 @@ import { ledgerKey, pickLedgerId } from '#waste-balances/index.js'
 export const createInMemoryPrnLedgerCheckpointsRepository = () => {
   /** @type {Map<string, LedgerCheckpoint>} */
   const checkpoints = new Map()
-  let seeded = false
 
   return () => ({
     registerLedger: async (ledgerId) => {
@@ -30,12 +29,6 @@ export const createInMemoryPrnLedgerCheckpointsRepository = () => {
         ledgerId: pickLedgerId(ledgerId),
         eventNumber: Math.max(current, eventNumber)
       })
-    },
-
-    ledgersSeeded: async () => seeded,
-
-    markLedgersSeeded: async () => {
-      seeded = true
     }
   })
 }

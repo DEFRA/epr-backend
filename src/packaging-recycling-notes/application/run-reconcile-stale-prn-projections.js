@@ -34,11 +34,9 @@ const runReconcile = async (server) => {
   const deps = buildDependencies(server)
 
   const seeded = await seedLedgerCheckpoints(deps)
-  if (seeded !== null) {
-    server.logger.info({
-      message: `Seeded stale PRN sweep ledgers: ledgers=${seeded}`
-    })
-  }
+  server.logger.info({
+    message: `Seeded stale PRN sweep ledgers: ledgers=${seeded}`
+  })
 
   const {
     ledgers,

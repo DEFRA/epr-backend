@@ -1,20 +1,20 @@
 import { ledgerIdKeys, pickLedgerId } from '#waste-balances/index.js'
 
-/** @import { Db } from 'mongodb' */
+/** @import { Collection, Db } from 'mongodb' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { PrnLedgerCheckpointsRepositoryFactory } from './port.js' */
 
-export const COLLECTION_NAME = 'prn-ledger-checkpoints'
-export const SEEDING_COLLECTION_NAME = 'prn-ledger-checkpoints-seeding'
+/** @typedef {WasteBalanceLedgerId & { eventNumber: number }} CheckpointDocument */
 
-const LEDGERS_SEEDED_ID = 'ledgers-seeded'
+const COLLECTION_NAME = 'prn-ledger-checkpoints'
 
 /**
  * @param {Db} db
  * @returns {Promise<PrnLedgerCheckpointsRepositoryFactory>}
  */
 export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
+  /** @type {Collection<CheckpointDocument>} */
   const checkpoints = db.collection(COLLECTION_NAME)
-  const seeding = db.collection(SEEDING_COLLECTION_NAME)
 
   await checkpoints.createIndex(
     Object.fromEntries(Object.keys(ledgerIdKeys).map((field) => [field, 1])),
@@ -32,7 +32,7 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
 
     findAll: async () =>
       (await checkpoints.find({}).toArray()).map((doc) => ({
-        ledgerId: pickLedgerId(/** @type {*} */ (doc)),
+        ledgerId: pickLedgerId(doc),
         eventNumber: doc.eventNumber
       })),
 
@@ -40,19 +40,6 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
       await checkpoints.updateOne(
         pickLedgerId(ledgerId),
         { $max: { eventNumber } },
-        { upsert: true }
-      )
-    },
-
-    ledgersSeeded: async () =>
-      (await seeding.countDocuments({
-        _id: /** @type {*} */ (LEDGERS_SEEDED_ID)
-      })) > 0,
-
-    markLedgersSeeded: async () => {
-      await seeding.updateOne(
-        { _id: /** @type {*} */ (LEDGERS_SEEDED_ID) },
-        { $set: { seededAt: new Date() } },
         { upsert: true }
       )
     }

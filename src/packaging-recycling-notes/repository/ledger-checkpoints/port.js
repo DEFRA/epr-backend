@@ -22,11 +22,6 @@
  * @property {(ledgerId: WasteBalanceLedgerId, eventNumber: number) => Promise<void>} advance
  *   Move the ledger's checkpoint up to `eventNumber`, listing the ledger if it
  *   is not listed. A checkpoint never moves down.
- * @property {() => Promise<boolean>} ledgersSeeded
- *   Whether the ledgers of the PRNs stored before ledgers were registered
- *   have been listed.
- * @property {() => Promise<void>} markLedgersSeeded
- *   Record that they have.
  */
 
 /** @typedef {() => PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepositoryFactory */

@@ -19,22 +19,18 @@ const namesALedger = (numbers) =>
   ) && Number.isInteger(numbers.year)
 
 /**
- * Lists the ledger of every PRN stored before the create route listed each
- * new PRN's ledger, once. It reads every PRN, so it runs only until it has
- * recorded that it is done.
+ * Lists the ledger of every stored PRN that the create route did not list:
+ * those stored before it listed ledgers, and those an instance running the
+ * older code stores during a rolling deploy. A listed ledger keeps its
+ * checkpoint. It reads every PRN on every start, so it is temporary.
  *
  * @param {{ prnRepository: PackagingRecyclingNotesRepository, checkpointsRepository: PrnLedgerCheckpointsRepository }} deps
- * @returns {Promise<number | null>} the number of ledgers listed, or `null`
- *   when they were already seeded
+ * @returns {Promise<number>} the number of ledgers that hold a stored PRN
  */
 export const seedLedgerCheckpoints = async ({
   prnRepository,
   checkpointsRepository
 }) => {
-  if (await checkpointsRepository.ledgersSeeded()) {
-    return null
-  }
-
   const ledgerIds = (
     await prnRepository.sumTonnageByAccreditation({ excludeStatuses: [] })
   )
@@ -44,7 +40,6 @@ export const seedLedgerCheckpoints = async ({
   for (const ledgerId of ledgerIds) {
     await checkpointsRepository.registerLedger(ledgerId)
   }
-  await checkpointsRepository.markLedgersSeeded()
 
   return ledgerIds.length
 }

@@ -259,8 +259,9 @@ export const createInMemoryLedgerRepository = (
           ...new Set(
             events
               .filter((event) => event.number > afterNumber)
-              .map((event) => /** @type {*} */ (event.payload).prnId)
-              .filter((prnId) => typeof prnId === 'string')
+              .flatMap(({ payload }) =>
+                'prnId' in payload ? [payload.prnId] : []
+              )
           )
         ],
         minimumVersion

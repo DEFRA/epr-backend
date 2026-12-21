@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { describe, expect, vi } from 'vitest'
+import { describe, expect } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
 
@@ -100,20 +100,27 @@ describe('seedLedgerCheckpoints', () => {
     )
   })
 
-  it('reads no PRN once the ledgers are seeded', async ({
+  it('keeps the checkpoint of a ledger it has already listed', async ({
     prnRepository,
     checkpointsRepository
   }) => {
-    await seedLedgerCheckpoints({ prnRepository, checkpointsRepository })
-    const sumTonnage = vi.spyOn(prnRepository, 'sumTonnageByAccreditation')
+    const ids = buildAccreditationKeys()
+    await prnRepository.create(
+      buildAwaitingAuthorisationPrn(underAccreditation(ids))
+    )
+    const ledgerId = { ...ids, year: PRN_YEAR }
+    await checkpointsRepository.registerLedger(ledgerId)
+    await checkpointsRepository.advance(ledgerId, 5)
 
     const seeded = await seedLedgerCheckpoints({
       prnRepository,
       checkpointsRepository
     })
 
-    expect(seeded).toBeNull()
-    expect(sumTonnage).not.toHaveBeenCalled()
+    expect(seeded).toBe(1)
+    expect(await checkpointsRepository.findAll()).toEqual([
+      { ledgerId, eventNumber: 5 }
+    ])
   })
 
   /** @param {ReturnType<typeof buildAccreditationKeys>} ids */
@@ -140,7 +147,7 @@ describe('seedLedgerCheckpoints', () => {
       { prnCollection, prnRepository, checkpointsRepository }
     ) => {
       const { insertedId } = await prnCollection.insertOne(
-        /** @type {*} */ (storedPrn(buildAccreditationKeys()))
+        storedPrn(buildAccreditationKeys())
       )
       await prnCollection.updateOne(
         { _id: insertedId },
@@ -154,7 +161,6 @@ describe('seedLedgerCheckpoints', () => {
 
       expect(seeded).toBe(0)
       expect(await checkpointsRepository.findAll()).toEqual([])
-      expect(await checkpointsRepository.ledgersSeeded()).toBe(true)
     }
   )
 })

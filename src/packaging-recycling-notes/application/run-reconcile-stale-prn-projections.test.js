@@ -47,7 +47,7 @@ describe('runReconcileStalePrnProjections', () => {
     }
 
     vi.mocked(reconcileStalePrnProjections).mockResolvedValue(cleanResult)
-    vi.mocked(seedLedgerCheckpoints).mockResolvedValue(null)
+    vi.mocked(seedLedgerCheckpoints).mockResolvedValue(4)
   })
 
   it('sweeps under the lock and reports the summary', async () => {
@@ -68,14 +68,9 @@ describe('runReconcileStalePrnProjections', () => {
       message:
         'Reconcile stale PRN projections: ledgers=2 moved=1 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
     })
-    expect(mockServer.logger.info).not.toHaveBeenCalledWith({
-      message: expect.stringContaining('Seeded')
-    })
   })
 
   it('seeds the ledgers before the sweep and logs how many it listed', async () => {
-    vi.mocked(seedLedgerCheckpoints).mockResolvedValue(4)
-
     await runReconcileStalePrnProjections(mockServer)
 
     expect(seedLedgerCheckpoints).toHaveBeenCalledWith(

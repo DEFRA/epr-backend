@@ -101,16 +101,5 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
         ])
       )
     })
-
-    it('records that the ledgers have been seeded', async ({
-      checkpointsRepository
-    }) => {
-      expect(await checkpointsRepository.ledgersSeeded()).toBe(false)
-
-      await checkpointsRepository.markLedgersSeeded()
-      await checkpointsRepository.markLedgersSeeded()
-
-      expect(await checkpointsRepository.ledgersSeeded()).toBe(true)
-    })
   })
 }
