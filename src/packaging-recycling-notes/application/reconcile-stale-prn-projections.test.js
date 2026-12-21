@@ -145,9 +145,15 @@ const it =
 const ledgerOf = (ids) => ({ ...ids, year: PRN_YEAR })
 
 /**
+ * The stores a PRN's seeding writes to.
+ *
+ * @typedef {Pick<SweepFixtures, 'prnRepository' | 'checkpointsRepository' | 'ledgerRepository'>} SeedingStores
+ */
+
+/**
  * Stores a PRN and lists its ledger, as the create route does.
  *
- * @param {SweepFixtures} fixtures
+ * @param {SeedingStores} fixtures
  * @param {Omit<PackagingRecyclingNote, 'id'>} prn
  */
 const storePrn = async ({ prnRepository, checkpointsRepository }, prn) => {
@@ -161,7 +167,7 @@ const storePrn = async ({ prnRepository, checkpointsRepository }, prn) => {
  * where its creation and issue sit at slots 1 and 2 and a rejection it has
  * never applied sits at slot 3, so its stored status lags the ledger.
  *
- * @param {SweepFixtures} fixtures
+ * @param {SeedingStores} fixtures
  * @param {ReturnType<typeof buildAccreditationKeys>} [ids]
  */
 const seedDriftingPrn = async (fixtures, ids = buildAccreditationKeys()) => {
@@ -661,7 +667,6 @@ describe('reconcileStalePrnProjections over lagging secondaries', () => {
         ledgerStores
       )()
       const fixtures = {
-        prnCollection: /** @type {*} */ (null),
         prnRepository,
         checkpointsRepository: createInMemoryPrnLedgerCheckpointsRepository()(),
         ledgerRepository,
