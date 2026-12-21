@@ -1,7 +1,10 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect } from 'vitest'
 
-import { isBeforeEndOfRelevantYear } from './relevant-year.js'
+import {
+  isBeforeEndOfRelevantYear,
+  lastDayOfRelevantYear
+} from './relevant-year.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
@@ -52,5 +55,11 @@ describe('isBeforeEndOfRelevantYear', () => {
         now
       )
     ).toThrow(TypeError)
+  })
+})
+
+describe('lastDayOfRelevantYear', () => {
+  it('names 31 January of the following year as the last day of the relevant year', () => {
+    expect(lastDayOfRelevantYear(toYear(2026))).toBe('2027-01-31')
   })
 })
