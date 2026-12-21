@@ -3,7 +3,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '../enums/index.js'
-import { summariseViolations } from '#common/helpers/log-response-violation.js'
+import { summariseViolations } from '#common/helpers/response-validation.js'
 import { isProductionEnvironment } from '#root/config.js'
 
 /** @import { HapiRequest } from '../hapi-types.js' */

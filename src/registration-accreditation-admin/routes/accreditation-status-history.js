@@ -1,5 +1,5 @@
 import Boom from '@hapi/boom'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { accreditationStatusChangeResponseSchema } from './status-history-response.schema.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { StatusCodes } from 'http-status-codes'
@@ -114,7 +114,7 @@ export const accreditationStatusHistory = {
     validate: {
       payload: accreditationStatusHistoryPayloadSchema
     },
-    response: loggedResponse(accreditationStatusChangeResponseSchema)
+    response: validatedResponse(accreditationStatusChangeResponseSchema)
   },
 
   /**
