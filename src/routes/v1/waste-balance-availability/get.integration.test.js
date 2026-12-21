@@ -15,11 +15,11 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
   createMongoLedgerRepository,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import { wasteBalanceAvailabilityPath } from './get.js'
 
 /** @import { TestServerWithRealDb } from '#vite/fixtures/server-with-real-db.js' */

@@ -17,10 +17,10 @@ import {
 } from '#waste-records/test-support.js'
 import {
   WASTE_BALANCE_EVENTS_COLLECTION_NAME,
-  createMongoLedgerRepository
-} from '#waste-balances/repository/ledger-mongodb.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+  LEDGER_EVENT_KIND,
+  WASTE_BALANCE_OUTCOME
+} from '#waste-balances/index.js'
+import { createMongoLedgerRepository } from '#waste-balances/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 const ORGANISATIONS_COLLECTION = 'epr-organisations'

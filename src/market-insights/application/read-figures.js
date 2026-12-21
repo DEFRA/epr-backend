@@ -22,7 +22,7 @@ const SCOPES = Object.freeze([
 
 /**
  * @typedef {Object} ReadMarketInsightsFiguresParams
- * @property {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @property {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @property {import('#waste-records/index.js').SummaryLogRowStatesRepository} summaryLogRowStatesRepository
  * @property {import('#organisation-read-model/index.js').OrganisationReadRepository} organisationReadRepository
  * @property {import('#reports/index.js').ReportsRepository} reportsRepository

@@ -1,8 +1,8 @@
-import { classifyWasteRecord } from '#waste-balances/application/target-amount.js'
+import { classifyWasteRecord } from '#waste-balances/index.js'
 import { coerceTonnagesForStorage } from '#waste-records/index.js'
 
 /**
- * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
+ * @import {RowClassificationContext} from '#waste-balances/index.js'
  * @import {WasteRecord} from '#waste-records/index.js'
  * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */

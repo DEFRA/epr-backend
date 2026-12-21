@@ -7,7 +7,7 @@ import { RECORD_CHANGE } from './record-change.js'
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {RecordChange} from './record-change.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import {RowClassificationContext} from '#waste-balances/index.js' */
 
 /**
  * How a current-upload row changed against the latest submitted summary log,

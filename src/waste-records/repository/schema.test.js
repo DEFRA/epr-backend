@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 
 import { summaryLogRowStateInsertSchema } from './schema.js'
 import {

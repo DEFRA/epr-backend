@@ -7,7 +7,11 @@ import { MongoClient, ObjectId } from 'mongodb'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { DATABASE_NAME } from '#vite/fixtures/mongo-client.js'
 import { createTestServer } from '#test/create-test-server.js'
-import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
+import {
+  createMongoLedgerRepository,
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import { createOrganisationsRepository } from '#repositories/organisations/mongodb.js'
 import { createMongoOrganisationReadRepository } from '#organisation-read-model/test-support.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
@@ -27,8 +31,6 @@ import {
   REPROCESSING_TYPE,
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   buildAccreditation,
   buildRegistration
@@ -53,7 +55,7 @@ const januaryToFebruary2026 = marketInsightsWasteBalancePath
  * @typedef {TestServer & {
  *   db: Db,
  *   repositories: {
- *     ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
+ *     ledgerRepository: import('#waste-balances/index.js').WasteBalanceLedgerRepository,
  *     organisationAdministrationRepository: import('#repositories/organisations/port.js').OrganisationsRepository,
  *     organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
  *     summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,

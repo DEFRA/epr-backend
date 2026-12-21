@@ -8,7 +8,7 @@ import {
 } from '#reports/index.js'
 import { projectSummaryLogRowState } from '#summary-logs/application/project-summary-log-row-state.js'
 import { wasteRecordStatesForHead } from '#waste-records/index.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import { pickLedgerId } from '#waste-balances/index.js'
 
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
@@ -22,9 +22,9 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
 /** @import {OperatorCategory} from '#reports/index.js' */
 /** @import {OrsDetails} from '#reports/index.js' */
 /** @import {WasteRecordType} from '#waste-records/index.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import {RowClassificationContext} from '#waste-balances/index.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
-/** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
+/** @import {WasteBalanceLedgerId} from '#waste-balances/index.js' */
 /** @import {LoadsByReportingPeriod} from '#summary-logs/domain/loads-by-period-status-schema.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */

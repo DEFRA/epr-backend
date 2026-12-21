@@ -11,12 +11,12 @@ import {
 import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
 import { orsDetailsOf } from '#reports/index.js'
-import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
+  ledgerKey,
   indexByLedger,
-  ledgerClassificationContextOf
-} from '#waste-balances/application/read-model-accreditations.js'
-import { reclassifyWasteRecordState } from '#waste-balances/application/reclassify-waste-record-states.js'
+  ledgerClassificationContextOf,
+  reclassifyWasteRecordState
+} from '#waste-balances/index.js'
 import {
   TEMPLATE_DATA_FIELD_COLUMNS,
   buildHeaderRow,
@@ -31,12 +31,12 @@ import { loadSummaryLogMap } from './load-summary-log-map.js'
 /** @import {SummaryLogRowState} from '#waste-records/index.js' */
 /** @import {WasteRecordState} from '#waste-records/index.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
-/** @import {WasteBalanceLedgerRepository, LatestSubmittedSummaryLogPerLedger} from '#waste-balances/repository/ledger-port.js' */
+/** @import {WasteBalanceLedgerRepository, LatestSubmittedSummaryLogPerLedger} from '#waste-balances/index.js' */
 /** @import {SummaryLogsRepository} from '#summary-logs/repository/port.js' */
-/** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
-/** @import {ReclassificationContext} from '#waste-balances/application/reclassify-waste-record-states.js' */
+/** @import {WasteBalanceLedgerId} from '#waste-balances/index.js' */
+/** @import {ReclassificationContext} from '#waste-balances/index.js' */
 /** @import {Year} from '#common/helpers/dates/year.js' */
-/** @import {LedgerAccreditation} from '#waste-balances/application/read-model-accreditations.js' */
+/** @import {LedgerAccreditation} from '#waste-balances/index.js' */
 
 /**
  * @typedef {Object} StreamCsvExportDeps

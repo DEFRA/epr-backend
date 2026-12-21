@@ -3,7 +3,7 @@ import { TEST_ORGANISATION_NUMBERS } from '#common/helpers/parse-test-organisati
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 
 /** @import { Organisation, OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { FindRegistrationTonnages, RegistrationTonnage } from '#waste-records/index.js' */

@@ -16,7 +16,7 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { DEFAULT_YEAR } from '#waste-records/test-support.js'
 

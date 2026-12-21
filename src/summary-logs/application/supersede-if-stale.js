@@ -22,7 +22,7 @@ import { registrationForSummaryLog } from './registration-for-summary-log.js'
 /** @import { SummaryLog } from '#summary-logs/domain/model.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 

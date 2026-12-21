@@ -11,6 +11,7 @@ import {
 } from '#waste-records/index.js'
 import { streamIn } from './classification-context.js'
 import { RECORD_CHANGE } from './record-change.js'
+import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
@@ -18,7 +19,7 @@ import { RECORD_CHANGE } from './record-change.js'
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { WasteRecordState } from '#waste-records/index.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { RecordChange } from './record-change.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 
@@ -86,6 +87,7 @@ const laterYearRowStatesOf = async ({
     ? summaryLogRowStatesForLedger({
         ...ledgerId,
         ledgerRepository,
+        latestSubmittedSummaryLog,
         summaryLogRowStatesRepository
       })
     : []

@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes'
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 import {
   summaryLogFactory,
   createInMemorySummaryLogsRepository

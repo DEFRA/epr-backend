@@ -5,11 +5,6 @@
     "scripts/generate-summary-log-rules.mjs",
     "scripts/mongo-performance-test/*/benchmark-*.js"
   ],
-  // Each module's callers reach past its interface until the modular-monolith
-  // boundary lint covers it. Remove an entry once knip hints it is stale.
-  "ignoreFiles": [
-    "src/waste-balances/index.js"
-  ],
   "ignoreDependencies": [
     // pino loads it by name as a transport target.
     "pino-pretty",

@@ -1,13 +1,12 @@
 import Joi from 'joi'
 
-import { ledgerIdKeys } from '#waste-balances/repository/ledger-schema.js'
+import { ledgerIdKeys, WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
 import { CLASSIFICATION_REASON } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { wasteRecordTypeSchema } from '#waste-records/domain/waste-record-type-schema.js'
 
 /**
- * @typedef {import('#waste-balances/domain/waste-balance-classification.js').WasteBalanceOutcome} WasteBalanceOutcome
+ * @typedef {import('#waste-balances/index.js').WasteBalanceOutcome} WasteBalanceOutcome
  */
 
 /**
@@ -23,7 +22,7 @@ import { wasteRecordTypeSchema } from '#waste-records/domain/waste-record-type-s
  * @property {number} transactionAmount
  */
 
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 
 /**
  * Where a linked row's values came from (ADR-0060): the previous year's row

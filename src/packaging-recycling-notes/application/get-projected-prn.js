@@ -2,13 +2,13 @@ import {
   PRN_STATUS,
   issuedPrnNumber
 } from '#packaging-recycling-notes/domain/model.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
+import { createWasteBalanceService } from '#waste-balances/index.js'
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
- * @typedef {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote
  * @typedef {ReturnType<typeof createWasteBalanceService>} WasteBalanceService
  */

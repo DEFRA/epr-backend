@@ -12,7 +12,7 @@ import {
 } from '#domain/organisations/numbers.js'
 import { hashClassificationContext } from '#summary-logs/application/classification-context-hash.js'
 import { registrationForSummaryLog } from '#summary-logs/application/registration-for-summary-log.js'
-import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
+import { classificationContextOf } from '#waste-balances/index.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 

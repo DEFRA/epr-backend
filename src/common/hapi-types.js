@@ -20,10 +20,10 @@
  * @import {OrganisationLinkingRepository} from '#repositories/organisations/linking-port.js'
  * @import {SummaryLogsRepository} from '#summary-logs/repository/port.js'
  * @import {SystemLogsRepository} from '#system-logs/index.js'
- * @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js'
+ * @import {WasteBalanceLedgerRepository} from '#waste-balances/index.js'
  * @import {SummaryLogRowStatesRepository} from '#waste-records/index.js'
  * @import {TonnageQuery} from '#waste-records/index.js'
- * @typedef {ReturnType<typeof import('#waste-balances/application/waste-balance-service.js').createWasteBalanceService>} WasteBalanceService
+ * @typedef {ReturnType<typeof import('#waste-balances/index.js').createWasteBalanceService>} WasteBalanceService
  */
 
 /**

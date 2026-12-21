@@ -14,8 +14,11 @@ import {
 } from '#summary-logs/domain/status.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import {
+  createWasteBalanceService,
+  latestSubmittedSummaryLog
+} from '#waste-balances/index.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { createInMemoryOrganisationReadRepository } from '#organisation-read-model/test-support.js'
@@ -345,6 +348,7 @@ describe('Repeated uploads of identical data', () => {
         const committedBefore = await summaryLogRowStatesForLedger({
           ...ledgerId,
           ledgerRepository,
+          latestSubmittedSummaryLog,
           summaryLogRowStatesRepository
         })
 
@@ -361,6 +365,7 @@ describe('Repeated uploads of identical data', () => {
         const committedAfter = await summaryLogRowStatesForLedger({
           ...ledgerId,
           ledgerRepository,
+          latestSubmittedSummaryLog,
           summaryLogRowStatesRepository
         })
 

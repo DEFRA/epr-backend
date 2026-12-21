@@ -23,13 +23,13 @@ import {
 import { resolvePool } from '#packaging-recycling-notes/domain/resolve-pool.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { prnMetrics } from '#packaging-recycling-notes/application/metrics.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
 import {
+  createWasteBalanceService,
+  processingTypeFor,
   availableForPool,
-  balanceExceededBy
-} from '#waste-balances/domain/pool-balances.js'
-import { ZERO_BALANCE } from '#waste-balances/repository/ledger-schema.js'
+  balanceExceededBy,
+  ZERO_BALANCE
+} from '#waste-balances/index.js'
 import {
   INSUFFICIENT_AVAILABLE_BALANCE_CODE,
   balanceRefusalReason,
@@ -40,8 +40,8 @@ import { packagingRecyclingNotesCreatePayloadSchema } from './post.schema.js'
 /**
  * @import { Actor, AccreditationSnapshot, OrganisationSnapshot, PackagingRecyclingNote } from '#packaging-recycling-notes/domain/model.js'
  * @import { IssuingAccreditation } from '#packaging-recycling-notes/domain/issuing-accreditation.js'
- * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
- * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
+ * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { RegistrationNumber } from '#domain/organisations/numbers.js'

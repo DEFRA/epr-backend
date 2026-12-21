@@ -34,6 +34,7 @@ import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/
 import { organisationReadModelDevRoutesPlugin } from '#organisation-read-model/plugin.js'
 import { registrationAccreditationAdminRoutesPlugin } from '#registration-accreditation-admin/plugin.js'
 import { systemLogsRoutesPlugin } from '#system-logs/plugin.js'
+import { wasteBalancesRoutesPlugin } from '#waste-balances/plugin.js'
 import { wasteRecordsExport } from '#waste-records-export/plugin.js'
 
 function getSwaggerPlugins() {
@@ -105,6 +106,7 @@ export const moduleRoutePlugins = (config) => {
       }
     },
     systemLogsRoutesPlugin,
+    wasteBalancesRoutesPlugin,
     wasteRecordsExport
   ]
 }

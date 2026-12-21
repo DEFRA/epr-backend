@@ -1,8 +1,8 @@
 import Joi from 'joi'
 
-import { summaryLogSubmittedTotalsSchema } from '#waste-balances/repository/ledger-schema.js'
+import { summaryLogSubmittedTotalsSchema } from '#waste-balances/index.js'
 
-/** @import { SummaryLogSubmittedTotals } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { SummaryLogSubmittedTotals } from '#waste-balances/index.js' */
 
 const count = Joi.number().integer().min(0).required()
 

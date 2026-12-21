@@ -3,8 +3,7 @@ import Boom from '@hapi/boom'
 import { HELD_ACCREDITATION_STATUSES } from '#organisation-read-model/index.js'
 import { isUploadedRegisteredOnly } from '#summary-logs/domain/numbers.js'
 import { cadenceFor } from '#reports/index.js'
-import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
-import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
+import { indexByLedger, ledgerKey } from '#waste-balances/index.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import {RegistrationNumber} from '#domain/organisations/numbers.js' */

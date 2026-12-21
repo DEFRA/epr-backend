@@ -10,7 +10,7 @@ import {
 import { buildSummaryLogRowStateEntry, storedRowStates } from '../test-data.js'
 
 /** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 
 const NUMBERS = Object.freeze({
   organisationNumber: toOrganisationNumber('500001'),

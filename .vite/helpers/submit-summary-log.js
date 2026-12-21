@@ -10,7 +10,7 @@ import { createLaggingStores } from '#common/helpers/lagging-store.js'
 /**
  * @import { LaggingStores } from '#common/helpers/lagging-store.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
- * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
  * @import { SummaryLogRowStateEntry } from '#waste-records/index.js'
  */

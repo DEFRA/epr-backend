@@ -48,7 +48,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogStatus} from '#summary-logs/domain/status.js' */
 /** @import {SummaryLogsRepository, SummaryLogVersion} from '#summary-logs/repository/port.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
-/** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
+/** @import {WasteBalanceLedgerRepository} from '#waste-balances/index.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
 /** @import {SummaryLogExtractor} from './extractor.js' */
 /** @import {Loads} from '#summary-logs/domain/loads-schema.js' */

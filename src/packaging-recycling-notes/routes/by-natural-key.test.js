@@ -49,8 +49,8 @@ import { body } from '#routes/organisations/organisation-view-test-helpers.js'
 
 /**
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
- * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
- * @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
+ * @import { LedgerEvent } from '#waste-balances/index.js'
  */
 
 vi.mock('@defra/cdp-auditing', () => ({ audit: vi.fn() }))
