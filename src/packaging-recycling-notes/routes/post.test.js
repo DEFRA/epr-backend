@@ -613,6 +613,21 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       ])
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
     })
+
+    it('should log the refusal with code relevant-year-closed', async () => {
+      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+
+      await createPrn()
+
+      expect(server.loggerMocks.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'relevant-year-closed' }),
+          event: expect.objectContaining({
+            reason: `accreditationNumber=${ACCREDITATION_NUMBER} rejected=relevant-year-closed`
+          })
+        })
+      )
+    })
   })
 
   describe('waste balance validation', () => {

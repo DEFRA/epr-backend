@@ -981,6 +981,30 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         }
       )
 
+      it('should log the refusal with code relevant-year-closed', async () => {
+        vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+        const closedYearPrnId = '507f1f77bcf86cd799439056'
+        packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
+          createMockPrn({ id: closedYearPrnId })
+        )
+
+        await server.inject({
+          method: 'POST',
+          url: `${prns}/${closedYearPrnId}/status`,
+          ...asOperator(),
+          payload: { status: PRN_STATUS.AWAITING_AUTHORISATION }
+        })
+
+        expect(server.loggerMocks.warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            error: expect.objectContaining({ code: 'relevant-year-closed' }),
+            event: expect.objectContaining({
+              reason: `prnId=${closedYearPrnId} rejected=relevant-year-closed`
+            })
+          })
+        )
+      })
+
       it('returns 500 when the projection persist returns null', async () => {
         // Reset PRN to draft status for this test
         packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
