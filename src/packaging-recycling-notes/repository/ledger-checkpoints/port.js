@@ -20,8 +20,9 @@
  * @property {() => Promise<LedgerCheckpoint[]>} findAll
  *   Every listed ledger with its checkpoint, in no particular order.
  * @property {(ledgerId: WasteBalanceLedgerId, eventNumber: number) => Promise<void>} advance
- *   Move the ledger's checkpoint up to `eventNumber`, listing the ledger if it
- *   is not listed. A checkpoint never moves down.
+ *   Move a listed ledger's checkpoint up to `eventNumber`. A checkpoint never
+ *   moves down, and an unlisted ledger stays unlisted, so a ledger the
+ *   non-prod reset clears mid-sweep does not return.
  */
 
 /** @typedef {() => PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepositoryFactory */

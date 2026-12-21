@@ -46,16 +46,19 @@ const buildReport = (prn, catchupEvents, projection) => ({
 
 /**
  * The events a stored projection has yet to apply: everything on its PRN's
- * stream past the watermark it carries. A missing watermark reads as `0`.
+ * stream past the watermark it carries, read once the ledger reaches
+ * `ledgerVersion`. A missing watermark reads as `0`.
  *
  * @param {PackagingRecyclingNote} prn
+ * @param {number} ledgerVersion
  * @param {WasteBalanceService} service
  */
-const unappliedEventsFor = (prn, service) =>
+const unappliedEventsFor = (prn, ledgerVersion, service) =>
   service.prnCatchupEvents({
     ...prnLedgerId(prn),
     prnId: prn.id,
-    afterEventNumber: prn.lastAppliedEventNumber ?? 0
+    afterEventNumber: prn.lastAppliedEventNumber ?? 0,
+    minimumVersion: ledgerVersion
   })
 
 /**
@@ -123,21 +126,24 @@ const stampWatermark = (prnRepository, prn, projection) =>
   )
 
 /**
- * Reconciles one PRN by id. Reads it point-wise, folds any events past its
- * watermark, and persists the correction. A PRN deleted since the id snapshot
- * reads as `vanished`; one with nothing unapplied as `current`.
+ * Reconciles one PRN by id, as the ledger stood at `ledgerVersion`. Reads it
+ * point-wise from the primary, folds any events past its watermark, and
+ * persists the correction. Both reads see every write up to that version, so
+ * a PRN read as `vanished` was deleted and one read as `current` has nothing
+ * unapplied.
  *
  * @param {string} id
+ * @param {number} ledgerVersion
  * @param {Deps} deps
  * @returns {Promise<{ outcome: string, report?: DriftReport, repairKind?: 'fold' | 'watermark' }>}
  */
-const reconcileOne = async (id, { prnRepository, service }) => {
-  const prn = await prnRepository.findById(id)
+const reconcileOne = async (id, ledgerVersion, { prnRepository, service }) => {
+  const prn = await prnRepository.findById(id, { fromPrimary: true })
   if (!prn) {
     return { outcome: 'vanished' }
   }
 
-  const catchupEvents = await unappliedEventsFor(prn, service)
+  const catchupEvents = await unappliedEventsFor(prn, ledgerVersion, service)
   if (catchupEvents.length === 0) {
     return { outcome: 'current' }
   }
@@ -181,6 +187,85 @@ const movedLedgers = async (checkpoints, service) => {
 }
 
 /**
+ * What a sweep has found so far, across every ledger it has read.
+ *
+ * @typedef {Object} Findings
+ * @property {{ drifting: number, repaired: number, folded: number, stamped: number, stillDrifting: number, failed: number }} tally
+ * @property {DriftReport[]} reports
+ * @property {Array<{ prnId: string, error: string }>} failures
+ */
+
+/**
+ * Reconciles one PRN and records what it found. A PRN still drifting, or one
+ * whose reconcile threw, leaves its ledger unsettled.
+ *
+ * @param {string} id
+ * @param {number} ledgerVersion
+ * @param {Deps} deps
+ * @param {Findings} findings
+ * @returns {Promise<boolean>} whether the PRN is settled
+ */
+const checkPrn = async (
+  id,
+  ledgerVersion,
+  deps,
+  { tally, reports, failures }
+) => {
+  try {
+    const { outcome, report, repairKind } = await reconcileOne(
+      id,
+      ledgerVersion,
+      deps
+    )
+    if (report) {
+      reports.push(report)
+      tally.drifting += 1
+    }
+    if (outcome === 'repaired') {
+      tally.repaired += 1
+      tally[repairKind === 'fold' ? 'folded' : 'stamped'] += 1
+    } else if (outcome === 'stillDrifting') {
+      tally.stillDrifting += 1
+      return false
+    } else {
+      // 'current' and 'vanished' leave nothing to repair.
+    }
+    return true
+  } catch (err) {
+    failures.push({ prnId: id, error: String(err) })
+    tally.failed += 1
+    return false
+  }
+}
+
+/**
+ * Checks every PRN named by a ledger's events past its checkpoint, and moves
+ * the checkpoint to the version read once every one of them is settled.
+ *
+ * @param {LedgerCheckpoint} checkpoint
+ * @param {Deps} deps
+ * @param {Findings} findings
+ * @returns {Promise<number>} how many PRNs it checked
+ */
+const sweepLedger = async ({ ledgerId, eventNumber }, deps, findings) => {
+  const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
+    ledgerId,
+    eventNumber
+  )
+  let settled = true
+
+  for (const id of prnIds) {
+    const prnSettled = await checkPrn(id, version, deps, findings)
+    settled = settled && prnSettled
+  }
+
+  if (settled) {
+    await deps.checkpointsRepository.advance(ledgerId, version)
+  }
+  return prnIds.length
+}
+
+/**
  * Reconciles the PRN projections whose stored status lags their ledger — the
  * drift a dropped write-back leaves behind, which the list/download read paths
  * never fold away (ADR-0047).
@@ -198,65 +283,34 @@ const movedLedgers = async (checkpoints, service) => {
  * @param {Deps} deps
  */
 export const reconcileStalePrnProjections = async (deps) => {
-  const tally = {
-    drifting: 0,
-    repaired: 0,
-    folded: 0,
-    stamped: 0,
-    stillDrifting: 0,
-    failed: 0
+  /** @type {Findings} */
+  const findings = {
+    tally: {
+      drifting: 0,
+      repaired: 0,
+      folded: 0,
+      stamped: 0,
+      stillDrifting: 0,
+      failed: 0
+    },
+    reports: [],
+    failures: []
   }
-  /** @type {DriftReport[]} */
-  const reports = []
-  /** @type {Array<{ prnId: string, error: string }>} */
-  const failures = []
 
   const checkpoints = await deps.checkpointsRepository.findAll()
   const moved = await movedLedgers(checkpoints, deps.service)
   let checked = 0
 
-  for (const { ledgerId, eventNumber } of moved) {
-    const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
-      ledgerId,
-      eventNumber
-    )
-    let settled = true
-
-    for (const id of prnIds) {
-      checked += 1
-      try {
-        const { outcome, report, repairKind } = await reconcileOne(id, deps)
-        if (report) {
-          reports.push(report)
-          tally.drifting += 1
-        }
-        if (outcome === 'repaired') {
-          tally.repaired += 1
-          tally[repairKind === 'fold' ? 'folded' : 'stamped'] += 1
-        } else if (outcome === 'stillDrifting') {
-          tally.stillDrifting += 1
-          settled = false
-        } else {
-          // 'current' and 'vanished' leave nothing to repair.
-        }
-      } catch (err) {
-        failures.push({ prnId: id, error: String(err) })
-        tally.failed += 1
-        settled = false
-      }
-    }
-
-    if (settled) {
-      await deps.checkpointsRepository.advance(ledgerId, version)
-    }
+  for (const checkpoint of moved) {
+    checked += await sweepLedger(checkpoint, deps, findings)
   }
 
   return {
     ledgers: checkpoints.length,
     moved: moved.length,
     checked,
-    ...tally,
-    reports,
-    failures
+    ...findings.tally,
+    reports: findings.reports,
+    failures: findings.failures
   }
 }

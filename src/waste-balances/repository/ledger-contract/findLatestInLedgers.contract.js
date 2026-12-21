@@ -35,6 +35,23 @@ export const testFindLatestInLedgersBehaviour = (it) => {
       expect(await repository.findLatestInLedgers([])).toEqual([])
     })
 
+    it('returns the head of every named ledger when it names more than fifty', async () => {
+      const ledgerIds = Array.from({ length: 120 }, (_, index) =>
+        buildLedgerId({ registrationNumber: `REG-many-${index}` })
+      )
+      for (const ledgerId of ledgerIds) {
+        await repository.appendEvents([buildLedgerEvent({ ...ledgerId })])
+      }
+      await laggingStores.settled()
+
+      const result = await repository.findLatestInLedgers(ledgerIds)
+
+      expect(result.map(({ ledgerId }) => ledgerId)).toEqual(
+        expect.arrayContaining(ledgerIds)
+      )
+      expect(result).toHaveLength(ledgerIds.length)
+    })
+
     it('returns the highest-numbered event of each named ledger', async () => {
       await seedLedgerEvents(repository, laggingStores, [
         buildLedgerEvent({

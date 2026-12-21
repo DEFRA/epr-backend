@@ -18,7 +18,8 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
 
   await checkpoints.createIndex(
     Object.fromEntries(Object.keys(ledgerIdKeys).map((field) => [field, 1])),
-    { name: 'ledger', unique: true }
+    { name: 'ledger', unique: true },
+    undefined
   )
 
   return () => ({
@@ -37,11 +38,9 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
       })),
 
     advance: async (ledgerId, eventNumber) => {
-      await checkpoints.updateOne(
-        pickLedgerId(ledgerId),
-        { $max: { eventNumber } },
-        { upsert: true }
-      )
+      await checkpoints.updateOne(pickLedgerId(ledgerId), {
+        $max: { eventNumber }
+      })
     }
   })
 }

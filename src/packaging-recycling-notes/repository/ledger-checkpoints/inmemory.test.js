@@ -1,4 +1,4 @@
-import { it as base } from 'vitest'
+import { describe, it as base } from 'vitest'
 
 import { createInMemoryPrnLedgerCheckpointsRepository } from './inmemory.js'
 import { testPrnLedgerCheckpointsRepositoryContract } from './port.contract.js'
@@ -14,4 +14,6 @@ const it = /** @type {import('vitest').TestAPI<CheckpointsContext>} */ (
   })
 )
 
-testPrnLedgerCheckpointsRepositoryContract(it)
+describe('in-memory PRN ledger checkpoints repository', () => {
+  testPrnLedgerCheckpointsRepositoryContract(it)
+})

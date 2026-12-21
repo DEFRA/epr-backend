@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { describe } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
 
@@ -27,4 +28,6 @@ const it = /** @type {import('vitest').TestAPI<CheckpointsContext>} */ (
   )
 )
 
-testPrnLedgerCheckpointsRepositoryContract(it)
+describe('MongoDB PRN ledger checkpoints repository', () => {
+  testPrnLedgerCheckpointsRepositoryContract(it)
+})

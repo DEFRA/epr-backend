@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 import { ObjectId } from 'mongodb'
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
+import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
 import { writeAtVersion } from '#common/helpers/write-at-version.js'
 import {
   LOGGING_EVENT_ACTIONS,
@@ -102,12 +103,16 @@ async function ensureCollection(db) {
 /**
  * @param {Db} db
  * @param {string} id
+ * @param {import('./port.js').PrnReadOptions} [options]
  * @returns {Promise<PackagingRecyclingNote | null>}
  */
-const performFindById = async (db, id) => {
+const performFindById = async (db, id, { fromPrimary = false } = {}) => {
   const doc = await db
     .collection(COLLECTION_NAME)
-    .findOne({ _id: ObjectId.createFromHexString(id) })
+    .findOne(
+      { _id: ObjectId.createFromHexString(id) },
+      fromPrimary ? FROM_PRIMARY : undefined
+    )
 
   if (!doc) {
     return null
@@ -565,7 +570,7 @@ export const createMongoPackagingRecyclingNotesRepository = async (
     findByAccreditation: (accreditation) =>
       performFindByAccreditation(db, accreditation),
     findByIds: (params) => performFindByIds(db, params),
-    findById: (id) => performFindById(db, id),
+    findById: (id, options) => performFindById(db, id, options),
     findByPrnNumber: (prnNumber) => performFindByPrnNumber(db, prnNumber),
     findByStatus: performFindByStatus(db, [...excludeOrganisationNumbers]),
     sumTonnageByAccreditation: (params) =>

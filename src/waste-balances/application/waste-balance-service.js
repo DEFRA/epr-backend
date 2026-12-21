@@ -274,9 +274,10 @@ export const createWasteBalanceService = (
      * The PRN's ledger events after a watermark: the catch-up events a read
      * folds onto a fetched PRN to bring it current. This is a ledger
      * read that happens to be about a PRN, so it names its ledger in full and
-     * the `prnId` selects within it.
+     * the `prnId` selects within it. With a `minimumVersion`, the read waits
+     * until the ledger reaches it.
      *
-     * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId & { accreditationNumber: import('#domain/organisations/numbers.js').AccreditationNumber, prnId: string, afterEventNumber: number }} params
+     * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId & { accreditationNumber: import('#domain/organisations/numbers.js').AccreditationNumber, prnId: string, afterEventNumber: number, minimumVersion?: number }} params
      * @returns {Promise<import('../repository/ledger-port.js').LedgerEvent[]>}
      */
     prnCatchupEvents: async ({
@@ -285,13 +286,15 @@ export const createWasteBalanceService = (
       accreditationNumber,
       year,
       prnId,
-      afterEventNumber
+      afterEventNumber,
+      minimumVersion
     }) =>
       (
         await ledgerRepository.findEventsByPrnIdAfter(
           { organisationNumber, registrationNumber, accreditationNumber, year },
           prnId,
-          afterEventNumber
+          afterEventNumber,
+          { minimumVersion }
         )
       ).value
   }

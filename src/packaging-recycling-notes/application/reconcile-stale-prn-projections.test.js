@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { describe, expect, vi } from 'vitest'
+import { describe, expect, it as base, vi } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient, ObjectId } from 'mongodb'
 import Boom from '@hapi/boom'
+
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
 
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
@@ -12,6 +14,8 @@ import {
   COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME
 } from '#packaging-recycling-notes/repository/mongodb.js'
 import { createMongoPrnLedgerCheckpointsRepository } from '#packaging-recycling-notes/repository/ledger-checkpoints/mongodb.js'
+import { createInMemoryPrnLedgerCheckpointsRepository } from '#packaging-recycling-notes/repository/ledger-checkpoints/inmemory.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import { PRN_VERSION_CONFLICT } from '#packaging-recycling-notes/repository/port.js'
 import {
   buildAccreditationKeys,
@@ -23,6 +27,7 @@ import {
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { createWasteBalanceService } from '#waste-balances/index.js'
 import {
+  createInMemoryLedgerRepository,
   createMongoLedgerRepository,
   buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
@@ -638,4 +643,46 @@ describe('reconcileStalePrnProjections', () => {
       }
     ])
   })
+})
+
+describe('reconcileStalePrnProjections over lagging secondaries', () => {
+  base(
+    'repairs a PRN its ledger names before the PRN reaches the secondary, and only then moves the checkpoint',
+    async () => {
+      const prnStores = createLaggingStores()
+      const ledgerStores = createLaggingStores()
+      const prnRepository = createInMemoryPackagingRecyclingNotesRepository(
+        [],
+        [],
+        prnStores
+      )(stubLogger())
+      const ledgerRepository = createInMemoryLedgerRepository(
+        [],
+        ledgerStores
+      )()
+      const fixtures = {
+        prnCollection: /** @type {*} */ (null),
+        prnRepository,
+        checkpointsRepository: createInMemoryPrnLedgerCheckpointsRepository()(),
+        ledgerRepository,
+        service: createWasteBalanceService(ledgerRepository)
+      }
+      const ids = buildAccreditationKeys()
+      const created = await seedDriftingPrn(fixtures, ids)
+      await ledgerStores.settled()
+
+      const result = await reconcileStalePrnProjections(fixtures)
+
+      expect(result).toMatchObject({ checked: 1, repaired: 1 })
+      const stored = await prnRepository.findById(created.id, {
+        fromPrimary: true
+      })
+      expect(stored?.status.currentStatus).toBe(
+        PRN_STATUS.AWAITING_CANCELLATION
+      )
+      expect(
+        await checkpointOf(fixtures.checkpointsRepository, ledgerOf(ids))
+      ).toBe(3)
+    }
+  )
 })

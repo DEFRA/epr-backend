@@ -103,8 +103,16 @@ export const PRN_VERSION_CONFLICT = 'prn-version-conflict'
  */
 
 /**
+ * How a read of one PRN is served. A read from the primary sees every write
+ * so far, where the configured read preference may serve a lagging copy.
+ *
+ * @typedef {Object} PrnReadOptions
+ * @property {boolean} [fromPrimary]
+ */
+
+/**
  * @typedef {Object} PackagingRecyclingNotesRepository
- * @property {(id: string) => Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote | null>} findById
+ * @property {(id: string, options?: PrnReadOptions) => Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote | null>} findById
  * @property {(prnNumber: string) => Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote | null>} findByPrnNumber
  * @property {(prn: Omit<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote, 'id'>) => Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote>} create
  * @property {(accreditation: AccreditationNumbers) => Promise<import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote[]>} findByAccreditation

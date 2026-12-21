@@ -17,6 +17,7 @@
  * @typedef {import('./ledger-port.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger
  */
 
+import chunk from 'lodash.chunk'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './ledger-collection.js'
@@ -182,6 +183,13 @@ const headOfLedger = (ledgerId) => [
 ]
 
 /**
+ * Head reads in flight at once. The stale-PRN sweep names every ledger, so an
+ * unbounded fan-out would take the driver's default pool of 100 connections
+ * while the server is taking requests.
+ */
+const HEAD_READS_AT_ONCE = 50
+
+/**
  * One head read per named ledger, so the cost grows with the number of ledgers
  * and not with their history. A single query over all of them cannot do that:
  * MongoDB 7.0 walks every event of every ledger it matches before it can group
@@ -191,14 +199,16 @@ const headOfLedger = (ledgerId) => [
  * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
  */
 const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
-  const heads = await Promise.all(
-    ledgerIds.map(async (ledgerId) => {
-      const [head] = await collection
-        .aggregate(headOfLedger(ledgerId))
-        .toArray()
-      return head
-    })
-  )
+  /** @param {WasteBalanceLedgerId} ledgerId */
+  const readHead = async (ledgerId) => {
+    const [head] = await collection.aggregate(headOfLedger(ledgerId)).toArray()
+    return head
+  }
+
+  const heads = []
+  for (const batch of chunk(ledgerIds, HEAD_READS_AT_ONCE)) {
+    heads.push(...(await Promise.all(batch.map(readHead))))
+  }
 
   return heads.filter(Boolean).map((doc) => {
     const value = toLedgerEvent(doc)

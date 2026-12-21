@@ -68,14 +68,12 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
       ])
     })
 
-    it('lists a ledger it advances that was not registered', async ({
+    it('leaves an unlisted ledger unlisted when asked to advance it', async ({
       checkpointsRepository
     }) => {
       await checkpointsRepository.advance(ledgerId, 2)
 
-      expect(await checkpointsRepository.findAll()).toEqual([
-        { ledgerId, eventNumber: 2 }
-      ])
+      expect(await checkpointsRepository.findAll()).toEqual([])
     })
 
     it('keeps a checkpoint for each ledger, told apart by every part of its id', async ({
