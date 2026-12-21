@@ -15,8 +15,8 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository,
   buildLedgerEvent
 } from '#waste-balances/test-support.js'

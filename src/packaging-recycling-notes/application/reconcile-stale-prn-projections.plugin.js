@@ -10,6 +10,7 @@ export const reconcileStalePrnProjectionsPlugin = {
   name: 'reconcile-stale-prn-projections',
   dependencies: [
     'mongodb',
+    'ledgerRepository',
     'packagingRecyclingNotesRepository',
     'wasteBalanceService'
   ],

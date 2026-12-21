@@ -16,11 +16,13 @@ import {
   createMongoTonnageQuery
 } from '#waste-records/test-support.js'
 import {
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   LEDGER_EVENT_KIND,
   WASTE_BALANCE_OUTCOME
 } from '#waste-balances/index.js'
-import { createMongoLedgerRepository } from '#waste-balances/test-support.js'
+import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
+  createMongoLedgerRepository
+} from '#waste-balances/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
 
 const ORGANISATIONS_COLLECTION = 'epr-organisations'

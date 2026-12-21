@@ -23,8 +23,8 @@ import { asOperator, asServiceMaintainerWrite } from '#test/inject-auth.js'
 import { it } from '#vite/fixtures/server-with-real-db.js'
 import { entraIdMockAuthTokens } from '#vite/helpers/create-entra-id-test-tokens.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository,
   buildLedgerEvent
 } from '#waste-balances/test-support.js'

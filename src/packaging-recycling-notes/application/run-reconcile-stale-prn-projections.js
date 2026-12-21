@@ -20,16 +20,16 @@ const formatReport = (report) =>
   ].join(' ')
 
 /**
- * `findDrifting` detects the ids behind their ledger in one indexed query; the
- * sweep then re-reads each through the PRN repository and writes it back
- * through the repository's version CAS. Catch-up events come from the
- * server's waste balance service.
+ * `findDrifting` reads every PRN's watermark and asks the ledger repository
+ * which are behind; the sweep then re-reads each through the PRN repository
+ * and writes it back through the repository's version CAS. Catch-up events
+ * come from the server's waste balance service.
  *
  * @param {StartedServer} server
  * @returns {Deps}
  */
 const buildDependencies = (server) => ({
-  findDrifting: createDriftQuery(server.db),
+  findDrifting: createDriftQuery(server.db, server.app.ledgerRepository),
   prnRepository: server.app.packagingRecyclingNotesRepository,
   service: server.app.wasteBalanceService
 })

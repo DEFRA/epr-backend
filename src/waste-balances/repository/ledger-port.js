@@ -157,11 +157,26 @@ export class LedgerSequenceError extends Error {
  */
 
 /**
+ * A note's watermark in its own ledger: the number of the last of the note's
+ * events its holder has applied. It names the ledger without its organisation
+ * number, as the port's exceptions below say.
+ *
+ * @typedef {Pick<WasteBalanceLedgerId, 'registrationNumber' | 'accreditationNumber' | 'year'> & {
+ *   prnId: string,
+ *   afterNumber: number
+ * }} PrnWatermark
+ */
+
+/**
  * Every per-ledger read names its ledger with a complete `WasteBalanceLedgerId`,
  * and every adapter filters on all three of its numbers. A read that names a
  * registration or accreditation under the wrong organisation matches nothing.
- * The exception is `findLatestSubmittedSummaryLogPerLedger`, a cross-ledger
- * reporting query, which scans partitions rather than naming one.
+ * There are two exceptions. `findLatestSubmittedSummaryLogPerLedger` is a
+ * cross-ledger reporting query, which scans partitions rather than naming one.
+ * `findPrnIdsWithEventsAfter` names each note's ledger by its registration and
+ * accreditation numbers and year alone. A registration number belongs to one
+ * organisation, so those numbers and the note's unique id already name one
+ * event stream.
  *
  * Every read of a single ledger takes `LedgerReadOptions` last and returns
  * `AtVersion`. A read that spans ledgers takes no minimum version, because a
@@ -196,6 +211,12 @@ export class LedgerSequenceError extends Error {
  *   `number` ascending. The version is the ledger's, whichever note its
  *   events concern, so a read at a minimum version misses none of the note's
  *   events up to it.
+ * @property {(watermarks: PrnWatermark[]) => Promise<string[]>} findPrnIdsWithEventsAfter
+ *   Return the `prnId` of each named note that has at least one event in its
+ *   own ledger referencing it in `payload.prnId` with `number > afterNumber`.
+ *   Each note is judged by its own events alone, so another note moving on in
+ *   the same ledger never returns it. Order is unspecified. It spans ledgers,
+ *   so it takes no minimum version.
  * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerEvent[]>>} findAllInLedger
  *   Return all events for the given ledger, ordered by `number`
  *   ascending. Returns an empty array if the ledger has no events.

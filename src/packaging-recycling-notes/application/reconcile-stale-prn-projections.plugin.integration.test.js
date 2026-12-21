@@ -15,8 +15,8 @@ import {
   COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME,
   createMongoPackagingRecyclingNotesRepository
 } from '#packaging-recycling-notes/repository/mongodb.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   buildPrnRejectedEvent,
   ensureLedgerCollection,
   mongoLedgerRepositoryPlugin,

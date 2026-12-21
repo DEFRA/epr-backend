@@ -1,74 +1,55 @@
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
-
 import { COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME } from './mongodb.js'
 
+/** @import { Db } from 'mongodb' */
+/** @import { PrnWatermark, WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { DriftResult } from '#packaging-recycling-notes/application/reconcile-stale-prn-projections.js' */
 
 /**
- * Detects which PRN documents lag their ledger, keyed per-PRN so a sibling
- * advancing the shared `(registrationNumber, accreditationNumber, year)` slot
- * sequence cannot falsely flag one (ADR-0047). The `$lookup` sub-pipeline joins
- * each PRN to events for ITS OWN `payload.prnId` past its watermark (a missing
- * watermark reads as `0`) and stops at the first — this is an existence probe,
- * not a fetch, so the caller re-reads the tail through the validated catch-up
- * path. Index-backed by `prn_watermark_catchup_by_year`; returns only the
- * drifting ids.
+ * Each stored PRN's watermark in the ledger of its accreditation year. A
+ * missing watermark reads as `0`.
  *
- * The join omits the organisation number (the catch-up read includes it): a
- * registration number belongs to one organisation, so the registration and
- * accreditation numbers plus the unique `payload.prnId` already name exactly
- * one event stream, in the ledger of the PRN's accreditation year.
+ * The watermark omits the organisation number, which the catch-up read
+ * includes. A registration number belongs to one organisation, so the
+ * registration and accreditation numbers plus the unique PRN id already name
+ * exactly one event stream.
  */
-const DRIFTING_IDS_PIPELINE = [
+const WATERMARKS_PIPELINE = [
   {
-    $lookup: {
-      from: WASTE_BALANCE_EVENTS_COLLECTION_NAME,
-      let: {
-        registrationNumber: '$registration.registrationNumber',
-        accreditationNumber: '$accreditation.accreditationNumber',
-        year: '$accreditation.accreditationYear',
-        pid: { $toString: '$_id' },
-        wm: { $ifNull: ['$lastAppliedEventNumber', 0] }
-      },
-      pipeline: [
-        {
-          $match: {
-            $expr: {
-              $and: [
-                { $eq: ['$registrationNumber', '$$registrationNumber'] },
-                { $eq: ['$accreditationNumber', '$$accreditationNumber'] },
-                { $eq: ['$year', '$$year'] },
-                { $eq: ['$payload.prnId', '$$pid'] },
-                { $gt: ['$number', '$$wm'] }
-              ]
-            }
-          }
-        },
-        { $limit: 1 }
-      ],
-      as: 'unappliedTail'
+    $project: {
+      _id: 0,
+      registrationNumber: '$registration.registrationNumber',
+      accreditationNumber: '$accreditation.accreditationNumber',
+      year: '$accreditation.accreditationYear',
+      prnId: { $toString: '$_id' },
+      afterNumber: { $ifNull: ['$lastAppliedEventNumber', 0] }
     }
-  },
-  { $match: { 'unappliedTail.0': { $exists: true } } },
-  { $project: { _id: 1 } }
+  }
 ]
 
 /**
- * Builds the drift query over a database's PRN collection. The total document
- * count comes from collection metadata (`estimatedDocumentCount`), so the drift
- * scan carries no result-set size ceiling.
+ * Builds the drift query over a database's PRN collection. It reads every
+ * PRN's watermark and asks the ledger which notes have events past theirs,
+ * keyed per PRN so a sibling advancing the shared ledger cannot falsely flag
+ * one (ADR-0047). It only detects drift, so the caller re-reads the tail
+ * through the validated catch-up path. The total document count comes from
+ * collection metadata (`estimatedDocumentCount`), so the drift scan carries no
+ * result-set size ceiling.
  *
- * @param {import('mongodb').Db} db
+ * @param {Db} db
+ * @param {WasteBalanceLedgerRepository} ledgerRepository
  * @returns {() => Promise<DriftResult>}
  */
-export const createDriftQuery = (db) => {
+export const createDriftQuery = (db, ledgerRepository) => {
   const collection = db.collection(PACKAGING_RECYCLING_NOTES_COLLECTION_NAME)
 
   return async () => {
-    const [total, docs] = await Promise.all([
+    const [total, watermarks] = await Promise.all([
       collection.estimatedDocumentCount(),
-      collection.aggregate(DRIFTING_IDS_PIPELINE).toArray()
+      collection.aggregate(WATERMARKS_PIPELINE).toArray()
     ])
-    return { total, driftingIds: docs.map((doc) => doc._id.toHexString()) }
+    const driftingIds = await ledgerRepository.findPrnIdsWithEventsAfter(
+      /** @type {PrnWatermark[]} */ (watermarks)
+    )
+    return { total, driftingIds }
   }
 }

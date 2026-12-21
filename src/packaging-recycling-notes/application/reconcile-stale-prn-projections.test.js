@@ -17,11 +17,9 @@ import {
   PRN_YEAR,
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
+import { createWasteBalanceService } from '#waste-balances/index.js'
 import {
-  createWasteBalanceService,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/index.js'
-import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository,
   ensureLedgerCollection,
   buildPrnCancelledAfterIssueEvent,
@@ -89,7 +87,8 @@ const it = mongoIt.extend({
   },
 
   findDrifting: async (/** @type {*} */ { database }, use) => {
-    await use(createDriftQuery(database))
+    const ledgerFactory = await createMongoLedgerRepository(database)
+    await use(createDriftQuery(database, ledgerFactory()))
   }
 })
 
@@ -236,7 +235,7 @@ describe('reconcileStalePrnProjections', () => {
     service,
     findDrifting
   }) => {
-    // A document with the join keys and an unapplied event is flagged as
+    // A document with the ledger keys and an unapplied event is flagged as
     // drifting, but fails the read schema. It must fail only itself, not abort
     // the sweep over the good PRN alongside it.
     const badIds = buildAccreditationKeys()

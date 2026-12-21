@@ -21,11 +21,11 @@ import {
   pinClockWithinPrnYear
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import {
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   LedgerSlotConflictError,
   LEDGER_EVENT_KIND
 } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository,
   ensureLedgerCollection,
   buildLedgerEvent

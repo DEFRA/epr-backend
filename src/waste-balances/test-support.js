@@ -1,6 +1,7 @@
 export { buildCreditedTonnageReport } from './application/credited-tonnage-report.js'
 export { readLedger } from './application/read-ledger.js'
 export { createInMemoryWasteBalanceServicePlugin } from './repository/inmemory.plugin.js'
+export { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './repository/ledger-collection.js'
 export { createInMemoryLedgerRepository } from './repository/ledger-inmemory.js'
 export { createInMemoryLedgerRepositoryPlugin } from './repository/ledger-inmemory.plugin.js'
 export {

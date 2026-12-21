@@ -19,7 +19,6 @@ export {
   summaryLogSubmittedTotalsSchema,
   ZERO_BALANCE
 } from './repository/ledger-schema.js'
-export { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './repository/ledger-collection.js'
 export { LedgerSlotConflictError } from './repository/ledger-port.js'
 
 export {
@@ -76,6 +75,7 @@ export { createWasteBalanceService } from './application/waste-balance-service.j
 /** @typedef {import('./repository/ledger-schema.js').SummaryLogSubmittedTotals} SummaryLogSubmittedTotals */
 /** @typedef {import('./repository/ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId */
 /** @typedef {import('./repository/ledger-port.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger */
+/** @typedef {import('./repository/ledger-port.js').PrnWatermark} PrnWatermark */
 /** @typedef {import('./repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository */
 /** @typedef {import('./domain/waste-balance-classification.js').ClassificationContextFor} ClassificationContextFor */
 /** @typedef {import('./domain/waste-balance-classification.js').RowClassificationContext} RowClassificationContext */

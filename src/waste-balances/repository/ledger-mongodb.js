@@ -387,6 +387,82 @@ const performFindEventsByPrnIdAfter =
   }
 
 /**
+ * How many watermarks one query names, which keeps the command well under
+ * MongoDB's 16 MB limit on a command's size.
+ */
+const PRN_WATERMARKS_PER_QUERY = 1000
+
+/**
+ * Asks, for each watermark, whether its note has an event in its own ledger
+ * past the watermark. The watermarks are the query's documents, and each one
+ * looks up only the first event that answers it.
+ *
+ * @param {Collection} collection
+ * @param {import('./ledger-port.js').PrnWatermark[]} watermarks
+ */
+const prnIdsWithEventsAfter = (collection, watermarks) => [
+  { $documents: watermarks },
+  {
+    $lookup: {
+      from: collection.collectionName,
+      let: {
+        registrationNumber: '$registrationNumber',
+        accreditationNumber: '$accreditationNumber',
+        year: '$year',
+        prnId: '$prnId',
+        afterNumber: '$afterNumber'
+      },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ['$registrationNumber', '$$registrationNumber'] },
+                { $eq: ['$accreditationNumber', '$$accreditationNumber'] },
+                { $eq: ['$year', '$$year'] },
+                { $eq: ['$payload.prnId', '$$prnId'] },
+                { $gt: ['$number', '$$afterNumber'] }
+              ]
+            }
+          }
+        },
+        { $limit: 1 },
+        { $project: { _id: 1 } }
+      ],
+      as: 'unapplied'
+    }
+  },
+  { $match: { 'unapplied.0': { $exists: true } } },
+  { $project: { _id: 0, prnId: 1 } }
+]
+
+/**
+ * @param {Db} db
+ * @param {Collection} collection
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findPrnIdsWithEventsAfter']}
+ */
+const performFindPrnIdsWithEventsAfter =
+  (db, collection) => async (watermarks) => {
+    const prnIds = []
+    for (
+      let start = 0;
+      start < watermarks.length;
+      start += PRN_WATERMARKS_PER_QUERY
+    ) {
+      const docs = await db
+        .aggregate(
+          prnIdsWithEventsAfter(
+            collection,
+            watermarks.slice(start, start + PRN_WATERMARKS_PER_QUERY)
+          )
+        )
+        .toArray()
+      prnIds.push(...docs.map(({ prnId }) => prnId))
+    }
+    return prnIds
+  }
+
+/**
  * @param {Collection} collection
  * @param {ConsistencyBudget} consistencyBudget
  * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findAllInLedger']}
@@ -541,6 +617,7 @@ export const createMongoLedgerRepository = async (
       consistencyBudget
     ),
     findAllInLedger: performFindAllInLedger(collection, consistencyBudget),
+    findPrnIdsWithEventsAfter: performFindPrnIdsWithEventsAfter(db, collection),
     findLatestSubmittedSummaryLogPerLedger:
       performFindLatestSubmittedSummaryLogPerLedger(collection),
     deleteAllInLedger: performDeleteInLedger(collection),

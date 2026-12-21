@@ -247,6 +247,23 @@ export const createInMemoryLedgerRepository = (
         minimumVersion
       ),
 
+    findPrnIdsWithEventsAfter: async (watermarks) =>
+      watermarks
+        .filter((watermark) =>
+          storage
+            .secondary()
+            .some(
+              (event) =>
+                event.registrationNumber === watermark.registrationNumber &&
+                event.accreditationNumber === watermark.accreditationNumber &&
+                event.year === watermark.year &&
+                'prnId' in event.payload &&
+                event.payload.prnId === watermark.prnId &&
+                event.number > watermark.afterNumber
+            )
+        )
+        .map(({ prnId }) => prnId),
+
     findAllInLedger: async (ledgerId, { minimumVersion = 0 } = {}) =>
       readLedger(storage, ledgerId, (events) => events, minimumVersion),
 

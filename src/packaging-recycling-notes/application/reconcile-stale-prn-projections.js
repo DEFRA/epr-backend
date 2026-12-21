@@ -166,8 +166,8 @@ const reconcileOne = async (id, { prnRepository, service }) => {
  * drift a dropped write-back leaves behind, which the list/download read paths
  * never fold away (ADR-0047).
  *
- * Detection is delegated to `findDrifting`, a single indexed query returning the
- * ids behind their ledger (and the collection `total` for the summary); the tail
+ * Detection is delegated to `findDrifting`, which returns the ids behind their
+ * ledger (and the collection `total` for the summary); the tail
  * is then re-read per PRN through the validated catch-up path in `reconcileOne`,
  * so only the affected PRNs are folded. Each fold is persisted under the
  * repository's version CAS and watermark guard, so a lost race is left for the

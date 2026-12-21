@@ -10,9 +10,9 @@ import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { MATERIAL, WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import {
   WASTE_BALANCE_OUTCOME,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   LEDGER_EVENT_KIND
 } from '#waste-balances/index.js'
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/test-support.js'
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/test-support.js'
 import { tonnageMonitoringPath } from './get.js'
 

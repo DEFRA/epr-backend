@@ -9,6 +9,7 @@ import { testFindLatestSubmissionBehaviour } from './ledger-contract/findLatestS
 import { testFindLatestInLedgersBehaviour } from './ledger-contract/findLatestInLedgers.contract.js'
 import { testFindEventsByPrnIdAfterBehaviour } from './ledger-contract/findEventsByPrnIdAfter.contract.js'
 import { testFindAllInLedgerBehaviour } from './ledger-contract/findAllInLedger.contract.js'
+import { testFindPrnIdsWithEventsAfterBehaviour } from './ledger-contract/findPrnIdsWithEventsAfter.contract.js'
 import { testFindLatestSubmittedSummaryLogPerLedgerBehaviour } from './ledger-contract/findLatestSubmittedSummaryLogPerLedger.contract.js'
 import { testDeleteAllInLedgerBehaviour } from './ledger-contract/deleteAllInLedger.contract.js'
 import { testNumbersBehaviour } from './ledger-contract/numbers.contract.js'
@@ -80,6 +81,7 @@ export const testLedgerRepositoryContract = (it) => {
   testFindLatestInLedgersBehaviour(it)
   testFindEventsByPrnIdAfterBehaviour(it)
   testFindAllInLedgerBehaviour(it)
+  testFindPrnIdsWithEventsAfterBehaviour(it)
   testFindLatestSubmittedSummaryLogPerLedgerBehaviour(it)
   testDeleteAllInLedgerBehaviour(it)
   testNumbersBehaviour(it)

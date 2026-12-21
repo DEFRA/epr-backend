@@ -15,8 +15,8 @@ import {
 } from '#domain/organisations/numbers.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
   createMongoLedgerRepository,
   buildLedgerEvent
 } from '#waste-balances/test-support.js'

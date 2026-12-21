@@ -11,8 +11,9 @@ import {
   buildAwaitingAcceptancePrn,
   underAccreditation
 } from './contract/test-data.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
+  createMongoLedgerRepository,
   ensureLedgerCollection,
   buildPrnRejectedEvent
 } from '#waste-balances/test-support.js'
@@ -68,7 +69,8 @@ const it = mongoIt.extend({
   },
 
   findDrifting: async (/** @type {*} */ { database }, use) => {
-    await use(createDriftQuery(database))
+    const ledgerFactory = await createMongoLedgerRepository(database)
+    await use(createDriftQuery(database, ledgerFactory()))
   }
 })
 
