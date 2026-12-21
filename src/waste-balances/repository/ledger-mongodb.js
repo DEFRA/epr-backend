@@ -396,6 +396,7 @@ const PRN_WATERMARKS_PER_QUERY = 1000
  * Asks, for each watermark, whether its note has an event in its own ledger
  * past the watermark. The watermarks are the query's documents, taken as
  * literal values, and each one looks up only the first event that answers it.
+ * The lookup is backed by the `prn_watermark_catchup_by_year` index.
  *
  * @param {Collection} collection
  * @param {import('./ledger-port.js').PrnWatermark[]} watermarks

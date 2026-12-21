@@ -32,8 +32,8 @@ const WATERMARKS_PIPELINE = [
  * keyed per PRN so a sibling advancing the shared ledger cannot falsely flag
  * one (ADR-0047). It only detects drift, so the caller re-reads the tail
  * through the validated catch-up path. The total document count comes from
- * collection metadata (`estimatedDocumentCount`), so the drift scan carries no
- * result-set size ceiling.
+ * collection metadata (`estimatedDocumentCount`). Every PRN's watermark is held
+ * in memory while the ledger is asked.
  *
  * @param {Db} db
  * @param {WasteBalanceLedgerRepository} ledgerRepository

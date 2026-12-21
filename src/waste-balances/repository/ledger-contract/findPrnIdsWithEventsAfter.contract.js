@@ -192,7 +192,7 @@ export const testFindPrnIdsWithEventsAfterBehaviour = (it) => {
       expect(result).toEqual(['prn-any-organisation'])
     })
 
-    it('compares a note’s numbers and id as the values they are', async () => {
+    it('reads watermark values that begin with `$` as literals, not as field paths or variables', async () => {
       const ledgerId = buildLedgerId({
         registrationNumber: '$registrationNumber',
         accreditationNumber: '$accreditationNumber'

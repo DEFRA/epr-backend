@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-import { createDriftQuery } from '#packaging-recycling-notes/repository/drift-query.mongodb.js'
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
 import { runReconcileStalePrnProjections } from './run-reconcile-stale-prn-projections.js'
 
@@ -35,7 +34,6 @@ describe('runReconcileStalePrnProjections', () => {
     mockLock = { free: vi.fn().mockResolvedValue(undefined) }
     mockServer = {
       app: {
-        ledgerRepository: {},
         packagingRecyclingNotesRepository: {},
         wasteBalanceService: {}
       },
@@ -50,10 +48,6 @@ describe('runReconcileStalePrnProjections', () => {
   it('sweeps under the lock and reports the summary', async () => {
     await runReconcileStalePrnProjections(mockServer)
 
-    expect(createDriftQuery).toHaveBeenCalledWith(
-      mockServer.db,
-      mockServer.app.ledgerRepository
-    )
     expect(reconcileStalePrnProjections).toHaveBeenCalledWith(
       expect.objectContaining({
         prnRepository: mockServer.app.packagingRecyclingNotesRepository,
