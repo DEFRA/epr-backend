@@ -9,7 +9,7 @@ import {
 /**
  * @import { YearLinking } from '#summary-logs/domain/table-schemas/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
- * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  * @import { IncompleteLoadsKey } from './status.js'
  */
 

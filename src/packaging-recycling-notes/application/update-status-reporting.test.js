@@ -15,10 +15,12 @@ import {
   PRN_STATUS,
   StatusConflictError
 } from '#packaging-recycling-notes/domain/model.js'
-import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
-import { POOL } from '#waste-balances/repository/ledger-schema.js'
+import {
+  PRN_COMMAND_REJECTION,
+  POOL,
+  LEDGER_EVENT_KIND
+} from '#waste-balances/index.js'
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 
 const ACCREDITATION_NUMBER = toAccreditationNumber('A26ER5000000001PA')
 const PRN_ID = 'prn-1'
@@ -41,7 +43,7 @@ const BALANCE_CHECK = {
 }
 
 /**
- * @param {import('#waste-balances/domain/commands.js').PrnBalanceRejection} reason
+ * @param {import('#waste-balances/index.js').PrnBalanceRejection} reason
  */
 const balanceRefusal = (reason) =>
   new PrnBalanceRejectionError(

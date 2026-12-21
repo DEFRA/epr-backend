@@ -17,7 +17,7 @@ import {
 /** @import {Loads} from '#summary-logs/domain/loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from '#summary-logs/domain/loads-by-period-status-schema.js' */
 /** @import {TableSchemas} from '#summary-logs/domain/table-schemas/index.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import {RowClassificationContext} from '#waste-balances/index.js' */
 /** @import {RecordChange} from './record-change.js' */
 /** @typedef {import('#reports/index.js').ReportsService} ReportsService */
 

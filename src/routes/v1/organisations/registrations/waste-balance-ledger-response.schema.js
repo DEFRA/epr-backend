@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 
 const balanceSchema = Joi.object({
   total: Joi.number().required(),

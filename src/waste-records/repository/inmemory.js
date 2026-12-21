@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
 import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
+import { isSameLedger } from '#waste-balances/index.js'
 import { monthPrefixBounds } from './period-filter.js'
 import { SummaryLogRowStateConflictError } from './port.js'
 import { validateSummaryLogRowStateInsert } from './validation.js'
@@ -29,7 +29,7 @@ import { validateSummaryLogRowStateInsert } from './validation.js'
  * @typedef {import('./schema.js').SummaryLogRowStateEntry} SummaryLogRowStateEntry
  */
 
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { PeriodFilter } from './period-filter.js' */
 /** @import { LaggingStore, LaggingStores } from '#common/helpers/lagging-store.js' */

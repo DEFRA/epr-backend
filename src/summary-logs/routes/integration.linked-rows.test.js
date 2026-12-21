@@ -15,7 +15,7 @@ import { aggregateWasteBalanceTable } from '#market-insights/index.js'
 import { asOperator } from '#test/inject-auth.js'
 import { DATABASE_NAME, it as mongoIt } from '#vite/fixtures/mongo-client.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
+import { createMongoLedgerRepository } from '#waste-balances/test-support.js'
 import {
   createMongoSummaryLogRowStatesRepository,
   createMongoTonnageQuery

@@ -1,6 +1,5 @@
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
-import { processingTypeFor } from '#waste-balances/domain/credited-tonnage.js'
-import { POOL } from '#waste-balances/repository/ledger-schema.js'
+import { processingTypeFor, POOL } from '#waste-balances/index.js'
 
 /**
  * The processing types that accrue a December waste balance (ADR-0049): every
@@ -32,7 +31,7 @@ const DECEMBER_ACCRUING_PROCESSING_TYPES = new Set([
 export const accruesDecember = (accreditation) =>
   DECEMBER_ACCRUING_PROCESSING_TYPES.has(
     processingTypeFor(
-      /** @type {import('#waste-balances/domain/credited-tonnage.js').AccreditationContext} */ (
+      /** @type {import('#waste-balances/index.js').AccreditationContext} */ (
         accreditation
       )
     )
@@ -49,7 +48,7 @@ export const accruesDecember = (accreditation) =>
  * @param {Object} params
  * @param {boolean} params.isDecemberWaste
  * @param {{ wasteProcessingType: string, reprocessingType?: string }} params.accreditation
- * @returns {import('#waste-balances/repository/ledger-schema.js').Pool}
+ * @returns {import('#waste-balances/index.js').Pool}
  */
 export function resolvePool({ isDecemberWaste, accreditation }) {
   return isDecemberWaste && accruesDecember(accreditation)

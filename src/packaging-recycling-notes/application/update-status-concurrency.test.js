@@ -11,6 +11,11 @@ import {
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
+  LedgerSlotConflictError,
+  LEDGER_EVENT_KIND,
+  POOL
+} from '#waste-balances/index.js'
+import {
   buildLedgerEvent,
   buildPrnAcceptedEvent,
   buildPrnCancelledAfterIssueEvent,
@@ -18,15 +23,10 @@ import {
   buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
   buildPrnRejectedEvent,
-  createInMemoryLedgerRepository
+  createInMemoryLedgerRepository,
+  readLedger
 } from '#waste-balances/test-support.js'
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
 import { PRN_VERSION_CONFLICT } from '#packaging-recycling-notes/repository/port.js'
-import {
-  LEDGER_EVENT_KIND,
-  POOL
-} from '#waste-balances/repository/ledger-schema.js'
-import { readLedger } from '#waste-balances/application/read-ledger.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -133,9 +133,9 @@ const buildBalanceSeed = (overrides = {}) => ({
  * Seed the stream so the seeded balance resolves to its `amount` /
  * `availableAmount` on read.
  *
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
- * @param {import('#waste-balances/repository/ledger-schema.js').LedgerBalanceSnapshot} balanceSeed
+ * @param {import('#waste-balances/index.js').LedgerBalanceSnapshot} balanceSeed
  */
 const seedClosingBalance = async (
   ledgerRepository,
@@ -158,10 +158,10 @@ const seedClosingBalance = async (
  * resolves. A ruling made after the fold sees that event; one made before it
  * does not.
  *
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
- * @param {import('#waste-balances/repository/ledger-port.js').LedgerEventInsert} competingEvent
- * @returns {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository}
+ * @param {import('#waste-balances/index.js').LedgerEventInsert} competingEvent
+ * @returns {import('#waste-balances/index.js').WasteBalanceLedgerRepository}
  */
 const withCompetingWriteDuringFold = (
   ledgerRepository,
@@ -190,9 +190,9 @@ const withCompetingWriteDuringFold = (
  * store has one secondary, so it cannot put a command's fold and its read of
  * the note's events on different secondaries.
  *
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {number} applied
- * @returns {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository}
+ * @returns {import('#waste-balances/index.js').WasteBalanceLedgerRepository}
  */
 const withNoteEventsLagging = (ledgerRepository, applied) => ({
   ...ledgerRepository,
@@ -221,7 +221,7 @@ const withNoteEventsLagging = (ledgerRepository, applied) => ({
  * taken after the fold sees the suspension, so this is the ordering the write
  * depends on rather than one the caller can arrange.
  *
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  */
 const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
   /** @type {'approved' | 'suspended'} */
@@ -230,7 +230,7 @@ const withAccreditationSuspendedDuringFold = (ledgerRepository) => {
   return {
     ledgerRepository: {
       ...ledgerRepository,
-      /** @type {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository['findLedgerHead']} */
+      /** @type {import('#waste-balances/index.js').WasteBalanceLedgerRepository['findLedgerHead']} */
       findLedgerHead: async (ledgerId, options) => {
         status = ACCREDITATION_STATUS.SUSPENDED
         return ledgerRepository.findLedgerHead(ledgerId, options)
@@ -280,7 +280,7 @@ const COMMITTED_EVENT_NUMBER = 2
  * the winner — reflects that one transition.
  *
  * @param {PromiseSettledResult<unknown>[]} results
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
@@ -307,7 +307,7 @@ const expectOneCommittedTransition = async (
  * persisting anything.
  *
  * @param {PromiseSettledResult<unknown>[]} results
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
@@ -336,7 +336,7 @@ const expectOneWinsOneStreamConflict = async (
  * version is refused before it reaches the ledger at all.
  *
  * @param {PromiseSettledResult<unknown>[]} results
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {LaggingPrns} prns
  * @param {import('#packaging-recycling-notes/domain/model.js').PrnStatus} expectedStatus
  */
@@ -745,7 +745,7 @@ describe('updatePrnStatus concurrency', () => {
     const committedLedger = createInMemoryLedgerRepository([], laggingStores)()
     await seedClosingBalance(committedLedger, laggingStores, buildBalanceSeed())
 
-    /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
+    /** @type {import('#waste-balances/test-support.js').LedgerResource[]} */
     const reads = []
     /** @type {Array<string | null | undefined>} */
     const storedNumbers = []
@@ -806,7 +806,7 @@ describe('updatePrnStatus concurrency', () => {
     ])
     await laggingStores.settled()
 
-    /** @type {import('#waste-balances/application/read-ledger.js').LedgerResource[]} */
+    /** @type {import('#waste-balances/test-support.js').LedgerResource[]} */
     const reads = []
     const ledgerRepository = {
       ...committedLedger,
@@ -887,7 +887,7 @@ describe('updatePrnStatus concurrency', () => {
   /**
    * The issue events the ledger stored.
    *
-   * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
+   * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
    * @param {import('#common/helpers/lagging-store.js').LaggingStores} laggingStores
    */
   const issueEventsOn = async (ledgerRepository, laggingStores) => {

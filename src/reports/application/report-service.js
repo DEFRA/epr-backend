@@ -13,7 +13,7 @@ import { reportingDateFieldsFor } from '#reports/domain/aggregation/fields-by-op
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { orsDetailsOf } from '#reports/domain/ors-details.js'
 import { periodBounds } from '#reports/domain/reporting-period.js'
-import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
+import { ledgerIdAtPath } from '#waste-balances/index.js'
 import { assertPeriodRequired } from './assert-period-required.js'
 import {
   assertNoExistingReport,

@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import { UPLOAD_STATUS } from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 
 import {
   asOperator,

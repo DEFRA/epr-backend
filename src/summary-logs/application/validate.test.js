@@ -14,11 +14,11 @@ import {
   MAX_ACTUAL_LENGTH
 } from './validate.js'
 import { createEmptyLoadValidity } from './load-counts.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
   createInMemorySummaryLogRowStatesRepository,
   buildSummaryLogRowStateEntry,
@@ -35,7 +35,7 @@ import {
 
 /** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
 /** @import {TypedLogger} from '#common/helpers/logging/logger.js' */
-/** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
+/** @import {WasteBalanceLedgerId} from '#waste-balances/index.js' */
 
 /**
  * The ledger the fixture summary log reads.
@@ -60,7 +60,7 @@ const FIXTURE_LEDGER = {
  * @param {{ rowId: string, wasteRecordType?: string }[]} params.rows
  * @param {import('#waste-records/index.js').SummaryLogRowStatesRepository} params.summaryLogRowStatesRepository
  * @param {LaggingStores} params.laggingStores - the test's lagging stores, which hold the row states
- * @param {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} params.ledgerRepository
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} params.ledgerRepository
  */
 const seedSubmittedSummaryLog = async ({
   ledgerId,

@@ -12,7 +12,7 @@ import {
   createPrn as decideCreatePrn,
   issuePrn as decideIssuePrn,
   PRN_COMMAND_STATUS
-} from '#waste-balances/domain/commands.js'
+} from '#waste-balances/index.js'
 
 import {
   asOperator,
@@ -126,7 +126,7 @@ describe('Waste balance arithmetic integration tests', () => {
       await env.wasteBalanceService.readBalanceForUpdate(ledgerIdOf(env), {
         id: 'test-user'
       })
-    /** @type {import('#waste-balances/repository/ledger-schema.js').PrnIssuedPayload} */
+    /** @type {import('#waste-balances/index.js').PrnIssuedPayload} */
     const issued = { prnId, amount, prnNumber: `ER26-${prnId}` }
     const decision = decideIssuePrn(balance, issued)
     if (decision.status === PRN_COMMAND_STATUS.REJECTED) {

@@ -48,7 +48,7 @@ export const testFindRowStatesForSummaryLogFileBehaviour = (it) => {
 
     /**
      * @param {string} fileId
-     * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} [ledgerId]
+     * @param {import('#waste-balances/index.js').WasteBalanceLedgerId} [ledgerId]
      */
     const find = (fileId, ledgerId = DEFAULT_LEDGER_ID) =>
       repository.findRowStatesForSummaryLogFile(

@@ -18,13 +18,15 @@ import {
   UnauthorisedTransitionError
 } from './model.js'
 import { RelevantYearWindowExpiredError } from './relevant-year.js'
-import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
+import {
+  PRN_COMMAND_REJECTION,
+  LEDGER_EVENT_KIND
+} from '#waste-balances/index.js'
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 
 /**
  * @import {PrnStatus, PrnActor} from './model.js'
- * @import {LedgerBalanceSnapshot} from '#waste-balances/repository/ledger-schema.js'
+ * @import {LedgerBalanceSnapshot} from '#waste-balances/index.js'
  */
 
 const ACCREDITATION_YEAR = toYear(2026)
@@ -277,7 +279,7 @@ describe('a ledger that cannot carry the transition', () => {
 
 describe('stating the issued number', () => {
   const balanceEvent = (
-    /** @type {import('#waste-balances/repository/ledger-schema.js').LedgerEventKind} */ kind
+    /** @type {import('#waste-balances/index.js').LedgerEventKind} */ kind
   ) => ({
     kind,
     payload: PAYLOAD,

@@ -17,9 +17,9 @@ import { selectObligationYearForAcceptance } from '#packaging-recycling-notes/do
 import { resolvePool } from '#packaging-recycling-notes/domain/resolve-pool.js'
 import {
   LEDGER_EVENT_KIND,
-  POOL
-} from '#waste-balances/repository/ledger-schema.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
+  POOL,
+  createWasteBalanceService
+} from '#waste-balances/index.js'
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { toIssuingAccreditation } from '#packaging-recycling-notes/domain/issuing-accreditation.js'
@@ -29,14 +29,14 @@ import { accreditationForYear } from '#organisation-read-model/index.js'
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
  * @typedef {ReturnType<typeof createWasteBalanceService>} WasteBalanceService
- * @typedef {import('#waste-balances/application/waste-balance-service.js').BalanceForUpdate} BalanceForUpdate
- * @typedef {import('#waste-balances/domain/commands.js').BalanceEvent} BalanceEvent
+ * @typedef {import('#waste-balances/index.js').BalanceForUpdate} BalanceForUpdate
+ * @typedef {import('#waste-balances/index.js').BalanceEvent} BalanceEvent
  * @typedef {import('#organisation-read-model/index.js').OrganisationReadRepository} OrganisationReadRepository
  * @typedef {import('#packaging-recycling-notes/repository/port.js').AccreditationNumbers} AccreditationNumbers
  * @typedef {import('#packaging-recycling-notes/domain/issuing-accreditation.js').IssuingAccreditation} IssuingAccreditation
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PrnStatus} PrnStatus
- * @typedef {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  * @typedef {import('#domain/organisations/numbers.js').AccreditationNumber} AccreditationNumber
  * @typedef {import('#reports/index.js').OnPrnCancelled} OnPrnCancelled
  */
@@ -71,7 +71,7 @@ export const FOLLOW_RAISE_POOL_STATUSES = new Set([
  *
  * @typedef {{
  *   prnRepository: PackagingRecyclingNotesRepository,
- *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
+ *   ledgerRepository: import('#waste-balances/index.js').WasteBalanceLedgerRepository,
  *   organisationReadRepository: OrganisationReadRepository,
  *   prnEvents: { onCancelled: OnPrnCancelled },
  *   logger: import('#common/hapi-types.js').TypedLogger,
@@ -282,7 +282,7 @@ async function applyPrnTransition(ctx) {
  * @returns {Promise<Pick<BalanceForUpdate, 'balance' | 'append'> & {
  *   prn: PackagingRecyclingNote,
  *   issuance: { accreditation: IssuingAccreditation } | undefined,
- *   pool: import('#waste-balances/repository/ledger-schema.js').Pool | undefined
+ *   pool: import('#waste-balances/index.js').Pool | undefined
  * }>}
  */
 async function gatherTransitionState(ctx) {
@@ -365,7 +365,7 @@ async function findIssuingAccreditation(organisationReadRepository, prn) {
  * @param {Object} gathered
  * @param {PackagingRecyclingNote} gathered.prn
  * @param {IssuingAccreditation} [gathered.accreditation]
- * @returns {Promise<import('#waste-balances/repository/ledger-schema.js').Pool | undefined>}
+ * @returns {Promise<import('#waste-balances/index.js').Pool | undefined>}
  */
 async function resolveTransitionPool(
   newStatus,
@@ -395,7 +395,7 @@ async function resolveTransitionPool(
  *
  * @param {BalanceForUpdate} balanceForUpdate
  * @param {string} prnId
- * @returns {Promise<import('#waste-balances/repository/ledger-schema.js').Pool | undefined>}
+ * @returns {Promise<import('#waste-balances/index.js').Pool | undefined>}
  */
 async function readRaisePool(balanceForUpdate, prnId) {
   const events = await balanceForUpdate.prnEventsAtHead({
@@ -407,7 +407,7 @@ async function readRaisePool(balanceForUpdate, prnId) {
   )
   return raise === undefined
     ? undefined
-    : /** @type {{ pool?: import('#waste-balances/repository/ledger-schema.js').Pool }} */ (
+    : /** @type {{ pool?: import('#waste-balances/index.js').Pool }} */ (
         raise.payload
       ).pool
 }
@@ -457,8 +457,8 @@ async function loadPrn({ prnRepository, id, providedPrn }, balanceForUpdate) {
  *
  * @param {PackagingRecyclingNote} prn
  * @param {number} [obligationYear]
- * @param {import('#waste-balances/repository/ledger-schema.js').Pool} [pool]
- * @returns {import('#waste-balances/repository/ledger-schema.js').PrnAcceptedPayload}
+ * @param {import('#waste-balances/index.js').Pool} [pool]
+ * @returns {import('#waste-balances/index.js').PrnAcceptedPayload}
  */
 function buildCommandPayload(prn, obligationYear, pool) {
   if (Number.isNaN(prn.tonnage) || prn.tonnage <= 0) {
@@ -524,7 +524,7 @@ async function numberIssuance(
  * @param {Object} committed
  * @param {PackagingRecyclingNote} committed.prn
  * @param {PrnStatus} committed.fromStatus
- * @param {import('#waste-balances/repository/ledger-port.js').LedgerEvent[]} committed.events
+ * @param {import('#waste-balances/index.js').LedgerEvent[]} committed.events
  * @returns {Promise<PackagingRecyclingNote>}
  */
 async function persistProjectedPrn(

@@ -18,7 +18,7 @@ import { buildReadApprovedOrganisation } from '#organisation-read-model/test-sup
 /** @import { GlassRecyclingProcess, Material, TonnageBand } from '#domain/organisations/model.js' */
 /** @import { OrganisationBuilders } from '#repositories/organisations/contract/test-data.js' */
 /** @import { AccreditationNumber } from '#domain/organisations/numbers.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 
 /**
  * What an accredited operator is accredited for, where a test needs other than

@@ -17,13 +17,13 @@ import {
   PRN_YEAR,
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
+import {
+  createWasteBalanceService,
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME
+} from '#waste-balances/index.js'
 import {
   createMongoLedgerRepository,
   ensureLedgerCollection,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/repository/ledger-mongodb.js'
-import {
   buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
   buildPrnCreationCancelledEvent,

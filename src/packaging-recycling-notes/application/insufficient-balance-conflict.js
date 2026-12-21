@@ -1,10 +1,10 @@
 import { conflict } from '#common/helpers/logging/cdp-boom.js'
-import { EXCEEDED_BALANCE } from '#waste-balances/domain/pool-balances.js'
+import { EXCEEDED_BALANCE } from '#waste-balances/index.js'
 
 /**
  * @import { CdpBoomEvent } from '#common/helpers/logging/cdp-boom.js'
- * @import { PrnBalanceCheck } from '#waste-balances/domain/commands.js'
- * @import { ExceededBalance } from '#waste-balances/domain/pool-balances.js'
+ * @import { PrnBalanceCheck } from '#waste-balances/index.js'
+ * @import { ExceededBalance } from '#waste-balances/index.js'
  */
 
 /**

@@ -4,7 +4,7 @@ import {
   WASTE_PROCESSING_TYPE,
   REPROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { POOL } from '#waste-balances/repository/ledger-schema.js'
+import { POOL } from '#waste-balances/index.js'
 import { accruesDecember, resolvePool } from './resolve-pool.js'
 
 const outputReprocessor = {

@@ -21,8 +21,10 @@ import {
   PRN_YEAR
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { REGISTRATION_TYPE } from '#packaging-recycling-notes/application/aggregate-prn-tonnage.js'
-import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
+import {
+  createMongoLedgerRepository,
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,

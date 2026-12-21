@@ -17,7 +17,7 @@ import { MongoBulkWriteError } from 'mongodb'
  */
 
 /**
- * @typedef {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  */
 
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
@@ -25,7 +25,7 @@ import { MongoBulkWriteError } from 'mongodb'
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { FROM_PRIMARY } from '#common/helpers/from-primary.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import { pickLedgerId } from '#waste-balances/index.js'
 import {
   ensureOneStatePerRowIndex,
   ONE_STATE_PER_ROW_INDEX_NAME

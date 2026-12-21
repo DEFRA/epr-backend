@@ -8,7 +8,12 @@ import { ObjectId } from 'mongodb'
 import { createInMemorySummaryLogExtractor } from '#summary-logs/application/extractor-inmemory.js'
 import { submitSummaryLog } from '#summary-logs/application/submit.js'
 import { createSummaryLogsValidator } from '#summary-logs/application/validate.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import {
+  pickLedgerId,
+  createWasteBalanceService,
+  latestSubmittedSummaryLog
+} from '#waste-balances/index.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import {
   ACCREDITATION_STATUS,
@@ -47,8 +52,6 @@ import {
   seedSummaryLogUpdate
 } from '#summary-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { summaryLogRowStatesForLedger } from '#waste-records/index.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
@@ -491,6 +494,7 @@ describe('submitSummaryLog staleness guard (period closure)', () => {
       accreditationNumber: toAccreditationNumber('ACC-123'),
       year,
       ledgerRepository: deps.ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository: deps.summaryLogRowStatesRepository
     })
     expect(rowStates.map((state) => state.rowId).sort()).toEqual([

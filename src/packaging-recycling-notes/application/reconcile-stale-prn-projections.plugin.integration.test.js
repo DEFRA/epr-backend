@@ -15,13 +15,13 @@ import {
   COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME,
   createMongoPackagingRecyclingNotesRepository
 } from '#packaging-recycling-notes/repository/mongodb.js'
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  buildPrnRejectedEvent,
   ensureLedgerCollection,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/repository/ledger-mongodb.js'
-import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
-import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
-import { buildPrnRejectedEvent } from '#waste-balances/test-support.js'
+  mongoLedgerRepositoryPlugin,
+  mongoWasteBalanceServicePlugin
+} from '#waste-balances/test-support.js'
 
 import { reconcileStalePrnProjectionsPlugin } from './reconcile-stale-prn-projections.plugin.js'
 

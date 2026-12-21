@@ -5,22 +5,22 @@ import {
 } from '#summary-logs/domain/table-schemas/index.js'
 import { accreditationForYear } from '#organisation-read-model/index.js'
 import { isUploadedRegisteredOnly } from '#summary-logs/domain/numbers.js'
-import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 import {
+  latestSubmittedSummaryLog,
   classificationContextOf,
-  previousYearClassificationContextOf
-} from '#waste-balances/application/read-model-accreditations.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+  previousYearClassificationContextOf,
+  pickLedgerId
+} from '#waste-balances/index.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { ProcessingType } from '#summary-logs/domain/meta-fields.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogFileId } from '#summary-logs/domain/ids.js' */
-/** @import { RowClassificationContext } from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import { RowClassificationContext } from '#waste-balances/index.js' */
 /** @import { PreviousYearClassificationContext } from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { SummaryLogRegistration } from './registration-for-summary-log.js' */
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 
@@ -38,7 +38,7 @@ import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @typedef {{
  *   number: number,
  *   summaryLogId: SummaryLogFileId,
- *   ledgerId: import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId
+ *   ledgerId: import('#waste-balances/index.js').WasteBalanceLedgerId
  * }} PreviousYearSubmission
  */
 

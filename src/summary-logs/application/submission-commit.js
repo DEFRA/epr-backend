@@ -1,20 +1,18 @@
 import { add, toNumber } from '#common/helpers/decimal-utils.js'
 import {
   decemberCreditTotalFor,
-  decemberRowCountFor
-} from '#waste-balances/application/december-credit-total.js'
-import {
+  decemberRowCountFor,
   classifyWasteRecord,
   getTargetAmount
-} from '#waste-balances/application/target-amount.js'
+} from '#waste-balances/index.js'
 import { hashClassificationContext } from './classification-context-hash.js'
 import { RECORD_CHANGE, recordChangeFor } from './record-change.js'
 
 /**
  * @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js'
  * @import {SummaryLogCommit} from '#summary-logs/domain/commit.js'
- * @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js'
- * @import {SummaryLogSubmittedTotals} from '#waste-balances/repository/ledger-schema.js'
+ * @import {RowClassificationContext} from '#waste-balances/index.js'
+ * @import {SummaryLogSubmittedTotals} from '#waste-balances/index.js'
  * @import {RecordChange} from './record-change.js'
  * @import {SummaryLogContext} from './classification-context.js'
  */

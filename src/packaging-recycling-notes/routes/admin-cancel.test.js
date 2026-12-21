@@ -19,12 +19,14 @@ import {
   DEFAULT_REG_NUMBER
 } from '#reports/test-support.js'
 import {
+  LEDGER_EVENT_KIND,
+  LedgerSlotConflictError
+} from '#waste-balances/index.js'
+import {
   buildLedgerEvent,
   buildPrnCancelledAfterIssueEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { partialMock } from '#test/type-helpers.js'
