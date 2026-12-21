@@ -19,7 +19,7 @@ export const PRN_ISSUING_WINDOW_CLOSED_REASON = Object.freeze(
 /** @typedef {(typeof PRN_ISSUING_WINDOW_CLOSED_REASON)[keyof typeof PRN_ISSUING_WINDOW_CLOSED_REASON]} PrnIssuingWindowClosedReason */
 
 /**
- * The last day PRNs and PERNs can be raised and issued, inclusive.
+ * The last day of the window, inclusive.
  *
  * @typedef {{ to: CalendarDate }} PrnIssuingPeriod
  */
@@ -42,8 +42,10 @@ export const PRN_ISSUING_WINDOW_CLOSED_REASON = Object.freeze(
 /** @typedef {OpenPrnIssuingWindow | ClosedPrnIssuingWindow} PrnIssuingWindow */
 
 /**
- * Whether PRNs and PERNs for `accreditationYear` can be raised and issued at
- * `requestedAt`. Reads the rule the refusals read, so the two always agree.
+ * Whether the year is still open for raising PRNs and PERNs at `requestedAt`.
+ * Reads the date rule the closed-year refusals read, so the two always agree.
+ * A suspended accreditation's window stays open: it can still raise drafts,
+ * and its issuing is refused separately.
  *
  * @param {Year} accreditationYear
  * @param {Date} requestedAt
