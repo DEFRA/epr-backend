@@ -241,7 +241,7 @@ const checkpointOf = async (checkpointsRepository, ledgerId) =>
   (await checkpointsRepository.findAll()).find(
     (checkpoint) =>
       checkpoint.ledgerId.accreditationNumber === ledgerId.accreditationNumber
-  )?.eventNumber
+  )?.checkedUpTo
 
 describe('reconcileStalePrnProjections', () => {
   describe('the ledgers it reads', () => {

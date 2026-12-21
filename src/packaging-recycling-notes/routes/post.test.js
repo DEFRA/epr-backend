@@ -526,7 +526,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       await createPrn()
 
       expect(await checkpointsRepository.findAll()).toEqual([
-        { ledgerId: ledgerUnder(REPROCESSOR_NUMBER), eventNumber: 0 }
+        { ledgerId: ledgerUnder(REPROCESSOR_NUMBER), checkedUpTo: 0 }
       ])
     })
 

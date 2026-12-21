@@ -15,17 +15,17 @@ export const createInMemoryPrnLedgerCheckpointsRepository = () => {
       if (!checkpoints.has(key)) {
         checkpoints.set(key, {
           ledgerId: pickLedgerId(ledgerId),
-          eventNumber: 0
+          checkedUpTo: 0
         })
       }
     },
 
     findAll: async () => structuredClone([...checkpoints.values()]),
 
-    advance: async (ledgerId, eventNumber) => {
+    advance: async (ledgerId, checkedUpTo) => {
       const checkpoint = checkpoints.get(ledgerKey(ledgerId))
       if (checkpoint) {
-        checkpoint.eventNumber = Math.max(checkpoint.eventNumber, eventNumber)
+        checkpoint.checkedUpTo = Math.max(checkpoint.checkedUpTo, checkedUpTo)
       }
     }
   })

@@ -40,7 +40,7 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
       await checkpointsRepository.registerLedger(ledgerId)
 
       expect(await checkpointsRepository.findAll()).toEqual([
-        { ledgerId, eventNumber: 0 }
+        { ledgerId, checkedUpTo: 0 }
       ])
     })
 
@@ -52,7 +52,7 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
       await checkpointsRepository.registerLedger(ledgerId)
 
       expect(await checkpointsRepository.findAll()).toEqual([
-        { ledgerId, eventNumber: 5 }
+        { ledgerId, checkedUpTo: 5 }
       ])
     })
 
@@ -64,7 +64,7 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
       await checkpointsRepository.advance(ledgerId, 3)
 
       expect(await checkpointsRepository.findAll()).toEqual([
-        { ledgerId, eventNumber: 7 }
+        { ledgerId, checkedUpTo: 7 }
       ])
     })
 
@@ -93,9 +93,9 @@ export const testPrnLedgerCheckpointsRepositoryContract = (it) => {
       expect(checkpoints).toHaveLength(3)
       expect(checkpoints).toEqual(
         expect.arrayContaining([
-          { ledgerId, eventNumber: 0 },
-          { ledgerId: nextYearLedgerId, eventNumber: 4 },
-          { ledgerId: otherOrganisationLedgerId, eventNumber: 0 }
+          { ledgerId, checkedUpTo: 0 },
+          { ledgerId: nextYearLedgerId, checkedUpTo: 4 },
+          { ledgerId: otherOrganisationLedgerId, checkedUpTo: 0 }
         ])
       )
     })

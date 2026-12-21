@@ -4,7 +4,7 @@ import { ledgerIdKeys, pickLedgerId } from '#waste-balances/index.js'
 /** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { PrnLedgerCheckpointsRepositoryFactory } from './port.js' */
 
-/** @typedef {WasteBalanceLedgerId & { eventNumber: number }} CheckpointDocument */
+/** @typedef {WasteBalanceLedgerId & { checkedUpTo: number }} CheckpointDocument */
 
 const COLLECTION_NAME = 'prn-ledger-checkpoints'
 
@@ -26,7 +26,7 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
     registerLedger: async (ledgerId) => {
       await checkpoints.updateOne(
         pickLedgerId(ledgerId),
-        { $setOnInsert: { eventNumber: 0 } },
+        { $setOnInsert: { checkedUpTo: 0 } },
         { upsert: true }
       )
     },
@@ -34,12 +34,12 @@ export const createMongoPrnLedgerCheckpointsRepository = async (db) => {
     findAll: async () =>
       (await checkpoints.find({}).toArray()).map((doc) => ({
         ledgerId: pickLedgerId(doc),
-        eventNumber: doc.eventNumber
+        checkedUpTo: doc.checkedUpTo
       })),
 
-    advance: async (ledgerId, eventNumber) => {
+    advance: async (ledgerId, checkedUpTo) => {
       await checkpoints.updateOne(pickLedgerId(ledgerId), {
-        $max: { eventNumber }
+        $max: { checkedUpTo }
       })
     }
   })

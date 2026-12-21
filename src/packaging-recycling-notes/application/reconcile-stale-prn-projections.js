@@ -181,8 +181,8 @@ const movedLedgers = async (checkpoints, service) => {
     ).map(({ ledgerId, version }) => [ledgerKey(ledgerId), version])
   )
   return checkpoints.filter(
-    ({ ledgerId, eventNumber }) =>
-      (versions.get(ledgerKey(ledgerId)) ?? 0) > eventNumber
+    ({ ledgerId, checkedUpTo }) =>
+      (versions.get(ledgerKey(ledgerId)) ?? 0) > checkedUpTo
   )
 }
 
@@ -247,10 +247,10 @@ const checkPrn = async (
  * @param {Findings} findings
  * @returns {Promise<number>} how many PRNs it checked
  */
-const sweepLedger = async ({ ledgerId, eventNumber }, deps, findings) => {
+const sweepLedger = async ({ ledgerId, checkedUpTo }, deps, findings) => {
   const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
     ledgerId,
-    eventNumber
+    checkedUpTo
   )
   let settled = true
 

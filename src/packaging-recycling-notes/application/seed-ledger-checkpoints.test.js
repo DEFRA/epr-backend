@@ -94,8 +94,8 @@ describe('seedLedgerCheckpoints', () => {
     expect(checkpoints).toHaveLength(2)
     expect(checkpoints).toEqual(
       expect.arrayContaining([
-        { ledgerId: { ...ids, year: PRN_YEAR }, eventNumber: 0 },
-        { ledgerId: { ...otherIds, year: PRN_YEAR }, eventNumber: 0 }
+        { ledgerId: { ...ids, year: PRN_YEAR }, checkedUpTo: 0 },
+        { ledgerId: { ...otherIds, year: PRN_YEAR }, checkedUpTo: 0 }
       ])
     )
   })
@@ -119,7 +119,7 @@ describe('seedLedgerCheckpoints', () => {
 
     expect(seeded).toBe(1)
     expect(await checkpointsRepository.findAll()).toEqual([
-      { ledgerId, eventNumber: 5 }
+      { ledgerId, checkedUpTo: 5 }
     ])
   })
 

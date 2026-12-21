@@ -2,11 +2,11 @@
 
 /**
  * How far the stale-PRN sweep has checked one ledger: every PRN named by an
- * event numbered up to `eventNumber` was current when the sweep last looked.
+ * event numbered up to `checkedUpTo` was current when the sweep last looked.
  *
  * @typedef {Object} LedgerCheckpoint
  * @property {WasteBalanceLedgerId} ledgerId
- * @property {number} eventNumber
+ * @property {number} checkedUpTo
  */
 
 /**
@@ -19,8 +19,8 @@
  *   List the ledger at checkpoint 0, unless it is already listed.
  * @property {() => Promise<LedgerCheckpoint[]>} findAll
  *   Every listed ledger with its checkpoint, in no particular order.
- * @property {(ledgerId: WasteBalanceLedgerId, eventNumber: number) => Promise<void>} advance
- *   Move a listed ledger's checkpoint up to `eventNumber`. A checkpoint never
+ * @property {(ledgerId: WasteBalanceLedgerId, checkedUpTo: number) => Promise<void>} advance
+ *   Move a listed ledger's checkpoint up to `checkedUpTo`. A checkpoint never
  *   moves down, and an unlisted ledger stays unlisted, so a ledger the
  *   non-prod reset clears mid-sweep does not return.
  */
