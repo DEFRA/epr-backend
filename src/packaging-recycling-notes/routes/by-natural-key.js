@@ -39,7 +39,7 @@ import {
   packagingRecyclingNotesUpdateStatus,
   updatePrnStatusHandler
 } from './status.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
+import { createWasteBalanceService } from '#waste-balances/index.js'
 import { atPrnKeys } from './at-prn-keys.js'
 import { createStatusesValidator } from './validation.js'
 
@@ -57,7 +57,7 @@ import { createStatusesValidator } from './validation.js'
  * @import { PrnKeyedRequest } from './at-prn-keys.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { Year } from '#common/helpers/dates/year.js'
- * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
+ * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
  * @import { AccreditationNumber, OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  *
  * @typedef {RegistrationParams & { year: Year }} AccreditationParams

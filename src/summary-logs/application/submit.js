@@ -10,8 +10,7 @@ import {
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogMetrics } from '#summary-logs/application/metrics.js'
-import { toLedgerUser } from '#waste-balances/application/ledger-user.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import { toLedgerUser, pickLedgerId } from '#waste-balances/index.js'
 import { supersedeIfStale } from './supersede-if-stale.js'
 
 /**
@@ -24,8 +23,8 @@ import { supersedeIfStale } from './supersede-if-stale.js'
  * @import { OnSummaryLogUploaded } from '#reports/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
  * @import { SummaryLogsRepository, SummaryLogVersion } from '#summary-logs/repository/port.js'
- * @import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
- * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
+ * @import { createWasteBalanceService } from '#waste-balances/index.js'
+ * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
  */
 
 /**

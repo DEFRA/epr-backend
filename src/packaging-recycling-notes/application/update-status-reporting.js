@@ -11,9 +11,11 @@ import {
   PrnBalanceRejectionError,
   PrnLedgerRejectionError
 } from '#packaging-recycling-notes/domain/prn-transition.js'
-import { PRN_COMMAND_REJECTION } from '#waste-balances/domain/commands.js'
-import { EXCEEDED_BALANCE } from '#waste-balances/domain/pool-balances.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import {
+  PRN_COMMAND_REJECTION,
+  EXCEEDED_BALANCE,
+  LEDGER_EVENT_KIND
+} from '#waste-balances/index.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
@@ -28,8 +30,8 @@ import {
 /**
  * @import { AccreditationNumber } from '#domain/organisations/numbers.js'
  * @import { PrnLedgerRejection } from '#packaging-recycling-notes/domain/prn-transition.js'
- * @import { PrnBalanceCheck, PrnBalanceRejection } from '#waste-balances/domain/commands.js'
- * @import { ExceededBalance } from '#waste-balances/domain/pool-balances.js'
+ * @import { PrnBalanceCheck, PrnBalanceRejection } from '#waste-balances/index.js'
+ * @import { ExceededBalance } from '#waste-balances/index.js'
  */
 
 /**

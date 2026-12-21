@@ -12,8 +12,10 @@ import {
 import { PRN_TRANSITION_EFFECTS } from '#packaging-recycling-notes/domain/prn-transition.js'
 import {
   LEDGER_EVENT_KIND,
-  POOL
-} from '#waste-balances/repository/ledger-schema.js'
+  POOL,
+  createWasteBalanceService
+} from '#waste-balances/index.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
   PRN_YEAR,
@@ -22,8 +24,6 @@ import {
   buildAccreditationSnapshot,
   pinClockWithinPrnYear
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import {
   createInMemoryReportsRepository,
   DEFAULT_ORG_NUMBER,
@@ -106,7 +106,7 @@ const buildPrn = (overrides = {}) => ({
  * a general balance stays free of them.
  *
  * @param {{ amount: number, availableAmount: number, decemberAmount?: number, decemberAvailableAmount?: number }} closingBalance
- * @returns {import('#waste-balances/repository/ledger-schema.js').LedgerEvent}
+ * @returns {import('#waste-balances/index.js').LedgerEvent}
  */
 const buildOpeningBalanceEvent = ({
   amount,
@@ -142,14 +142,14 @@ const buildOpeningBalanceEvent = ({
  * can be seeded ahead of a cancellation.
  *
  * @param {{
- *   kind: import('#waste-balances/repository/ledger-schema.js').LedgerEventKind,
+ *   kind: import('#waste-balances/index.js').LedgerEventKind,
  *   number: number,
- *   openingBalance: import('#waste-balances/repository/ledger-schema.js').LedgerBalanceSnapshot,
- *   closingBalance: import('#waste-balances/repository/ledger-schema.js').LedgerBalanceSnapshot,
- *   pool?: import('#waste-balances/repository/ledger-schema.js').Pool,
+ *   openingBalance: import('#waste-balances/index.js').LedgerBalanceSnapshot,
+ *   closingBalance: import('#waste-balances/index.js').LedgerBalanceSnapshot,
+ *   pool?: import('#waste-balances/index.js').Pool,
  *   amount?: number
  * }} params
- * @returns {import('#waste-balances/repository/ledger-schema.js').LedgerEvent}
+ * @returns {import('#waste-balances/index.js').LedgerEvent}
  */
 const buildPrnLedgerEvent = ({
   kind,
@@ -178,7 +178,7 @@ const buildPrnLedgerEvent = ({
  * @param {Object} [options.prn] - PRN to seed, or omitted for an empty repo
  * @param {Object[]} [options.prns] - PRNs to seed, taking precedence over `prn`
  * @param {{ amount: number, availableAmount: number, decemberAmount?: number, decemberAvailableAmount?: number }} [options.balance] - opening balance, or omitted for none
- * @param {import('#waste-balances/repository/ledger-schema.js').LedgerEvent[]} [options.ledgerEvents] - raw ledger events to seed, taking precedence over `balance` (for a raised-then-cancelled sequence)
+ * @param {import('#waste-balances/index.js').LedgerEvent[]} [options.ledgerEvents] - raw ledger events to seed, taking precedence over `balance` (for a raised-then-cancelled sequence)
  * @param {Object} [options.accreditation] - accreditation field overrides
  * @param {boolean} [options.withAccreditation]
  */

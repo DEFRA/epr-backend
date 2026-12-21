@@ -33,8 +33,10 @@ import { overseasSiteMatchDecisionsRepositoryPlugin } from '#overseas-site-match
 import { registrationAccreditationAdminRepositoryPlugin } from '#registration-accreditation-admin/plugin.js'
 import { mongoSummaryLogsRepositoryPlugin } from '#summary-logs/repository/mongodb.plugin.js'
 import { systemLogsRepositoryPlugin } from '#system-logs/plugin.js'
-import { mongoLedgerRepositoryPlugin } from '#waste-balances/repository/ledger-mongodb.plugin.js'
-import { mongoWasteBalanceServicePlugin } from '#waste-balances/repository/mongodb.plugin.js'
+import {
+  mongoLedgerRepositoryPlugin,
+  mongoWasteBalanceServicePlugin
+} from '#waste-balances/plugin.js'
 import {
   mongoSummaryLogRowStatesRepositoryPlugin,
   tonnageQueryPlugin

@@ -20,11 +20,11 @@ import {
   DEFAULT_ORG_NUMBER,
   DEFAULT_REG_NUMBER
 } from '#reports/test-support.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import { config } from '#root/config.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'

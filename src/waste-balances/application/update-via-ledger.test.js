@@ -21,6 +21,9 @@ vi.mock('#root/config.js', () => ({
       if (key === 'audit.maxPayloadSizeBytes') {
         return 10000
       }
+      if (key === 'testOrganisations') {
+        return '[]'
+      }
       return undefined
     })
   }

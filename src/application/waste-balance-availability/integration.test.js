@@ -15,11 +15,11 @@ import {
 } from '#domain/organisations/numbers.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
   createMongoLedgerRepository,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
 import {
   createMongoExternalAccreditationsRepository,
@@ -123,7 +123,7 @@ describe('aggregateAvailableBalance - Integration', () => {
 
   /** @type {import('mongodb').Db} */
   let db
-  /** @type {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} */
+  /** @type {import('#waste-balances/index.js').WasteBalanceLedgerRepository} */
   let ledgerRepository
   /** @type {import('#organisation-read-model/index.js').OrganisationReadRepository} */
   let organisationReadRepository

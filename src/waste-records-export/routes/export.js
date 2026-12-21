@@ -7,7 +7,7 @@ import { exportYearQuery } from './year-query.js'
 /** @import { HapiRequest } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 
 export const getWasteRecordsExportPath = '/v1/admin/waste-records/export.csv'

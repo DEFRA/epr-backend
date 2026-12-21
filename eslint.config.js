@@ -190,6 +190,11 @@ export default [
               './plugin.js',
               './test-support.js'
             ]),
+            ...moduleFence('waste-balances', 'waste balances', [
+              './index.js',
+              './plugin.js',
+              './test-support.js'
+            ]),
             ...moduleFence('waste-records', 'waste records', [
               './index.js',
               './plugin.js',

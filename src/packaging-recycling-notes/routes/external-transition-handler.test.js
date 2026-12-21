@@ -12,15 +12,17 @@ import {
   PRN_STATUS,
   UnauthorisedTransitionError
 } from '#packaging-recycling-notes/domain/model.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
-import { config } from '#root/config.js'
-import { createLaggingStores } from '#common/helpers/lagging-store.js'
-import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
+import {
+  LEDGER_EVENT_KIND,
+  LedgerSlotConflictError
+} from '#waste-balances/index.js'
 import {
   buildLedgerEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
+import { config } from '#root/config.js'
+import { createLaggingStores } from '#common/helpers/lagging-store.js'
+import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -38,7 +40,7 @@ import { createOrganisationBuilders } from '#repositories/organisations/contract
 
 /**
  * @import { PackagingRecyclingNote, PrnStatus } from '#packaging-recycling-notes/domain/model.js'
- * @import { LedgerEvent, LedgerEventKind } from '#waste-balances/repository/ledger-schema.js'
+ * @import { LedgerEvent, LedgerEventKind } from '#waste-balances/index.js'
  */
 
 const mockCdpAuditing = vi.fn()

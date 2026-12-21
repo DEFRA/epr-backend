@@ -18,7 +18,7 @@ import {
   createInMemoryOrganisationReadRepository,
   whileRegAccredIsDown
 } from '#organisation-read-model/test-support.js'
-import { validityOf } from '#waste-balances/application/read-model-accreditations.js'
+import { validityOf } from '#waste-balances/index.js'
 import {
   createInMemoryLedgerRepository,
   buildLedgerEvent,
@@ -27,7 +27,7 @@ import {
 } from '#waste-balances/test-support.js'
 import { partialMock } from '#test/type-helpers.js'
 
-/** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { LedgerEvent } from '#waste-balances/index.js' */
 
 import { hashClassificationContext } from './classification-context-hash.js'
 import { summaryLogContextOf } from './classification-context.js'

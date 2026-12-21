@@ -4,7 +4,7 @@ import {
   generateAllPeriodsForYear,
   reportableRegistrations
 } from '#reports/index.js'
-import { validityOf } from '#waste-balances/application/read-model-accreditations.js'
+import { validityOf } from '#waste-balances/index.js'
 import { accreditationWindow } from '#common/helpers/dates/accreditation.js'
 import { toCalendarDate } from '#common/helpers/date-formatter.js'
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'

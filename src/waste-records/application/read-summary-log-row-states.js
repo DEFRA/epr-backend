@@ -1,5 +1,4 @@
 /** @import {SummaryLogFileId} from '#summary-logs/domain/ids.js' */
-import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
 
 /**
  * A registration's committed waste-record state: the row's identity, type, the
@@ -28,7 +27,7 @@ import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-su
  * with the head resolution.
  *
  * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} summaryLogRowStatesRepository
- * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerId} ledgerId
  * @param {SummaryLogFileId | null} head
  * @returns {Promise<WasteRecordState[]>}
  */
@@ -49,7 +48,7 @@ export const wasteRecordStatesForHead = async (
  * period.
  *
  * @param {import('#waste-records/repository/port.js').SummaryLogRowStatesRepository} summaryLogRowStatesRepository
- * @param {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
+ * @param {import('#waste-balances/index.js').WasteBalanceLedgerId} ledgerId
  * @param {SummaryLogFileId | null} head
  * @param {import('#waste-records/repository/period-filter.js').PeriodFilter} filter
  * @returns {Promise<WasteRecordState[]>}
@@ -79,8 +78,9 @@ export const wasteRecordStatesInPeriodForHead = async (
  */
 
 /**
- * @typedef {import('#waste-balances/repository/ledger-schema.js').WasteBalanceLedgerId & {
- *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerId & {
+ *   ledgerRepository: import('#waste-balances/index.js').WasteBalanceLedgerRepository,
+ *   latestSubmittedSummaryLog: typeof import('#waste-balances/index.js').latestSubmittedSummaryLog,
  *   summaryLogRowStatesRepository: import('#waste-records/repository/port.js').SummaryLogRowStatesRepository
  * }} LedgerRowStateContext
  */
@@ -96,6 +96,7 @@ export const wasteRecordStatesInPeriodForHead = async (
  */
 export const latestSubmittedSummaryLogRowStates = async ({
   ledgerRepository,
+  latestSubmittedSummaryLog,
   summaryLogRowStatesRepository,
   organisationNumber,
   registrationNumber,

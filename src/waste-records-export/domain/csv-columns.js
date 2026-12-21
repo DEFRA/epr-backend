@@ -4,7 +4,7 @@ import {
   metaText
 } from '#summary-logs/domain/stored-meta.js'
 import { everyTemplateTable } from '#summary-logs/domain/table-schemas/index.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 
 /** @import {AccreditationNumber, RegistrationNumber} from '#domain/organisations/numbers.js' */
 /** @import {Organisation as ReadModelOrganisation, Registration as ReadModelRegistration} from '#organisation-read-model/index.js' */

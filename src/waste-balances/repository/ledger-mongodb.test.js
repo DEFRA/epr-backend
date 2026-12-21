@@ -3,10 +3,10 @@ import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient } from 'mongodb'
 import { config } from '#root/config.js'
 
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './ledger-collection.js'
 import {
   createMongoLedgerRepository,
-  ensureLedgerCollection,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
+  ensureLedgerCollection
 } from './ledger-mongodb.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { LedgerSlotConflictError } from './ledger-port.js'

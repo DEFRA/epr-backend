@@ -1,7 +1,7 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect } from 'vitest'
 
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 import { applyCatchupEventsToPrn } from './apply-catchup-events-to-prn.js'

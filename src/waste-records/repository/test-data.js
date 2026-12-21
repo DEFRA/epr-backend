@@ -11,9 +11,9 @@ import {
 } from '#domain/organisations/numbers.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { utcYearOf } from '#common/helpers/dates/year.js'
-import { isSameLedger } from '#waste-balances/repository/ledger-schema.js'
+import { isSameLedger } from '#waste-balances/index.js'
 
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { SummaryLogRowStatesRepository } from './port.js' */
 /** @import { SummaryLogRowStateEntry } from './schema.js' */

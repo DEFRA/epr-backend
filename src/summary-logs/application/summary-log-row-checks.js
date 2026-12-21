@@ -3,7 +3,10 @@ import { REGISTERED_ONLY_PROCESSING_TYPES } from '#summary-logs/domain/meta-fiel
 import { ORS_VALIDATION_DISABLED } from '#summary-logs/domain/table-schemas/shared/classification-reason.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { config } from '#root/config.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import {
+  pickLedgerId,
+  latestSubmittedSummaryLog
+} from '#waste-balances/index.js'
 import { latestSubmittedSummaryLogRowStates } from '#waste-records/index.js'
 
 import { fillInLinkedRows } from './fill-in-linked-rows.js'
@@ -16,8 +19,8 @@ import { createDataSyntaxValidator } from './validations/data-syntax.js'
 /** @import {ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
 /** @import {ClassificationContext} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 /** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
-/** @import {RowClassificationContext} from '#waste-balances/domain/waste-balance-classification.js' */
-/** @import {WasteBalanceLedgerRepository} from '#waste-balances/repository/ledger-port.js' */
+/** @import {RowClassificationContext} from '#waste-balances/index.js' */
+/** @import {WasteBalanceLedgerRepository} from '#waste-balances/index.js' */
 /** @import {SummaryLogRowStatesRepository} from '#waste-records/index.js' */
 /** @import {PreviousYearSubmission, SummaryLogContext} from './classification-context.js' */
 /** @import {SubmittedSummaryLog} from './validate-issue-logging.js' */
@@ -109,6 +112,7 @@ export const summaryLogRowIssuesOf = async ({
   const previousSubmission = await latestSubmittedSummaryLogRowStates({
     ...pickLedgerId(summaryLog),
     ledgerRepository,
+    latestSubmittedSummaryLog,
     summaryLogRowStatesRepository
   })
   const { issues: crossYearIssues, linkedRows } = checkCrossYearRules({

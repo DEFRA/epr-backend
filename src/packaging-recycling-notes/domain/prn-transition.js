@@ -1,5 +1,5 @@
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
 import {
+  LEDGER_EVENT_KIND,
   createPrn,
   issuePrn,
   cancelPrnCreation,
@@ -8,15 +8,15 @@ import {
   rejectPrn,
   PRN_COMMAND_STATUS,
   PRN_COMMAND_REJECTION
-} from '#waste-balances/domain/commands.js'
+} from '#waste-balances/index.js'
 import { PRN_STATUS, transitionRefusal, issuanceRefusal } from './model.js'
 import { closedYearRefusal } from './closed-year.js'
 
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
  * @import {PrnStatus, PrnActor} from './model.js'
- * @import {LedgerBalanceSnapshot, LedgerEventKind, PrnAcceptedPayload} from '#waste-balances/repository/ledger-schema.js'
- * @import {BalanceEvent, PrnBalanceCheck, PrnBalanceRejection, PrnDecision} from '#waste-balances/domain/commands.js'
+ * @import {LedgerBalanceSnapshot, LedgerEventKind, PrnAcceptedPayload} from '#waste-balances/index.js'
+ * @import {BalanceEvent, PrnBalanceCheck, PrnBalanceRejection, PrnDecision} from '#waste-balances/index.js'
  * @import {IssuingAccreditation} from './issuing-accreditation.js'
  */
 

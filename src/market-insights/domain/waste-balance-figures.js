@@ -7,14 +7,14 @@ import {
 import { monthKeyForDate } from '#common/helpers/dates/year-month.js'
 import {
   contributionFor,
-  processingTypeFor
-} from '#waste-balances/domain/credited-tonnage.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+  processingTypeFor,
+  WASTE_BALANCE_OUTCOME
+} from '#waste-balances/index.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 
 /**
- * @typedef {import('#waste-balances/domain/credited-tonnage.js').CreditableWasteRecordState} CreditableWasteRecordState
- * @typedef {import('#waste-balances/domain/credited-tonnage.js').AccreditationContext} AccreditationContext
+ * @typedef {import('#waste-balances/index.js').CreditableWasteRecordState} CreditableWasteRecordState
+ * @typedef {import('#waste-balances/index.js').AccreditationContext} AccreditationContext
  */
 
 /**

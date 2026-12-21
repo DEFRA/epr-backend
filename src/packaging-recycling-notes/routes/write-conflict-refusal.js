@@ -1,6 +1,6 @@
 import Boom from '@hapi/boom'
 
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
+import { LedgerSlotConflictError } from '#waste-balances/index.js'
 import { PRN_VERSION_CONFLICT } from '#packaging-recycling-notes/repository/port.js'
 
 /**

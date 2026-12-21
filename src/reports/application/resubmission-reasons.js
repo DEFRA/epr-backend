@@ -14,7 +14,7 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
  * @import { Report, ReportResubmissionRequired } from '#reports/repository/port.js'
  * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
- * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  *
  * @typedef {{ summaryLogId: SummaryLogId | null, fileId: SummaryLogFileId, submittedAt: string | null }} SummaryLogReference
  */

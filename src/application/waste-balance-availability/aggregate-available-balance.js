@@ -1,12 +1,11 @@
 import { formatMaterialResults } from '#application/common/material-aggregation.js'
 import { add } from '#common/helpers/decimal-utils.js'
-import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
-import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
+import { ledgerKey, indexByLedger } from '#waste-balances/index.js'
 
 /** @import { DecimalValue } from '#common/helpers/decimal-utils.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { LedgerAccreditation } from '#waste-balances/index.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
 /**

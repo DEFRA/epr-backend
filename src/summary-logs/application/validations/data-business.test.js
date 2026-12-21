@@ -1,7 +1,7 @@
 import { validateDataBusiness } from './data-business.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import { DEFAULT_TEMPLATE_YEAR } from '#summary-logs/domain/template-year.js'

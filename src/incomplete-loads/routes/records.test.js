@@ -40,7 +40,7 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
   buildLedgerEvent,
   seedLedgerEvents
-} from '#waste-balances/repository/ledger-test-helpers.js'
+} from '#waste-balances/test-support.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import {
   buildSummaryLogRowStateEntry,
@@ -53,9 +53,9 @@ import {
 } from './records-test-helpers.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { LaggingStores } from '#common/helpers/lagging-store.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js' */
 
 const YEAR = toYear(2026)

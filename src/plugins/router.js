@@ -2,8 +2,6 @@ import { health } from '#routes/health.js'
 import * as organisationViewRoutes from '#routes/organisations/index.js'
 import * as meRoutes from '#routes/v1/me/index.js'
 import * as devRoutes from '#routes/v1/dev/index.js'
-import * as wasteBalanceRoutes from '#waste-balances/routes/index.js'
-import { wasteBalanceRoutesByNaturalKey } from '#waste-balances/routes/by-natural-key.js'
 import * as tonnageMonitoringRoutes from '#routes/v1/tonnage-monitoring/index.js'
 import * as wasteBalanceAvailabilityRoutes from '#routes/v1/waste-balance-availability/index.js'
 import * as linkedOrganisationsRoutes from '#routes/v1/linked-organisations/index.js'
@@ -29,8 +27,6 @@ const router = {
         ...summaryLogRoutesByNaturalKey,
         ...devRoutesBehindFeatureFlag,
         ...Object.values(organisationViewRoutes),
-        ...Object.values(wasteBalanceRoutes),
-        ...wasteBalanceRoutesByNaturalKey,
         ...Object.values(tonnageMonitoringRoutes),
         ...Object.values(wasteBalanceAvailabilityRoutes),
         ...Object.values(linkedOrganisationsRoutes),

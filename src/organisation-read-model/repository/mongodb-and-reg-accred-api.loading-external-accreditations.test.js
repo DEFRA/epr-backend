@@ -25,7 +25,7 @@ import { createMongoOrganisationReadRepository } from './mongodb-and-reg-accred-
 import { RECEIVED_LOADS_FOR_EXPORT_2027 } from '#summary-logs/domain/table-schemas/exporter/received-loads-for-export.js'
 import { STANDING } from '#organisation-read-model/domain/model.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
-import { classificationContextOf } from '#waste-balances/application/read-model-accreditations.js'
+import { classificationContextOf } from '#waste-balances/index.js'
 
 /** @import { MongoClient } from 'mongodb' */
 /** @import { TypedLogger } from '#common/hapi-types.js' */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 import { naturalKeyLedgerResponseSchema } from './waste-balance-ledger-response.schema.js'
 
 const commonKeys = () => ({

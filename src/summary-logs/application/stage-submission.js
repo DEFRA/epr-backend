@@ -1,6 +1,6 @@
 import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { writeSummaryLogRowStates } from '#summary-logs/application/write-summary-log-row-states.js'
-import { pickLedgerId } from '#waste-balances/repository/ledger-schema.js'
+import { pickLedgerId } from '#waste-balances/index.js'
 import { submissionCommitOf } from './submission-commit.js'
 
 /**

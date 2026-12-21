@@ -19,6 +19,7 @@
 
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
+import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './ledger-collection.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
 import {
   LEDGER_EVENT_KIND,
@@ -29,8 +30,6 @@ import {
   validateLedgerEventInsert,
   validateLedgerEventRead
 } from './ledger-validation.js'
-
-export const WASTE_BALANCE_EVENTS_COLLECTION_NAME = 'waste-balance-events'
 
 const MONGODB_DUPLICATE_KEY_ERROR_CODE = 11000
 

@@ -21,13 +21,15 @@ import {
   pinClockWithinPrnYear
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import {
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME,
+  LedgerSlotConflictError,
+  LEDGER_EVENT_KIND
+} from '#waste-balances/index.js'
+import {
   createMongoLedgerRepository,
   ensureLedgerCollection,
-  WASTE_BALANCE_EVENTS_COLLECTION_NAME
-} from '#waste-balances/repository/ledger-mongodb.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import { createMockLogger } from '#test/mock-logger.js'
 
 const DATABASE_NAME = 'epr-backend'

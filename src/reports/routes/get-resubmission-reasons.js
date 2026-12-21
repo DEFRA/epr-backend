@@ -6,7 +6,7 @@ import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { fetchReportBySubmissionNumber } from '#reports/application/report-service.js'
 import { resubmissionReasonsFor } from '#reports/application/resubmission-reasons.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
-import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
+import { ledgerIdAtPath } from '#waste-balances/index.js'
 
 /**
  * Why a report requires resubmission and which of its reported fields have

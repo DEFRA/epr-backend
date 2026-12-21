@@ -1,4 +1,4 @@
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
 import { LEDGER_EVENT_KIND_TO_PRN_STATUS } from './prn-transition.js'
 
 /**
@@ -20,7 +20,7 @@ const LEDGER_EVENT_KIND_TO_STATUS_SLOT = Object.freeze({
 
 /**
  * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} prn
- * @param {import('#waste-balances/repository/ledger-schema.js').LedgerEvent} event
+ * @param {import('#waste-balances/index.js').LedgerEvent} event
  */
 const applyEvent = (prn, event) => {
   const newStatus = LEDGER_EVENT_KIND_TO_PRN_STATUS[event.kind]
@@ -72,7 +72,7 @@ const applyEvent = (prn, event) => {
  * `WasteBalanceLedgerRepository.findEventsByPrnIdAfter` guarantees.
  *
  * @param {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} prn
- * @param {import('#waste-balances/repository/ledger-schema.js').LedgerEvent[]} catchupEvents
+ * @param {import('#waste-balances/index.js').LedgerEvent[]} catchupEvents
  * @returns {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote}
  */
 export const applyCatchupEventsToPrn = (prn, catchupEvents) => {

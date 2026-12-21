@@ -46,7 +46,7 @@ const { buildOrganisation } = createOrganisationBuilders()
 /** @import { MockInstance } from 'vitest' */
 /** @import { Material } from '#domain/organisations/model.js' */
 /** @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
 const { organisationNumber } = buildOrganisation()

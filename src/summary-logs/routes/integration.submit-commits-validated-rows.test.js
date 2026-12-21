@@ -28,6 +28,7 @@ import {
   setupWasteBalanceIntegrationEnvironment,
   TEST_REGISTRATION_NUMBER
 } from './integration-test-helpers.js'
+import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 
 /** @typedef {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} Env */
 
@@ -108,6 +109,7 @@ describe('Submitting commits what validation saved', () => {
     summaryLogRowStatesForLedger({
       ...ledgerIdOf(env),
       ledgerRepository: env.ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository: env.summaryLogRowStatesRepository
     })
 
