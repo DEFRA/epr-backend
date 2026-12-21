@@ -1,5 +1,5 @@
 import Joi from 'joi'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 
@@ -36,7 +36,7 @@ export const formSubmissionsDataGet = {
       scope: [SCOPES.adminRead]
     },
     tags: ['api', 'admin'],
-    response: loggedResponse(formSubmissionsResponseSchema)
+    response: validatedResponse(formSubmissionsResponseSchema)
   },
   /**
    * @param {HapiRequest & {

@@ -7,7 +7,7 @@ import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
 import { checkSummaryLogUploadEligibility } from '#summary-logs/domain/upload-eligibility.js'
 import { findOrganisationAndRegistrationReadModels } from '#routes/organisations/natural-keys.js'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { createSummaryLogUpload } from './create-summary-log-upload.js'
 import { assertSummaryLogUploadsOpen } from './upload-window/uploads-closed.js'
 import {
@@ -37,7 +37,7 @@ export const summaryLogsYearCreate = {
     validate: {
       payload: summaryLogsYearCreatePayloadSchema
     },
-    response: loggedResponse(
+    response: validatedResponse(
       summaryLogsYearCreateResponseSchema,
       StatusCodes.CREATED
     )

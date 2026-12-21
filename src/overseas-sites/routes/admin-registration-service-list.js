@@ -1,7 +1,7 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { registrationServiceOverseasSitesResponseSchema } from './response.schema.js'
 
 import {
@@ -201,7 +201,7 @@ export const adminRegistrationServiceOverseasSitesList = ({
           )
       })
     },
-    response: loggedResponse(registrationServiceOverseasSitesResponseSchema)
+    response: validatedResponse(registrationServiceOverseasSitesResponseSchema)
   },
   /**
    * @param {import('#common/hapi-types.js').HapiRequest & {

@@ -9,7 +9,7 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { openYearSchema } from '#common/validation/year-schema.js'
 import { auditPublicRegisterGenerate } from '#public-register/auditing.js'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 
 const generatePublicRegisterResponseSchema = Joi.object({
   status: Joi.string()
@@ -42,7 +42,7 @@ export const generateLatestPublicRegister = {
     validate: {
       params: Joi.object({ year: openYearSchema().required() })
     },
-    response: loggedResponse(
+    response: validatedResponse(
       generatePublicRegisterResponseSchema,
       StatusCodes.CREATED
     )

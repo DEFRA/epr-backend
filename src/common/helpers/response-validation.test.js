@@ -1,7 +1,11 @@
 import Hapi from '@hapi/hapi'
 import Joi from 'joi'
 
-import { loggedResponse } from './log-response-violation.js'
+import { boomErrorLogger } from '#plugins/boom-error-logger.js'
+
+import { validatedResponse } from './response-validation.js'
+
+/** @import { ServerRegisterPluginObject } from '@hapi/hapi' */
 
 const servedBody = { name: 'Acme', secret: 'not-for-logs' }
 
@@ -10,14 +14,20 @@ const startServer = async (schema) => {
   const server = Hapi.server()
 
   server.ext('onRequest', (request, h) => {
-    Object.assign(request, { logger: { error } })
+    Object.assign(request, { logger: { error, warn: vi.fn() } })
     return h.continue
   })
+
+  await server.register(
+    /** @type {ServerRegisterPluginObject<void>} */ (
+      /** @type {unknown} */ (boomErrorLogger)
+    )
+  )
 
   server.route({
     method: 'GET',
     path: '/things/{id}',
-    options: { response: loggedResponse(schema) },
+    options: { response: validatedResponse(schema) },
     handler: () => servedBody
   })
 
@@ -25,33 +35,34 @@ const startServer = async (schema) => {
   return { server, error }
 }
 
-describe('loggedResponse', () => {
-  it('serves the handler response unchanged when it breaks the schema', async () => {
+describe('validatedResponse', () => {
+  it('fails a response that breaks the schema with a 500, without the values', async () => {
     const { server } = await startServer(
       Joi.object({ name: Joi.number() }).options({ stripUnknown: true })
     )
 
     const response = await server.inject('/things/1')
 
-    expect(response.statusCode).toBe(200)
-    expect(JSON.parse(response.payload)).toEqual(servedBody)
+    expect(response.statusCode).toBe(500)
+    expect(response.payload).not.toContain('not-for-logs')
   })
 
-  it('logs every broken rule, not only the first, without the values', async () => {
+  it('logs every broken rule as an error, not only the first, without the values', async () => {
     const { server, error } = await startServer(
       Joi.object({ name: Joi.number(), secret: Joi.number() })
     )
 
     await server.inject('/things/1')
 
-    expect(error).toHaveBeenCalledWith({
-      message: 'Response schema violation on GET /things/{id}',
-      event: {
-        category: 'server',
-        action: 'response_schema_violation',
-        reason: 'name:number.base secret:number.base'
-      }
-    })
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Response schema violation on GET /things/{id}',
+        event: expect.objectContaining({
+          action: 'response_schema_violation',
+          reason: 'name:number.base secret:number.base'
+        })
+      })
+    )
     expect(JSON.stringify(error.mock.calls)).not.toContain('not-for-logs')
   })
 
@@ -70,13 +81,15 @@ describe('loggedResponse', () => {
     )
   })
 
-  it('logs nothing for a response that matches the schema', async () => {
+  it('serves a response that matches the schema and logs nothing', async () => {
     const { server, error } = await startServer(
       Joi.object({ name: Joi.string(), secret: Joi.string() })
     )
 
-    await server.inject('/things/1')
+    const response = await server.inject('/things/1')
 
+    expect(response.statusCode).toBe(200)
+    expect(JSON.parse(response.payload)).toEqual(servedBody)
     expect(error).not.toHaveBeenCalled()
   })
 })
