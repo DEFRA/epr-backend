@@ -394,14 +394,14 @@ const PRN_WATERMARKS_PER_QUERY = 1000
 
 /**
  * Asks, for each watermark, whether its note has an event in its own ledger
- * past the watermark. The watermarks are the query's documents, and each one
- * looks up only the first event that answers it.
+ * past the watermark. The watermarks are the query's documents, taken as
+ * literal values, and each one looks up only the first event that answers it.
  *
  * @param {Collection} collection
  * @param {import('./ledger-port.js').PrnWatermark[]} watermarks
  */
 const prnIdsWithEventsAfter = (collection, watermarks) => [
-  { $documents: watermarks },
+  { $documents: { $literal: watermarks } },
   {
     $lookup: {
       from: collection.collectionName,
@@ -454,10 +454,15 @@ const performFindPrnIdsWithEventsAfter =
           prnIdsWithEventsAfter(
             collection,
             watermarks.slice(start, start + PRN_WATERMARKS_PER_QUERY)
-          )
+          ),
+          { batchSize: PRN_WATERMARKS_PER_QUERY }
         )
         .toArray()
-      prnIds.push(...docs.map(({ prnId }) => prnId))
+      const found =
+        /** @type {Pick<import('./ledger-port.js').PrnWatermark, 'prnId'>[]} */ (
+          docs
+        )
+      prnIds.push(...found.map(({ prnId }) => prnId))
     }
     return prnIds
   }

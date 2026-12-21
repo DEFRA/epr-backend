@@ -30,7 +30,7 @@ export const testFindPrnIdsWithEventsAfterBehaviour = (it) => {
   describe('findPrnIdsWithEventsAfter', () => {
     /** @type {WasteBalanceLedgerRepository} */
     let repository
-    /** @type {{ settled: () => Promise<void> }} */
+    /** @type {LedgerContractContext['laggingStores']} */
     let laggingStores
 
     beforeEach(
@@ -190,6 +190,26 @@ export const testFindPrnIdsWithEventsAfterBehaviour = (it) => {
       ])
 
       expect(result).toEqual(['prn-any-organisation'])
+    })
+
+    it('compares a note’s numbers and id as the values they are', async () => {
+      const ledgerId = buildLedgerId({
+        registrationNumber: '$registrationNumber',
+        accreditationNumber: '$accreditationNumber'
+      })
+      await seedLedgerEvents(repository, laggingStores, [
+        buildPrnCreatedEvent({
+          ...ledgerId,
+          number: 1,
+          payload: { prnId: '$$prnId', amount: 50 }
+        })
+      ])
+
+      const result = await repository.findPrnIdsWithEventsAfter([
+        { ...placeOf(ledgerId), prnId: '$$prnId', afterNumber: 0 }
+      ])
+
+      expect(result).toEqual(['$$prnId'])
     })
 
     it('answers for every note in a large set', async () => {
