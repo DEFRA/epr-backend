@@ -6,7 +6,7 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { externalPrnListResponseSchema } from '#packaging-recycling-notes/routes/response.schema.js'
 import { mapToExternalPrn } from '#packaging-recycling-notes/application/external-prn-mapper.js'
 import { createStatusesValidator } from '#packaging-recycling-notes/routes/validation.js'
@@ -28,7 +28,7 @@ export const packagingRecyclingNotesList = {
   options: {
     auth: { strategy: 'api-gateway-client' },
     tags: ['api'],
-    response: loggedResponse(externalPrnListResponseSchema),
+    response: validatedResponse(externalPrnListResponseSchema),
     validate: {
       query: Joi.object({
         statuses: createStatusesValidator(ALLOWED_STATUSES),
