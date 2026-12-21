@@ -1,6 +1,5 @@
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
-import { mapInSequence } from '#common/helpers/map-in-sequence.js'
 import { ledgerKey } from '#waste-balances/index.js'
 
 /**
@@ -258,7 +257,7 @@ const sweepLedger = async ({ ledgerId, checkedUpTo }, deps) => {
     ledgerId,
     checkedUpTo
   )
-  const findings = await mapInSequence(prnIds, (id) =>
+  const findings = await Array.fromAsync(prnIds, (id) =>
     checkPrn(id, version, deps)
   )
 
@@ -321,7 +320,7 @@ export const reconcileStalePrnProjections = async (deps) => {
   const checkpoints = await deps.checkpointsRepository.findAll()
   const moved = await movedLedgers(checkpoints, deps.service)
   const findings = (
-    await mapInSequence(moved, (checkpoint) => sweepLedger(checkpoint, deps))
+    await Array.fromAsync(moved, (checkpoint) => sweepLedger(checkpoint, deps))
   ).flat()
 
   return {

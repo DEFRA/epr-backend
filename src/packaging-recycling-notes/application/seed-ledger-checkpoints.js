@@ -1,5 +1,3 @@
-import { mapInSequence } from '#common/helpers/map-in-sequence.js'
-
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
  * @typedef {import('#packaging-recycling-notes/repository/ledger-checkpoints/port.js').PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepository
@@ -39,7 +37,7 @@ export const seedLedgerCheckpoints = async ({
     .map(({ numbers }) => numbers)
     .filter(namesALedger)
 
-  await mapInSequence(ledgerIds, (ledgerId) =>
+  await Array.fromAsync(ledgerIds, (ledgerId) =>
     checkpointsRepository.registerLedger(ledgerId)
   )
 

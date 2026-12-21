@@ -19,7 +19,6 @@
 
 import chunk from 'lodash.chunk'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
-import { mapInSequence } from '#common/helpers/map-in-sequence.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './ledger-collection.js'
 import { LedgerSlotConflictError, LedgerSequenceError } from './ledger-port.js'
@@ -207,7 +206,7 @@ const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
   }
 
   const heads = (
-    await mapInSequence(chunk(ledgerIds, HEAD_READS_AT_ONCE), (batch) =>
+    await Array.fromAsync(chunk(ledgerIds, HEAD_READS_AT_ONCE), (batch) =>
       Promise.all(batch.map(readHead))
     )
   ).flat()
