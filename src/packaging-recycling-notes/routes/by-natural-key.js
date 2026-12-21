@@ -9,7 +9,7 @@ import {
   catchUpPrnProjection,
   getProjectedPrnById
 } from '#packaging-recycling-notes/application/get-projected-prn.js'
-import { isRegulatorCancellable } from '#packaging-recycling-notes/domain/closed-year.js'
+import { isRegulatorCancellable } from '#packaging-recycling-notes/domain/issuing-window.js'
 import { getProcessCode } from '#packaging-recycling-notes/domain/get-process-code.js'
 import {
   ISSUED_PRN_STATUSES,
@@ -33,6 +33,7 @@ import {
   cancelPrnHandler
 } from './admin-cancel.js'
 import { packagingRecyclingNotesDecemberEligibility } from './december-eligibility.js'
+import { decemberWasteDeclarationWindowGet } from './december-waste-declaration-window/get.js'
 import { prnIssuingWindowGet } from './issuing-window/get.js'
 import { createPrn, packagingRecyclingNotesCreate } from './post.js'
 import {
@@ -539,6 +540,11 @@ export const prnRoutesByNaturalKey = ({ decemberWaste }) => [
   atPrnKeys(
     prnIssuingWindowGet,
     `${prnsPath}/issuing-window`,
+    accreditationParams
+  ),
+  atPrnKeys(
+    decemberWasteDeclarationWindowGet({ decemberWaste }),
+    `${prnsPath}/december-waste-declaration-window`,
     accreditationParams
   ),
   atPrnKeys(prnGet, prnPath, prnParams),

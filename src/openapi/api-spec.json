@@ -427,6 +427,107 @@
         },
         "required": ["mode", "windowOpen"]
       },
+      "DecemberWasteDeclarationWindowType": {
+        "type": "string",
+        "enum": ["decemberWasteDeclarationWindows"]
+      },
+      "DecemberWasteDeclarationWindowStatus": {
+        "type": "string",
+        "enum": ["open", "closed"]
+      },
+      "DecemberWasteDeclarationWindowClosedReason": {
+        "type": "string",
+        "enum": ["notStarted", "deadlinePassed"]
+      },
+      "DecemberWasteDeclarationPeriod": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string", "x-format": { "isoDate": true } },
+          "to": { "type": "string", "x-format": { "isoDate": true } }
+        },
+        "required": ["from", "to"]
+      },
+      "DecemberWasteDeclarationWindowAttributes": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowClosedReason"
+          },
+          "period": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationPeriod"
+          }
+        },
+        "required": ["status", "reason", "period"]
+      },
+      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
+      "AccreditationIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": { "$ref": "#/components/schemas/AccreditationType" },
+          "id": { "type": "string" }
+        },
+        "required": ["type", "id"]
+      },
+      "AccreditationRelationship": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
+        },
+        "required": ["data"]
+      },
+      "DecemberWasteDeclarationWindowRelationships": {
+        "type": "object",
+        "properties": {
+          "accreditation": {
+            "$ref": "#/components/schemas/AccreditationRelationship"
+          }
+        },
+        "required": ["accreditation"]
+      },
+      "DecemberWasteDeclarationWindowLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "DecemberWasteDeclarationWindow": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowType"
+          },
+          "id": { "type": "string" },
+          "attributes": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowAttributes"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowRelationships"
+          },
+          "links": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowLinks"
+          }
+        },
+        "required": ["type", "id", "attributes", "relationships", "links"]
+      },
+      "DecemberWasteDeclarationWindowDocumentLinks": {
+        "type": "object",
+        "properties": { "self": { "type": "string" } },
+        "required": ["self"]
+      },
+      "DecemberWasteDeclarationWindowDocument": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindow"
+          },
+          "links": {
+            "$ref": "#/components/schemas/DecemberWasteDeclarationWindowDocumentLinks"
+          }
+        },
+        "required": ["data", "links"]
+      },
       "PrnIssuingWindowType": {
         "type": "string",
         "enum": ["prnIssuingWindows"]
@@ -456,22 +557,6 @@
           "period": { "$ref": "#/components/schemas/PrnIssuingPeriod" }
         },
         "required": ["status", "reason", "period"]
-      },
-      "AccreditationType": { "type": "string", "enum": ["accreditations"] },
-      "AccreditationIdentifier": {
-        "type": "object",
-        "properties": {
-          "type": { "$ref": "#/components/schemas/AccreditationType" },
-          "id": { "type": "string" }
-        },
-        "required": ["type", "id"]
-      },
-      "AccreditationRelationship": {
-        "type": "object",
-        "properties": {
-          "data": { "$ref": "#/components/schemas/AccreditationIdentifier" }
-        },
-        "required": ["data"]
       },
       "PrnIssuingWindowRelationships": {
         "type": "object",
@@ -3522,6 +3607,43 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/DecemberEligibility" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organisations/{organisationNumber}/registrations/{registrationNumber}/accreditations/{year}/packaging-recycling-notes/december-waste-declaration-window": {
+      "get": {
+        "operationId": "getOrganisationsOrganisationnumberRegistrationsRegistrationnumberAccreditationsYearPackagingrecyclingnotesDecemberwastedeclarationwindow",
+        "parameters": [
+          {
+            "name": "organisationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[1-9]\\d*$" },
+            "required": true
+          },
+          {
+            "name": "registrationNumber",
+            "in": "path",
+            "schema": { "type": "string", "pattern": "^[A-Z0-9]+$" },
+            "required": true
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "schema": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecemberWasteDeclarationWindowDocument"
+                }
               }
             }
           }
