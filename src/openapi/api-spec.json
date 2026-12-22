@@ -442,9 +442,10 @@
         "type": "object",
         "properties": {
           "from": { "type": "string", "x-format": { "isoDate": true } },
-          "to": { "type": "string", "x-format": { "isoDate": true } }
+          "to": { "type": "string", "x-format": { "isoDate": true } },
+          "closesAt": { "type": "string", "x-format": { "isoDate": true } }
         },
-        "required": ["from", "to"]
+        "required": ["from", "to", "closesAt"]
       },
       "DecemberWasteDeclarationWindowAttributes": {
         "type": "object",
@@ -542,9 +543,10 @@
       "PrnIssuingPeriod": {
         "type": "object",
         "properties": {
-          "to": { "type": "string", "x-format": { "isoDate": true } }
+          "to": { "type": "string", "x-format": { "isoDate": true } },
+          "closesAt": { "type": "string", "x-format": { "isoDate": true } }
         },
-        "required": ["to"]
+        "required": ["to", "closesAt"]
       },
       "PrnIssuingWindowAttributes": {
         "type": "object",
