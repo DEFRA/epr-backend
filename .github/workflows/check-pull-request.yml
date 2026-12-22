@@ -191,7 +191,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/database-id-count.mjs . base "$BASE_REF" | tee "$RUNNER_TEMP/database-id-count.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
+      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           header: database-id-count
           path: ${{ runner.temp }}/database-id-count.md
