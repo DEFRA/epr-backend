@@ -8,6 +8,7 @@ import {
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import {
   PRN_STATUS,
   PRN_ACTOR,
@@ -16,8 +17,8 @@ import {
 } from '#packaging-recycling-notes/domain/model.js'
 import {
   ADMIN_CANCELLABLE_PREVIOUS_STATUSES,
-  closedYearConflictFor
-} from '#packaging-recycling-notes/domain/closed-year.js'
+  issuingWindowClosedFailureFor
+} from '#packaging-recycling-notes/domain/issuing-window.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { validatedResponse } from '#common/helpers/response-validation.js'
 import { adminPrnCancelResponseSchema } from '#packaging-recycling-notes/routes/response.schema.js'
@@ -192,9 +193,12 @@ const mapAdminCancelError = (error, path, id, logger) => {
     return Boom.conflict(error.message)
   }
 
-  const closedYear = closedYearConflictFor(error, `prnId=${id}`)
-  if (closedYear) {
-    return closedYear
+  const issuingWindowClosed = issuingWindowClosedFailureFor(
+    error,
+    `prnId=${id}`
+  )
+  if (issuingWindowClosed) {
+    return issuingWindowClosed
   }
 
   if (error.isBoom) {
@@ -266,6 +270,7 @@ export const adminPackagingRecyclingNotesCancel = {
   path: adminPackagingRecyclingNotesCancelPath,
   options: {
     auth: getAuthConfig([SCOPES.adminWrite]),
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     tags: ['api', 'admin'],
     response: validatedResponse(adminPrnCancelResponseSchema),
     validate: {

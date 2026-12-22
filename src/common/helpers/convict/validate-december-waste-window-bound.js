@@ -1,6 +1,7 @@
 import Joi from 'joi'
 
-const BOUND_PATTERN = /^(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/
+// `T00:00` is accepted until every environment's override drops the time.
+const BOUND_PATTERN = /^\d{2}-\d{2}(T00:00)?$/
 
 const FIRST_MONTH = 1
 const LAST_MONTH = 12

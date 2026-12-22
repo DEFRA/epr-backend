@@ -917,37 +917,92 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         }
       )
 
-      it('should return 409 and leave the PRN unissued once the year has closed', async () => {
-        vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
-        const awaitingAuthPrnId = '507f1f77bcf86cd799439055'
-        packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
-          createMockPrn({
-            id: awaitingAuthPrnId,
-            status: {
-              currentStatus: PRN_STATUS.AWAITING_AUTHORISATION,
-              history: [
-                {
-                  status: PRN_STATUS.AWAITING_AUTHORISATION,
-                  at: new Date('2027-01-15T00:00:00.000Z'),
-                  by: { id: 'user-123', name: 'Test User' }
-                }
-              ]
-            }
+      it.for([
+        {
+          description: 'unissued',
+          from: PRN_STATUS.AWAITING_AUTHORISATION,
+          to: PRN_STATUS.AWAITING_ACCEPTANCE
+        },
+        {
+          description: 'undeleted',
+          from: PRN_STATUS.AWAITING_AUTHORISATION,
+          to: PRN_STATUS.DELETED
+        },
+        {
+          description: 'undiscarded',
+          from: PRN_STATUS.DRAFT,
+          to: PRN_STATUS.DISCARDED
+        },
+        {
+          description: 'uncancelled',
+          from: PRN_STATUS.AWAITING_CANCELLATION,
+          to: PRN_STATUS.CANCELLED
+        }
+      ])(
+        'should return 409 relevant-year-closed and leave the PRN $description once the year has closed',
+        async ({ from, to }) => {
+          vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+          const closedYearPrnId = '507f1f77bcf86cd799439055'
+          packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
+            createMockPrn({
+              id: closedYearPrnId,
+              status: {
+                currentStatus: from,
+                history: [
+                  {
+                    status: from,
+                    at: new Date('2027-01-15T00:00:00.000Z'),
+                    by: { id: 'user-123', name: 'Test User' }
+                  }
+                ]
+              }
+            })
+          )
+
+          const response = await server.inject({
+            method: 'POST',
+            url: `${prns}/${closedYearPrnId}/status`,
+            ...asOperator(),
+            payload: { status: to }
           })
+
+          expect(response.statusCode).toBe(StatusCodes.CONFLICT)
+          expect(JSON.parse(response.payload).errors).toEqual([
+            {
+              status: '409',
+              code: 'relevant-year-closed',
+              title: 'PRN issuing for this year has closed',
+              meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+            }
+          ])
+          expect(
+            packagingRecyclingNotesRepository.persistProjection
+          ).not.toHaveBeenCalled()
+        }
+      )
+
+      it('should log the refusal with code relevant-year-closed', async () => {
+        vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+        const closedYearPrnId = '507f1f77bcf86cd799439056'
+        packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
+          createMockPrn({ id: closedYearPrnId })
         )
 
-        const response = await server.inject({
+        await server.inject({
           method: 'POST',
-          url: `${prns}/${awaitingAuthPrnId}/status`,
+          url: `${prns}/${closedYearPrnId}/status`,
           ...asOperator(),
-          payload: { status: PRN_STATUS.AWAITING_ACCEPTANCE }
+          payload: { status: PRN_STATUS.AWAITING_AUTHORISATION }
         })
 
-        expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-        expect(JSON.parse(response.payload).code).toBe('RELEVANT_YEAR_CLOSED')
-        expect(
-          packagingRecyclingNotesRepository.persistProjection
-        ).not.toHaveBeenCalled()
+        expect(server.loggerMocks.warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            error: expect.objectContaining({ code: 'relevant-year-closed' }),
+            event: expect.objectContaining({
+              reason: `prnId=${closedYearPrnId} rejected=relevant-year-closed`
+            })
+          })
+        )
       })
 
       it('returns 500 when the projection persist returns null', async () => {

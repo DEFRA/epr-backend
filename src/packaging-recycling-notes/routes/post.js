@@ -7,21 +7,25 @@ import {
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import {
   WASTE_PROCESSING_TYPE,
   ACCREDITATION_STATUS
 } from '#domain/organisations/model.js'
 import { assertDecemberWasteDeclarable } from '#packaging-recycling-notes/domain/december-waste-window.js'
 import {
-  closedYearConflict,
-  closedYearRefusal
-} from '#packaging-recycling-notes/domain/closed-year.js'
+  issuingWindowClosedFailure,
+  issuingWindowRefusal
+} from '#packaging-recycling-notes/domain/issuing-window.js'
 import {
   toIssuingAccreditation,
   toPrnSiteAddress
 } from '#packaging-recycling-notes/domain/issuing-accreditation.js'
 import { resolvePool } from '#packaging-recycling-notes/domain/resolve-pool.js'
-import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
+import {
+  PRN_ACTOR,
+  PRN_STATUS
+} from '#packaging-recycling-notes/domain/model.js'
 import { prnMetrics } from '#packaging-recycling-notes/application/metrics.js'
 import {
   createWasteBalanceService,
@@ -224,14 +228,14 @@ const assertSufficientAvailableBalance = async ({
  * @param {IssuingAccreditation} accreditation
  * @param {Date} now
  */
-const assertRelevantYearOpen = (accreditation, now) => {
-  const refusal = closedYearRefusal({
+const assertIssuingWindowOpen = (accreditation, now) => {
+  const refusal = issuingWindowRefusal({
     accreditationYear: accreditation.accreditationYear,
-    newStatus: PRN_STATUS.DRAFT,
+    actor: PRN_ACTOR.REPROCESSOR_EXPORTER,
     now
   })
   if (refusal) {
-    throw closedYearConflict(
+    throw issuingWindowClosedFailure(
       refusal,
       `accreditationNumber=${accreditation.accreditationNumber}`
     )
@@ -261,7 +265,7 @@ const assertCreatable = async ({
     throw Boom.forbidden('Cannot create a PRN on a cancelled accreditation')
   }
 
-  assertRelevantYearOpen(accreditation, now)
+  assertIssuingWindowOpen(accreditation, now)
 
   assertDecemberWasteDeclarable({
     accreditation,
@@ -405,6 +409,7 @@ export const packagingRecyclingNotesCreate = {
   method: 'POST',
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     tags: ['api'],
     validate: {
       payload: packagingRecyclingNotesCreatePayloadSchema

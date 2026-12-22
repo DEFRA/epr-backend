@@ -10,7 +10,7 @@ import {
   PRN_COMMAND_REJECTION
 } from '#waste-balances/index.js'
 import { PRN_STATUS, transitionRefusal, issuanceRefusal } from './model.js'
-import { closedYearRefusal } from './closed-year.js'
+import { issuingWindowRefusal } from './issuing-window.js'
 
 /**
  * @import { Year } from '#common/helpers/dates/year.js'
@@ -225,7 +225,7 @@ const ruleTransition = ({
   now
 }) =>
   transitionRefusal(fromStatus, newStatus, actor) ??
-  closedYearRefusal({ accreditationYear, fromStatus, newStatus, now }) ??
+  issuingWindowRefusal({ accreditationYear, actor, now }) ??
   issuanceRefusal(newStatus, accreditation)
 
 /**

@@ -344,10 +344,14 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     })
 
     expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-    const payload = JSON.parse(response.payload)
-    expect(payload.code).toBe('RELEVANT_YEAR_CLOSED')
-    expect(payload.message).toMatch(/2026/)
-    expect(payload.message).toMatch(/31 January 2027/)
+    expect(JSON.parse(response.payload).errors).toEqual([
+      {
+        status: '409',
+        code: 'relevant-year-closed',
+        title: 'PRN issuing for this year has closed',
+        meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+      }
+    ])
 
     await server.laggingStores.settled()
 
@@ -675,9 +679,12 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       })
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-      const payload = JSON.parse(response.payload)
-      expect(payload.message).toMatch(/2026/)
-      expect(payload.message).toMatch(/31 January 2027/)
+      expect(JSON.parse(response.payload).errors).toMatchObject([
+        {
+          code: 'relevant-year-closed',
+          meta: { period: { to: '2027-01-31' } }
+        }
+      ])
 
       await server.laggingStores.settled()
 
