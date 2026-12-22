@@ -60,7 +60,11 @@ An `index.js` loads no route, adapter or Hapi code, of its own module or any oth
 
 An `index.js` may also load the schemas, port types and stored-record types that sit beside an adapter in a `repository/` directory. A JSDoc type import loads no code, so it does not count.
 
-CI enforces this. `src/test/hapi-code-reached.test.js` follows the imports of every module's `index.js` and names the chain of files that leads to each breach. It knows a route, a plugin or an adapter by its file's name and directory, by the packages it loads, such as `mongodb`, and by the shape of a route or plugin object. It knows a function that takes the request toolkit by a parameter named `h` or `_h`, so give that parameter no other name.
+CI enforces this. `src/test/hapi-code-reached.test.js` follows the imports of every module's `index.js` and names the chain of files that leads to each breach. It goes by names and shapes, so review catches what these miss:
+
+- **A route or a plugin** is known by its file's name and directory, or by the shape of its object.
+- **An adapter** is known by its file's name, by a client package it loads, such as `mongodb`, by a call to `fetch`, or by a parameter named `db`, `database`, `mongoDb` or `mongoClient`.
+- **A function that takes the request toolkit** is known by a parameter named `h` or `_h`, and one that takes the server by a parameter named `server`. Give those parameters no other name.
 
 ## The index and the port
 

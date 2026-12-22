@@ -4,10 +4,12 @@ import path from 'node:path'
 
 import { Linter } from 'eslint'
 
-/**
- * @import { Rule } from 'eslint'
- * @import { ExportAllDeclaration, ExportNamedDeclaration, ImportDeclaration, ImportExpression } from 'estree'
- */
+/** @import { Rule } from 'eslint' */
+
+/** @typedef {Extract<Rule.Node, { type: 'ImportDeclaration' | 'ExportNamedDeclaration' | 'ExportAllDeclaration' | 'ImportExpression' }>} ImportingNode */
+/** @typedef {Extract<Rule.Node, { type: 'FunctionDeclaration' | 'FunctionExpression' | 'ArrowFunctionExpression' }>} FunctionNode */
+/** @typedef {FunctionNode['params'][number]} Parameter */
+/** @typedef {Extract<Extract<Rule.Node, { type: 'ObjectExpression' }>['properties'][number], { type: 'Property' }>} Property */
 
 const resolveFromRoot = createRequire(path.resolve('package.json')).resolve
 
@@ -16,7 +18,6 @@ const resolveFromRoot = createRequire(path.resolve('package.json')).resolve
 const ROUTE = 'a route'
 const PLUGIN = 'a plugin'
 const ADAPTER = 'an adapter'
-const TOOLKIT_FUNCTION = 'a function that takes the request toolkit'
 const COMPUTED_PATH = 'an import of a computed path'
 
 /** @type {Refusal[]} */
@@ -44,7 +45,50 @@ const REFUSED_PACKAGES = [
   }
 ]
 
+/** @type {Refusal[]} */
+const REFUSED_PARAMETERS = [
+  { kind: 'a function that takes the request toolkit', pattern: /^_?h$/ },
+  { kind: 'a function that takes the Hapi server', pattern: /^_?server$/ },
+  { kind: ADAPTER, pattern: /^_?(db|database|mongoDb|mongoClient)$/ }
+]
+
 const linter = new Linter()
+
+/**
+ * @param {Refusal[]} refusals
+ * @param {string} name
+ */
+const kindOf = (refusals, name) =>
+  refusals.find(({ pattern }) => pattern.test(name))?.kind
+
+/** @param {Property} property */
+const keyOf = ({ key }) => (key.type === 'Identifier' ? key.name : '')
+
+/**
+ * The names a function's parameter goes by, one for each property where it is
+ * destructured.
+ *
+ * @param {Parameter} parameter
+ * @returns {string[]}
+ */
+const namesOf = (parameter) => {
+  if (parameter.type === 'AssignmentPattern') {
+    return namesOf(parameter.left)
+  }
+  if (parameter.type === 'ObjectPattern') {
+    return parameter.properties.flatMap((property) =>
+      property.type === 'Property' ? [keyOf(property)] : []
+    )
+  }
+  return parameter.type === 'Identifier' ? [parameter.name] : []
+}
+
+/** @param {Property | undefined} property */
+const holdsFunction = (property) =>
+  property !== undefined &&
+  ['FunctionExpression', 'ArrowFunctionExpression', 'Identifier'].includes(
+    property.value.type
+  )
 
 /**
  * What a file imports, and the Hapi code it holds whatever its name.
@@ -59,7 +103,7 @@ const readModule = (file, source) => {
   /** @type {Rule.RuleModule} */
   const rule = {
     create: (context) => {
-      /** @param {ImportDeclaration | ExportNamedDeclaration | ExportAllDeclaration | ImportExpression} node */
+      /** @param {ImportingNode} node */
       const follow = ({ source: imported }) => {
         if (!imported) {
           return
@@ -73,26 +117,47 @@ const readModule = (file, source) => {
           })
         }
       }
+
+      /** @param {FunctionNode} node */
+      const refuseParameters = ({ params }) => {
+        for (const parameter of params) {
+          for (const name of namesOf(parameter)) {
+            const kind = kindOf(REFUSED_PARAMETERS, name)
+            if (kind) {
+              context.report({
+                node: parameter,
+                message: `${kind}, by its parameter ${name}`
+              })
+            }
+          }
+        }
+      }
+
       return {
         ImportDeclaration: follow,
         ExportNamedDeclaration: follow,
         ExportAllDeclaration: follow,
         ImportExpression: follow,
-        ':function > Identifier.params[name=/^_?h$/]': (
+        FunctionDeclaration: refuseParameters,
+        FunctionExpression: refuseParameters,
+        ArrowFunctionExpression: refuseParameters,
+        'CallExpression[callee.name="fetch"]': (
           /** @type {Rule.Node} */ node
-        ) => context.report({ node, message: TOOLKIT_FUNCTION }),
+        ) => context.report({ node, message: `${ADAPTER}, by calling fetch` }),
         ObjectExpression: (node) => {
-          const keys = new Set(
-            node.properties.map((property) =>
-              property.type === 'Property' && property.key.type === 'Identifier'
-                ? property.key.name
-                : null
+          const properties = new Map(
+            node.properties.flatMap((property) =>
+              property.type === 'Property' ? [[keyOf(property), property]] : []
             )
           )
-          if (keys.has('register')) {
+          if (holdsFunction(properties.get('register'))) {
             context.report({ node, message: PLUGIN })
           }
-          if (keys.has('method') && keys.has('path')) {
+          if (
+            properties.has('method') &&
+            properties.has('path') &&
+            (properties.has('handler') || properties.has('options'))
+          ) {
             context.report({ node, message: ROUTE })
           }
         }
@@ -142,13 +207,6 @@ const resolveFile = (specifier, importer) => {
 }
 
 /**
- * @param {Refusal[]} refusals
- * @param {string} name
- */
-const kindOf = (refusals, name) =>
-  refusals.find(({ pattern }) => pattern.test(name))?.kind
-
-/**
  * Follows a file's imports all the way down and lists each piece of Hapi code
  * they reach, with the chain of files that leads to it. src/modules.md says
  * what counts as Hapi code.
@@ -171,9 +229,9 @@ export const hapiCodeReachedFrom = (entry, probes = {}) => {
     /** @param {string} kind */
     const refuse = (kind) => reached.push(`${chain.join(' > ')}: ${kind}`)
 
-    const kind = kindOf(REFUSED_FILES, file)
-    if (kind) {
-      refuse(kind)
+    const kindOfFile = kindOf(REFUSED_FILES, file)
+    if (kindOfFile) {
+      refuse(kindOfFile)
       return
     }
     if (file.endsWith('.json')) {
@@ -186,15 +244,15 @@ export const hapiCodeReachedFrom = (entry, probes = {}) => {
     new Set(held).forEach(refuse)
 
     for (const specifier of imports) {
+      const kindOfPackage = ALLOWED_HAPI_PACKAGES.has(specifier)
+        ? undefined
+        : kindOf(REFUSED_PACKAGES, specifier)
+      if (kindOfPackage) {
+        refuse(`${kindOfPackage}, by loading ${specifier}`)
+      }
+
       const target = resolveFile(specifier, file)
-      if (target === null) {
-        const packageKind = ALLOWED_HAPI_PACKAGES.has(specifier)
-          ? undefined
-          : kindOf(REFUSED_PACKAGES, specifier)
-        if (packageKind) {
-          refuse(`${packageKind}, by loading ${specifier}`)
-        }
-      } else if (!seen.has(target)) {
+      if (target !== null && !seen.has(target)) {
         seen.add(target)
         visit(target, chain)
       }

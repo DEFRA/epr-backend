@@ -43,7 +43,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       `./src/!(${module})/**/*`,
       './src/*.js',
-      './{,.}*.{js,mjs}',
+      './{,.}*.js',
       './.vite/**/*',
       './scripts/**/*',
       './benchmarks/**/*'
@@ -56,7 +56,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       `./src/!(${module}|server|plugins|test)/**/*`,
       './src/*.js',
-      './{,.}*.{js,mjs}',
+      './{,.}*.js',
       './.vite/**/*',
       './scripts/**/*',
       './benchmarks/**/*'
@@ -68,7 +68,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       './src/!(test)/**/!(*.test|*.contract|*-test-helpers|test-fixtures|test-support).js',
       './src/!(*.test).js',
-      './{,.}!(*.test).{js,mjs}',
+      './{,.}!(*.test).js',
       './scripts/**/!(*.test).*',
       './benchmarks/**/*'
     ],

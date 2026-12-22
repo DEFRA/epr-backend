@@ -6,7 +6,8 @@ import { hapiCodeReachedFrom } from './hapi-code-reached.js'
 
 const INDEX = 'src/probe/index.js'
 
-describe('the Hapi code a module index reaches', () => {
+// The first case parses almost every file, which can take seconds on a busy machine.
+describe('the Hapi code a module index reaches', { timeout: 30_000 }, () => {
   it.each(globSync('src/*/index.js'))('is none from %s', (index) => {
     expect(hapiCodeReachedFrom(index)).toEqual([])
   })
@@ -19,7 +20,7 @@ describe('the Hapi code a module index reaches', () => {
     ],
     [
       'a route outside a routes folder',
-      `export const list = { method: 'GET', path: '/v1/probes' }`,
+      `export const list = { method: 'GET', path: '/v1/probes', handler: list }`,
       `${INDEX}: a route`
     ],
     [
@@ -34,7 +35,7 @@ describe('the Hapi code a module index reaches', () => {
     ],
     [
       'a plugin in a file not named as one',
-      `export const probe = { name: 'probe', register(server) { server.route([]) } }`,
+      `export const probe = { name: 'probe', register() {} }`,
       `${INDEX}: a plugin`
     ],
     [
@@ -53,6 +54,26 @@ describe('the Hapi code a module index reaches', () => {
       `${INDEX} > src/common/helpers/notify.js: an adapter, by loading notifications-node-client`
     ],
     [
+      'an adapter that takes the database',
+      `export * from '#waste-records/repository/one-state-per-row-index.js'`,
+      `${INDEX} > src/waste-records/repository/one-state-per-row-index.js: an adapter, by its parameter db`
+    ],
+    [
+      'an adapter that takes the database among its options',
+      `export const read = async ({ db }) => db.collection('probe').findOne()`,
+      `${INDEX}: an adapter, by its parameter db`
+    ],
+    [
+      'an adapter that calls an API',
+      `export const read = (url) => fetch(url)`,
+      `${INDEX}: an adapter, by calling fetch`
+    ],
+    [
+      'a function that takes the Hapi server',
+      `export const wire = (server) => server.ext('onRequest', () => null)`,
+      `${INDEX}: a function that takes the Hapi server, by its parameter server`
+    ],
+    [
       'the Hapi server',
       `import Hapi from '@hapi/hapi'`,
       `${INDEX}: Hapi, by loading @hapi/hapi`
@@ -64,13 +85,13 @@ describe('the Hapi code a module index reaches', () => {
     ],
     [
       'a function that takes the request toolkit',
-      `export { respondWithJsonApiErrors } from '#common/helpers/json-api.js'`,
-      `${INDEX} > src/common/helpers/json-api.js: a function that takes the request toolkit`
+      `export const answer = (_request, h) => h.response()`,
+      `${INDEX}: a function that takes the request toolkit, by its parameter h`
     ],
     [
       'a function that ignores the request toolkit it takes',
-      `export const refusal = () => (_request, _h) => { throw new Error() }`,
-      `${INDEX}: a function that takes the request toolkit`
+      `export * from '#common/helpers/response-validation.js'`,
+      `${INDEX} > src/common/helpers/response-validation.js: a function that takes the request toolkit, by its parameter _h`
     ],
     [
       'a route loaded by import()',
@@ -97,6 +118,15 @@ describe('the Hapi code a module index reaches', () => {
     expect(hapiCodeReachedFrom(INDEX, probes)).toEqual([
       `${Object.keys(probes).join(' > ')} > src/reports/routes/status.js: a route`
     ])
+  })
+
+  it('leaves out an object that only shares key names with a route or a plugin', () => {
+    const source = `
+      export const refusal = { method: 'POST', path: ['material'] }
+      export const totals = { register: '2026' }
+    `
+
+    expect(hapiCodeReachedFrom(INDEX, { [INDEX]: source })).toEqual([])
   })
 
   it('leaves out Boom, the logger, a port, a schema and a JSDoc type import', () => {
