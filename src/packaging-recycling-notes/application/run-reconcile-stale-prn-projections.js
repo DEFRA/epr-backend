@@ -53,6 +53,7 @@ const runReconcile = async (server) => {
     moved,
     unreadable,
     checked,
+    notFound,
     drifting,
     repaired,
     folded,
@@ -81,7 +82,7 @@ const runReconcile = async (server) => {
   }
 
   server.logger.info({
-    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} unreadable=${unreadable} checked=${checked} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
+    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} unreadable=${unreadable} checked=${checked} notFound=${notFound} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
   })
 }
 

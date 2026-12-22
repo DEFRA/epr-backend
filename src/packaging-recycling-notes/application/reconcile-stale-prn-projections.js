@@ -127,11 +127,12 @@ const stampWatermark = (prnRepository, prn, projection) =>
   )
 
 /**
- * Reconciles one PRN by id, as the ledger stood at `ledgerVersion`. Reads it
- * point-wise from the primary, folds any events past its watermark, and
- * persists the correction. Both reads see every write up to that version, so
- * a PRN read as `vanished` was deleted and one read as `current` has nothing
- * unapplied.
+ * Reconciles one PRN by id, as the ledger stood at `ledgerVersion`: folds any
+ * events past its watermark, and persists the correction. The PRN may be read
+ * from a secondary that lags. A stale copy that looks drifted loses its version
+ * check, so it is `stillDrifting`. One that looks `current` is, because a
+ * watermark only moves forward. A PRN that is `notFound` may not have reached
+ * the secondary yet.
  *
  * @param {string} id
  * @param {number} ledgerVersion
@@ -139,9 +140,9 @@ const stampWatermark = (prnRepository, prn, projection) =>
  * @returns {Promise<Omit<ReconciledFinding, 'prnId'>>}
  */
 const reconcileOne = async (id, ledgerVersion, { prnRepository, service }) => {
-  const prn = await prnRepository.findById(id, { fromPrimary: true })
+  const prn = await prnRepository.findById(id)
   if (!prn) {
-    return { outcome: 'vanished' }
+    return { outcome: 'notFound' }
   }
 
   const catchupEvents = await unappliedEventsFor(prn, ledgerVersion, service)
@@ -170,7 +171,7 @@ const reconcileOne = async (id, ledgerVersion, { prnRepository, service }) => {
  *
  * @typedef {Object} ReconciledFinding
  * @property {string} prnId
- * @property {'current' | 'vanished' | 'repaired' | 'stillDrifting'} outcome
+ * @property {'current' | 'notFound' | 'repaired' | 'stillDrifting'} outcome
  * @property {DriftReport} [report]
  * @property {'fold' | 'watermark'} [repairKind]
  */
@@ -215,13 +216,13 @@ const checkPrn = async (id, ledgerVersion, deps) => {
 }
 
 /**
- * A PRN still drifting, or one whose reconcile threw, leaves its ledger
- * unsettled.
+ * A PRN not found, one still drifting, or one whose reconcile threw leaves its
+ * ledger unsettled.
  *
  * @param {PrnFinding} finding
  */
 const isSettled = ({ outcome }) =>
-  outcome !== 'stillDrifting' && outcome !== 'failed'
+  outcome === 'current' || outcome === 'repaired'
 
 /**
  * A listed ledger with no event past its checkpoint. None of its PRNs can have
@@ -322,6 +323,7 @@ const summarise = (findings) => {
   const repaired = reconciled.filter(({ outcome }) => outcome === 'repaired')
   const failed = findings.filter(isFailed)
   return {
+    notFound: countOf(reconciled, ({ outcome }) => outcome === 'notFound'),
     drifting: countOf(reconciled, ({ report }) => report !== undefined),
     repaired: repaired.length,
     folded: countOf(repaired, ({ repairKind }) => repairKind === 'fold'),
@@ -345,11 +347,11 @@ const summarise = (findings) => {
  * Those PRNs are re-read one by one through the validated catch-up path in
  * `reconcileOne`, and each fold is persisted under the repository's version
  * CAS and watermark guard, so a lost race is left for the next run rather than
- * forced. A PRN deleted since its event, or already level, is a benign skip;
- * an unreadable document or unmappable event fails only its own PRN
- * (`failed`). The ledger's checkpoint moves to the version it was read at once
- * every PRN it names is current, repaired or gone, and stays where it was
- * while any is still drifting or failed, so the next run checks them again. A
+ * forced. A PRN already level is a benign skip; an unreadable document or
+ * unmappable event fails only its own PRN (`failed`). The ledger's checkpoint
+ * moves to the version it was read at once every PRN it names is current or
+ * repaired, and stays where it was while any is not found, still drifting or
+ * failed, so the next run checks them again. A
  * ledger whose read throws (`unreadable`) keeps its checkpoint too, and stops
  * no other ledger being checked.
  *

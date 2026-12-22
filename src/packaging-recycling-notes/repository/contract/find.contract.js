@@ -30,16 +30,6 @@ export const testFindBehaviour = (it) => {
     )
 
     describe('findById', () => {
-      it('reads a PRN stored a moment ago when it reads from the primary', async () => {
-        const created = await repository.create(buildDraftPrn())
-
-        const found = await repository.findById(created.id, {
-          fromPrimary: true
-        })
-
-        expect(found?.id).toBe(created.id)
-      })
-
       it('returns null when id not found', async () => {
         const result = await repository.findById('000000000000000000000000')
 

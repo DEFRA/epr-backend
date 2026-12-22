@@ -23,6 +23,7 @@ const cleanResult = {
   moved: 1,
   unreadable: 0,
   checked: 3,
+  notFound: 0,
   drifting: 0,
   repaired: 0,
   folded: 0,
@@ -75,7 +76,7 @@ describe('runReconcileStalePrnProjections', () => {
     expect(mockLock.free).toHaveBeenCalled()
     expect(mockServer.logger.info).toHaveBeenCalledWith({
       message:
-        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=3 notFound=0 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
     })
   })
 
@@ -103,7 +104,8 @@ describe('runReconcileStalePrnProjections', () => {
       ledgers: 2,
       moved: 1,
       unreadable: 0,
-      checked: 2,
+      checked: 3,
+      notFound: 1,
       drifting: 1,
       repaired: 1,
       folded: 1,
@@ -136,7 +138,7 @@ describe('runReconcileStalePrnProjections', () => {
     })
     expect(mockServer.logger.info).toHaveBeenCalledWith({
       message:
-        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=2 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=1'
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=3 notFound=1 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=1'
     })
   })
 
@@ -165,7 +167,7 @@ describe('runReconcileStalePrnProjections', () => {
     })
     expect(mockServer.logger.info).toHaveBeenCalledWith({
       message:
-        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=1 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=1 checked=3 notFound=0 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
     })
   })
 

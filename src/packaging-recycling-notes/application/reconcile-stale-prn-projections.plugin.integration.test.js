@@ -150,7 +150,7 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
       () =>
         expect(logger.info).toHaveBeenCalledWith({
           message:
-            'Reconcile stale PRN projections: ledgers=1 moved=1 unreadable=0 checked=1 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=0'
+            'Reconcile stale PRN projections: ledgers=1 moved=1 unreadable=0 checked=1 notFound=0 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=0'
         }),
       { timeout: 5000 }
     )

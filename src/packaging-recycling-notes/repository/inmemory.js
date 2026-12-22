@@ -25,14 +25,12 @@ import {
 
 /**
  * @param {Storage} storage
- * @returns {import('./port.js').PackagingRecyclingNotesRepository['findById']}
+ * @returns {(id: string) => Promise<PackagingRecyclingNote | null>}
  */
-const performFindById =
-  (storage) =>
-  async (id, { fromPrimary = false } = {}) => {
-    const prn = (fromPrimary ? storage.primary : storage.secondary()).get(id)
-    return prn ? structuredClone(prn) : null
-  }
+const performFindById = (storage) => async (id) => {
+  const prn = storage.secondary().get(id)
+  return prn ? structuredClone(prn) : null
+}
 
 /**
  * @param {Storage} storage

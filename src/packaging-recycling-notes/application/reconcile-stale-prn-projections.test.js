@@ -441,7 +441,7 @@ describe('reconcileStalePrnProjections', () => {
     })
   })
 
-  it('skips a PRN named on its ledger but deleted before its read, and moves the checkpoint', async ({
+  it('counts a PRN it cannot find, and keeps its ledger checkpoint', async ({
     fixtures
   }) => {
     const ids = buildAccreditationKeys()
@@ -459,13 +459,14 @@ describe('reconcileStalePrnProjections', () => {
 
     expect(result).toMatchObject({
       checked: 1,
+      notFound: 1,
       drifting: 0,
       repaired: 0,
       stillDrifting: 0,
       failed: 0
     })
     expect(result.reports).toEqual([])
-    expect(await checkpointOf(fixtures.checkpointsRepository, ledgerId)).toBe(1)
+    expect(await checkpointOf(fixtures.checkpointsRepository, ledgerId)).toBe(0)
   })
 
   it('isolates a malformed document, keeps its ledger checkpoint, and still reconciles the rest', async ({
@@ -751,42 +752,86 @@ describe('reconcileStalePrnProjections', () => {
 })
 
 describe('reconcileStalePrnProjections over lagging secondaries', () => {
-  base(
-    'repairs a PRN its ledger names before the PRN reaches the secondary, and only then moves the checkpoint',
-    async () => {
-      const prnStores = createLaggingStores()
-      const ledgerStores = createLaggingStores()
-      const prnRepository = createInMemoryPackagingRecyclingNotesRepository(
-        [],
-        [],
-        prnStores
-      )(stubLogger())
-      const ledgerRepository = createInMemoryLedgerRepository(
-        [],
-        ledgerStores
-      )()
-      const fixtures = {
-        prnRepository,
+  const buildLaggingFixtures = () => {
+    const prnStores = createLaggingStores()
+    const ledgerStores = createLaggingStores()
+    const ledgerRepository = createInMemoryLedgerRepository([], ledgerStores)()
+    return {
+      prnStores,
+      ledgerStores,
+      fixtures: {
+        prnRepository: createInMemoryPackagingRecyclingNotesRepository(
+          [],
+          [],
+          prnStores
+        )(stubLogger()),
         checkpointsRepository: createInMemoryPrnLedgerCheckpointsRepository()(),
         ledgerRepository,
         service: createWasteBalanceService(ledgerRepository)
       }
+    }
+  }
+
+  base(
+    'keeps the checkpoint while a PRN has not reached the secondary, and repairs it on the next sweep',
+    async () => {
+      const { prnStores, ledgerStores, fixtures } = buildLaggingFixtures()
+      const { prnRepository, checkpointsRepository } = fixtures
       const ids = buildAccreditationKeys()
       const created = await seedDriftingPrn(fixtures, ids)
       await ledgerStores.settled()
 
-      const result = await reconcileStalePrnProjections(fixtures)
+      const beforeItArrives = await reconcileStalePrnProjections(fixtures)
 
-      expect(result).toMatchObject({ checked: 1, repaired: 1 })
-      const stored = await prnRepository.findById(created.id, {
-        fromPrimary: true
+      expect(beforeItArrives).toMatchObject({
+        checked: 1,
+        notFound: 1,
+        repaired: 0
       })
+      expect(await checkpointOf(checkpointsRepository, ledgerOf(ids))).toBe(0)
+
+      await prnStores.settled()
+      const afterItArrives = await reconcileStalePrnProjections(fixtures)
+
+      expect(afterItArrives).toMatchObject({
+        checked: 1,
+        notFound: 0,
+        repaired: 1
+      })
+      expect(await checkpointOf(checkpointsRepository, ledgerOf(ids))).toBe(3)
+      await prnStores.settled()
+      const stored = await prnRepository.findById(created.id)
       expect(stored?.status.currentStatus).toBe(
         PRN_STATUS.AWAITING_CANCELLATION
       )
-      expect(
-        await checkpointOf(fixtures.checkpointsRepository, ledgerOf(ids))
-      ).toBe(3)
+    }
+  )
+
+  base(
+    'keeps the checkpoint when the secondary serves a PRN as it was before its repair',
+    async () => {
+      const { prnStores, ledgerStores, fixtures } = buildLaggingFixtures()
+      const { prnRepository, checkpointsRepository } = fixtures
+      const ids = buildAccreditationKeys()
+      const created = await seedDriftingPrn(fixtures, ids)
+      await ledgerStores.settled()
+      await prnStores.settled()
+      await prnRepository.updateWatermark({
+        id: created.id,
+        version: created.version,
+        lastAppliedEventNumber: 3
+      })
+
+      const fromStaleCopy = await reconcileStalePrnProjections(fixtures)
+
+      expect(fromStaleCopy).toMatchObject({ repaired: 0, stillDrifting: 1 })
+      expect(await checkpointOf(checkpointsRepository, ledgerOf(ids))).toBe(0)
+
+      await prnStores.settled()
+      const fromCaughtUpCopy = await reconcileStalePrnProjections(fixtures)
+
+      expect(fromCaughtUpCopy).toMatchObject({ checked: 1, drifting: 0 })
+      expect(await checkpointOf(checkpointsRepository, ledgerOf(ids))).toBe(3)
     }
   )
 })
