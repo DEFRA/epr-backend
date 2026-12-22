@@ -4,13 +4,13 @@ import { streamIn } from '#summary-logs/application/classification-context.js'
 import { nextYear } from '#common/helpers/dates/year.js'
 import { coerceRowData } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { sanitiseFormulaInjection } from '#waste-records-export/index.js'
-import { latestSubmittedSummaryLog } from '#waste-balances/application/latest-submitted-summary-log.js'
+import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 
 /**
  * @import { YearLinking } from '#summary-logs/domain/table-schemas/index.js'
  * @import { OrganisationReadRepository } from '#organisation-read-model/index.js'
- * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
- * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
+ * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
+ * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  * @import { SummaryLogRowStatesRepository, WasteRecordState } from '#waste-records/repository/port.js'
  * @import { SubmittedSummaryLog } from './status.js'
  */

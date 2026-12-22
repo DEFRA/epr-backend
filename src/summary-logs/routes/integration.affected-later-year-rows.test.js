@@ -40,6 +40,7 @@ import {
   uploadAndValidate
 } from './integration-test-helpers.js'
 import { setTheClockBeforeThe2026AccreditedDeadline } from './clock-test-helpers.js'
+import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
@@ -91,6 +92,7 @@ const the2027State = async (env) => ({
   rows: await summaryLogRowStatesForLedger({
     ...ledgerIdOf(env),
     ledgerRepository: env.ledgerRepository,
+    latestSubmittedSummaryLog,
     summaryLogRowStatesRepository: env.summaryLogRowStatesRepository
   }),
   balance: await getWasteBalance(env),

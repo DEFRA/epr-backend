@@ -19,7 +19,7 @@ import {
   closedYearConflictFor
 } from '#packaging-recycling-notes/domain/closed-year.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 import { adminPrnCancelResponseSchema } from '#packaging-recycling-notes/routes/response.schema.js'
 import { updatePrnStatus } from '#packaging-recycling-notes/application/update-status.js'
 import { auditPrnStatusTransition } from '#packaging-recycling-notes/application/audit.js'
@@ -267,7 +267,7 @@ export const adminPackagingRecyclingNotesCancel = {
   options: {
     auth: getAuthConfig([SCOPES.adminWrite]),
     tags: ['api', 'admin'],
-    response: loggedResponse(adminPrnCancelResponseSchema),
+    response: validatedResponse(adminPrnCancelResponseSchema),
     validate: {
       params: Joi.object({
         id: Joi.string().hex().length(24).required()

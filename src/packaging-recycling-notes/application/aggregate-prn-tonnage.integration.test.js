@@ -18,7 +18,10 @@ import {
   buildAccreditationSnapshot,
   PRN_YEAR
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createMongoLedgerRepository } from '#waste-balances/repository/ledger-mongodb.js'
+import {
+  createMongoLedgerRepository,
+  buildLedgerEvent
+} from '#waste-balances/test-support.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '#organisation-read-model/index.js'
 import {
   createMongoExternalAccreditationsRepository,
@@ -30,7 +33,6 @@ import { toYear } from '#common/helpers/dates/year.js'
 import { config } from '#root/config.js'
 import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
 import { createMockLogger } from '#test/mock-logger.js'
-import { buildLedgerEvent } from '#waste-balances/test-support.js'
 import {
   toAccreditationNumber,
   toOrganisationNumber,
@@ -187,7 +189,7 @@ const expectedRow = (overrides = {}) => ({
 describe('aggregatePrnTonnage - Integration', () => {
   /** @type {import('mongodb').Db} */
   let db
-  /** @type {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} */
+  /** @type {import('#waste-balances/index.js').WasteBalanceLedgerRepository} */
   let ledgerRepository
   /** @type {import('#organisation-read-model/index.js').OrganisationReadRepository} */
   let organisationReadRepository

@@ -17,8 +17,11 @@ import { createReportsService } from '#reports/index.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
 import { createInMemorySystemLogsRepository } from '#system-logs/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
+import {
+  createWasteBalanceService,
+  latestSubmittedSummaryLog
+} from '#waste-balances/index.js'
 import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import { createTestServer } from '#test/create-test-server.js'
 import { createInMemoryOrganisationReadRepository } from '#organisation-read-model/test-support.js'
@@ -400,6 +403,7 @@ describe('Submission and placeholder tests', () => {
         accreditationNumber: toAccreditationNumber('ACC-2026-001'),
         year: UPLOAD_YEAR,
         ledgerRepository,
+        latestSubmittedSummaryLog,
         summaryLogRowStatesRepository
       })
 

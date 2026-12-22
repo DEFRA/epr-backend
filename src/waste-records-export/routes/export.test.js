@@ -7,14 +7,14 @@ import {
 } from '#domain/organisations/numbers.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 import {
   createInMemoryLedgerRepository,
   buildLedgerEvent
 } from '#waste-balances/test-support.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
-/** @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { LedgerEvent } from '#waste-balances/index.js' */
 /** @import { Organisation } from '#organisation-read-model/index.js' */
 /** @import { SummaryLogWithId } from '#summary-logs/repository/port.js' */
 /** @import { SummaryLogRowStateEntry } from '#waste-records/index.js' */

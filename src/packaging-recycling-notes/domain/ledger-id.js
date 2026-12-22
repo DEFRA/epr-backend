@@ -1,7 +1,7 @@
 import { toAccreditationNumber } from '#domain/organisations/numbers.js'
 
 /** @import {AccreditationNumber} from '#domain/organisations/numbers.js' */
-/** @import {WasteBalanceLedgerId} from '#waste-balances/repository/ledger-schema.js' */
+/** @import {WasteBalanceLedgerId} from '#waste-balances/index.js' */
 /** @import {PackagingRecyclingNote} from './model.js' */
 
 /**

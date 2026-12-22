@@ -1,5 +1,7 @@
+import { formatDateISO } from '#common/helpers/date-formatter.js'
 import { nextYear } from '#common/helpers/dates/year.js'
 
+/** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
 /**
@@ -66,6 +68,13 @@ function endOfRelevantYear(relevantYear) {
     )
   )
 }
+
+/**
+ * @param {Year} relevantYear
+ * @returns {CalendarDate}
+ */
+export const lastDayOfRelevantYear = (relevantYear) =>
+  formatDateISO(nextYear(relevantYear), JANUARY, LAST_DAY_OF_JANUARY)
 
 /**
  * Whether `now` falls on or before the end of `relevantYear` (31 January of

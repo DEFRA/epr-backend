@@ -20,9 +20,10 @@ import {
   latestSubmittedSummaryLogRowStates,
   summaryLogRowStatesForLedger
 } from './read-summary-log-row-states.js'
+import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 
 /**
- * @import { LedgerEvent } from '#waste-balances/repository/ledger-schema.js'
+ * @import { LedgerEvent } from '#waste-balances/index.js'
  */
 
 /**
@@ -46,6 +47,7 @@ describe('summaryLogRowStatesForLedger', () => {
   it('returns an empty array when the stream has no submission', async () => {
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository: createInMemoryLedgerRepository()(),
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository:
         createInMemorySummaryLogRowStatesRepository()(),
       ...registration
@@ -86,6 +88,7 @@ describe('summaryLogRowStatesForLedger', () => {
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registration
     })
@@ -123,6 +126,7 @@ describe('summaryLogRowStatesForLedger', () => {
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registration
     })
@@ -149,6 +153,7 @@ describe('summaryLogRowStatesForLedger', () => {
 
     const [state] = await summaryLogRowStatesForLedger({
       ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registration
     })
@@ -171,6 +176,7 @@ describe('latestSubmittedSummaryLogRowStates', () => {
   it('returns null when the stream has no submission', async () => {
     const previousSubmission = await latestSubmittedSummaryLogRowStates({
       ledgerRepository: createInMemoryLedgerRepository()(),
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository:
         createInMemorySummaryLogRowStatesRepository()(),
       ...registration
@@ -209,6 +215,7 @@ describe('latestSubmittedSummaryLogRowStates', () => {
 
     const previousSubmission = await latestSubmittedSummaryLogRowStates({
       ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registration
     })

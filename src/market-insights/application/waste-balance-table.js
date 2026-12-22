@@ -1,12 +1,12 @@
 import { addRounded, toNumber } from '#common/helpers/decimal-utils.js'
 import { LOGGING_EVENT_CATEGORIES } from '#common/enums/index.js'
 import { TEST_ORGANISATION_NUMBERS } from '#common/helpers/parse-test-organisations.js'
-import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
 import {
+  ledgerKey,
   indexByLedger,
-  ledgerClassificationContextOf
-} from '#waste-balances/application/read-model-accreditations.js'
-import { classifyRecordForWasteBalance } from '#waste-balances/domain/waste-balance-classification.js'
+  ledgerClassificationContextOf,
+  classifyRecordForWasteBalance
+} from '#waste-balances/index.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
 import {
   TONNAGE_MONITORING_MATERIALS,
@@ -35,12 +35,12 @@ import { recordOf } from '#common/helpers/record-of.js'
 
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationReadRepository, Registration as ReadModelRegistration } from '#organisation-read-model/index.js' */
-/** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
+/** @import { LedgerAccreditation } from '#waste-balances/index.js' */
 /** @import { AccreditationNumber, OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
-/** @import { ClassificationContextFor } from '#waste-balances/domain/waste-balance-classification.js' */
+/** @import { ClassificationContextFor } from '#waste-balances/index.js' */
 
 /**
- * @typedef {import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository
  * @typedef {import('#waste-records/index.js').SummaryLogRowStatesRepository} SummaryLogRowStatesRepository
  * @typedef {import('#reports/index.js').ReportsRepository} ReportsRepository
  * @typedef {import('#market-insights/application/monthly-reports.js').ReportCount} ReportCount
@@ -48,7 +48,7 @@ import { recordOf } from '#common/helpers/record-of.js'
  * @typedef {import('#domain/organisations/model.js').WasteProcessingTypeValue} WasteProcessingTypeValue
  * @typedef {import('#market-insights/domain/waste-balance-figures.js').WasteBalanceFigures} WasteBalanceFigures
  * @typedef {import('#market-insights/domain/waste-balance-figures.js').PublishedWasteBalanceFigures} PublishedWasteBalanceFigures
- * @typedef {import('#waste-balances/repository/ledger-port.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger
+ * @typedef {import('#waste-balances/index.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger
  * @typedef {import('#waste-records/index.js').SubmittedRowState} SubmittedRowState
  * @typedef {import('#domain/organisations/model.js').Material} Material
  * @typedef {import('#market-insights/domain/waste-balance-figures.js').MonthlyContribution} MonthlyContribution

@@ -7,10 +7,10 @@ import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { describe, it, expect } from 'vitest'
 
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
+import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
 import {
   getProjectedPrnById,
   getProjectedPrnByNumber
@@ -18,7 +18,7 @@ import {
 
 /**
  * @import { PackagingRecyclingNote } from '#packaging-recycling-notes/domain/model.js'
- * @import { LedgerEvent, LedgerEventKind } from '#waste-balances/repository/ledger-schema.js'
+ * @import { LedgerEvent, LedgerEventKind } from '#waste-balances/index.js'
  */
 
 const PRN_ID = '507f1f77bcf86cd799439011'

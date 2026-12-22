@@ -5,20 +5,19 @@ import {
   REPROCESSING_TYPE,
   WASTE_PROCESSING_TYPE
 } from '#domain/organisations/model.js'
-import { ledgerKey } from '#waste-balances/repository/ledger-schema.js'
-import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
+import { ledgerKey, indexByLedger } from '#waste-balances/index.js'
 
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { Material, WasteProcessingTypeValue, ReprocessingType } from '#domain/organisations/model.js' */
 /** @import { AccreditationNumber, OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js' */
 /** @import { OrganisationReadRepository, Registration } from '#organisation-read-model/index.js' */
-/** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
+/** @import { LedgerAccreditation } from '#waste-balances/index.js' */
 /** @import { AccreditationTonnage, PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js' */
 
 /**
  * The registration's own processing-type fields, the same shape
- * `AccreditationContext` takes in `#waste-balances/domain/credited-tonnage.js`.
+ * `AccreditationContext` takes in `#waste-balances/index.js`.
  * An exporter registration is forbidden a reprocessing type, so it arrives
  * absent.
  *
@@ -173,7 +172,7 @@ const byOrganisationThenAccreditation = (a, b) =>
 
 /**
  * Mirrors `processingTypeFor`
- * (`#waste-balances/domain/credited-tonnage.js`): an exporter registration is
+ * (`#waste-balances/index.js`): an exporter registration is
  * an exporter, and a reprocessor registration is typed by the reprocessing type
  * an approved registration is required to carry.
  *

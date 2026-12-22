@@ -36,10 +36,10 @@ import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
   buildLedgerEvent,
   seedLedgerEvents
-} from '#waste-balances/repository/ledger-test-helpers.js'
+} from '#waste-balances/test-support.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 
 const YEAR = toYear(2026)
 const EARLIER_YEAR = toYear(2025)

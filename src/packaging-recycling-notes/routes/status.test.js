@@ -28,7 +28,10 @@ import {
   REPROCESSOR_NUMBER
 } from '#organisation-read-model/test-support.js'
 import { PrnNumberConflictError } from '#packaging-recycling-notes/repository/port.js'
-import { LEDGER_EVENT_KIND } from '#waste-balances/repository/ledger-schema.js'
+import {
+  LEDGER_EVENT_KIND,
+  LedgerSlotConflictError
+} from '#waste-balances/index.js'
 import {
   buildLedgerEvent,
   buildPrnCreatedEvent,
@@ -36,7 +39,6 @@ import {
   buildPrnRejectedEvent,
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
-import { LedgerSlotConflictError } from '#waste-balances/repository/ledger-port.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 
@@ -100,7 +102,7 @@ const organisationReadRepositoryWith = async ({
   return createInMemoryOrganisationReadRepository([organisation])()
 }
 
-/** @import { LedgerBalanceSnapshot } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { LedgerBalanceSnapshot } from '#waste-balances/index.js' */
 
 const SEED_BALANCE = { amount: 500, availableAmount: 500 }
 

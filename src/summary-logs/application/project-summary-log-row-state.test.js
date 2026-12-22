@@ -4,7 +4,7 @@ import { projectSummaryLogRowState } from './project-summary-log-row-state.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /** @typedef {import('#waste-records/index.js').WasteRecord} WasteRecord */
-import { WASTE_BALANCE_OUTCOME } from '#waste-balances/domain/waste-balance-classification.js'
+import { WASTE_BALANCE_OUTCOME } from '#waste-balances/index.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
 /** @import {AccreditationValidity} from '#domain/organisations/accreditation.js' */
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'

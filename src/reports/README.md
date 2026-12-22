@@ -32,4 +32,4 @@ Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs fr
 - **Reports and summary logs depend on each other.** `application/resubmission-reasons.js` imports `#summary-logs/application/periods-requiring-resubmission.js`, which imports `#reports/index.js`. There is no cycle today, because `index.js` does not reach `resubmission-reasons.js`. Exporting it from `index.js` would make one. The code that decides which periods need resubmission serves reports, and it may belong here.
 - **Tests replace the audit code with `vi.mock`.** The route and application tests mock `application/audit.js`, which is built on the system logs port. The rule: "Tests replace a port, never anything built from it."
 
-Imports from code that is not yet in a module, such as `#domain/organisations/`, the summary logs module or the waste balances module, are out of scope here until that code is fenced.
+Imports from code that is not yet in a module, such as `#domain/organisations/` or the summary logs module, are out of scope here until that code is fenced.

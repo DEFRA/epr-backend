@@ -3,10 +3,13 @@ import { describe, it, expect } from 'vitest'
 
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/repository/inmemory.js'
 import {
+  createWasteBalanceService,
+  latestSubmittedSummaryLog
+} from '#waste-balances/index.js'
+import {
   createInMemoryLedgerRepository,
   buildLedgerEvent
 } from '#waste-balances/test-support.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
 import {
   buildSummaryLogRowStateEntry,
   DEFAULT_LEDGER_ID,
@@ -58,6 +61,7 @@ describe('registered-only summary-log submitted event — read-through', () => {
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository: createInMemoryLedgerRepository()(),
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registeredOnlyLedgerId
     })
@@ -76,6 +80,7 @@ describe('registered-only summary-log submitted event — read-through', () => {
 
     const states = await summaryLogRowStatesForLedger({
       ledgerRepository,
+      latestSubmittedSummaryLog,
       summaryLogRowStatesRepository,
       ...registeredOnlyLedgerId
     })

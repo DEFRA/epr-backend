@@ -10,10 +10,7 @@ import {
 } from '#summary-logs/domain/status.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
-import {
-  LEDGER_EVENT_KIND,
-  POOL
-} from '#waste-balances/repository/ledger-schema.js'
+import { LEDGER_EVENT_KIND, POOL } from '#waste-balances/index.js'
 
 import {
   asOperator,

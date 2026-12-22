@@ -26,7 +26,7 @@ export {
   accreditationRelationshipSchema,
   registrationIdentifier,
   registrationRelationshipSchema
-} from './routes/resource-identifiers.js'
+} from './domain/resource-identifiers.js'
 export { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditations/collection.js'
 export {
   servesOrganisationOn,

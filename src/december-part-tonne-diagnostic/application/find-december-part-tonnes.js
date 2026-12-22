@@ -1,15 +1,18 @@
 import { utcYearOf } from '#common/helpers/dates/year.js'
 import { toDecimal } from '#common/helpers/decimal-utils.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
-import { indexByLedger } from '#waste-balances/application/read-model-accreditations.js'
-import { availableForPool } from '#waste-balances/domain/pool-balances.js'
-import { POOL, ledgerKey } from '#waste-balances/repository/ledger-schema.js'
+import {
+  indexByLedger,
+  availableForPool,
+  POOL,
+  ledgerKey
+} from '#waste-balances/index.js'
 
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/index.js' */
-/** @import { LedgerAccreditation } from '#waste-balances/application/read-model-accreditations.js' */
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { LedgerAccreditation } from '#waste-balances/index.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
 const YEAR = utcYearOf('2026-01-01')

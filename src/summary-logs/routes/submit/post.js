@@ -27,7 +27,7 @@ import { assertSummaryLogUploadsOpen } from '../upload-window/uploads-closed.js'
 /** @import { SystemLogsRepository } from '#system-logs/index.js' */
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 
 /**
  * @typedef {HapiRequest & {

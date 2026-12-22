@@ -25,8 +25,11 @@ import {
 } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { createInMemorySummaryLogsRepository } from '#summary-logs/test-support.js'
-import { createWasteBalanceService } from '#waste-balances/application/waste-balance-service.js'
-import { createInMemoryLedgerRepository } from '#waste-balances/test-support.js'
+import { createWasteBalanceService } from '#waste-balances/index.js'
+import {
+  createInMemoryLedgerRepository,
+  buildCreditedTonnageReport
+} from '#waste-balances/test-support.js'
 import { createInMemorySummaryLogRowStatesRepository } from '#waste-records/test-support.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/test-support.js'
 import {
@@ -62,7 +65,6 @@ import { assertPresent, partialMock } from '#test/type-helpers.js'
 import { signedCallback } from '#test/upload-callback.js'
 
 import { asOperator, asServiceMaintainer } from '#test/inject-auth.js'
-import { buildCreditedTonnageReport } from '#waste-balances/application/credited-tonnage-report.js'
 import { StatusCodes } from 'http-status-codes'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert/strict'
@@ -86,7 +88,7 @@ const TEST_ACCREDITATION_NUMBER = toAccreditationNumber('ACC-123')
 
 export { asOperator } from '#test/inject-auth.js'
 
-/** @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { SummaryLogId } from '#summary-logs/domain/ids.js' */
 /** @import { SummaryLogsCommandExecutor } from '#summary-logs/domain/worker/port.js' */
 /** @import { SummaryLogVersion } from '#summary-logs/repository/port.js' */
@@ -1276,7 +1278,7 @@ export const createTestInfrastructure = async (
  *   previousYearAccreditationSuspendedOn?: string,
  *   year?: Year,
  *   config?: NonNullable<Parameters<typeof createTestServer>[0]>['config'],
- *   ledgerRepository?: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
+ *   ledgerRepository?: import('#waste-balances/index.js').WasteBalanceLedgerRepository,
  *   summaryLogRowStatesRepository?: import('#waste-records/index.js').SummaryLogRowStatesRepository
  * }} WasteBalanceEnvironmentOptions
  */

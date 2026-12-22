@@ -12,7 +12,7 @@ import {
   ORGANISATION_NUMBER_PATTERN,
   toOrganisationNumber
 } from '#domain/organisations/numbers.js'
-import { loggedResponse } from '#common/helpers/log-response-violation.js'
+import { validatedResponse } from '#common/helpers/response-validation.js'
 
 const systemLogSchema = Joi.object({
   createdAt: Joi.date().required(),
@@ -77,7 +77,7 @@ export const systemLogsGetSearch = {
         .or('organisationNumber', 'userId', 'subCategory')
         .with('direction', 'cursor')
     },
-    response: loggedResponse(systemLogsSearchResponseSchema)
+    response: validatedResponse(systemLogsSearchResponseSchema)
   },
   /**
    * @param {HapiRequest<unknown> & {

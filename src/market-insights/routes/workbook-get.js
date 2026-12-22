@@ -55,7 +55,7 @@ export const marketInsightsWorkbookGet = {
    * @param {HapiRequest & {
    *   params: { year: Year, cadence: 'monthly', period: number },
    *   query: { unredacted: boolean },
-   *   ledgerRepository: import('#waste-balances/repository/ledger-port.js').WasteBalanceLedgerRepository,
+   *   ledgerRepository: import('#waste-balances/index.js').WasteBalanceLedgerRepository,
    *   summaryLogRowStatesRepository: import('#waste-records/index.js').SummaryLogRowStatesRepository,
    *   organisationReadRepository: import('#organisation-read-model/index.js').OrganisationReadRepository,
    *   reportsRepository: import('#reports/index.js').ReportsRepository

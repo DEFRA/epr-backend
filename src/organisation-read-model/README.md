@@ -14,10 +14,10 @@ Lint refuses any other import into the module, but it cannot see a JSDoc type im
 
 ## Shape
 
-- **`domain/`** holds the read model's types and the rules over them. Its production code imports nothing else from the module.
+- **`domain/`** holds the read model's types and the rules over them, including the JSON:API identifiers other resources use to refer to a registration or an accreditation. Its production code imports nothing else from the module.
 - **`repository/`** reads re-ex's own store and the accreditations held outside re-ex, from Reg Accred or the external accreditations collection, and merges them into the read model.
 - **`external-accreditations/`** names the external accreditations collection, which stands in for Reg Accred where it is not called, and stores accreditations in it. The reader in `repository/` reads the collection by that name.
-- **`routes/`** holds the dev route that stores an external accreditation, and the JSON:API identifiers other resources use to refer to a registration or an accreditation.
+- **`routes/`** holds the dev route that stores an external accreditation.
 
 ## Gaps from the guide
 

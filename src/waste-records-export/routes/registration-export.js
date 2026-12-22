@@ -16,7 +16,7 @@ import { exportYearQuery } from './year-query.js'
 /** @import { RegistrationParams } from '#routes/organisations/natural-keys.js' */
 /** @import { SummaryLogsRepository } from '#summary-logs/repository/port.js' */
 /** @import { SummaryLogRowStatesRepository } from '#waste-records/index.js' */
-/** @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js' */
+/** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 
 const CSV_EXTENSION = 'csv'
 
