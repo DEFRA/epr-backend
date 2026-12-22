@@ -47,6 +47,7 @@ import { packagingRecyclingNotesCreatePayloadSchema } from './post.schema.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js'
+ * @import { PrnLedgerCheckpointsRepository } from '#packaging-recycling-notes/repository/ledger-checkpoints/port.js'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { Organisation as ReadModelOrganisation } from '#organisation-read-model/index.js'
@@ -317,6 +318,7 @@ export const createPrn =
   /**
    * @param {HapiRequest<PackagingRecyclingNotesCreatePayload> & {
    *   packagingRecyclingNotesRepository: PackagingRecyclingNotesRepository,
+   *   prnLedgerCheckpointsRepository: PrnLedgerCheckpointsRepository,
    *   params: PrnKeys,
    *   app: PrnRecords
    * }} request
@@ -325,6 +327,7 @@ export const createPrn =
   async (request, h) => {
     const {
       packagingRecyclingNotesRepository,
+      prnLedgerCheckpointsRepository,
       ledgerRepository,
       params,
       payload,
@@ -344,19 +347,25 @@ export const createPrn =
         request.app.accreditation
       )
 
+      const ledgerId = {
+        organisationNumber: params.organisationNumber,
+        registrationNumber: params.registrationNumber,
+        accreditationNumber: accreditation.accreditationNumber,
+        year: accreditation.accreditationYear
+      }
+
       await assertCreatable({
         accreditation,
         ledgerRepository,
-        ledgerId: {
-          organisationNumber: params.organisationNumber,
-          registrationNumber: params.registrationNumber,
-          accreditationNumber: accreditation.accreditationNumber,
-          year: accreditation.accreditationYear
-        },
+        ledgerId,
         payload,
         now,
         decemberWaste
       })
+
+      // The stale-PRN sweep checks only the ledgers it lists, so the ledger is
+      // listed before the PRN is stored.
+      await prnLedgerCheckpointsRepository.registerLedger(ledgerId)
 
       const prn = await packagingRecyclingNotesRepository.create(
         buildPrnData({

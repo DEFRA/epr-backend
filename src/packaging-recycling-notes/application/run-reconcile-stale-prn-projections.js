@@ -1,7 +1,8 @@
-import { createDriftQuery } from '#packaging-recycling-notes/repository/drift-query.mongodb.js'
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
+import { seedLedgerCheckpoints } from './seed-ledger-checkpoints.js'
 
 /** @import { StartedServer } from '#common/hapi-types.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { Deps, DriftReport } from './reconcile-stale-prn-projections.js' */
 
 const LOCK_NAME = 'reconcile-stale-prn-projections'
@@ -19,18 +20,22 @@ const formatReport = (report) =>
     `wouldBecomeStatus=${report.wouldBecomeStatus}`
   ].join(' ')
 
+/** @param {WasteBalanceLedgerId} ledgerId */
+const formatLedgerId = (ledgerId) =>
+  [
+    `organisationNumber=${ledgerId.organisationNumber}`,
+    `registrationNumber=${ledgerId.registrationNumber}`,
+    `accreditationNumber=${ledgerId.accreditationNumber}`,
+    `year=${ledgerId.year}`
+  ].join(' ')
+
 /**
- * `findDrifting` detects the ids behind their ledger in one indexed query; the
- * sweep then re-reads each through the PRN repository and writes it back
- * through the repository's version CAS. Catch-up events come from the
- * server's waste balance service.
- *
  * @param {StartedServer} server
  * @returns {Deps}
  */
 const buildDependencies = (server) => ({
-  findDrifting: createDriftQuery(server.db),
   prnRepository: server.app.packagingRecyclingNotesRepository,
+  checkpointsRepository: server.app.prnLedgerCheckpointsRepository,
   service: server.app.wasteBalanceService
 })
 
@@ -38,20 +43,43 @@ const buildDependencies = (server) => ({
 const runReconcile = async (server) => {
   const deps = buildDependencies(server)
 
+  const seeded = await seedLedgerCheckpoints(deps)
+  server.logger.info({
+    message: `Seeded stale PRN sweep ledgers: ledgers=${seeded.length}`
+  })
+
   const {
-    total,
+    ledgers,
+    moved,
+    unreadable,
+    checked,
+    notFound,
     drifting,
     repaired,
     folded,
     stamped,
     stillDrifting,
     failed,
+    notFoundPrnIds,
     reports,
-    failures
-  } = await reconcileStalePrnProjections(deps)
+    failures,
+    unreadableLedgers
+  } = await reconcileStalePrnProjections(deps, seeded)
 
   for (const report of reports) {
     server.logger.info({ message: formatReport(report) })
+  }
+
+  for (const prnId of notFoundPrnIds) {
+    server.logger.info({
+      message: `Stale PRN sweep could not find PRN: prnId=${prnId}`
+    })
+  }
+
+  for (const { ledgerId, error } of unreadableLedgers) {
+    server.logger.error({
+      message: `Stale PRN sweep could not read ledger: ${formatLedgerId(ledgerId)}: ${error}`
+    })
   }
 
   for (const failure of failures) {
@@ -61,7 +89,7 @@ const runReconcile = async (server) => {
   }
 
   server.logger.info({
-    message: `Reconcile stale PRN projections: total=${total} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
+    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} unreadable=${unreadable} checked=${checked} notFound=${notFound} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
   })
 }
 

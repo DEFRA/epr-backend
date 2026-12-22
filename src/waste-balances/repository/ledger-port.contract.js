@@ -8,6 +8,7 @@ import { testFindClosingBalanceBehaviour } from './ledger-contract/findClosingBa
 import { testFindLatestSubmissionBehaviour } from './ledger-contract/findLatestSubmission.contract.js'
 import { testFindLatestInLedgersBehaviour } from './ledger-contract/findLatestInLedgers.contract.js'
 import { testFindEventsByPrnIdAfterBehaviour } from './ledger-contract/findEventsByPrnIdAfter.contract.js'
+import { testFindPrnIdsInLedgerAfterBehaviour } from './ledger-contract/findPrnIdsInLedgerAfter.contract.js'
 import { testFindAllInLedgerBehaviour } from './ledger-contract/findAllInLedger.contract.js'
 import { testFindLatestSubmittedSummaryLogPerLedgerBehaviour } from './ledger-contract/findLatestSubmittedSummaryLogPerLedger.contract.js'
 import { testDeleteAllInLedgerBehaviour } from './ledger-contract/deleteAllInLedger.contract.js'
@@ -65,6 +66,13 @@ const READS_OF_ONE_LEDGER = {
       }),
     answer: (_submission, created) => [created]
   },
+  findPrnIdsInLedgerAfter: {
+    readAt: (repository, minimumVersion) =>
+      repository.findPrnIdsInLedgerAfter(VERSIONED_LEDGER, 0, {
+        minimumVersion
+      }),
+    answer: () => ['prn-1']
+  },
   findAllInLedger: {
     readAt: (repository, minimumVersion) =>
       repository.findAllInLedger(VERSIONED_LEDGER, { minimumVersion }),
@@ -79,6 +87,7 @@ export const testLedgerRepositoryContract = (it) => {
   testFindLatestSubmissionBehaviour(it)
   testFindLatestInLedgersBehaviour(it)
   testFindEventsByPrnIdAfterBehaviour(it)
+  testFindPrnIdsInLedgerAfterBehaviour(it)
   testFindAllInLedgerBehaviour(it)
   testFindLatestSubmittedSummaryLogPerLedgerBehaviour(it)
   testDeleteAllInLedgerBehaviour(it)

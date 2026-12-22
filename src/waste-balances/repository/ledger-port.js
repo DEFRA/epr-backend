@@ -196,6 +196,11 @@ export class LedgerSequenceError extends Error {
  *   `number` ascending. The version is the ledger's, whichever note its
  *   events concern, so a read at a minimum version misses none of the note's
  *   events up to it.
+ * @property {(ledgerId: WasteBalanceLedgerId, afterNumber: number, options?: LedgerReadOptions) => Promise<AtVersion<string[]>>} findPrnIdsInLedgerAfter
+ *   Return the distinct `payload.prnId` values of the ledger's events with
+ *   `number > afterNumber`, each once, in no particular order. Events that
+ *   name no PRN are left out. Every PRN with an event up to the version is
+ *   named.
  * @property {(ledgerId: WasteBalanceLedgerId, options?: LedgerReadOptions) => Promise<AtVersion<LedgerEvent[]>>} findAllInLedger
  *   Return all events for the given ledger, ordered by `number`
  *   ascending. Returns an empty array if the ledger has no events.

@@ -32,6 +32,7 @@ import {
   createInMemoryLedgerRepository
 } from '#waste-balances/test-support.js'
 import { createInMemoryPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/inmemory.js'
+import { createInMemoryPrnLedgerCheckpointsRepository } from '#packaging-recycling-notes/repository/ledger-checkpoints/inmemory.js'
 import { PRN_YEAR } from '#packaging-recycling-notes/repository/contract/test-data.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
@@ -45,6 +46,7 @@ const { buildOrganisation } = createOrganisationBuilders()
 /** @import { MockInstance } from 'vitest' */
 /** @import { Material } from '#domain/organisations/model.js' */
 /** @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/port.js' */
+/** @import { PrnLedgerCheckpointsRepository } from '#packaging-recycling-notes/repository/ledger-checkpoints/port.js' */
 /** @import { WasteBalanceLedgerRepository } from '#waste-balances/index.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 
@@ -129,6 +131,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   let createSpy
   /** @type {WasteBalanceLedgerRepository} */
   let ledgerRepository
+  /** @type {PrnLedgerCheckpointsRepository} */
+  let checkpointsRepository
   /** @type {string} */
   let url
   /** @type {string} */
@@ -197,7 +201,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
         organisationReadRepository: createInMemoryOrganisationReadRepository([
           organisation
         ]),
-        ledgerRepository: () => ledgerRepository
+        ledgerRepository: () => ledgerRepository,
+        prnLedgerCheckpointsRepository: () => checkpointsRepository
       }
     })
     await server.initialize()
@@ -226,6 +231,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     createSpy = vi.spyOn(packagingRecyclingNotesRepository, 'create')
     vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
     ledgerRepository = seedStream(laggingStores)
+    checkpointsRepository =
+      createInMemoryPrnLedgerCheckpointsRepository(laggingStores)()
     await useAccreditation()
   })
 
@@ -511,6 +518,28 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       const response = await createPrn({ ...validPayload, notes })
 
       expect(JSON.parse(response.payload).notes).toBe(notes)
+    })
+  })
+
+  describe('the stale-PRN sweep', () => {
+    it("lists the PRN's ledger for the sweep", async () => {
+      await createPrn()
+      await laggingStores.settled()
+
+      expect(await checkpointsRepository.findAll()).toEqual([
+        { ledgerId: ledgerUnder(REPROCESSOR_NUMBER), checkedUpTo: 0 }
+      ])
+    })
+
+    it('creates no PRN when its ledger cannot be listed', async () => {
+      vi.spyOn(checkpointsRepository, 'registerLedger').mockRejectedValue(
+        new Error('checkpoints unavailable')
+      )
+
+      const response = await createPrn()
+
+      expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
+      expect(createSpy).not.toHaveBeenCalled()
     })
   })
 

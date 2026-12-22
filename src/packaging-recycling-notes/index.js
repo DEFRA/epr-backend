@@ -16,3 +16,4 @@ export { getIssuedTonnage } from './application/get-issued-tonnage.js'
 /** @typedef {import('./domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote */
 /** @typedef {import('./repository/port.js').FindByIdsParams} FindByIdsParams */
 /** @typedef {import('./repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository */
+/** @typedef {import('./repository/ledger-checkpoints/port.js').PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepository */

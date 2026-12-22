@@ -582,6 +582,41 @@ describe('createWasteBalanceService', () => {
       expect(events[0].number).toBe(2)
       expect(events[0].kind).toBe(LEDGER_EVENT_KIND.PRN_ISSUED)
     })
+
+    it('waits for the ledger to reach a minimum version', async () => {
+      await ledgerRepository.appendEvents([
+        buildPrnCreatedEvent({
+          number: 1,
+          payload: { prnId: 'prn-1', amount: 10 }
+        })
+      ])
+
+      const events = await service.prnCatchupEvents({
+        ...catchupParams,
+        afterEventNumber: 0,
+        minimumVersion: 1
+      })
+
+      expect(events.map(({ number }) => number)).toEqual([1])
+    })
+  })
+
+  describe('prnIdsInLedgerAfter', () => {
+    it('gives the PRNs named past the number, at the version read', async () => {
+      await ledgerRepository.appendEvents([
+        buildPrnCreatedEvent({ number: 1 }),
+        buildPrnCreatedEvent({
+          number: 2,
+          payload: { prnId: 'prn-2', amount: 10 }
+        })
+      ])
+      await laggingStores.settled()
+
+      expect(await service.prnIdsInLedgerAfter(ledgerId, 1)).toEqual({
+        version: 2,
+        value: ['prn-2']
+      })
+    })
   })
 
   describe('currentBalance', () => {

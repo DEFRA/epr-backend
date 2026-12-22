@@ -387,6 +387,65 @@ const performFindEventsByPrnIdAfter =
   }
 
 /**
+ * The notes named by the ledger's events past a number, with the head of the
+ * ledger they were read from as the `version` the read reached. The number
+ * range runs on the slot index.
+ *
+ * @param {Collection} collection
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {number} afterNumber
+ * @returns {Promise<{ version: number, prnIds: string[] }>}
+ */
+const readPrnIdsAfter = async (collection, ledgerId, afterNumber) => {
+  const [read] = await collection
+    .aggregate([
+      ...headOfLedger(ledgerId),
+      { $project: { _id: 0, number: 1 } },
+      {
+        $lookup: {
+          from: collection.collectionName,
+          pipeline: [
+            {
+              $match: {
+                ...ledgerFilter(ledgerId),
+                number: { $gt: afterNumber },
+                'payload.prnId': { $type: 'string' }
+              }
+            },
+            { $group: { _id: '$payload.prnId' } }
+          ],
+          as: 'prns'
+        }
+      }
+    ])
+    .toArray()
+
+  return {
+    version: versionReached(read),
+    prnIds: (read?.prns ?? []).map(
+      (/** @type {{ _id: string }} */ prn) => prn._id
+    )
+  }
+}
+
+/**
+ * @param {Collection} collection
+ * @param {ConsistencyBudget} consistencyBudget
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findPrnIdsInLedgerAfter']}
+ */
+const performFindPrnIdsInLedgerAfter =
+  (collection, consistencyBudget) =>
+  async (ledgerId, afterNumber, { minimumVersion = 0 } = {}) => {
+    const { version, prnIds } = await readAtMinimumVersion(
+      () => readPrnIdsAfter(collection, ledgerId, afterNumber),
+      minimumVersion,
+      consistencyBudget
+    )
+
+    return { version, value: prnIds }
+  }
+
+/**
  * @param {Collection} collection
  * @param {ConsistencyBudget} consistencyBudget
  * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findAllInLedger']}
@@ -537,6 +596,10 @@ export const createMongoLedgerRepository = async (
     ),
     findLatestInLedgers: performFindLatestInLedgers(collection),
     findEventsByPrnIdAfter: performFindEventsByPrnIdAfter(
+      collection,
+      consistencyBudget
+    ),
+    findPrnIdsInLedgerAfter: performFindPrnIdsInLedgerAfter(
       collection,
       consistencyBudget
     ),

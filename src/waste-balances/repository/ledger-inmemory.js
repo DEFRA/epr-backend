@@ -129,6 +129,33 @@ const latestSubmissionIn = (events) =>
   ) ?? null
 
 /**
+ * The PRNs named by events past `afterNumber`, each once.
+ *
+ * @param {Storage} storage
+ * @param {WasteBalanceLedgerId} ledgerId
+ * @param {number} afterNumber
+ * @param {import('./ledger-port.js').LedgerReadOptions} [options]
+ */
+const doFindPrnIdsInLedgerAfter = (
+  storage,
+  ledgerId,
+  afterNumber,
+  { minimumVersion = 0 } = {}
+) =>
+  readLedger(
+    storage,
+    ledgerId,
+    (events) => [
+      ...new Set(
+        events
+          .filter((event) => event.number > afterNumber)
+          .flatMap(({ payload }) => ('prnId' in payload ? [payload.prnId] : []))
+      )
+    ],
+    minimumVersion
+  )
+
+/**
  * Append a contiguous batch of events. Synchronous and validated up front, so
  * the whole batch applies or none of it does. The batch is checked against the
  * primary, as MongoDB's slot index checks it.
@@ -246,6 +273,9 @@ export const createInMemoryLedgerRepository = (
           ),
         minimumVersion
       ),
+
+    findPrnIdsInLedgerAfter: async (ledgerId, afterNumber, options) =>
+      doFindPrnIdsInLedgerAfter(storage, ledgerId, afterNumber, options),
 
     findAllInLedger: async (ledgerId, { minimumVersion = 0 } = {}) =>
       readLedger(storage, ledgerId, (events) => events, minimumVersion),

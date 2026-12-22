@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import Hapi from '@hapi/hapi'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
 import { MongoClient, ObjectId } from 'mongodb'
@@ -5,7 +7,10 @@ import { describe, beforeEach, afterEach, expect, vi } from 'vitest'
 
 import { logger } from '#common/helpers/logging/logger.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { packagingRecyclingNotesRepositoryPlugin } from '#packaging-recycling-notes/plugin.js'
+import {
+  packagingRecyclingNotesRepositoryPlugin,
+  prnLedgerCheckpointsRepositoryPlugin
+} from '#packaging-recycling-notes/plugin.js'
 import {
   buildAccreditationKeys,
   buildAwaitingAcceptancePrn,
@@ -15,10 +20,11 @@ import {
   COLLECTION_NAME as PACKAGING_RECYCLING_NOTES_COLLECTION_NAME,
   createMongoPackagingRecyclingNotesRepository
 } from '#packaging-recycling-notes/repository/mongodb.js'
-import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
+  buildPrnCreatedEvent,
+  buildPrnIssuedEvent,
   buildPrnRejectedEvent,
-  ensureLedgerCollection,
+  createMongoLedgerRepository,
   mongoLedgerRepositoryPlugin,
   mongoWasteBalanceServicePlugin
 } from '#waste-balances/test-support.js'
@@ -30,14 +36,14 @@ import { reconcileStalePrnProjectionsPlugin } from './reconcile-stale-prn-projec
 
 // The shell's control flow (lock held, errors) is unit-tested with mocks in
 // run-reconcile-stale-prn-projections.test.js. This starts a server with the
-// production PRN and ledger repository plugins and the sweep's plugin over a
-// real database, because the sweep is fire-and-forget and a broken wiring
-// would only log.
+// production PRN, checkpoint and ledger repository plugins and the sweep's
+// plugin over a real database, because the sweep is fire-and-forget and a
+// broken wiring would only log. The PRN is stored without listing its ledger,
+// as one stored before the create route listed ledgers was, so the seed lists
+// it.
 vi.mock('#common/helpers/logging/logger.js', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }))
-
-const DATABASE_NAME = 'epr-backend'
 
 const sweepPlugin = /** @type {Plugin<void>} */ (
   /** @type {unknown} */ (reconcileStalePrnProjectionsPlugin)
@@ -61,14 +67,15 @@ const it = /** @type {import('vitest').TestAPI<SweepFixtures>} */ (
       await client.close()
     },
     database: async ({ mongoClient }, use) => {
-      await use(mongoClient.db(DATABASE_NAME))
+      await use(mongoClient.db(`stale-prn-sweep-plugin-${randomUUID()}`))
     }
   })
 )
 
 /**
- * Seeds a PRN stored at `awaiting_acceptance` with watermark 2 and a rejection
- * at slot 3 it has never applied, so its stored status lags its ledger.
+ * Seeds a PRN stored at `awaiting_acceptance` with watermark 2, on a ledger
+ * whose rejection at slot 3 it has never applied, so its stored status lags
+ * its ledger.
  *
  * @param {Db} database
  */
@@ -83,13 +90,17 @@ const seedDriftingPrn = async (database) => {
       lastAppliedEventNumber: 2
     })
   )
-  await database.collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME).insertOne(
-    buildPrnRejectedEvent({
+  const ledgerRepository = (await createMongoLedgerRepository(database))()
+  const payload = { prnId: created.id, amount: 50 }
+  await ledgerRepository.appendEvents([
+    buildPrnCreatedEvent({ ...ids, number: 1, payload }),
+    buildPrnIssuedEvent({
       ...ids,
-      number: 3,
-      payload: { prnId: created.id, amount: 50 }
-    })
-  )
+      number: 2,
+      payload: { ...payload, prnNumber: created.prnNumber }
+    }),
+    buildPrnRejectedEvent({ ...ids, number: 3, payload })
+  ])
   return created.id
 }
 
@@ -107,15 +118,8 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
   /** @type {Server | undefined} */
   let server
 
-  beforeEach(async (/** @type {SweepFixtures} */ { database }) => {
+  beforeEach(() => {
     vi.clearAllMocks()
-    await database
-      .collection(PACKAGING_RECYCLING_NOTES_COLLECTION_NAME)
-      .deleteMany({})
-    await ensureLedgerCollection(database)
-    await database
-      .collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME)
-      .deleteMany({})
   })
 
   afterEach(async () => {
@@ -134,6 +138,7 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
       options: { excludeOrganisationNumbers: [] }
     })
     await server.register([
+      prnLedgerCheckpointsRepositoryPlugin,
       mongoLedgerRepositoryPlugin,
       mongoWasteBalanceServicePlugin,
       sweepPlugin
@@ -145,7 +150,7 @@ describe('reconcileStalePrnProjectionsPlugin (integration)', () => {
       () =>
         expect(logger.info).toHaveBeenCalledWith({
           message:
-            'Reconcile stale PRN projections: total=1 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=0'
+            'Reconcile stale PRN projections: ledgers=1 moved=1 unreadable=0 checked=1 notFound=0 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=0'
         }),
       { timeout: 5000 }
     )

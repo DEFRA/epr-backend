@@ -15,6 +15,7 @@ const providing = (name) => ({ name, register: () => {} })
 const ALL_PROVIDERS = [
   'mongodb',
   'packagingRecyclingNotesRepository',
+  'prnLedgerCheckpointsRepository',
   'wasteBalanceService'
 ]
 

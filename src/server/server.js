@@ -16,6 +16,7 @@ import {
 import {
   packagingRecyclingNotesRepositoryPlugin,
   prnEventsPlugin,
+  prnLedgerCheckpointsRepositoryPlugin,
   reconcileStalePrnProjectionsPlugin
 } from '#packaging-recycling-notes/plugin.js'
 import { serverPlugins } from '#plugins/server-plugins.js'
@@ -163,6 +164,7 @@ function getProductionPlugins(config) {
       plugin: packagingRecyclingNotesRepositoryPlugin,
       options: { excludeOrganisationNumbers: TEST_ORGANISATION_NUMBERS }
     },
+    prnLedgerCheckpointsRepositoryPlugin,
     reconcileStalePrnProjectionsPlugin
   ]
 
