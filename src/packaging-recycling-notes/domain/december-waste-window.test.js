@@ -33,61 +33,6 @@ const exporter = {
   wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER
 }
 
-/**
- * @param {Parameters<typeof decemberWasteDeclarationWindow>} args
- */
-const isOpen = (...args) =>
-  decemberWasteDeclarationWindow(...args).status === 'open'
-
-describe('the December waste declaration window opens and closes', () => {
-  it.each([
-    ['1 December 00:00 UK', '2026-12-01T00:00:00.000Z', true],
-    ['15 December', '2026-12-15T12:00:00.000Z', true],
-    ['1 January', '2027-01-01T00:00:00.000Z', true],
-    ['31 January 23:59 UK', '2027-01-31T23:59:00.000Z', true],
-    [
-      '30 November 23:59 UK, one minute before the window opens',
-      '2026-11-30T23:59:00.000Z',
-      false
-    ],
-    [
-      '1 February 00:00 UK, one minute after the deadline',
-      '2027-02-01T00:00:00.000Z',
-      false
-    ],
-    ['mid-year', '2026-06-15T12:00:00.000Z', false]
-  ])('%s -> %s', (_label, isoNow, expected) => {
-    expect(
-      isOpen(toYear(2026), new Date(isoNow), DEFAULT_DECEMBER_WASTE_WINDOW)
-    ).toBe(expected)
-  })
-
-  it('resolves a widened windowStart correctly across the BST transition', () => {
-    const widened = { windowStart: '06-01' }
-
-    // 2026-05-31T23:00:00Z is 2026-06-01T00:00 UK (BST, UTC+1) - inside.
-    expect(
-      isOpen(toYear(2026), new Date('2026-05-31T23:00:00.000Z'), widened)
-    ).toBe(true)
-
-    // 2026-05-31T22:59:00Z is 2026-05-31T23:59 UK - outside, one minute short.
-    expect(
-      isOpen(toYear(2026), new Date('2026-05-31T22:59:00.000Z'), widened)
-    ).toBe(false)
-  })
-
-  it('still closes at 31 January the year after, even when windowStart is widened', () => {
-    const widened = { windowStart: '06-01' }
-
-    expect(
-      isOpen(toYear(2026), new Date('2027-01-31T23:59:00.000Z'), widened)
-    ).toBe(true)
-    expect(
-      isOpen(toYear(2026), new Date('2027-02-01T00:00:00.000Z'), widened)
-    ).toBe(false)
-  })
-})
-
 describe('assertDecemberWasteDeclarable', () => {
   const inWindow = new Date('2026-12-15T12:00:00.000Z')
   const outsideWindow = new Date('2026-06-15T12:00:00.000Z')
@@ -191,6 +136,11 @@ describe('assertDecemberWasteDeclarable once the deadline has passed', () => {
 describe('decemberWasteDeclarationWindow', () => {
   it.each([
     {
+      description: 'closed, not started, in mid-year',
+      requestedAt: '2026-06-15T12:00:00.000Z',
+      window: { status: 'closed', reason: 'notStarted' }
+    },
+    {
       description: 'closed, not started, the minute before the window starts',
       requestedAt: '2026-11-30T23:59:00.000Z',
       window: { status: 'closed', reason: 'notStarted' }
@@ -198,6 +148,16 @@ describe('decemberWasteDeclarationWindow', () => {
     {
       description: 'open from the window start',
       requestedAt: '2026-12-01T00:00:00.000Z',
+      window: { status: 'open' }
+    },
+    {
+      description: 'open in mid-December',
+      requestedAt: '2026-12-15T12:00:00.000Z',
+      window: { status: 'open' }
+    },
+    {
+      description: 'open on 1 January',
+      requestedAt: '2027-01-01T00:00:00.000Z',
       window: { status: 'open' }
     },
     {
@@ -220,6 +180,40 @@ describe('decemberWasteDeclarationWindow', () => {
     ).toEqual({
       ...window,
       period: { from: '2026-12-01', to: '2027-01-31' }
+    })
+  })
+
+  it.each([
+    {
+      description:
+        'closed, not started, the minute before a summer-time start in UK time',
+      requestedAt: '2026-05-31T22:59:00.000Z',
+      window: { status: 'closed', reason: 'notStarted' }
+    },
+    {
+      description: 'open from a summer-time start at midnight UK time',
+      requestedAt: '2026-05-31T23:00:00.000Z',
+      window: { status: 'open' }
+    },
+    {
+      description: 'open on 31 January when the start is widened',
+      requestedAt: '2027-01-31T23:59:00.000Z',
+      window: { status: 'open' }
+    },
+    {
+      description:
+        'closed, deadline passed, from 1 February when the start is widened',
+      requestedAt: '2027-02-01T00:00:00.000Z',
+      window: { status: 'closed', reason: 'deadlinePassed' }
+    }
+  ])('should be $description', ({ requestedAt, window }) => {
+    expect(
+      decemberWasteDeclarationWindow(toYear(2026), new Date(requestedAt), {
+        windowStart: '06-01'
+      })
+    ).toEqual({
+      ...window,
+      period: { from: '2026-06-01', to: '2027-01-31' }
     })
   })
 

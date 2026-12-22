@@ -96,7 +96,7 @@ export const buildAccreditedOrganisation = (overrides = {}) =>
     ...overrides
   })
 
-/** What `buildAccreditedOrganisation` serves for its reprocessor while 2026 is open. */
+/** What `buildAccreditedOrganisation` serves for its reprocessor. */
 export const reprocessorResponse = {
   status: approvedStatusFrom('2026-02-01'),
   standingByDate,
@@ -120,7 +120,7 @@ export const reprocessorResponse = {
   }
 }
 
-/** What `buildAccreditedOrganisation` serves for its exporter while 2026 is open. */
+/** What `buildAccreditedOrganisation` serves for its exporter. */
 export const exporterResponse = {
   status: approvedStatusFrom('2026-02-01'),
   standingByDate,

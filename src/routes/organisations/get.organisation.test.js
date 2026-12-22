@@ -2,12 +2,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { toYear } from '#common/helpers/dates/year.js'
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
-import {
-  accreditationsByYear,
-  buildReadAccreditation,
-  buildReadOrganisation,
-  buildReadReprocessorRegistration
-} from '#organisation-read-model/test-support.js'
+import { buildReadOrganisation } from '#organisation-read-model/test-support.js'
 import { config } from '#root/config.js'
 import { asOperator, asUnscopedAdminUser } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
@@ -38,7 +33,6 @@ describe('GET /organisations/{organisationNumber}', () => {
     `/organisations/${organisation.organisationNumber}`
 
   it('serves the organisation without the fields that are not served', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01') })
     const organisation = buildAccreditedOrganisation({
       companiesHouseNumber: 'AC012345',
       registeredAddress: {
@@ -176,22 +170,6 @@ describe('GET /organisations/{organisationNumber}', () => {
     })
 
     testRegulatorCanRead({ server, makeRequest: request })
-  })
-
-  it('serves no PRN issuing state on an accreditation, the PRN issuing window serving it', async () => {
-    const organisation = buildReadOrganisation({
-      registrations: {
-        [REPROCESSOR_NUMBER]: buildReadReprocessorRegistration({
-          accreditations: accreditationsByYear(buildReadAccreditation())
-        })
-      }
-    })
-    await serve(organisation)
-
-    const response = await get(urlOf(organisation))
-
-    const registration = body(response).registrations[REPROCESSOR_NUMBER]
-    expect(registration.accreditations[2026]).not.toHaveProperty('prns')
   })
 
   describe('with a year', () => {
