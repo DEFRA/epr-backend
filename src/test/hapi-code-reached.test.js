@@ -55,13 +55,28 @@ describe('the Hapi code a module index reaches', { timeout: 30_000 }, () => {
     ],
     [
       'an adapter that takes the database',
-      `export * from '#waste-records/repository/one-state-per-row-index.js'`,
-      `${INDEX} > src/waste-records/repository/one-state-per-row-index.js: an adapter, by its parameter db`
+      `export const read = (db) => db.collection('probe').findOne()`,
+      `${INDEX}: an adapter, by its parameter db`
     ],
     [
       'an adapter that takes the database among its options',
       `export const read = async ({ db }) => db.collection('probe').findOne()`,
       `${INDEX}: an adapter, by its parameter db`
+    ],
+    [
+      'an adapter that takes a collection',
+      `export * from '#common/helpers/drop-index-if-present.js'`,
+      `${INDEX} > src/common/helpers/drop-index-if-present.js: an adapter, by its parameter collection`
+    ],
+    [
+      'an adapter that takes the database deeper in its options',
+      `export const read = ({ deps: { db } }) => db.collection('probe')`,
+      `${INDEX}: an adapter, by its parameter db`
+    ],
+    [
+      "an adapter that loads part of its store's client",
+      `import { Collection } from 'mongodb/lib/collection.js'`,
+      `${INDEX}: an adapter, by loading mongodb/lib/collection.js`
     ],
     [
       'an adapter that calls an API',
@@ -86,6 +101,11 @@ describe('the Hapi code a module index reaches', { timeout: 30_000 }, () => {
     [
       'a function that takes the request toolkit',
       `export const answer = (_request, h) => h.response()`,
+      `${INDEX}: a function that takes the request toolkit, by its parameter h`
+    ],
+    [
+      'a function that takes the request toolkit among the rest of its parameters',
+      `export const answer = (...[_request, h]) => h.response()`,
       `${INDEX}: a function that takes the request toolkit, by its parameter h`
     ],
     [

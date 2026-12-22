@@ -63,7 +63,7 @@ An `index.js` may also load the schemas, port types and stored-record types that
 CI enforces this. `src/test/hapi-code-reached.test.js` follows the imports of every module's `index.js` and names the chain of files that leads to each breach. It goes by names and shapes, so review catches what these miss:
 
 - **A route or a plugin** is known by its file's name and directory, or by the shape of its object.
-- **An adapter** is known by its file's name, by a client package it loads, such as `mongodb`, by a call to `fetch`, or by a parameter named `db`, `database`, `mongoDb` or `mongoClient`.
+- **An adapter** is known by its file's name, by a client package it loads, such as `mongodb`, by a call to `fetch`, or by a parameter named `db`, `database`, `mongoDb`, `mongoClient` or `collection`.
 - **A function that takes the request toolkit** is known by a parameter named `h` or `_h`, and one that takes the server by a parameter named `server`. Give those parameters no other name.
 
 ## The index and the port

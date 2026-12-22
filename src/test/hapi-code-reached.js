@@ -41,7 +41,7 @@ const REFUSED_PACKAGES = [
   {
     kind: ADAPTER,
     pattern:
-      /^(mongodb|mongo-locks|sqs-consumer|notifications-node-client)$|^@aws-sdk\//
+      /^(mongodb|mongo-locks|sqs-consumer|notifications-node-client)(\/|$)|^@aws-sdk\//
   }
 ]
 
@@ -49,7 +49,10 @@ const REFUSED_PACKAGES = [
 const REFUSED_PARAMETERS = [
   { kind: 'a function that takes the request toolkit', pattern: /^_?h$/ },
   { kind: 'a function that takes the Hapi server', pattern: /^_?server$/ },
-  { kind: ADAPTER, pattern: /^_?(db|database|mongoDb|mongoClient)$/ }
+  {
+    kind: ADAPTER,
+    pattern: /^_?(db|database|mongoDb|mongoClient|collection)$/
+  }
 ]
 
 const linter = new Linter()
@@ -65,8 +68,8 @@ const kindOf = (refusals, name) =>
 const keyOf = ({ key }) => (key.type === 'Identifier' ? key.name : '')
 
 /**
- * The names a function's parameter goes by, one for each property where it is
- * destructured.
+ * The names a function's parameter goes by, with those of everything it is
+ * destructured into.
  *
  * @param {Parameter} parameter
  * @returns {string[]}
@@ -77,8 +80,18 @@ const namesOf = (parameter) => {
   }
   if (parameter.type === 'ObjectPattern') {
     return parameter.properties.flatMap((property) =>
-      property.type === 'Property' ? [keyOf(property)] : []
+      property.type === 'Property'
+        ? [...new Set([keyOf(property), ...namesOf(property.value)])]
+        : namesOf(property)
     )
+  }
+  if (parameter.type === 'ArrayPattern') {
+    return parameter.elements.flatMap((element) =>
+      element ? namesOf(element) : []
+    )
+  }
+  if (parameter.type === 'RestElement') {
+    return namesOf(parameter.argument)
   }
   return parameter.type === 'Identifier' ? [parameter.name] : []
 }

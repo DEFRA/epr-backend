@@ -23,6 +23,7 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs from.
 
+- **`index.js` loads config.** The transition table imports the waste balances index, which loads the config module. So importing `index.js` validates config. The rule: `index.js` "holds the module's types, including the type of each port it provides, its constants and its pure rules."
 - **The issued tonnage read** is a function in `index.js` that the reports module calls with the PRN repository, not a port. The rules: `index.js` "holds the module's types, including the type of each port it provides, its constants and its pure rules", and "A module uses another module's capability only through its port".
 - **The PRN events plugin** is not made with `portAdapter`, and reads the reports and system logs repositories off each request. The rules: "Each adapter of a port is its own plugin, made with `portAdapter`", and "When the server starts, the adapter is built from its options and those dependencies alone."
 - **The PRN events plugin builds the reports module's cancellation handler itself,** and the PRN routes and status changes build their own waste balance service from the ledger repository rather than reading the `wasteBalanceService` port. The rule: "A module uses another module's capability only through its port".

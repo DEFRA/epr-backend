@@ -507,8 +507,7 @@ const decemberEligibilitySchema = Joi.object({
   mode: Joi.string()
     .valid(...Object.values(DECEMBER_WASTE_CONTROL_MODE))
     .label('DecemberWasteControlMode')
-    .required(),
-  windowOpen: Joi.boolean().required()
+    .required()
 }).label('DecemberEligibility')
 
 /**
@@ -531,7 +530,7 @@ export const prnRoutesByNaturalKey = ({ decemberWaste }) => [
   ),
   atPrnKeys(
     declaringResponse(
-      packagingRecyclingNotesDecemberEligibility({ decemberWaste }),
+      packagingRecyclingNotesDecemberEligibility,
       decemberEligibilitySchema
     ),
     `${prnsPath}/december-prn-eligibility`,

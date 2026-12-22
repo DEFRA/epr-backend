@@ -7,12 +7,6 @@ describe('#convictValidateDecemberWasteWindowBound', () => {
     ).not.toThrow()
   })
 
-  it('accepts a day at midnight, as overrides gave it before the time was dropped', () => {
-    expect(() =>
-      convictValidateDecemberWasteWindowBound.validate('12-01T00:00')
-    ).not.toThrow()
-  })
-
   describe('29 February (depends on the current year being a leap year)', () => {
     afterEach(() => {
       vi.useRealTimers()
@@ -37,6 +31,7 @@ describe('#convictValidateDecemberWasteWindowBound', () => {
     '12-1',
     '1201',
     '12-01T',
+    '12-01T00:00',
     '12-01T09:30',
     '12-01T23:59',
     '12-01 00:00',

@@ -10,7 +10,7 @@ Code outside the module imports from three entry points, and each lists its expo
 
 Lint refuses any other import into the module, but it cannot see a JSDoc `@import`.
 
-[`src/modules.md`](../modules.md) describes the shape every module takes. This module's plugin has not moved to it yet.
+[`src/modules.md`](../modules.md) describes the shape every module takes. This module's plugin has not moved to it yet, and its `index.js` loads config, through `parse-test-organisations.js` and the reports and waste balances indexes. So importing `index.js` validates config.
 
 ## Shape
 

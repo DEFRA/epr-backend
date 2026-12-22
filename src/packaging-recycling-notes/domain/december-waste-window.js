@@ -17,8 +17,7 @@ import {
 
 /**
  * The day the December Waste declaration window opens each year, as `MM-DD`,
- * from midnight UK time. `MM-DDT00:00` is read as the same day until every
- * environment's override drops the time.
+ * from midnight UK time.
  *
  * @typedef {{ windowStart: string }} DecemberWasteWindow
  */
@@ -120,19 +119,6 @@ export const decemberWasteDeclarationWindow = (
   }
   return { status: DECEMBER_WASTE_DECLARATION_WINDOW_STATUS.OPEN, period }
 }
-
-/**
- * Whether `now` falls within the December Waste declaration window for an
- * accreditation of `relevantYear`.
- *
- * @param {Year} relevantYear
- * @param {Date} now
- * @param {DecemberWasteWindow} decemberWaste
- * @returns {boolean}
- */
-export const isWithinDecemberWasteWindow = (relevantYear, now, decemberWaste) =>
-  decemberWasteDeclarationWindow(relevantYear, now, decemberWaste).status ===
-  DECEMBER_WASTE_DECLARATION_WINDOW_STATUS.OPEN
 
 const DECEMBER_WASTE_DECLARATIONS_CLOSED = 'december-waste-declarations-closed'
 
