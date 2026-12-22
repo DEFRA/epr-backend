@@ -147,8 +147,9 @@ const orsIdText = (orsId) => String(orsId).padStart(3, '0')
 /**
  * Has the stand-in registration service hold sites by ORS ID and change them
  * by the registration service's own rules: a new ORS ID is one above the
- * highest held once the ones the request changes are left out, and an ORS ID
- * that a site outside the request holds is refused.
+ * highest held once the ones the request changes are left out. A change from an
+ * ORS ID no site holds is refused, and so is one to an ORS ID that a site
+ * outside the request holds.
  *
  * @param {SetupServer} mswServer
  * @param {Record<string, string>} siteNames - each site's name, by ORS ID
@@ -170,6 +171,17 @@ export const serveRegistrationHolding = (mswServer, siteNames) => {
       const { pairs: asked } = /** @type {{ pairs: OrsIdPair[] }} */ (
         await request.clone().json()
       )
+      const stale = asked.flatMap(({ from }) => (held.has(from) ? [] : [from]))
+      if (stale.length > 0) {
+        return problemResponse(409, {
+          title: 'The ORS IDs cannot be changed',
+          errors: stale.map((orsId) => ({
+            code: 'stale_ors_id',
+            detail: `No ORS holds '${orsId}'.`,
+            orsIds: [orsId]
+          }))
+        })
+      }
       const changing = new Set(asked.map(({ from }) => from))
       const kept = new Map([...held].filter(([orsId]) => !changing.has(orsId)))
       const taken = asked.flatMap(({ to }) => (to && kept.has(to) ? [to] : []))
@@ -200,7 +212,7 @@ export const serveRegistrationHolding = (mswServer, siteNames) => {
           ...kept,
           ...made.map(
             ({ from, to }) =>
-              /** @type {const} */ ([to, held.get(from) ?? 'No site'])
+              /** @type {[string, string]} */ ([to, held.get(from)])
           )
         ])
       }

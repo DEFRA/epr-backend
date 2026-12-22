@@ -94,22 +94,61 @@ const pendingSendingOf = (records, asked) => {
 }
 
 /**
- * Records, on each site the moves are recorded on, the application of its
- * moves.
+ * The pending request that sent exactly these moves, to send again, or a new
+ * request with its new ORS IDs picked.
+ *
+ * @param {CorrectionHapiRequest} request
+ * @param {RegAccredApiConfig} regAccredApi
+ * @param {{ registration: RegistrationKey, asked: OrsIdMove[], appliedBy: ApplicationSent['appliedBy'] }} correction
+ * @returns {Promise<Sending>}
+ */
+const sendingOf = async (
+  { overseasSiteMatchDecisionsRepository, organisationReadRepository, logger },
+  regAccredApi,
+  { registration, asked, appliedBy }
+) => {
+  const records = await recordsOfRegistration(
+    overseasSiteMatchDecisionsRepository,
+    registration
+  )
+  const pending = pendingSendingOf(records, asked)
+  if (pending) {
+    return { ...pending, isResend: true }
+  }
+  return {
+    requestId: randomUUID(),
+    moves: await withNewOrsIdsPicked(
+      asked,
+      { registration, records, appliedBy },
+      { organisations: organisationReadRepository, regAccredApi, logger }
+    ),
+    appliedBy,
+    appliedAt: new Date(),
+    isResend: false
+  }
+}
+
+/**
+ * Records, on each site the moves are recorded on, what became of its moves.
  *
  * @param {OverseasSiteMatchDecisionsRepository} repository
  * @param {RegistrationKey} registration
- * @param {OrsIdMove[]} moves
- * @param {(siteMoves: OrsIdMove[]) => Application} applicationOf
+ * @param {ApplicationSent} sent
+ * @param {(siteSent: ApplicationSent) => Application} outcomeOf
  */
-const recordOnEachSite = (repository, registration, moves, applicationOf) =>
+const recordOnEachSite = (
+  repository,
+  registration,
+  { requestId, moves, appliedBy, appliedAt },
+  outcomeOf
+) =>
   Promise.all(
     [...Map.groupBy(moves, siteOrsIdOf)]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([orsId, siteMoves]) =>
         repository.recordApplication(
           { ...registration, orsId },
-          applicationOf(siteMoves)
+          outcomeOf({ requestId, moves: siteMoves, appliedBy, appliedAt })
         )
       )
   )
@@ -124,52 +163,25 @@ const applyCorrection =
    * @param {HapiResponseToolkit} h
    */
   async (request, h) => {
-    const {
-      overseasSiteMatchDecisionsRepository,
-      organisationReadRepository,
-      payload,
-      auth,
-      logger
-    } = request
+    const { overseasSiteMatchDecisionsRepository, payload, auth, logger } =
+      request
     const { data } = payload
     assertIsCorrection(data, CORRECTION_TYPE)
     const registration = registrationKeyOf(data.attributes)
     const appliedBy = decisionMakerOf(auth.credentials)
     assertRegistrationServiceConfigured(regAccredApi)
-    const asked = movesOf(data.attributes.changes)
-
-    const records = await recordsOfRegistration(
-      overseasSiteMatchDecisionsRepository,
-      registration
-    )
-    const pending = pendingSendingOf(records, asked)
-    /** @type {Sending} */
-    const sending = pending
-      ? { ...pending, isResend: true }
-      : {
-          requestId: randomUUID(),
-          moves: await withNewOrsIdsPicked(
-            asked,
-            { registration, records, appliedBy },
-            { organisations: organisationReadRepository, regAccredApi, logger }
-          ),
-          appliedBy,
-          appliedAt: new Date(),
-          isResend: false
-        }
+    const sending = await sendingOf(request, regAccredApi, {
+      registration,
+      asked: movesOf(data.attributes.changes),
+      appliedBy
+    })
     /** @param {(sent: ApplicationSent) => Application} outcomeOf */
     const record = (outcomeOf) =>
       recordOnEachSite(
         overseasSiteMatchDecisionsRepository,
         registration,
-        sending.moves,
-        (siteMoves) =>
-          outcomeOf({
-            requestId: sending.requestId,
-            moves: siteMoves,
-            appliedBy: sending.appliedBy,
-            appliedAt: sending.appliedAt
-          })
+        sending,
+        outcomeOf
       )
 
     await record((application) => ({ ...application, status: 'pending' }))

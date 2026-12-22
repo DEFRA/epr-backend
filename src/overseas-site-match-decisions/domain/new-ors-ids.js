@@ -1,5 +1,7 @@
 const HIGHEST_ORS_ID = 999
 
+const ORS_ID_LENGTH = 3
+
 const ORS_ID = /^\d{3}$/
 
 /**
@@ -21,6 +23,6 @@ export const newOrsIds = (count, { offered, used }) => {
   return first + count - 1 > HIGHEST_ORS_ID
     ? null
     : Array.from({ length: count }, (_, index) =>
-        String(first + index).padStart(3, '0')
+        String(first + index).padStart(ORS_ID_LENGTH, '0')
       )
 }

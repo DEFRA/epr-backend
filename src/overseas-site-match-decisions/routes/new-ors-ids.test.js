@@ -294,7 +294,11 @@ describe('the new ORS ID of a site that gives up a 2026 one', () => {
   })
 
   it('leaves nothing recorded when the registration service refuses to say which it would give', async () => {
-    serveRegistrationHolding(mswServer, { '004': 'Old Works', '005': 'A site' })
+    serveRegistrationHolding(mswServer, {
+      '004': 'Old Works',
+      '005': 'New Mill',
+      '006': 'Harbour Plastics'
+    })
     const { server, repository } = await createServerWithRecords()
 
     const response = await apply(server, [
