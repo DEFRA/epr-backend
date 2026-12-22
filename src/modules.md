@@ -53,7 +53,9 @@ Lint enforces this only for a module that `eslint.config.js` fences, and only fo
 
 ## What an index may load
 
-An `index.js` loads no route, adapter or Hapi code, of its own module or any other, however many files down its imports lead. Hapi code is the server, plugins, routes and any function that takes Hapi's request toolkit, `h`. These are not Hapi code, so an `index.js` may load them:
+An `index.js` loads no route, adapter or Hapi code, of its own module or any other, however many files down its imports lead. Any code may import an `index.js`, and whatever the index loads, that code loads too, even a domain rule that wants one constant. An index that reached an in-memory adapter would stop the production image starting while the tests still passed, because `.dockerignore` leaves `inmemory.js` files out of the image.
+
+Hapi code is the server, plugins, routes and any function that takes Hapi's request toolkit, `h`. These are not Hapi code, so an `index.js` may load them:
 
 - **`@hapi/boom`,**
 - **the shared logger,** and the `@defra/hapi-tracing` it brings with it.
