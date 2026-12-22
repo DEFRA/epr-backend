@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { toYear } from '#common/helpers/dates/year.js'
+import {
+  toAccreditationNumber,
+  toOrganisationNumber,
+  toRegistrationNumber
+} from '#domain/organisations/numbers.js'
+
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
 import { runReconcileStalePrnProjections } from './run-reconcile-stale-prn-projections.js'
 import { seedLedgerCheckpoints } from './seed-ledger-checkpoints.js'
@@ -140,10 +147,10 @@ describe('runReconcileStalePrnProjections', () => {
       unreadableLedgers: [
         {
           ledgerId: {
-            organisationNumber: 500001,
-            registrationNumber: 'REG-1',
-            accreditationNumber: 'ACC-1',
-            year: 2026
+            organisationNumber: toOrganisationNumber('500001'),
+            registrationNumber: toRegistrationNumber('REG-1'),
+            accreditationNumber: toAccreditationNumber('ACC-1'),
+            year: toYear(2026)
           },
           error: 'Error: connection reset'
         }
