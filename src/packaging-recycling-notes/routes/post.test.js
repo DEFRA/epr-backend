@@ -21,7 +21,6 @@ import { partialMock } from '#test/type-helpers.js'
 import { asOperator } from '#test/inject-auth.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/domain/model.js'
-import { DECEMBER_WASTE_NOT_DECLARABLE_CODE } from '#packaging-recycling-notes/domain/december-waste-window.js'
 import {
   MATERIAL,
   WASTE_PROCESSING_TYPE,
@@ -598,14 +597,36 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       expect(response.statusCode).toBe(StatusCodes.CREATED)
     })
 
-    it('should return 409 and create no PRN once the year has closed', async () => {
+    it('should return 409 relevant-year-closed and create no PRN once the year has closed', async () => {
       vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
 
       const response = await createPrn()
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-      expect(JSON.parse(response.payload).code).toBe('RELEVANT_YEAR_CLOSED')
+      expect(JSON.parse(response.payload).errors).toEqual([
+        {
+          status: '409',
+          code: 'relevant-year-closed',
+          title: 'PRN issuing for this year has closed',
+          meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+        }
+      ])
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
+    })
+
+    it('should log the refusal with code relevant-year-closed', async () => {
+      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+
+      await createPrn()
+
+      expect(server.loggerMocks.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'relevant-year-closed' }),
+          event: expect.objectContaining({
+            reason: `accreditationNumber=${ACCREDITATION_NUMBER} rejected=relevant-year-closed`
+          })
+        })
+      )
     })
   })
 
@@ -697,7 +718,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       decemberAvailableAmount: 300
     }
 
-    it('returns 409 and creates no draft when the window is closed, even for an output reprocessor', async () => {
+    it('returns 409 december-waste-declarations-closed and creates no draft when the window is closed, even for an output reprocessor', async () => {
       vi.setSystemTime(new Date('2026-06-15T12:00:00.000Z'))
 
       const response = await createPrn({
@@ -706,9 +727,17 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       })
 
       expect(response.statusCode).toBe(StatusCodes.CONFLICT)
-      expect(JSON.parse(response.payload).code).toBe(
-        DECEMBER_WASTE_NOT_DECLARABLE_CODE
-      )
+      expect(JSON.parse(response.payload).errors).toEqual([
+        {
+          status: '409',
+          code: 'december-waste-declarations-closed',
+          title: 'December waste can only be declared within its window',
+          meta: {
+            reason: 'notStarted',
+            period: { from: '2026-12-01', to: '2027-01-31' }
+          }
+        }
+      ])
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
     })
 

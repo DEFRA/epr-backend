@@ -275,6 +275,45 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/reject`, () => {
     )
   })
 
+  it('rejects a 2026 PRN after the year has closed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+    const testOrgId = new ObjectId().toString()
+    const testRegId = new ObjectId().toString()
+    const testAccId = new ObjectId().toString()
+    const issuedPrn = {
+      ...buildIssuedPrn(),
+      organisation: {
+        id: testOrgId,
+        organisationNumber: TEST_ORGANISATION_NUMBER,
+        name: 'Test Organisation'
+      },
+      registrationId: testRegId,
+      accreditation: { ...buildIssuedPrn().accreditation, id: testAccId }
+    }
+    await startServer(issuedPrn, {
+      ledgerIds: {
+        registrationId: testRegId,
+        accreditationId: testAccId,
+        organisationId: testOrgId
+      }
+    })
+
+    const response = await server.inject({
+      method: 'POST',
+      url: rejectUrl,
+      headers: {
+        authorization: `Bearer ${generateExternalApiToken(externalApiClientId)}`
+      }
+    })
+    vi.useRealTimers()
+
+    expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+    await server.laggingStores.settled()
+    const stored = await packagingRecyclingNotesRepository.findById(prnId)
+    expect(stored?.status.currentStatus).toBe(PRN_STATUS.AWAITING_CANCELLATION)
+  })
+
   it('marks the active report for the PRN issuance period stale when the PRN was issued', async () => {
     const staleTestOrgId = new ObjectId().toString()
     const staleTestRegId = new ObjectId().toString()

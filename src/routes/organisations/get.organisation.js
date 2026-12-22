@@ -3,7 +3,7 @@ import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { openYearSchema } from '#common/validation/year-schema.js'
-import { isRelevantYearOpen } from '#packaging-recycling-notes/index.js'
+import { isIssuingWindowOpen } from '#packaging-recycling-notes/index.js'
 import { organisationParams, organisationPath } from './natural-keys.js'
 import { organisationViewSchema } from './response.schema.js'
 
@@ -36,7 +36,7 @@ const withPrnYearState = (accreditations, now) =>
       key,
       {
         ...accreditation,
-        prns: { open: isRelevantYearOpen(accreditation.year, now) }
+        prns: { open: isIssuingWindowOpen(accreditation.year, now) }
       }
     ])
   )

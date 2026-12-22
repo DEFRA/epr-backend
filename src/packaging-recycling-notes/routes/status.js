@@ -4,6 +4,7 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { respondWithJsonApiFailures } from '#common/helpers/json-api.js'
 import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
@@ -15,7 +16,7 @@ import {
   AccreditationStatusError,
   UnauthorisedTransitionError
 } from '#packaging-recycling-notes/domain/model.js'
-import { closedYearConflictFor } from '#packaging-recycling-notes/domain/closed-year.js'
+import { issuingWindowClosedFailureFor } from '#packaging-recycling-notes/domain/issuing-window.js'
 import { updatePrnStatus } from '#packaging-recycling-notes/application/update-status.js'
 import { auditPrnStatusTransition } from '#packaging-recycling-notes/application/audit.js'
 import { writeConflictRefusal } from './write-conflict-refusal.js'
@@ -85,9 +86,12 @@ const mapUpdateStatusError = (error, id, logger) => {
     return Boom.forbidden(error.message)
   }
 
-  const closedYear = closedYearConflictFor(error, `prnId=${id}`)
-  if (closedYear) {
-    return closedYear
+  const issuingWindowClosed = issuingWindowClosedFailureFor(
+    error,
+    `prnId=${id}`
+  )
+  if (issuingWindowClosed) {
+    return issuingWindowClosed
   }
 
   if (
@@ -196,6 +200,7 @@ export const packagingRecyclingNotesUpdateStatus = {
   method: 'POST',
   options: {
     auth: getAuthConfig([SCOPES.organisationWrite]),
+    ext: { onPreResponse: { method: respondWithJsonApiFailures } },
     tags: ['api'],
     validate: {
       payload: updateStatusPayloadSchema

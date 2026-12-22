@@ -75,9 +75,9 @@ describe('serverPlugins', () => {
 
   it('gives the PRN routes the December Waste window from the config', () => {
     expect(
-      prnRoutesEntry({ decemberWaste: { windowStart: '11-15T09:30' } })?.options
+      prnRoutesEntry({ decemberWaste: { windowStart: '11-15' } })?.options
         .decemberWaste
-    ).toEqual({ windowStart: '11-15T09:30' })
+    ).toEqual({ windowStart: '11-15' })
   })
 
   it("leaves the modules' route plugins out when asked for none", () => {

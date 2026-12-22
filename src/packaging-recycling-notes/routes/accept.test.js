@@ -200,6 +200,26 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
     )
   })
 
+  it('accepts a 2026 PRN after the year has closed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+    await startServer(buildPrn())
+
+    const response = await server.inject({
+      method: 'POST',
+      url: acceptUrl,
+      headers: {
+        authorization: `Bearer ${generateExternalApiToken(externalApiClientId)}`
+      }
+    })
+    vi.useRealTimers()
+
+    expect(response.statusCode).toBe(StatusCodes.NO_CONTENT)
+    await server.laggingStores.settled()
+    const stored = await packagingRecyclingNotesRepository.findById(prnId)
+    expect(stored?.status.currentStatus).toBe(PRN_STATUS.ACCEPTED)
+  })
+
   it('does not change the obligation year when none is supplied', async () => {
     await startServer(buildPrn())
 

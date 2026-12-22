@@ -1,6 +1,6 @@
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { getProcessCode } from '#packaging-recycling-notes/domain/get-process-code.js'
-import { isRegulatorCancellable } from '#packaging-recycling-notes/domain/closed-year.js'
+import { isRegulatorCancellable } from '#packaging-recycling-notes/domain/issuing-window.js'
 import { issuedPrnNumber } from '#packaging-recycling-notes/domain/model.js'
 
 /**
