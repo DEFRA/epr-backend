@@ -1,5 +1,6 @@
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
+import { ledgerKey } from '#waste-balances/index.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
@@ -313,17 +314,18 @@ const sweepLedger = async (checkpoint, deps) => {
 const countOf = (findings, predicate) => findings.filter(predicate).length
 
 /**
- * The sweep's tally, drift reports and failures, from what it found for each
- * PRN.
+ * The sweep's tally, PRNs not found, drift reports and failures, from what it
+ * found for each PRN.
  *
  * @param {PrnFinding[]} findings
  */
 const summarise = (findings) => {
   const reconciled = findings.filter(isReconciled)
   const repaired = reconciled.filter(({ outcome }) => outcome === 'repaired')
+  const notFound = reconciled.filter(({ outcome }) => outcome === 'notFound')
   const failed = findings.filter(isFailed)
   return {
-    notFound: countOf(reconciled, ({ outcome }) => outcome === 'notFound'),
+    notFound: notFound.length,
     drifting: countOf(reconciled, ({ report }) => report !== undefined),
     repaired: repaired.length,
     folded: countOf(repaired, ({ repairKind }) => repairKind === 'fold'),
@@ -333,9 +335,26 @@ const summarise = (findings) => {
       ({ outcome }) => outcome === 'stillDrifting'
     ),
     failed: failed.length,
+    notFoundPrnIds: notFound.map(({ prnId }) => prnId),
     reports: reconciled.flatMap(({ report }) => (report ? [report] : [])),
     failures: failed.map(({ prnId, error }) => ({ prnId, error }))
   }
+}
+
+/**
+ * The checkpoints of the ledgers in `justListed` that `listed` lacks, because
+ * the secondary it was read from has not caught up with their listing. Each is
+ * swept from 0, which at worst checks its PRNs again.
+ *
+ * @param {LedgerCheckpoint[]} listed
+ * @param {WasteBalanceLedgerId[]} justListed
+ * @returns {LedgerCheckpoint[]}
+ */
+const checkpointsNotYetShown = (listed, justListed) => {
+  const shown = new Set(listed.map(({ ledgerId }) => ledgerKey(ledgerId)))
+  return justListed
+    .filter((ledgerId) => !shown.has(ledgerKey(ledgerId)))
+    .map((ledgerId) => ({ ledgerId, checkedUpTo: 0 }))
 }
 
 /**
@@ -356,9 +375,12 @@ const summarise = (findings) => {
  * no other ledger being checked.
  *
  * @param {Deps} deps
+ * @param {WasteBalanceLedgerId[]} [justListed] - the ledgers the seed has just
+ *   listed, which a lagging secondary may not show yet
  */
-export const reconcileStalePrnProjections = async (deps) => {
-  const checkpoints = await deps.checkpointsRepository.findAll()
+export const reconcileStalePrnProjections = async (deps, justListed = []) => {
+  const listed = await deps.checkpointsRepository.findAll()
+  const checkpoints = [...listed, ...checkpointsNotYetShown(listed, justListed)]
   const swept = await Array.fromAsync(checkpoints, (checkpoint) =>
     sweepLedger(checkpoint, deps)
   )

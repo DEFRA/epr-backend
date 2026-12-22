@@ -231,7 +231,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     createSpy = vi.spyOn(packagingRecyclingNotesRepository, 'create')
     vi.setSystemTime(new Date('2026-10-01T12:00:00.000Z'))
     ledgerRepository = seedStream(laggingStores)
-    checkpointsRepository = createInMemoryPrnLedgerCheckpointsRepository()()
+    checkpointsRepository =
+      createInMemoryPrnLedgerCheckpointsRepository(laggingStores)()
     await useAccreditation()
   })
 
@@ -523,6 +524,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   describe('the stale-PRN sweep', () => {
     it("lists the PRN's ledger for the sweep", async () => {
       await createPrn()
+      await laggingStores.settled()
 
       expect(await checkpointsRepository.findAll()).toEqual([
         { ledgerId: ledgerUnder(REPROCESSOR_NUMBER), checkedUpTo: 0 }

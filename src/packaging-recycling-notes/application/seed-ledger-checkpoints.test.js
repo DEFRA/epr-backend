@@ -89,7 +89,13 @@ describe('seedLedgerCheckpoints', () => {
       checkpointsRepository
     })
 
-    expect(seeded).toBe(2)
+    expect(seeded).toHaveLength(2)
+    expect(seeded).toEqual(
+      expect.arrayContaining([
+        { ...ids, year: PRN_YEAR },
+        { ...otherIds, year: PRN_YEAR }
+      ])
+    )
     const checkpoints = await checkpointsRepository.findAll()
     expect(checkpoints).toHaveLength(2)
     expect(checkpoints).toEqual(
@@ -117,7 +123,7 @@ describe('seedLedgerCheckpoints', () => {
       checkpointsRepository
     })
 
-    expect(seeded).toBe(1)
+    expect(seeded).toEqual([ledgerId])
     expect(await checkpointsRepository.findAll()).toEqual([
       { ledgerId, checkedUpTo: 5 }
     ])
@@ -159,7 +165,7 @@ describe('seedLedgerCheckpoints', () => {
         checkpointsRepository
       })
 
-      expect(seeded).toBe(0)
+      expect(seeded).toEqual([])
       expect(await checkpointsRepository.findAll()).toEqual([])
     }
   )

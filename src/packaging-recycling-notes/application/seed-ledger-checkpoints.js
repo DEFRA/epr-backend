@@ -2,6 +2,7 @@
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
  * @typedef {import('#packaging-recycling-notes/repository/ledger-checkpoints/port.js').PrnLedgerCheckpointsRepository} PrnLedgerCheckpointsRepository
  * @typedef {import('#packaging-recycling-notes/repository/port.js').AccreditationTonnage['numbers']} PrnLedgerNumbers
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerId} WasteBalanceLedgerId
  */
 
 /**
@@ -25,7 +26,7 @@ const namesALedger = (numbers) =>
  * checkpoint. It reads every PRN on every start, so it is temporary.
  *
  * @param {{ prnRepository: PackagingRecyclingNotesRepository, checkpointsRepository: PrnLedgerCheckpointsRepository }} deps
- * @returns {Promise<number>} the number of ledgers that hold a stored PRN
+ * @returns {Promise<WasteBalanceLedgerId[]>} every ledger that holds a stored PRN
  */
 export const seedLedgerCheckpoints = async ({
   prnRepository,
@@ -41,5 +42,5 @@ export const seedLedgerCheckpoints = async ({
     checkpointsRepository.registerLedger(ledgerId)
   )
 
-  return ledgerIds.length
+  return ledgerIds
 }

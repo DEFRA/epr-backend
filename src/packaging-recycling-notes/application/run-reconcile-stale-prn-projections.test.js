@@ -18,6 +18,13 @@ vi.mock('./seed-ledger-checkpoints.js', () => ({
   seedLedgerCheckpoints: vi.fn()
 }))
 
+const ledgerId = {
+  organisationNumber: toOrganisationNumber('500001'),
+  registrationNumber: toRegistrationNumber('REG-1'),
+  accreditationNumber: toAccreditationNumber('ACC-1'),
+  year: toYear(2026)
+}
+
 const cleanResult = {
   ledgers: 2,
   moved: 1,
@@ -30,6 +37,7 @@ const cleanResult = {
   stamped: 0,
   stillDrifting: 0,
   failed: 0,
+  notFoundPrnIds: [],
   reports: [],
   failures: [],
   unreadableLedgers: []
@@ -57,10 +65,10 @@ describe('runReconcileStalePrnProjections', () => {
     }
 
     vi.mocked(reconcileStalePrnProjections).mockResolvedValue(cleanResult)
-    vi.mocked(seedLedgerCheckpoints).mockResolvedValue(4)
+    vi.mocked(seedLedgerCheckpoints).mockResolvedValue([ledgerId])
   })
 
-  it('sweeps under the lock and reports the summary', async () => {
+  it('sweeps under the lock, passing on the ledgers just seeded, and reports the summary', async () => {
     await runReconcileStalePrnProjections(mockServer)
 
     expect(reconcileStalePrnProjections).toHaveBeenCalledWith(
@@ -68,7 +76,8 @@ describe('runReconcileStalePrnProjections', () => {
         prnRepository: mockServer.app.packagingRecyclingNotesRepository,
         checkpointsRepository: mockServer.app.prnLedgerCheckpointsRepository,
         service: mockServer.app.wasteBalanceService
-      })
+      }),
+      [ledgerId]
     )
     expect(mockServer.locker.lock).toHaveBeenCalledWith(
       'reconcile-stale-prn-projections'
@@ -95,11 +104,11 @@ describe('runReconcileStalePrnProjections', () => {
       vi.mocked(reconcileStalePrnProjections).mock.invocationCallOrder[0]
     )
     expect(mockServer.logger.info).toHaveBeenCalledWith({
-      message: 'Seeded stale PRN sweep ledgers: ledgers=4'
+      message: 'Seeded stale PRN sweep ledgers: ledgers=1'
     })
   })
 
-  it('logs each drift finding and failure', async () => {
+  it('logs each drift finding, PRN not found and failure', async () => {
     vi.mocked(reconcileStalePrnProjections).mockResolvedValue({
       ledgers: 2,
       moved: 1,
@@ -112,6 +121,7 @@ describe('runReconcileStalePrnProjections', () => {
       stamped: 0,
       stillDrifting: 0,
       failed: 1,
+      notFoundPrnIds: ['prn-3'],
       reports: [
         {
           prnId: 'prn-1',
@@ -133,6 +143,9 @@ describe('runReconcileStalePrnProjections', () => {
       message:
         'Stale PRN projection: prnId=prn-1 prnNumber=TT2600001 currentStatus=awaiting_acceptance lastAppliedEventNumber=2 unapplied=1 minUnappliedNumber=3 wouldBecomeStatus=awaiting_cancellation'
     })
+    expect(mockServer.logger.info).toHaveBeenCalledWith({
+      message: 'Stale PRN sweep could not find PRN: prnId=prn-3'
+    })
     expect(mockServer.logger.error).toHaveBeenCalledWith({
       message: 'Reconcile failed for PRN prn-2: Error: connection reset'
     })
@@ -148,12 +161,7 @@ describe('runReconcileStalePrnProjections', () => {
       unreadable: 1,
       unreadableLedgers: [
         {
-          ledgerId: {
-            organisationNumber: toOrganisationNumber('500001'),
-            registrationNumber: toRegistrationNumber('REG-1'),
-            accreditationNumber: toAccreditationNumber('ACC-1'),
-            year: toYear(2026)
-          },
+          ledgerId,
           error: 'Error: connection reset'
         }
       ]

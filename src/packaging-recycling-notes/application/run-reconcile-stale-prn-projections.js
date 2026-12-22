@@ -45,7 +45,7 @@ const runReconcile = async (server) => {
 
   const seeded = await seedLedgerCheckpoints(deps)
   server.logger.info({
-    message: `Seeded stale PRN sweep ledgers: ledgers=${seeded}`
+    message: `Seeded stale PRN sweep ledgers: ledgers=${seeded.length}`
   })
 
   const {
@@ -60,13 +60,20 @@ const runReconcile = async (server) => {
     stamped,
     stillDrifting,
     failed,
+    notFoundPrnIds,
     reports,
     failures,
     unreadableLedgers
-  } = await reconcileStalePrnProjections(deps)
+  } = await reconcileStalePrnProjections(deps, seeded)
 
   for (const report of reports) {
     server.logger.info({ message: formatReport(report) })
+  }
+
+  for (const prnId of notFoundPrnIds) {
+    server.logger.info({
+      message: `Stale PRN sweep could not find PRN: prnId=${prnId}`
+    })
   }
 
   for (const { ledgerId, error } of unreadableLedgers) {

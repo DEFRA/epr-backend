@@ -210,6 +210,11 @@ const laggingRepositoryConfigs = (laggingStores) => [
       createInMemoryPackagingRecyclingNotesRepositoryPlugin([], laggingStores)
   },
   {
+    name: 'prnLedgerCheckpointsRepository',
+    createDefault: () =>
+      createInMemoryPrnLedgerCheckpointsRepositoryPlugin(laggingStores)
+  },
+  {
     name: 'ledgerRepository',
     createDefault: () => createInMemoryLedgerRepositoryPlugin(laggingStores)
   }
@@ -248,10 +253,6 @@ const repositoryConfigs = [
   {
     name: 'organisationReadRepository',
     createDefault: createInMemoryOrganisationReadRepositoryPlugin
-  },
-  {
-    name: 'prnLedgerCheckpointsRepository',
-    createDefault: createInMemoryPrnLedgerCheckpointsRepositoryPlugin
   },
   {
     name: 'tonnageQuery',
