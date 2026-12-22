@@ -4,7 +4,7 @@ This module creates packaging recycling notes (PRNs), moves them through their s
 
 Code outside the module imports from three entry points, and each lists its exports by name:
 
-- **`index.js`** is the public interface: the PRN types and statuses, the statuses that count as issued, the status each ledger event leads to, the types of its three ports, and the functions other modules call. It loads no route or adapter code.
+- **`index.js`** is the public interface: the PRN types and statuses, the statuses that count as issued, the status each ledger event leads to, the types of its three ports, and the functions other modules call. It loads no route, adapter or Hapi code.
 - **`plugin.js`** holds the module's production plugins: the PRN routes, the MongoDB adapters of the PRN repository and the ledger checkpoints repository, the PRN events plugin, and the startup sweep that repairs PRNs whose stored status lags their ledger. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 - **`test-support.js`** holds what tests need: the in-memory PRN repository and its plugin, the in-memory ledger checkpoints repository's plugin, the MongoDB PRN repository and its collection name, the MongoDB ledger checkpoints repository, and the PRN builders. Only a test may import it. The test server registers the in-memory repositories' plugins.
 
@@ -23,7 +23,7 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs from.
 
-- **`index.js` loads `@hapi/boom`,** because the PRN issuing window rule and the transition table build their refusals as Boom errors. The rule: `index.js` "loads no route, adapter or Hapi code."
+- **`index.js` loads config.** The transition table imports the waste balances index, which loads the config module. So importing `index.js` validates config. The rule: `index.js` "holds the module's types, including the type of each port it provides, its constants and its pure rules."
 - **The issued tonnage read** is a function in `index.js` that the reports module calls with the PRN repository, not a port. The rules: `index.js` "holds the module's types, including the type of each port it provides, its constants and its pure rules", and "A module uses another module's capability only through its port".
 - **The PRN events plugin** is not made with `portAdapter`, and reads the reports and system logs repositories off each request. The rules: "Each adapter of a port is its own plugin, made with `portAdapter`", and "When the server starts, the adapter is built from its options and those dependencies alone."
 - **The PRN events plugin builds the reports module's cancellation handler itself,** and the PRN routes and status changes build their own waste balance service from the ledger repository rather than reading the `wasteBalanceService` port. The rule: "A module uses another module's capability only through its port".

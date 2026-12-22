@@ -8,10 +8,8 @@ import {
   toOrganisationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import {
-  invalidRequestRefusal,
-  jsonApiFailure
-} from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
+import { invalidRequestRefusal } from '#common/helpers/json-api.js'
 
 /** @import { Application, DecisionKey, OverseasSiteRecord } from '../repository/port.js' */
 

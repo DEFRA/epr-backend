@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes'
 import { calendarDate } from '#common/helpers/date-formatter.js'
 import { formatLocalDateTime } from '#common/helpers/dates/local-datetime.js'
 import { UK_TIME_ZONE } from '#common/helpers/dates/uk-time-zone.js'
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { withCdpLogFields } from '#common/helpers/logging/cdp-boom.js'
 import { LOGGING_EVENT_ACTIONS } from '#common/enums/index.js'
 import {

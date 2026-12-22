@@ -28,8 +28,8 @@ const DOMAINS = ['./src/domain', './src/summary-logs/domain']
 const DOMAIN_LAYERING_MESSAGE =
   'The domain must not import from an outer layer. Move the shared code into the domain, or pass it in.'
 
-// A module of ADR 0027's modular monolith lives at src/<module>/. Code outside
-// it imports only the entry points its README names. Only code in src/server,
+// A module, as ADR 0061 describes it, lives at src/<module>/. Code outside it
+// imports only the entry points its README names. Only code in src/server,
 // src/plugins and src/test imports its plugin.js, and only a test imports its
 // test-support.js.
 /**
@@ -43,6 +43,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       `./src/!(${module})/**/*`,
       './src/*.js',
+      './{,.}*.js',
       './.vite/**/*',
       './scripts/**/*',
       './benchmarks/**/*'
@@ -55,6 +56,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       `./src/!(${module}|server|plugins|test)/**/*`,
       './src/*.js',
+      './{,.}*.js',
       './.vite/**/*',
       './scripts/**/*',
       './benchmarks/**/*'
@@ -66,6 +68,7 @@ const moduleFence = (module, name, entryPoints) => [
     target: [
       './src/!(test)/**/!(*.test|*.contract|*-test-helpers|test-fixtures|test-support).js',
       './src/!(*.test).js',
+      './{,.}!(*.test).js',
       './scripts/**/!(*.test).*',
       './benchmarks/**/*'
     ],

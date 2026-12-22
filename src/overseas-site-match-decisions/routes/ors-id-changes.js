@@ -6,9 +6,9 @@ import {
   LOGGING_EVENT_ACTIONS,
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import {
   failedPartOf,
-  jsonApiFailure,
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
 import {
@@ -25,7 +25,7 @@ import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
 
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
 /** @import { HapiRequest, TypedLogger } from '#common/hapi-types.js' */
-/** @import { JsonApiError } from '#common/helpers/json-api.js' */
+/** @import { JsonApiError } from '#common/helpers/json-api-failure.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 /** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdMove, OrsIdPair, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */

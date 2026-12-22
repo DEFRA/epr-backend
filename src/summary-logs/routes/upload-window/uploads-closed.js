@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes'
 
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { isUploadedRegisteredOnly } from '#summary-logs/domain/numbers.js'
 import {
   SUMMARY_LOG_UPLOAD_WINDOW_STATUS,

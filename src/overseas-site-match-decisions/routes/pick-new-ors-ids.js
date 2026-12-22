@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 
 import { utcYearOf } from '#common/helpers/dates/year.js'
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { newOrsIds } from '../domain/new-ors-ids.js'
 import { askRegistrationService, requestOf } from './ors-id-changes.js'
