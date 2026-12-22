@@ -178,42 +178,20 @@ describe('GET /organisations/{organisationNumber}', () => {
     testRegulatorCanRead({ server, makeRequest: request })
   })
 
-  describe('relevant year', () => {
-    const accreditedFor2026 = () =>
-      buildReadOrganisation({
-        registrations: {
-          [REPROCESSOR_NUMBER]: buildReadReprocessorRegistration({
-            accreditations: accreditationsByYear(buildReadAccreditation())
-          })
-        }
-      })
-
-    it.for([
-      {
-        description: 'open during the year',
-        now: '2026-10-01T00:00:00.000Z',
-        open: true
-      },
-      {
-        description: 'open on the last instant of 31 January after it',
-        now: '2027-01-31T23:59:59.999Z',
-        open: true
-      },
-      {
-        description: 'closed from 1 February after it',
-        now: '2027-02-01T00:00:00.000Z',
-        open: false
+  it('serves no PRN issuing state on an accreditation, the PRN issuing window serving it', async () => {
+    const organisation = buildReadOrganisation({
+      registrations: {
+        [REPROCESSOR_NUMBER]: buildReadReprocessorRegistration({
+          accreditations: accreditationsByYear(buildReadAccreditation())
+        })
       }
-    ])('serves the accreditation as $description', async ({ now, open }) => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
-      const organisation = accreditedFor2026()
-      await serve(organisation)
-
-      const response = await get(urlOf(organisation))
-
-      const registration = body(response).registrations[REPROCESSOR_NUMBER]
-      expect(registration.accreditations[2026].prns).toStrictEqual({ open })
     })
+    await serve(organisation)
+
+    const response = await get(urlOf(organisation))
+
+    const registration = body(response).registrations[REPROCESSOR_NUMBER]
+    expect(registration.accreditations[2026]).not.toHaveProperty('prns')
   })
 
   describe('with a year', () => {
@@ -253,21 +231,15 @@ describe('GET /organisations/{organisationNumber}', () => {
       expect(repository.findByOrganisationNumberInYear).not.toHaveBeenCalled()
     })
 
-    it('serves the organisation the repository gives for the year, with its PRNs closed once the year has closed', async () => {
+    it('serves the organisation the repository gives for the year', async () => {
       const organisation = buildAccreditedOrganisation()
       await serve(organisation)
 
       const response = await get(`${urlOf(organisation)}?year=2026`)
 
-      const closed = (registration) => ({
-        ...registration,
-        accreditations: {
-          2026: { ...registration.accreditations[2026], prns: { open: false } }
-        }
-      })
       expect(body(response).registrations).toEqual({
-        [REPROCESSOR_NUMBER]: closed(reprocessorResponse),
-        [EXPORTER_NUMBER]: closed(exporterResponse)
+        [REPROCESSOR_NUMBER]: reprocessorResponse,
+        [EXPORTER_NUMBER]: exporterResponse
       })
     })
 

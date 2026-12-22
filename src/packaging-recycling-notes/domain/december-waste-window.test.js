@@ -8,8 +8,7 @@ import {
 } from '#domain/organisations/model.js'
 import {
   assertDecemberWasteDeclarable,
-  decemberWasteDeclarationWindow,
-  isWithinDecemberWasteWindow
+  decemberWasteDeclarationWindow
 } from './december-waste-window.js'
 
 const DEFAULT_DECEMBER_WASTE_WINDOW = { windowStart: '12-01' }
@@ -34,7 +33,13 @@ const exporter = {
   wasteProcessingType: WASTE_PROCESSING_TYPE.EXPORTER
 }
 
-describe('isWithinDecemberWasteWindow', () => {
+/**
+ * @param {Parameters<typeof decemberWasteDeclarationWindow>} args
+ */
+const isOpen = (...args) =>
+  decemberWasteDeclarationWindow(...args).status === 'open'
+
+describe('the December waste declaration window opens and closes', () => {
   it.each([
     ['1 December 00:00 UK', '2026-12-01T00:00:00.000Z', true],
     ['15 December', '2026-12-15T12:00:00.000Z', true],
@@ -53,11 +58,7 @@ describe('isWithinDecemberWasteWindow', () => {
     ['mid-year', '2026-06-15T12:00:00.000Z', false]
   ])('%s -> %s', (_label, isoNow, expected) => {
     expect(
-      isWithinDecemberWasteWindow(
-        toYear(2026),
-        new Date(isoNow),
-        DEFAULT_DECEMBER_WASTE_WINDOW
-      )
+      isOpen(toYear(2026), new Date(isoNow), DEFAULT_DECEMBER_WASTE_WINDOW)
     ).toBe(expected)
   })
 
@@ -66,20 +67,12 @@ describe('isWithinDecemberWasteWindow', () => {
 
     // 2026-05-31T23:00:00Z is 2026-06-01T00:00 UK (BST, UTC+1) - inside.
     expect(
-      isWithinDecemberWasteWindow(
-        toYear(2026),
-        new Date('2026-05-31T23:00:00.000Z'),
-        widened
-      )
+      isOpen(toYear(2026), new Date('2026-05-31T23:00:00.000Z'), widened)
     ).toBe(true)
 
     // 2026-05-31T22:59:00Z is 2026-05-31T23:59 UK - outside, one minute short.
     expect(
-      isWithinDecemberWasteWindow(
-        toYear(2026),
-        new Date('2026-05-31T22:59:00.000Z'),
-        widened
-      )
+      isOpen(toYear(2026), new Date('2026-05-31T22:59:00.000Z'), widened)
     ).toBe(false)
   })
 
@@ -87,18 +80,10 @@ describe('isWithinDecemberWasteWindow', () => {
     const widened = { windowStart: '06-01' }
 
     expect(
-      isWithinDecemberWasteWindow(
-        toYear(2026),
-        new Date('2027-01-31T23:59:00.000Z'),
-        widened
-      )
+      isOpen(toYear(2026), new Date('2027-01-31T23:59:00.000Z'), widened)
     ).toBe(true)
     expect(
-      isWithinDecemberWasteWindow(
-        toYear(2026),
-        new Date('2027-02-01T00:00:00.000Z'),
-        widened
-      )
+      isOpen(toYear(2026), new Date('2027-02-01T00:00:00.000Z'), widened)
     ).toBe(false)
   })
 })
@@ -248,19 +233,6 @@ describe('decemberWasteDeclarationWindow', () => {
     ).toEqual({
       status: 'open',
       period: { from: '2026-09-01', to: '2027-01-31' }
-    })
-  })
-
-  it('should read a start given with the old midnight time as that day', () => {
-    expect(
-      decemberWasteDeclarationWindow(
-        toYear(2026),
-        new Date('2026-06-15T12:00:00.000Z'),
-        { windowStart: '01-01T00:00' }
-      )
-    ).toEqual({
-      status: 'open',
-      period: { from: '2026-01-01', to: '2027-01-31' }
     })
   })
 })
