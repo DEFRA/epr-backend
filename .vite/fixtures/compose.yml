@@ -13,4 +13,4 @@ services:
   redis:
     image: redis:8.0.6-alpine3.21@sha256:5f61955be8ab2ccee9372b84ae4d4da2e2b156f87281e3f218544055e7ee04d4
   cdp-uploader:
-    image: defradigital/cdp-uploader:1.33.0@sha256:00e2f53396275e27fd842358ffcaffafd3383591000e74e3d3546f2b7acba839
+    image: defradigital/cdp-uploader:1.34.0@sha256:f55fd6fadd100e8d3ba47d2ec28f461cb1af18d8e2ccc35834842e39dda37634
