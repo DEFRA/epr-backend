@@ -27,6 +27,18 @@ const prnEvent = (overrides = {}) => ({
   ...overrides
 })
 
+const transferEvent = (overrides = {}) => ({
+  ...commonKeys(),
+  kind: LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED,
+  transfer: {
+    kind: 'decemberPartTonne',
+    tonnage: 0.25,
+    from: 'december',
+    to: 'nonDecember'
+  },
+  ...overrides
+})
+
 /** @param {unknown[]} events */
 const ledgerOf = (events) => ({ events })
 
@@ -35,8 +47,8 @@ const errorFrom = (value) =>
   naturalKeyLedgerResponseSchema.validate(value).error?.message
 
 /**
- * An event is one of two whole shapes, so a refusal names the shape that came
- * closest rather than the key at fault. Both shapes' complaints together do
+ * An event is one of three whole shapes, so a refusal names the shape that came
+ * closest rather than the key at fault. The shapes' complaints together do
  * name it.
  *
  * @param {unknown} event
@@ -56,6 +68,37 @@ describe('the waste balance ledger response schema', () => {
 
   it('accepts an event that concerns a note', () => {
     expect(errorFrom(ledgerOf([prnEvent()]))).toBeUndefined()
+  })
+
+  it('accepts an event that transfers between pools', () => {
+    expect(errorFrom(ledgerOf([transferEvent()]))).toBeUndefined()
+  })
+
+  it('refuses a transfer under a kind that concerns a note', () => {
+    const event = transferEvent({ kind: LEDGER_EVENT_KIND.PRN_CREATED })
+
+    expect(refusalOf(event)).toContain('"events[0].prn" is required')
+  })
+
+  it('refuses a transfer that names a note as well', () => {
+    const event = transferEvent({
+      prn: { id: 'prn-1', prnNumber: null, tonnage: 50 }
+    })
+
+    expect(refusalOf(event)).toContain('"events[0].prn" is not allowed')
+  })
+
+  it('refuses a transfer between pools the ledger does not hold', () => {
+    const event = transferEvent({
+      transfer: {
+        kind: 'decemberPartTonne',
+        tonnage: 0.25,
+        from: 'january',
+        to: 'nonDecember'
+      }
+    })
+
+    expect(refusalOf(event)).toContain('"events[0].transfer.from" must be')
   })
 
   it('accepts an event whose note holds no number yet', () => {

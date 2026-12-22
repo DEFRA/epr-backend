@@ -3,6 +3,8 @@ import { StatusCodes } from 'http-status-codes'
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import {
+  assertHasNoId,
+  assertSetsNone,
   JSON_API_MEDIA_TYPE,
   jsonApiFailure,
   jsonApiResponse,
@@ -13,7 +15,6 @@ import { decisionResponseSchema } from './response.schema.js'
 import { addressOf, decisionsPath, keyOf, toResource } from './resource.js'
 import {
   assertIsDecision,
-  assertSetsNone,
   counterpartAlreadyChosen,
   decisionMakerOf,
   refuseInvalidWrite
@@ -36,23 +37,6 @@ import { SERVER_SET_ATTRIBUTES, createDocumentSchema } from './write.schema.js'
  *   }
  * }} CreateDocument
  */
-
-/**
- * Refuses an id the client chose. The server gives a decision its id.
- *
- * @param {CreateDocument['data']} data
- */
-const assertHasNoId = (data) => {
-  if (Object.hasOwn(data, 'id')) {
-    throw jsonApiFailure(StatusCodes.FORBIDDEN, [
-      {
-        code: 'client-generated-id',
-        title: 'The server gives a decision its id',
-        source: { pointer: '/data/id' }
-      }
-    ])
-  }
-}
 
 export const overseasSiteMatchDecisionPost = {
   method: 'POST',
@@ -82,7 +66,7 @@ export const overseasSiteMatchDecisionPost = {
     const { overseasSiteMatchDecisionsRepository, payload, auth } = request
     const { data } = payload
     assertIsDecision(data)
-    assertHasNoId(data)
+    assertHasNoId(data, 'The server gives a decision its id')
     assertSetsNone(data.attributes, SERVER_SET_ATTRIBUTES)
 
     const { counterpart, reason } = data.attributes

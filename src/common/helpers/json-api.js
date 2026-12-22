@@ -178,6 +178,7 @@ export const noQuerySchema = Joi.object({})
  *
  * @param {{
  *   options?: ValidationOptions,
+ *   headers?: ObjectSchema,
  *   params?: ObjectSchema,
  *   payload?: ObjectSchema,
  *   query?: ObjectSchema
@@ -212,6 +213,59 @@ export const jsonApiFailure = (statusCode, errors) =>
       errors: errors.map((error) => ({ status: String(statusCode), ...error }))
     }
   })
+
+/**
+ * Refuses a resource whose type is not the one the route takes.
+ *
+ * @param {{ type: string }} data
+ * @param {string} type
+ */
+export const assertResourceType = (data, type) => {
+  if (data.type !== type) {
+    throw jsonApiFailure(StatusCodes.CONFLICT, [
+      {
+        code: 'type-mismatch',
+        title: `The resource's type must be ${type}`,
+        source: { pointer: '/data/type' }
+      }
+    ])
+  }
+}
+
+/**
+ * Refuses an id the client chose, where the server gives the resource its id.
+ *
+ * @param {object} data
+ * @param {string} title
+ */
+export const assertHasNoId = (data, title) => {
+  if (Object.hasOwn(data, 'id')) {
+    throw jsonApiFailure(StatusCodes.FORBIDDEN, [
+      { code: 'client-generated-id', title, source: { pointer: '/data/id' } }
+    ])
+  }
+}
+
+/**
+ * Refuses a document that sets an attribute a client cannot set, with an
+ * error for each.
+ *
+ * @param {object} attributes
+ * @param {readonly string[]} names - the attributes the client cannot set
+ */
+export const assertSetsNone = (attributes, names) => {
+  const set = names.filter((name) => Object.hasOwn(attributes, name))
+  if (set.length > 0) {
+    throw jsonApiFailure(
+      StatusCodes.FORBIDDEN,
+      set.map((name) => ({
+        code: 'read-only-attribute',
+        title: 'A client cannot set this attribute',
+        source: { pointer: `/data/attributes/${name}` }
+      }))
+    )
+  }
+}
 
 /**
  * The failure for a query that `noQuerySchema` refused, naming each parameter.

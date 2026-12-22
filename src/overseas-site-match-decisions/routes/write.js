@@ -2,6 +2,7 @@ import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
 import {
+  assertResourceType,
   failedPartOf,
   jsonApiFailure,
   refuseInvalidDocument
@@ -47,38 +48,8 @@ export const decisionMakerOf = (credentials) => {
  *
  * @param {{ type: string }} data
  */
-export const assertIsDecision = ({ type }) => {
-  if (type !== RESOURCE_TYPE) {
-    throw jsonApiFailure(StatusCodes.CONFLICT, [
-      {
-        code: 'type-mismatch',
-        title: `The resource's type must be ${RESOURCE_TYPE}`,
-        source: { pointer: '/data/type' }
-      }
-    ])
-  }
-}
-
-/**
- * Refuses a document that sets an attribute a client cannot set, with an
- * error for each.
- *
- * @param {object} attributes
- * @param {readonly string[]} names - the attributes the client cannot set
- */
-export const assertSetsNone = (attributes, names) => {
-  const set = names.filter((name) => Object.hasOwn(attributes, name))
-  if (set.length > 0) {
-    throw jsonApiFailure(
-      StatusCodes.FORBIDDEN,
-      set.map((name) => ({
-        code: 'read-only-attribute',
-        title: 'A client cannot set this attribute',
-        source: { pointer: `/data/attributes/${name}` }
-      }))
-    )
-  }
-}
+export const assertIsDecision = (data) =>
+  assertResourceType(data, RESOURCE_TYPE)
 
 /** A document that gives its resource a type, whatever else it holds. */
 const typedDocumentSchema = Joi.object({

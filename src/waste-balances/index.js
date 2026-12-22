@@ -2,8 +2,8 @@
  * Waste balances
  *
  * The waste balance ledger of each registration and accreditation and year,
- * the rules that classify waste records against it, and the PRN commands that
- * draw on its balance. Its README names the module's entry points.
+ * the rules that classify waste records against it, the PRN commands that
+ * draw on its balance, and the transfers between its pools. Its README names the module's entry points.
  *
  * @module waste-balances
  */
@@ -17,6 +17,8 @@ export {
   pickLedgerId,
   POOL,
   summaryLogSubmittedTotalsSchema,
+  WASTE_BALANCE_NAME,
+  WASTE_BALANCE_TRANSFER_KIND,
   ZERO_BALANCE
 } from './repository/ledger-schema.js'
 export { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './repository/ledger-collection.js'
@@ -75,6 +77,7 @@ export { createWasteBalanceService } from './application/waste-balance-service.j
 /** @typedef {import('./repository/ledger-schema.js').PrnIssuedPayload} PrnIssuedPayload */
 /** @typedef {import('./repository/ledger-schema.js').SummaryLogSubmittedTotals} SummaryLogSubmittedTotals */
 /** @typedef {import('./repository/ledger-schema.js').WasteBalanceLedgerId} WasteBalanceLedgerId */
+/** @typedef {import('./repository/ledger-schema.js').WasteBalanceTransferKind} WasteBalanceTransferKind */
 /** @typedef {import('./repository/ledger-port.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger */
 /** @typedef {import('./repository/ledger-port.js').WasteBalanceLedgerRepository} WasteBalanceLedgerRepository */
 /** @typedef {import('./domain/waste-balance-classification.js').ClassificationContextFor} ClassificationContextFor */
