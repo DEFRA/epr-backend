@@ -721,33 +721,6 @@ describe('POST /ors-id-corrections', () => {
     }
   )
 
-  it('sends as a new request the changes left of a pending one, once a later request has changed its other site', async () => {
-    const requests = serveApplies(mswServer)
-    const { server, repository } = await createServerWithRecords()
-    await storePendingSentEarlier(repository)
-    await repository.recordApplication(siteKey('006'), {
-      ...pendingSentEarlier,
-      moves: [{ copy: changeTo006.copy, from: '003', to: '006' }]
-    })
-    await repository.recordApplication(siteKey('006'), {
-      status: 'applied',
-      requestId: '5d9e8f70-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
-      moves: [{ copy: changeTo006.copy, from: '008', to: '006' }],
-      pairs: [{ from: '008', to: '006', outcome: 'corrected', years: [2027] }],
-      appliedBy: person,
-      appliedAt: now
-    })
-
-    const response = await server.inject({
-      ...postRequest(documentOf()),
-      ...asServiceMaintainerWrite(person)
-    })
-
-    expect(response.statusCode).toBe(StatusCodes.OK)
-    const { requestId } = await bodyOf(requests[0])
-    expect(requestId).not.toBe(pendingSentEarlier.requestId)
-  })
-
   it('answers 503 when the connection to the registration service is not configured', async () => {
     const { server, repository } = await createServerWithRecords({
       config: { regAccredApi: { ...regAccredApi, sharedSecret: '' } }

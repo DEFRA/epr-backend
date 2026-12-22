@@ -172,34 +172,6 @@ describe('the new ORS ID of a site that gives up a 2026 one', () => {
     })
   })
 
-  it('is not one picked for an earlier request that was refused, though no site holds it now', async () => {
-    const registration = serveRegistrationHolding(mswServer, {
-      '005': 'New Mill'
-    })
-    const { server, repository } = await createServerWithRecords({
-      orsIdsOf2026: ['005']
-    })
-    await repository.recordApplication(siteKey('005'), {
-      status: 'refused',
-      requestId: '0b7a5c1d-2e3f-4a5b-9c6d-7e8f9a0b1c2d',
-      moves: [
-        {
-          copy: change(5, '005', null).copy,
-          from: '005',
-          to: null,
-          picked: '006'
-        }
-      ],
-      problems: [{ code: 'ors_id_taken', orsIds: ['006'] }],
-      appliedBy: { id: 'person-0', email: 'earlier@example.com' },
-      appliedAt: new Date('2026-12-22T15:40:00.000Z')
-    })
-
-    await apply(server, [change(5, '005', null)])
-
-    expect(registration.sites()).toStrictEqual({ '007': 'New Mill' })
-  })
-
   it('differs for each site that needs one', async () => {
     const registration = serveRegistrationHolding(mswServer, {
       '004': 'New Mill',
@@ -399,66 +371,27 @@ describe('the new ORS ID of a site that gives up a 2026 one', () => {
     })
   })
 
-  describe('taken by another site before it is sent', () => {
+  it('is refused by name when another site takes it before it is sent, and picked again the next time', async () => {
     const changes = [change(5, '005', null)]
-
-    const servedNewMill = async () => ({
-      registration: serveRegistrationHolding(mswServer, { '005': 'New Mill' }),
-      ...(await createServerWithRecords({ orsIdsOf2026: ['005'] }))
+    const registration = serveRegistrationHolding(mswServer, {
+      '005': 'New Mill'
     })
+    const { server } = await createServerWithRecords({ orsIdsOf2026: ['005'] })
+    registration.beforeNextApply(() => registration.add('006', 'Late Arrival'))
 
-    /**
-     * @param {TestServer} server
-     * @param {ReturnType<typeof serveRegistrationHolding>} registration
-     */
-    const expectPickedAgain = async (server, registration) => {
-      expect(previewedMoves(await preview(server, changes))).toStrictEqual([
-        ['005', '007']
-      ])
-      expect((await apply(server, changes)).statusCode).toBe(StatusCodes.OK)
-      expect(registration.sites()).toStrictEqual({
-        '006': 'Late Arrival',
-        '007': 'New Mill'
-      })
-    }
+    const refused = await apply(server, changes)
 
-    /** @param {Awaited<ReturnType<typeof apply>>} response */
-    const expectRefusedAsTaken = (response) => {
-      expect(response.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
-      expect(jsonApiBodyOf(response).errors[0].detail).toBe(
-        "ors_id_taken: '006' is held by an ORS that is not in this request. (006)"
-      )
-    }
-
-    it('is refused by name, and picked again the next time', async () => {
-      const { registration, server } = await servedNewMill()
-      registration.beforeNextApply(() =>
-        registration.add('006', 'Late Arrival')
-      )
-
-      const response = await apply(server, changes)
-
-      expectRefusedAsTaken(response)
-      await expectPickedAgain(server, registration)
-    })
-
-    it('is picked again though the refused request had been sent before with no known outcome', async () => {
-      const { registration, server, repository } = await servedNewMill()
-      await repository.recordApplication(siteKey('005'), {
-        status: 'pending',
-        requestId: '0b7a5c1d-2e3f-4a5b-9c6d-7e8f9a0b1c2d',
-        moves: [
-          { copy: changes[0].copy, from: '005', to: null, picked: '006' }
-        ],
-        appliedBy: { id: 'person-0', email: 'earlier@example.com' },
-        appliedAt: new Date('2026-12-22T15:40:00.000Z')
-      })
-      registration.add('006', 'Late Arrival')
-
-      const response = await apply(server, changes)
-
-      expectRefusedAsTaken(response)
-      await expectPickedAgain(server, registration)
+    expect(refused.statusCode).toBe(StatusCodes.UNPROCESSABLE_ENTITY)
+    expect(jsonApiBodyOf(refused).errors[0].detail).toBe(
+      "ors_id_taken: '006' is held by an ORS that is not in this request. (006)"
+    )
+    expect(previewedMoves(await preview(server, changes))).toStrictEqual([
+      ['005', '007']
+    ])
+    expect((await apply(server, changes)).statusCode).toBe(StatusCodes.OK)
+    expect(registration.sites()).toStrictEqual({
+      '006': 'Late Arrival',
+      '007': 'New Mill'
     })
   })
 })

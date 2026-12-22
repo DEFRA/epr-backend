@@ -30,7 +30,6 @@ import { decisionMakerOf } from './write.js'
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { RegistrationServiceRefusal } from '../registration-service-ors-ids.js' */
 /** @import { Application, ApplicationSent, OrsIdMove, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from '../repository/port.js' */
 /** @import { CorrectionHapiRequest, RegistrationKey } from './ors-id-changes.js' */
 
@@ -68,10 +67,7 @@ const areSameMoves = (a, b) =>
 
 /**
  * The registration's pending request that sent exactly these moves, when it
- * has one, with the new ORS IDs it was sent with. A request that a later one
- * has replaced on any of its sites is left out. Its other sites' moves are not
- * all it sent, and the registration service refuses a request ID it has had
- * with other pairs.
+ * has one, with the new ORS IDs it was sent with.
  *
  * @param {OverseasSiteRecord[]} records - the registration's records
  * @param {OrsIdMove[]} asked
@@ -80,16 +76,8 @@ const areSameMoves = (a, b) =>
 const pendingSendingOf = (records, asked) => {
   /** @type {Map<string, ApplicationSent>} */
   const pending = new Map()
-  const replaced = new Set(
-    records.flatMap(({ earlierApplications = [] }) =>
-      earlierApplications.map(({ requestId }) => requestId)
-    )
-  )
   for (const { application } of records) {
-    if (
-      application?.status === 'pending' &&
-      !replaced.has(application.requestId)
-    ) {
+    if (application?.status === 'pending') {
       const { requestId, moves, appliedBy, appliedAt } = application
       pending.set(requestId, {
         requestId,
@@ -123,23 +111,6 @@ const recordOnEachSite = (repository, registration, moves, applicationOf) =>
           { ...registration, orsId },
           applicationOf(siteMoves)
         )
-      )
-  )
-
-/**
- * Whether the registration service refused the request because a site has
- * taken one of the new ORS IDs picked for it. The request can then never be
- * applied, and was not when it was sent before.
- *
- * @param {RegistrationServiceRefusal} refusal
- * @param {OrsIdMove[]} moves
- */
-const isPickedOrsIdTaken = ({ problems }, moves) =>
-  problems.some(
-    ({ code, orsIds = [] }) =>
-      code === 'ors_id_taken' &&
-      moves.some(
-        ({ picked }) => picked !== undefined && orsIds.includes(picked)
       )
   )
 
@@ -213,7 +184,7 @@ const applyCorrection =
         dryRun: false,
         logger,
         onRefusal: async (refusal) => {
-          if (!sending.isResend || isPickedOrsIdTaken(refusal, sending.moves)) {
+          if (!sending.isResend) {
             await record((application) => ({
               ...application,
               status: 'refused',
@@ -254,8 +225,7 @@ const applyCorrection =
  * request records the problems, and any other failure leaves the records
  * pending, because a request that fails may still have been applied. The same
  * changes sent for pending records resend their request, which finds out what
- * became of it. A refusal then leaves them pending, unless a new ORS ID picked
- * for the request has been taken, when the next request is to pick again.
+ * became of it, and a refusal then leaves them pending.
  *
  * @param {{ regAccredApi: RegAccredApiConfig }} options - the registration service's settings
  */
