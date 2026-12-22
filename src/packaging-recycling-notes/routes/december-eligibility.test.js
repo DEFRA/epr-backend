@@ -112,7 +112,6 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
   }
 
   afterEach(async () => {
-    vi.useRealTimers()
     await server.stop()
   })
 
@@ -121,31 +120,17 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     beforeEach(() => startServer(organisation))
 
-    it.each([
-      ['within the December window', '2026-12-15T12:00:00.000Z', true],
-      ['outside the December window', '2026-08-15T12:00:00.000Z', false],
-      [
-        'in January the year after the accreditation year',
-        '2027-01-31T23:59:00.000Z',
-        true
-      ],
-      ['the day after the deadline', '2027-02-01T00:00:00.000Z', false]
-    ])('declares manually, with the window %s', async (_, now, windowOpen) => {
-      vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date(now))
-
+    it('declares manually', async () => {
       const response = await eligibility(eligibilityUrl(organisation))
 
       expect(response).toStrictEqual({
         statusCode: StatusCodes.OK,
-        body: { mode: 'manual', windowOpen }
+        body: { mode: 'manual' }
       })
     })
   })
 
-  it('chooses a pool for an input reprocessor, even when the window is open', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
+  it('chooses a pool for an input reprocessor', async () => {
     const organisation = organisationWith({
       reprocessingType: REPROCESSING_TYPE.INPUT
     })
@@ -153,12 +138,10 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     const response = await eligibility(eligibilityUrl(organisation))
 
-    expect(response.body).toStrictEqual({ mode: 'pool', windowOpen: true })
+    expect(response.body).toStrictEqual({ mode: 'pool' })
   })
 
-  it('chooses a pool for an exporter, even when the window is open', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
+  it('chooses a pool for an exporter', async () => {
     const organisation = organisationWith({ exporting: true })
     await startServer(organisation)
 
@@ -166,12 +149,10 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       eligibilityUrl(organisation, EXPORTER_NUMBER)
     )
 
-    expect(response.body).toStrictEqual({ mode: 'pool', windowOpen: true })
+    expect(response.body).toStrictEqual({ mode: 'pool' })
   })
 
   it('reports the real mode for an accreditation cancelled after approval', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-12-15T12:00:00.000Z'))
     const organisation = organisationWith({ status: cancelledAfterApproval })
     await startServer(organisation)
 
@@ -179,7 +160,7 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
 
     expect(response).toStrictEqual({
       statusCode: StatusCodes.OK,
-      body: { mode: 'manual', windowOpen: true }
+      body: { mode: 'manual' }
     })
   })
 })

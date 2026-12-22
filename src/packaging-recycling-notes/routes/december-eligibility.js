@@ -2,26 +2,18 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
-import { isWithinDecemberWasteWindow } from '#packaging-recycling-notes/domain/december-waste-window.js'
 import { decemberWasteControlModeFor } from '#packaging-recycling-notes/domain/december-waste-control-mode.js'
 
 /** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { PrnKeys, PrnRecords } from './at-prn-keys.js' */
-/** @import { DecemberWasteWindow } from '#packaging-recycling-notes/domain/december-waste-window.js' */
 
 /**
- * Which December Waste declaration control an accreditation should be shown,
- * and whether it may currently be submitted (PAE-1913, PAE-1922). For a live
- * accreditation `mode` is a fixed property of its type - `manual` or `pool`
- * (see december-waste-control-mode.js) - while `windowOpen` is time-varying.
- * The frontend composes the two; this endpoint states them separately so it never has to
- * restate the rule.
- *
- * @param {{ decemberWaste: DecemberWasteWindow }} options
+ * Which December Waste declaration control an accreditation should be shown
+ * (PAE-1913, PAE-1922): `manual` or `pool`, a fixed property of its type (see
+ * december-waste-control-mode.js). Whether December waste can be declared
+ * today is the December waste declaration window's (ADR 0064).
  */
-export const packagingRecyclingNotesDecemberEligibility = ({
-  decemberWaste
-}) => ({
+export const packagingRecyclingNotesDecemberEligibility = {
   method: 'GET',
   options: {
     auth: getAuthConfig([SCOPES.organisationRead]),
@@ -33,13 +25,6 @@ export const packagingRecyclingNotesDecemberEligibility = ({
    */
   handler: async (request, h) =>
     h
-      .response({
-        mode: decemberWasteControlModeFor(request.app.registration),
-        windowOpen: isWithinDecemberWasteWindow(
-          request.params.year,
-          new Date(),
-          decemberWaste
-        )
-      })
+      .response({ mode: decemberWasteControlModeFor(request.app.registration) })
       .code(StatusCodes.OK)
-})
+}

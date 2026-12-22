@@ -821,8 +821,7 @@ describe('PRN routes by natural key', () => {
 
       expect(response.statusCode).toBe(StatusCodes.OK)
       expect(body(response)).toStrictEqual({
-        mode: expect.any(String),
-        windowOpen: false
+        mode: expect.any(String)
       })
     })
   })
