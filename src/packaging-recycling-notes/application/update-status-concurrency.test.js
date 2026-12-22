@@ -24,7 +24,8 @@ import {
   buildPrnIssuedEvent,
   buildPrnRejectedEvent,
   createInMemoryLedgerRepository,
-  readLedger
+  readLedger,
+  withNoteEventsLagging
 } from '#waste-balances/test-support.js'
 import { PRN_VERSION_CONFLICT } from '#packaging-recycling-notes/repository/port.js'
 import {
@@ -182,38 +183,6 @@ const withCompetingWriteDuringFold = (
     }
   }
 }
-
-/**
- * A ledger whose reads of a note's events reach a secondary that has applied
- * only the events up to `applied`, while every other read reaches one that has
- * applied them all. A read that waits for a later event gets it. The lagging
- * store has one secondary, so it cannot put a command's fold and its read of
- * the note's events on different secondaries.
- *
- * @param {import('#waste-balances/index.js').WasteBalanceLedgerRepository} ledgerRepository
- * @param {number} applied
- * @returns {import('#waste-balances/index.js').WasteBalanceLedgerRepository}
- */
-const withNoteEventsLagging = (ledgerRepository, applied) => ({
-  ...ledgerRepository,
-  findEventsByPrnIdAfter: async (
-    ledgerId,
-    prnId,
-    afterNumber,
-    { minimumVersion = 0 } = {}
-  ) => {
-    const reached = Math.max(applied, minimumVersion)
-    const { value } = await ledgerRepository.findEventsByPrnIdAfter(
-      ledgerId,
-      prnId,
-      afterNumber
-    )
-    return {
-      version: reached,
-      value: value.filter(({ number }) => number <= reached)
-    }
-  }
-})
 
 /**
  * An accreditation suspended mid-command: approved when the request arrives,

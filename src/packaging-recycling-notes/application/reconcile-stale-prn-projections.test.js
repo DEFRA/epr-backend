@@ -36,7 +36,8 @@ import {
   buildPrnCreatedEvent,
   buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
-  buildPrnRejectedEvent
+  buildPrnRejectedEvent,
+  withNoteEventsLagging
 } from '#waste-balances/test-support.js'
 
 import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.js'
@@ -897,6 +898,40 @@ describe('reconcileStalePrnProjections over lagging secondaries', () => {
       const fromCaughtUpCopy = await reconcileStalePrnProjections(fixtures)
 
       expect(fromCaughtUpCopy).toMatchObject({ checked: 1, drifting: 0 })
+      expect(await storedCheckpointOf(ledgerOf(ids))).toBe(3)
+    }
+  )
+
+  base(
+    'repairs a PRN when the secondary serving its events is behind the one that named it',
+    async () => {
+      const {
+        prnStores,
+        ledgerStores,
+        checkpointStores,
+        storedCheckpointOf,
+        fixtures
+      } = buildLaggingFixtures()
+      const { prnRepository, ledgerRepository } = fixtures
+      const ids = buildAccreditationKeys()
+      const created = await seedDriftingPrn(fixtures, ids)
+      await ledgerStores.settled()
+      await checkpointStores.settled()
+      await prnStores.settled()
+
+      const result = await reconcileStalePrnProjections({
+        ...fixtures,
+        service: createWasteBalanceService(
+          withNoteEventsLagging(ledgerRepository, 2)
+        )
+      })
+
+      expect(result).toMatchObject({ checked: 1, repaired: 1 })
+      await prnStores.settled()
+      const stored = await prnRepository.findById(created.id)
+      expect(stored?.status.currentStatus).toBe(
+        PRN_STATUS.AWAITING_CANCELLATION
+      )
       expect(await storedCheckpointOf(ledgerOf(ids))).toBe(3)
     }
   )

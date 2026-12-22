@@ -18,7 +18,8 @@ export {
   buildPrnCreationCancelledEvent,
   buildPrnIssuedEvent,
   buildPrnRejectedEvent,
-  seedLedgerEvents
+  seedLedgerEvents,
+  withNoteEventsLagging
 } from './repository/ledger-test-helpers.js'
 
 /** @typedef {import('./application/read-ledger.js').LedgerResource} LedgerResource */
