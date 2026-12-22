@@ -11,27 +11,38 @@ import { Linter } from 'eslint'
 
 const resolveFromRoot = createRequire(path.resolve('package.json')).resolve
 
+/** @typedef {{ kind: string, pattern: RegExp }} Refusal */
+
+const ROUTE = 'a route'
+const PLUGIN = 'a plugin'
+const ADAPTER = 'an adapter'
+const TOOLKIT_FUNCTION = 'a function that takes the request toolkit'
+const COMPUTED_PATH = 'an import of a computed path'
+
+/** @type {Refusal[]} */
 const REFUSED_FILES = [
-  { kind: 'a route', pattern: /\/routes\// },
+  { kind: ROUTE, pattern: /\/routes\// },
   {
-    kind: 'a plugin',
+    kind: PLUGIN,
     pattern: /^src\/(plugins|server)\/|[/.-]plugin\.js$/
   },
   {
-    kind: 'an adapter',
+    kind: ADAPTER,
     pattern: /^src\/adapters\/|[/.-](mongodb|inmemory|s3)[^/]*\.js$/
   }
 ]
 
 const ALLOWED_HAPI_PACKAGES = new Set(['@hapi/boom', '@defra/hapi-tracing'])
 
+/** @type {Refusal[]} */
 const REFUSED_PACKAGES = [
   { kind: 'Hapi', pattern: /^@hapi\/|^(@[^/]+\/)?hapi-/ },
-  { kind: 'an adapter', pattern: /^mongodb$|^@aws-sdk\// }
+  {
+    kind: ADAPTER,
+    pattern:
+      /^(mongodb|mongo-locks|sqs-consumer|notifications-node-client)$|^@aws-sdk\//
+  }
 ]
-
-const COMPUTED_PATH = 'an import of a computed path'
-const TOOLKIT_FUNCTION = 'a function that takes the request toolkit'
 
 const linter = new Linter()
 
@@ -79,10 +90,10 @@ const readModule = (file, source) => {
             )
           )
           if (keys.has('register')) {
-            context.report({ node, message: 'a plugin' })
+            context.report({ node, message: PLUGIN })
           }
           if (keys.has('method') && keys.has('path')) {
-            context.report({ node, message: 'a route' })
+            context.report({ node, message: ROUTE })
           }
         }
       }
@@ -131,7 +142,7 @@ const resolveFile = (specifier, importer) => {
 }
 
 /**
- * @param {{ kind: string, pattern: RegExp }[]} refusals
+ * @param {Refusal[]} refusals
  * @param {string} name
  */
 const kindOf = (refusals, name) =>
@@ -165,7 +176,7 @@ export const hapiCodeReachedFrom = (entry, probes = {}) => {
       refuse(kind)
       return
     }
-    if (!file.endsWith('.js')) {
+    if (file.endsWith('.json')) {
       return
     }
 

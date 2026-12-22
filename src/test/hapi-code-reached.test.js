@@ -48,6 +48,11 @@ describe('the Hapi code a module index reaches', () => {
       `${INDEX}: an adapter, by loading mongodb`
     ],
     [
+      'an adapter that sends email',
+      `export { sendEmail } from '#common/helpers/notify.js'`,
+      `${INDEX} > src/common/helpers/notify.js: an adapter, by loading notifications-node-client`
+    ],
+    [
       'the Hapi server',
       `import Hapi from '@hapi/hapi'`,
       `${INDEX}: Hapi, by loading @hapi/hapi`
