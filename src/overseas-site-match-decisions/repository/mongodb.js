@@ -58,7 +58,7 @@ const isChosenCopyDuplicate = (error) =>
  *
  * @typedef {DecisionKey
  *   & Partial<Omit<OverseasSiteMatchDecision, keyof DecisionKey>>
- *   & { application?: Application }} StoredDecision
+ *   & { application?: Application, earlierApplications?: Application[] }} StoredDecision
  */
 
 /** Only a site a person decided has a decision to change or remove. */
@@ -80,7 +80,12 @@ const toCopy = ({ year, applicationReference, siteId }) => ({
 })
 
 /** @param {OrsIdMove} move */
-const toMove = ({ copy, from, to }) => ({ copy: toCopy(copy), from, to })
+const toMove = ({ copy, from, to, picked }) => ({
+  copy: toCopy(copy),
+  from,
+  to,
+  ...(picked === undefined ? {} : { picked })
+})
 
 /**
  * @param {Application} application
@@ -103,13 +108,18 @@ const toRecord = ({
   reason = '',
   decidedBy,
   decidedAt,
-  application
+  application,
+  earlierApplications
 }) => {
   const key = { organisationNumber, registrationNumber, orsId }
+  const earlier = earlierApplications
+    ? { earlierApplications: earlierApplications.map(toApplication) }
+    : {}
   if (!decidedBy || !decidedAt) {
     return {
       ...key,
-      application: toApplication(/** @type {Application} */ (application))
+      application: toApplication(/** @type {Application} */ (application)),
+      ...earlier
     }
   }
   return {
@@ -118,7 +128,8 @@ const toRecord = ({
     reason,
     decidedBy,
     decidedAt,
-    ...(application ? { application: toApplication(application) } : {})
+    ...(application ? { application: toApplication(application) } : {}),
+    ...earlier
   }
 }
 
@@ -195,6 +206,37 @@ const removeFrom = (collection) => async (key) => {
 }
 
 /**
+ * The update that gives a site an application, in one step, so that no
+ * application from another request is lost.
+ *
+ * @param {Application} application
+ */
+const recordingOf = (application) => [
+  {
+    $set: {
+      earlierApplications: {
+        $cond: [
+          {
+            $in: [
+              { $ifNull: ['$application.requestId', null] },
+              [null, application.requestId]
+            ]
+          },
+          '$earlierApplications',
+          {
+            $concatArrays: [
+              { $ifNull: ['$earlierApplications', []] },
+              ['$application']
+            ]
+          }
+        ]
+      }
+    }
+  },
+  { $set: { application: { $literal: application } } }
+]
+
+/**
  * Creates the collection's unique key index, then returns the repository
  * factory.
  *
@@ -240,7 +282,7 @@ export const createMongoOverseasSiteMatchDecisionsRepository = async (db) => {
     recordApplication: async (key, application) => {
       const document = await collection.findOneAndUpdate(
         keyFilter(key),
-        { $set: { application } },
+        recordingOf(application),
         { upsert: true, returnDocument: 'after' }
       )
       return toRecord(/** @type {WithId<StoredDecision>} */ (document))

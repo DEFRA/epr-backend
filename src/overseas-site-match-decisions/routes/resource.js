@@ -57,7 +57,8 @@ const applicationAttribute = ({ appliedAt, ...application }) => ({
 /**
  * The site's record as a JSON:API resource object. A site no person decided
  * has no decision attributes, and a site whose registration has not been
- * applied has no `application`.
+ * applied has no `application`. One applied more than once has
+ * `earlierApplications` too.
  *
  * @param {OverseasSiteRecord} record
  */
@@ -79,6 +80,12 @@ export const toResource = (record) => ({
       : {}),
     ...(record.application
       ? { application: applicationAttribute(record.application) }
+      : {}),
+    ...(record.earlierApplications
+      ? {
+          earlierApplications:
+            record.earlierApplications.map(applicationAttribute)
+        }
       : {})
   }
 })

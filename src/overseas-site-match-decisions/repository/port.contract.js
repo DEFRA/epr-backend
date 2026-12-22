@@ -580,7 +580,7 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       })
     })
 
-    it('replaces the application a site had', async ({
+    it('replaces the application a site had from the same request', async ({
       overseasSiteMatchDecisionsRepository
     }) => {
       const repository = overseasSiteMatchDecisionsRepository()
@@ -598,6 +598,66 @@ export const testOverseasSiteMatchDecisionsRepositoryContract = (it) => {
       expect(await repository.find(key)).toEqual({
         ...key,
         application: applied
+      })
+    })
+
+    it('keeps the applications of earlier requests, oldest first, each as it last stood', async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const key = uniqueKey()
+      const firstSent = buildPendingApplication({ requestId: 'request-1' })
+      /** @type {Application} */
+      const firstApplied = {
+        ...firstSent,
+        status: 'applied',
+        pairs: [{ from: '101', to: '001', outcome: 'corrected', years: [2027] }]
+      }
+      /** @type {Application} */
+      const second = {
+        ...buildPendingApplication({ requestId: 'request-2' }),
+        status: 'refused',
+        problems: [{ code: 'ors_id_taken' }]
+      }
+      const third = buildPendingApplication({
+        requestId: 'request-3',
+        moves: [{ copy: uniqueCopy(), from: '001', to: null, picked: '102' }]
+      })
+      for (const application of [firstSent, firstApplied, second]) {
+        await repository.recordApplication(key, application)
+      }
+
+      const record = await repository.recordApplication(key, third)
+
+      expect(record).toEqual({
+        ...key,
+        application: third,
+        earlierApplications: [firstApplied, second]
+      })
+      expect(await repository.find(key)).toEqual(record)
+    })
+
+    it("keeps the earlier applications when a person's decision is removed", async ({
+      overseasSiteMatchDecisionsRepository
+    }) => {
+      const repository = overseasSiteMatchDecisionsRepository()
+      const decision = uniqueDecision()
+      await repository.create(decision)
+      const first = buildPendingApplication({ requestId: 'request-1' })
+      const second = buildPendingApplication({ requestId: 'request-2' })
+      await repository.recordApplication(keyOf(decision), first)
+      await repository.recordApplication(keyOf(decision), second)
+      const applications = { application: second, earlierApplications: [first] }
+      expect(await repository.find(decision)).toEqual({
+        ...decision,
+        ...applications
+      })
+
+      await repository.remove(decision)
+
+      expect(await repository.find(decision)).toEqual({
+        ...keyOf(decision),
+        ...applications
       })
     })
 

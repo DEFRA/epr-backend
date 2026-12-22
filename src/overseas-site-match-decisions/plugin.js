@@ -26,7 +26,10 @@ export const overseasSiteMatchDecisionsRepositoryPlugin = portAdapter({
 /** The overseas site match decisions module's routes, which answer in JSON:API. */
 export const overseasSiteMatchDecisionsRoutesPlugin = {
   name: 'overseas-site-match-decisions-routes',
-  dependencies: ['overseasSiteMatchDecisionsRepository'],
+  dependencies: [
+    'organisationReadRepository',
+    'overseasSiteMatchDecisionsRepository'
+  ],
   /**
    * @param {import('#common/hapi-types.js').HapiServer} server
    * @param {{ regAccredApi: import('#common/helpers/reg-accred-api.js').RegAccredApiConfig }} options

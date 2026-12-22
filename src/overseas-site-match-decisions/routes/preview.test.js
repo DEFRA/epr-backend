@@ -17,6 +17,8 @@ import {
   ORGANISATION_NUMBER,
   REGISTRATION_NUMBER,
   appliedResult,
+  askedPairs,
+  bodyOf,
   changes,
   correctionDocumentOf,
   createServerWithRecords,
@@ -60,7 +62,7 @@ describe('POST /ors-id-correction-previews', () => {
     )
   })
 
-  it('asks the registration service for a dry run of the pairs and gives what it would do, keeping nothing', async () => {
+  it('asks the registration service for a dry run of the pairs, once it knows which new ORS ID to pick, and gives what it would do, keeping nothing', async () => {
     const requests = serveOrsIds(mswServer, () =>
       HttpResponse.json({ ...registrationServiceResult, dryRun: true })
     )
@@ -87,13 +89,18 @@ describe('POST /ors-id-correction-previews', () => {
         }
       }
     })
-    expect(new URL(requests[0].url).searchParams.get('dryRun')).toBe('true')
-    expect(requests[0].headers.get('x-cdp-user-id')).toBe('person-1')
-    expect(await requests[0].json()).toStrictEqual({
-      requestId: expect.any(String),
-      pairs,
-      reason: 'ORS IDs aligned with the regulator-approved overseas site list'
-    })
+    expect(requests).toHaveLength(2)
+    for (const request of requests) {
+      expect(new URL(request.url).searchParams.get('dryRun')).toBe('true')
+      expect(request.headers.get('x-cdp-user-id')).toBe('person-1')
+    }
+    expect(await Promise.all(requests.map(bodyOf))).toStrictEqual(
+      [askedPairs, pairs].map((sent) => ({
+        requestId: expect.any(String),
+        pairs: sent,
+        reason: 'ORS IDs aligned with the regulator-approved overseas site list'
+      }))
+    )
     expect(await repository.list()).toStrictEqual([])
   })
 

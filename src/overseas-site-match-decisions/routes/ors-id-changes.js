@@ -27,29 +27,22 @@ import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
 /** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdPair } from '../repository/port.js' */
+/** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdMove, OrsIdPair } from '../repository/port.js' */
 
 /** @typedef {Omit<DecisionKey, 'orsId'>} RegistrationKey */
 /** @import { OrsIdCorrectionCall } from '../registration-service-ors-ids.js' */
 /** @import { ValidationFailure } from '#common/helpers/json-api.js' */
 
 /**
- * The ORS ID one copy has, as the change list read it, and the ORS ID it is to
- * have. A `null` new ORS ID asks the registration service to give the copy a
- * new one, which moves it off an ORS ID a 2026 site takes back.
+ * A change as a client asks for it: the ORS ID one copy has, as the change list
+ * read it, or `null` where it has none, and the ORS ID it is to have. A `null`
+ * new ORS ID asks for a new one, which moves the copy off an ORS ID a 2026 site
+ * has.
  *
  * @typedef {{
  *   copy: CounterpartCopy
- *   currentOrsId: string
- *   newOrsId: string | null
- * }} OrsIdChange
- */
-
-/**
- * A change as a client asks for it, which may name a copy with no ORS ID.
- *
- * @typedef {Omit<OrsIdChange, 'currentOrsId'> & {
  *   currentOrsId: string | null
+ *   newOrsId: string | null
  * }} AskedChange
  */
 
@@ -166,19 +159,19 @@ export const assertRegistrationServiceConfigured = (regAccredApi) => {
 }
 
 /**
- * The changes, once every one names a copy by its ORS ID, or a 422 naming each
- * change whose copy has none. The registration service changes an ORS ID it
- * is given, so it cannot reach a copy with no ORS ID.
+ * The move each change makes, once every one names a copy by its ORS ID, or a
+ * 422 naming each change whose copy has none. The registration service changes
+ * an ORS ID it is given, so it cannot reach a copy with no ORS ID.
  *
  * @param {AskedChange[]} changes
- * @returns {OrsIdChange[]}
+ * @returns {OrsIdMove[]}
  */
-const namedChangesOf = (changes) => {
-  /** @type {OrsIdChange[]} */
+const namedMovesOf = (changes) => {
+  /** @type {OrsIdMove[]} */
   const named = []
   /** @type {Omit<JsonApiError, 'status'>[]} */
   const unnamed = []
-  changes.forEach(({ currentOrsId, ...change }, index) => {
+  changes.forEach(({ copy, currentOrsId, newOrsId }, index) => {
     if (currentOrsId === null) {
       unnamed.push({
         code: 'copy-has-no-ors-id',
@@ -186,7 +179,7 @@ const namedChangesOf = (changes) => {
         source: { pointer: `/data/attributes/changes/${index}` }
       })
     } else {
-      named.push({ ...change, currentOrsId })
+      named.push({ copy, from: currentOrsId, to: newOrsId })
     }
   })
   if (unnamed.length > 0) {
@@ -196,35 +189,46 @@ const namedChangesOf = (changes) => {
 }
 
 /**
- * The pairs that make the changes, leaving out a change to the ORS ID a copy
- * already has and a pair already made. They are in order of the ORS IDs they
- * move, so the same changes in any order make the same request. A 422 where
- * nothing is left to change.
+ * The moves the changes make, or a 422 where they leave nothing to change.
  *
- * The registration service applies a pair to every copy that holds its `from`,
- * but no pair reaches a copy whose change was left out. The admin UI sends only
- * changes that give a copy a different ORS ID, the registration service refuses
- * a `from` that two sites hold in one year, and there are no 2026 applications
- * for a pair to reach in another year.
- *
- * @param {OrsIdChange[]} changes
- * @returns {OrsIdPair[]}
+ * @param {AskedChange[]} changes
+ * @returns {OrsIdMove[]}
  */
-const pairsOf = (changes) => {
-  /** @type {Map<string, OrsIdPair>} */
-  const pairs = new Map()
-  for (const { currentOrsId: from, newOrsId: to } of changes) {
-    if (to !== from) {
-      pairs.set(JSON.stringify([from, to]), { from, to })
-    }
-  }
-  if (pairs.size === 0) {
+export const movesOf = (changes) => {
+  const moves = namedMovesOf(changes)
+  if (moves.every(({ from, to }) => to === from)) {
     throw jsonApiFailure(StatusCodes.UNPROCESSABLE_ENTITY, [
       {
         code: 'nothing-to-change',
         title: 'Every copy already has the ORS ID the changes give it'
       }
     ])
+  }
+  return moves
+}
+
+/**
+ * The pairs that make the moves, leaving out a move to the ORS ID a copy
+ * already has and a pair already made. They are in order of the ORS IDs they
+ * move, so the same moves in any order make the same request.
+ *
+ * The registration service applies a pair to every copy that holds its `from`,
+ * but no pair reaches a copy whose move was left out. The admin UI sends only
+ * changes that give a copy a different ORS ID, the registration service refuses
+ * a `from` that two sites hold in one year, and there are no 2026 applications
+ * for a pair to reach in another year.
+ *
+ * @param {OrsIdMove[]} moves
+ * @returns {OrsIdPair[]}
+ */
+const pairsOf = (moves) => {
+  /** @type {Map<string, OrsIdPair>} */
+  const pairs = new Map()
+  for (const { from, to: asked, picked } of moves) {
+    const to = picked ?? asked
+    if (to !== from) {
+      pairs.set(JSON.stringify([from, to]), { from, to })
+    }
   }
   return [...pairs]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -235,23 +239,17 @@ const pairsOf = (changes) => {
 const REASON = 'ORS IDs aligned with the regulator-approved overseas site list'
 
 /**
- * The changes, and a new request that makes them. A 422 lists every change
- * that cannot be made.
+ * The request that makes the moves.
  *
- * @param {AskedChange[]} asked
- * @returns {{ changes: OrsIdChange[], request: CorrectionRequest }}
+ * @param {OrsIdMove[]} moves
+ * @param {string} [requestId] - a new one unless given
+ * @returns {CorrectionRequest}
  */
-export const correctionOf = (asked) => {
-  const changes = namedChangesOf(asked)
-  return {
-    changes,
-    request: {
-      requestId: randomUUID(),
-      pairs: pairsOf(changes),
-      reason: REASON
-    }
-  }
-}
+export const requestOf = (moves, requestId = randomUUID()) => ({
+  requestId,
+  pairs: pairsOf(moves),
+  reason: REASON
+})
 
 /** @param {string[] | undefined} orsIds - the ORS IDs a problem is about */
 const naming = (orsIds) => (orsIds?.length ? ` (${orsIds.join(', ')})` : '')
@@ -261,7 +259,7 @@ const naming = (orsIds) => (orsIds?.length ? ` (${orsIds.join(', ')})` : '')
  *
  * @param {RegistrationServiceRefusal} refusal
  */
-export const refused = ({ title, problems }) =>
+const refused = ({ title, problems }) =>
   jsonApiFailure(
     StatusCodes.UNPROCESSABLE_ENTITY,
     problems.map(({ code, detail, orsIds }) => ({
@@ -277,24 +275,29 @@ const MAY_HAVE_CORRECTED =
 
 /**
  * Sends the request to the registration service, or with `dryRun` asks what it
- * would change. Its refusal is passed on, and any other failure becomes a
- * 502.
+ * would change. Its refusal becomes a 422 once `onRefusal` has dealt with it,
+ * and any other failure becomes a 502.
  *
  * @param {RegAccredApiConfig} regAccredApi
  * @param {OrsIdCorrectionCall} call
- * @param {{ dryRun: boolean, logger: TypedLogger }} options
+ * @param {{
+ *   dryRun: boolean
+ *   logger: TypedLogger
+ *   onRefusal?: (refusal: RegistrationServiceRefusal) => Promise<unknown>
+ * }} options
  * @returns {Promise<CorrectionResult>}
  */
 export const askRegistrationService = async (
   regAccredApi,
   call,
-  { dryRun, logger }
+  { dryRun, logger, onRefusal }
 ) => {
   try {
     return await setRegistrationServiceOrsIds(regAccredApi, call, { dryRun })
   } catch (error) {
     if (error instanceof RegistrationServiceRefusal) {
-      throw error
+      await onRefusal?.(error)
+      throw refused(error)
     }
     logger.error({
       err: /** @type {Error} */ (error),
