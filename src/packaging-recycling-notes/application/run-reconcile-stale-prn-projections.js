@@ -2,6 +2,7 @@ import { reconcileStalePrnProjections } from './reconcile-stale-prn-projections.
 import { seedLedgerCheckpoints } from './seed-ledger-checkpoints.js'
 
 /** @import { StartedServer } from '#common/hapi-types.js' */
+/** @import { WasteBalanceLedgerId } from '#waste-balances/index.js' */
 /** @import { Deps, DriftReport } from './reconcile-stale-prn-projections.js' */
 
 const LOCK_NAME = 'reconcile-stale-prn-projections'
@@ -17,6 +18,15 @@ const formatReport = (report) =>
     `unapplied=${report.unappliedCount}`,
     `minUnappliedNumber=${report.minUnappliedNumber}`,
     `wouldBecomeStatus=${report.wouldBecomeStatus}`
+  ].join(' ')
+
+/** @param {WasteBalanceLedgerId} ledgerId */
+const formatLedgerId = (ledgerId) =>
+  [
+    `organisationNumber=${ledgerId.organisationNumber}`,
+    `registrationNumber=${ledgerId.registrationNumber}`,
+    `accreditationNumber=${ledgerId.accreditationNumber}`,
+    `year=${ledgerId.year}`
   ].join(' ')
 
 /**
@@ -41,6 +51,7 @@ const runReconcile = async (server) => {
   const {
     ledgers,
     moved,
+    unreadable,
     checked,
     drifting,
     repaired,
@@ -49,11 +60,18 @@ const runReconcile = async (server) => {
     stillDrifting,
     failed,
     reports,
-    failures
+    failures,
+    unreadableLedgers
   } = await reconcileStalePrnProjections(deps)
 
   for (const report of reports) {
     server.logger.info({ message: formatReport(report) })
+  }
+
+  for (const { ledgerId, error } of unreadableLedgers) {
+    server.logger.error({
+      message: `Stale PRN sweep could not read ledger: ${formatLedgerId(ledgerId)}: ${error}`
+    })
   }
 
   for (const failure of failures) {
@@ -63,7 +81,7 @@ const runReconcile = async (server) => {
   }
 
   server.logger.info({
-    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} checked=${checked} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
+    message: `Reconcile stale PRN projections: ledgers=${ledgers} moved=${moved} unreadable=${unreadable} checked=${checked} drifting=${drifting} repaired=${repaired} folded=${folded} stamped=${stamped} stillDrifting=${stillDrifting} failed=${failed}`
   })
 }
 

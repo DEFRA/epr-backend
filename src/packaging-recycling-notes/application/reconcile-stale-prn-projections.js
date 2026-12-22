@@ -1,6 +1,5 @@
 import { applyCatchupEventsToPrn } from '#packaging-recycling-notes/domain/apply-catchup-events-to-prn.js'
 import { prnLedgerId } from '#packaging-recycling-notes/domain/ledger-id.js'
-import { ledgerKey } from '#waste-balances/index.js'
 
 /**
  * @typedef {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} PackagingRecyclingNotesRepository
@@ -8,6 +7,8 @@ import { ledgerKey } from '#waste-balances/index.js'
  * @typedef {import('#packaging-recycling-notes/repository/ledger-checkpoints/port.js').LedgerCheckpoint} LedgerCheckpoint
  * @typedef {import('#packaging-recycling-notes/application/get-projected-prn.js').WasteBalanceService} WasteBalanceService
  * @typedef {import('#packaging-recycling-notes/domain/model.js').PackagingRecyclingNote} PackagingRecyclingNote
+ * @typedef {import('#waste-balances/index.js').WasteBalanceLedgerId} WasteBalanceLedgerId
+ * @typedef {Awaited<ReturnType<WasteBalanceService['prnIdsInLedgerAfter']>>} PrnIdsRead
  */
 
 /**
@@ -165,28 +166,6 @@ const reconcileOne = async (id, ledgerVersion, { prnRepository, service }) => {
 }
 
 /**
- * The listed ledgers that have events past their checkpoint. A ledger whose
- * version equals its checkpoint has no event the sweep has not seen, so none
- * of its PRNs can have drifted since.
- *
- * @param {LedgerCheckpoint[]} checkpoints
- * @param {WasteBalanceService} service
- */
-const movedLedgers = async (checkpoints, service) => {
-  const versions = new Map(
-    (
-      await service.ledgerVersions(
-        checkpoints.map((checkpoint) => checkpoint.ledgerId)
-      )
-    ).map(({ ledgerId, version }) => [ledgerKey(ledgerId), version])
-  )
-  return checkpoints.filter(
-    ({ ledgerId, checkedUpTo }) =>
-      (versions.get(ledgerKey(ledgerId)) ?? 0) > checkedUpTo
-  )
-}
-
-/**
  * What the sweep found for one PRN it reconciled.
  *
  * @typedef {Object} ReconciledFinding
@@ -245,18 +224,53 @@ const isSettled = ({ outcome }) =>
   outcome !== 'stillDrifting' && outcome !== 'failed'
 
 /**
- * Checks every PRN named by a ledger's events past its checkpoint, and moves
- * the checkpoint to the version read once every one of them is settled.
+ * A listed ledger with no event past its checkpoint. None of its PRNs can have
+ * drifted since the sweep last checked it.
+ *
+ * @typedef {{ outcome: 'unmoved' }} UnmovedLedger
+ */
+
+/**
+ * A ledger with events past its checkpoint, and what the sweep found for each
+ * PRN they name.
+ *
+ * @typedef {{ outcome: 'moved', findings: PrnFinding[] }} MovedLedger
+ */
+
+/**
+ * A ledger whose read threw, so none of its PRNs was checked.
+ *
+ * @typedef {{ outcome: 'unreadable', ledgerId: WasteBalanceLedgerId, error: string }} UnreadableLedger
+ */
+
+/** @typedef {UnmovedLedger | MovedLedger | UnreadableLedger} LedgerFinding */
+
+/**
+ * @param {LedgerFinding} finding
+ * @returns {finding is MovedLedger}
+ */
+const isMoved = (finding) => finding.outcome === 'moved'
+
+/**
+ * @param {LedgerFinding} finding
+ * @returns {finding is UnreadableLedger}
+ */
+const isUnreadable = (finding) => finding.outcome === 'unreadable'
+
+/**
+ * Checks every PRN named by a moved ledger's events past its checkpoint, and
+ * moves the checkpoint to the version read once every one of them is settled.
  *
  * @param {LedgerCheckpoint} checkpoint
+ * @param {PrnIdsRead} read
  * @param {Deps} deps
- * @returns {Promise<PrnFinding[]>}
+ * @returns {Promise<MovedLedger>}
  */
-const sweepLedger = async ({ ledgerId, checkedUpTo }, deps) => {
-  const { version, value: prnIds } = await deps.service.prnIdsInLedgerAfter(
-    ledgerId,
-    checkedUpTo
-  )
+const checkMovedLedger = async (
+  { ledgerId },
+  { version, value: prnIds },
+  deps
+) => {
   const findings = await Array.fromAsync(prnIds, (id) =>
     checkPrn(id, version, deps)
   )
@@ -264,7 +278,30 @@ const sweepLedger = async ({ ledgerId, checkedUpTo }, deps) => {
   if (findings.every(isSettled)) {
     await deps.checkpointsRepository.advance(ledgerId, version)
   }
-  return findings
+  return { outcome: 'moved', findings }
+}
+
+/**
+ * Sweeps one listed ledger. A ledger whose read threw is `unreadable`, with
+ * the error, and keeps its checkpoint.
+ *
+ * @param {LedgerCheckpoint} checkpoint
+ * @param {Deps} deps
+ * @returns {Promise<LedgerFinding>}
+ */
+const sweepLedger = async (checkpoint, deps) => {
+  const { ledgerId, checkedUpTo } = checkpoint
+  /** @type {PrnIdsRead} */
+  let read
+  try {
+    read = await deps.service.prnIdsInLedgerAfter(ledgerId, checkedUpTo)
+  } catch (err) {
+    return { outcome: 'unreadable', ledgerId, error: String(err) }
+  }
+
+  return read.version > checkedUpTo
+    ? checkMovedLedger(checkpoint, read, deps)
+    : { outcome: 'unmoved' }
 }
 
 /**
@@ -304,29 +341,38 @@ const summarise = (findings) => {
  * drift a dropped write-back leaves behind, which the list/download read paths
  * never fold away (ADR-0047).
  *
- * Only a ledger with events past its checkpoint is read. Its PRNs named by
- * those events are re-read one by one through the validated catch-up path in
+ * Each listed ledger is asked for the PRNs its events past its checkpoint name.
+ * Those PRNs are re-read one by one through the validated catch-up path in
  * `reconcileOne`, and each fold is persisted under the repository's version
  * CAS and watermark guard, so a lost race is left for the next run rather than
  * forced. A PRN deleted since its event, or already level, is a benign skip;
  * an unreadable document or unmappable event fails only its own PRN
  * (`failed`). The ledger's checkpoint moves to the version it was read at once
  * every PRN it names is current, repaired or gone, and stays where it was
- * while any is still drifting or failed, so the next run checks them again.
+ * while any is still drifting or failed, so the next run checks them again. A
+ * ledger whose read throws (`unreadable`) keeps its checkpoint too, and stops
+ * no other ledger being checked.
  *
  * @param {Deps} deps
  */
 export const reconcileStalePrnProjections = async (deps) => {
   const checkpoints = await deps.checkpointsRepository.findAll()
-  const moved = await movedLedgers(checkpoints, deps.service)
-  const findings = (
-    await Array.fromAsync(moved, (checkpoint) => sweepLedger(checkpoint, deps))
-  ).flat()
+  const swept = await Array.fromAsync(checkpoints, (checkpoint) =>
+    sweepLedger(checkpoint, deps)
+  )
+  const moved = swept.filter(isMoved)
+  const unreadable = swept.filter(isUnreadable)
+  const findings = moved.flatMap((ledger) => ledger.findings)
 
   return {
     ledgers: checkpoints.length,
     moved: moved.length,
+    unreadable: unreadable.length,
     checked: findings.length,
-    ...summarise(findings)
+    ...summarise(findings),
+    unreadableLedgers: unreadable.map(({ ledgerId, error }) => ({
+      ledgerId,
+      error
+    }))
   }
 }

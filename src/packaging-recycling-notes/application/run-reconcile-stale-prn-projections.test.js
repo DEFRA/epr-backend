@@ -14,6 +14,7 @@ vi.mock('./seed-ledger-checkpoints.js', () => ({
 const cleanResult = {
   ledgers: 2,
   moved: 1,
+  unreadable: 0,
   checked: 3,
   drifting: 0,
   repaired: 0,
@@ -22,7 +23,8 @@ const cleanResult = {
   stillDrifting: 0,
   failed: 0,
   reports: [],
-  failures: []
+  failures: [],
+  unreadableLedgers: []
 }
 
 describe('runReconcileStalePrnProjections', () => {
@@ -66,7 +68,7 @@ describe('runReconcileStalePrnProjections', () => {
     expect(mockLock.free).toHaveBeenCalled()
     expect(mockServer.logger.info).toHaveBeenCalledWith({
       message:
-        'Reconcile stale PRN projections: ledgers=2 moved=1 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
     })
   })
 
@@ -93,6 +95,7 @@ describe('runReconcileStalePrnProjections', () => {
     vi.mocked(reconcileStalePrnProjections).mockResolvedValue({
       ledgers: 2,
       moved: 1,
+      unreadable: 0,
       checked: 2,
       drifting: 1,
       repaired: 1,
@@ -111,7 +114,8 @@ describe('runReconcileStalePrnProjections', () => {
           wouldBecomeStatus: 'awaiting_cancellation'
         }
       ],
-      failures: [{ prnId: 'prn-2', error: 'Error: connection reset' }]
+      failures: [{ prnId: 'prn-2', error: 'Error: connection reset' }],
+      unreadableLedgers: []
     })
 
     await runReconcileStalePrnProjections(mockServer)
@@ -125,7 +129,36 @@ describe('runReconcileStalePrnProjections', () => {
     })
     expect(mockServer.logger.info).toHaveBeenCalledWith({
       message:
-        'Reconcile stale PRN projections: ledgers=2 moved=1 checked=2 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=1'
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=0 checked=2 drifting=1 repaired=1 folded=1 stamped=0 stillDrifting=0 failed=1'
+    })
+  })
+
+  it('logs each ledger it could not read by its ledger id', async () => {
+    vi.mocked(reconcileStalePrnProjections).mockResolvedValue({
+      ...cleanResult,
+      unreadable: 1,
+      unreadableLedgers: [
+        {
+          ledgerId: {
+            organisationNumber: 500001,
+            registrationNumber: 'REG-1',
+            accreditationNumber: 'ACC-1',
+            year: 2026
+          },
+          error: 'Error: connection reset'
+        }
+      ]
+    })
+
+    await runReconcileStalePrnProjections(mockServer)
+
+    expect(mockServer.logger.error).toHaveBeenCalledExactlyOnceWith({
+      message:
+        'Stale PRN sweep could not read ledger: organisationNumber=500001 registrationNumber=REG-1 accreditationNumber=ACC-1 year=2026: Error: connection reset'
+    })
+    expect(mockServer.logger.info).toHaveBeenCalledWith({
+      message:
+        'Reconcile stale PRN projections: ledgers=2 moved=1 unreadable=1 checked=3 drifting=0 repaired=0 folded=0 stamped=0 stillDrifting=0 failed=0'
     })
   })
 

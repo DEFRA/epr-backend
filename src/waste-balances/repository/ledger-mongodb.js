@@ -17,7 +17,6 @@
  * @typedef {import('./ledger-port.js').LatestSubmittedSummaryLogPerLedger} LatestSubmittedSummaryLogPerLedger
  */
 
-import chunk from 'lodash.chunk'
 import { dropIndexIfPresent } from '#common/helpers/drop-index-if-present.js'
 import { readAtMinimumVersion } from '#common/helpers/polling/read-at-minimum-version.js'
 import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from './ledger-collection.js'
@@ -166,6 +165,40 @@ const ledgerFilter = pickLedgerId
 const versionReached = (highest) => highest?.number ?? 0
 
 /**
+ * @param {Collection} collection
+ * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
+ */
+const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
+  // $or rejects an empty array
+  if (ledgerIds.length === 0) {
+    return []
+  }
+
+  const docs = await collection
+    .aggregate([
+      { $match: { $or: ledgerIds.map(ledgerFilter) } },
+      { $sort: { number: -1 } },
+      {
+        $group: {
+          _id: LEDGER_ID_GROUP_KEY,
+          latest: { $first: '$$ROOT' }
+        }
+      },
+      { $replaceRoot: { newRoot: '$latest' } }
+    ])
+    .toArray()
+
+  return docs.map((doc) => {
+    const value = toLedgerEvent(doc)
+    return {
+      ledgerId: pickLedgerId(value),
+      version: versionReached(value),
+      value
+    }
+  })
+}
+
+/**
  * The stages that read a ledger's highest-numbered event, for a query that goes
  * on to look up other events of the same ledger.
  *
@@ -181,45 +214,6 @@ const headOfLedger = (ledgerId) => [
   { $sort: { number: -1 } },
   { $limit: 1 }
 ]
-
-/**
- * Head reads in flight at once. The stale-PRN sweep names every ledger, so an
- * unbounded fan-out would take the driver's default pool of 100 connections
- * while the server is taking requests.
- */
-const HEAD_READS_AT_ONCE = 50
-
-/**
- * One head read per named ledger, so the cost grows with the number of ledgers
- * and not with their history. A single query over all of them cannot do that:
- * MongoDB 7.0 walks every event of every ledger it matches before it can group
- * them, because it has no distinct scan for a group on several fields.
- *
- * @param {Collection} collection
- * @returns {import('./ledger-port.js').WasteBalanceLedgerRepository['findLatestInLedgers']}
- */
-const performFindLatestInLedgers = (collection) => async (ledgerIds) => {
-  /** @param {WasteBalanceLedgerId} ledgerId */
-  const readHead = async (ledgerId) => {
-    const [head] = await collection.aggregate(headOfLedger(ledgerId)).toArray()
-    return head
-  }
-
-  const heads = (
-    await Array.fromAsync(chunk(ledgerIds, HEAD_READS_AT_ONCE), (batch) =>
-      Promise.all(batch.map(readHead))
-    )
-  ).flat()
-
-  return heads.filter(Boolean).map((doc) => {
-    const value = toLedgerEvent(doc)
-    return {
-      ledgerId: pickLedgerId(value),
-      version: versionReached(value),
-      value
-    }
-  })
-}
 
 /**
  * The ledger's head as stored, with the latest submission at or before it.

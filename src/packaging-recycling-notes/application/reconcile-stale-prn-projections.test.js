@@ -25,7 +25,10 @@ import {
   PRN_YEAR,
   underAccreditation
 } from '#packaging-recycling-notes/repository/contract/test-data.js'
-import { createWasteBalanceService } from '#waste-balances/index.js'
+import {
+  createWasteBalanceService,
+  WASTE_BALANCE_EVENTS_COLLECTION_NAME
+} from '#waste-balances/index.js'
 import {
   createInMemoryLedgerRepository,
   createMongoLedgerRepository,
@@ -65,6 +68,7 @@ const stubLogger = () =>
  *
  * @typedef {object} SweepFixtures
  * @property {import('mongodb').Collection} prnCollection
+ * @property {import('mongodb').Collection} ledgerCollection
  * @property {PrnRepository} prnRepository
  * @property {CheckpointsRepository} checkpointsRepository
  * @property {LedgerRepository} ledgerRepository
@@ -99,6 +103,10 @@ const it =
           )
         },
 
+        ledgerCollection: async (/** @type {*} */ { database }, use) => {
+          await use(database.collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME))
+        },
+
         checkpointsRepository: async (/** @type {*} */ { database }, use) => {
           const factory =
             await createMongoPrnLedgerCheckpointsRepository(database)
@@ -118,6 +126,7 @@ const it =
           /** @type {*} */ {
             prnRepository,
             prnCollection,
+            ledgerCollection,
             checkpointsRepository,
             ledgerRepository,
             service
@@ -127,6 +136,7 @@ const it =
           await use({
             prnRepository,
             prnCollection,
+            ledgerCollection,
             checkpointsRepository,
             ledgerRepository,
             service
@@ -252,7 +262,7 @@ describe('reconcileStalePrnProjections', () => {
       await seedDriftingPrn(fixtures)
       await reconcileStalePrnProjections(fixtures)
       const findById = vi.spyOn(prnRepository, 'findById')
-      const prnIdsInLedgerAfter = vi.spyOn(service, 'prnIdsInLedgerAfter')
+      const prnCatchupEvents = vi.spyOn(service, 'prnCatchupEvents')
 
       const result = await reconcileStalePrnProjections({
         prnRepository,
@@ -267,7 +277,7 @@ describe('reconcileStalePrnProjections', () => {
         drifting: 0
       })
       expect(findById).not.toHaveBeenCalled()
-      expect(prnIdsInLedgerAfter).not.toHaveBeenCalled()
+      expect(prnCatchupEvents).not.toHaveBeenCalled()
     })
 
     it('reads a listed ledger that has no events yet as current', async ({
@@ -339,6 +349,95 @@ describe('reconcileStalePrnProjections', () => {
       expect(stored?.status.currentStatus).toBe(
         PRN_STATUS.AWAITING_AUTHORISATION
       )
+    })
+  })
+
+  describe('a ledger it cannot read in full', () => {
+    it('reports a ledger whose read fails, keeps its checkpoint, and still repairs every other moved ledger', async ({
+      fixtures
+    }) => {
+      const { prnCollection, checkpointsRepository, service } = fixtures
+      const before = await seedDriftingPrn(fixtures)
+      const unread = await seedDriftingPrn(fixtures)
+      const after = await seedDriftingPrn(fixtures)
+      const unreadLedgerId = prnLedgerId(unread)
+
+      const result = await reconcileStalePrnProjections({
+        ...fixtures,
+        service: {
+          ...service,
+          prnIdsInLedgerAfter: async (ledgerId, afterEventNumber) => {
+            if (
+              ledgerId.accreditationNumber ===
+              unreadLedgerId.accreditationNumber
+            ) {
+              throw new Error('connection reset')
+            }
+            return service.prnIdsInLedgerAfter(ledgerId, afterEventNumber)
+          }
+        }
+      })
+
+      expect(result).toMatchObject({
+        ledgers: 3,
+        moved: 2,
+        unreadable: 1,
+        checked: 2,
+        repaired: 2,
+        failed: 0,
+        failures: [],
+        unreadableLedgers: [
+          { ledgerId: unreadLedgerId, error: 'Error: connection reset' }
+        ]
+      })
+      for (const repaired of [before, after]) {
+        const stored = await findStored(prnCollection, repaired.id)
+        expect(stored?.status.currentStatus).toBe(
+          PRN_STATUS.AWAITING_CANCELLATION
+        )
+        expect(
+          await checkpointOf(checkpointsRepository, prnLedgerId(repaired))
+        ).toBe(3)
+      }
+      const storedUnread = await findStored(prnCollection, unread.id)
+      expect(storedUnread?.version).toBe(1)
+      expect(await checkpointOf(checkpointsRepository, unreadLedgerId)).toBe(0)
+    })
+
+    it('fails only the PRN named by a malformed head event, and still checks the rest of its ledger and every other ledger', async ({
+      fixtures
+    }) => {
+      const { ledgerCollection, checkpointsRepository } = fixtures
+      const ids = buildAccreditationKeys()
+      const ledgerId = ledgerOf(ids)
+      const named = await seedDriftingPrn(fixtures, ids)
+      const sibling = await seedDriftingPrn(fixtures, ids)
+      const elsewhere = await seedDriftingPrn(fixtures)
+      await ledgerCollection.insertOne({
+        ...ledgerId,
+        number: 7,
+        kind: 'not-a-ledger-event-kind',
+        payload: { prnId: named.id }
+      })
+
+      const result = await reconcileStalePrnProjections(fixtures)
+
+      expect(result).toMatchObject({
+        ledgers: 2,
+        moved: 2,
+        unreadable: 0,
+        checked: 3,
+        repaired: 2,
+        failed: 1
+      })
+      expect(result.failures.map(({ prnId }) => prnId)).toEqual([named.id])
+      expect(result.reports.map(({ prnId }) => prnId).toSorted()).toEqual(
+        [sibling.id, elsewhere.id].toSorted()
+      )
+      expect(await checkpointOf(checkpointsRepository, ledgerId)).toBe(0)
+      expect(
+        await checkpointOf(checkpointsRepository, prnLedgerId(elsewhere))
+      ).toBe(3)
     })
   })
 

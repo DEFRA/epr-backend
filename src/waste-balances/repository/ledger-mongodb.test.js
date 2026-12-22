@@ -109,38 +109,6 @@ const databaseWithHeadReadAt = (
 })
 
 /**
- * A view of a real database that counts the aggregates in flight at once and
- * keeps the most it saw.
- */
-const databaseCountingAggregatesInFlight = (/** @type {*} */ database) => {
-  let inFlight = 0
-  let mostInFlight = 0
-
-  const view = {
-    collection: (/** @type {string} */ name) =>
-      new Proxy(database.collection(name), {
-        get: (target, property) => {
-          if (property === 'aggregate') {
-            return (/** @type {object[]} */ stages) => ({
-              toArray: async () => {
-                inFlight += 1
-                mostInFlight = Math.max(mostInFlight, inFlight)
-                const found = await target.aggregate(stages).toArray()
-                inFlight -= 1
-                return found
-              }
-            })
-          }
-          const value = Reflect.get(target, property)
-          return typeof value === 'function' ? value.bind(target) : value
-        }
-      })
-  }
-
-  return { view, mostInFlight: () => mostInFlight }
-}
-
-/**
  * A view of a real database that makes `write` land between its first
  * aggregate and the next. That is what a reader sees when the secondary lacks
  * an event on the first read and has it on the second.
@@ -400,32 +368,6 @@ describe('MongoDB ledger repository', () => {
 
       expect(events.map(({ number }) => number)).toEqual([1, 2])
     })
-  })
-
-  it('reads the heads of many ledgers fifty at a time, one batch after another', async (/** @type {*} */ {
-    mongoClient,
-    ledgerRepository
-  }) => {
-    const ledgerIds = Array.from({ length: 120 }, (_, index) =>
-      buildLedgerId({ registrationNumber: `REG-batch-${index}` })
-    )
-    const writer = ledgerRepository()
-    await Promise.all(
-      ledgerIds.map((ledgerId) =>
-        writer.appendEvents([buildLedgerEvent({ ...ledgerId })])
-      )
-    )
-    const { view, mostInFlight } = databaseCountingAggregatesInFlight(
-      mongoClient.db(DATABASE_NAME)
-    )
-    const reader = (
-      await createMongoLedgerRepository(/** @type {*} */ (view))
-    )()
-
-    const heads = await reader.findLatestInLedgers(ledgerIds)
-
-    expect(heads).toHaveLength(ledgerIds.length)
-    expect(mostInFlight()).toBe(50)
   })
 
   it('reads a prn-issued event stored without a number', async (/** @type {*} */ {
