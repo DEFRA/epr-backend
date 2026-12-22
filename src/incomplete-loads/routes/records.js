@@ -6,8 +6,8 @@ import {
   LOGGING_EVENT_CATEGORIES
 } from '#common/enums/index.js'
 import { SCOPES } from '#common/helpers/auth/constants.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import {
-  jsonApiFailure,
   noQuerySchema,
   respondWithJsonApiErrors,
   validatedByJoi
@@ -29,7 +29,7 @@ import { recordsPath, refuseInvalidRequest } from './resource.js'
  * @import { RouteOptionsValidate } from '@hapi/hapi'
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
- * @import { JsonApiError } from '#common/helpers/json-api.js'
+ * @import { JsonApiError } from '#common/helpers/json-api-failure.js'
  * @import { RegistrationParams } from '#routes/organisations/natural-keys.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/repository/port.js'
  * @import { IncompleteLoadsStatus } from '../index.js'
