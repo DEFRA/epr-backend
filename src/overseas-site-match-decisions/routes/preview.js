@@ -29,11 +29,9 @@ import { PREVIEW_TYPE, previewsPath } from './resource.js'
 import { decisionMakerOf } from './write.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
-/** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
-/** @import { OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
-/** @import { CorrectionDocument } from './ors-id-changes.js' */
+/** @import { CorrectionHapiRequest } from './ors-id-changes.js' */
 
 /**
  * The route that asks the registration service what correcting one
@@ -62,10 +60,7 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
     response: { status: { 200: previewResponseSchema } }
   },
   /**
-   * @param {HapiRequest<CorrectionDocument> & {
-   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
-   *   organisationReadRepository: OrganisationReadRepository
-   * }} request
+   * @param {CorrectionHapiRequest} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {

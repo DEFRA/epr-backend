@@ -49,8 +49,8 @@ const orsIdsOf2026 = async (
 }
 
 /**
- * The ORS IDs the registration's copies had before each request on record, and
- * the ones the registration service says they got.
+ * The ORS IDs the registration's copies had before each request on record, the
+ * new ones picked for it, and the ones the registration service says they got.
  *
  * @param {OverseasSiteRecord[]} records
  */
@@ -61,7 +61,9 @@ const orsIdsOnRecord = (records) =>
       ...(application ? [application] : [])
     ])
     .flatMap((application) => [
-      ...application.moves.map(({ from }) => from),
+      ...application.moves.flatMap(({ from, picked }) =>
+        picked === undefined ? [from] : [from, picked]
+      ),
       ...(application.status === 'applied'
         ? application.pairs.map(({ to }) => to)
         : [])

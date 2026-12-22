@@ -24,10 +24,11 @@ import { assertSetsNone } from './write.js'
 import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
 
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
-/** @import { TypedLogger } from '#common/hapi-types.js' */
+/** @import { HapiRequest, TypedLogger } from '#common/hapi-types.js' */
 /** @import { JsonApiError } from '#common/helpers/json-api.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdMove, OrsIdPair } from '../repository/port.js' */
+/** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
+/** @import { CorrectionRequest, CorrectionResult, CounterpartCopy, DecisionKey, OrsIdMove, OrsIdPair, OverseasSiteMatchDecisionsRepository } from '../repository/port.js' */
 
 /** @typedef {Omit<DecisionKey, 'orsId'>} RegistrationKey */
 /** @import { OrsIdCorrectionCall } from '../registration-service-ors-ids.js' */
@@ -61,6 +62,15 @@ import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
  *     }
  *   }
  * }} CorrectionDocument
+ */
+
+/**
+ * A request to apply a registration's changes, or to preview them.
+ *
+ * @typedef {HapiRequest<CorrectionDocument> & {
+ *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
+ *   organisationReadRepository: OrganisationReadRepository
+ * }} CorrectionHapiRequest
  */
 
 /**

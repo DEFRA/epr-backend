@@ -15,7 +15,7 @@ import { createInMemoryOverseasSiteMatchDecisionsRepository } from '../repositor
 
 /** @import { SetupServer } from 'msw/node' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory } from '../repository/port.js' */
+/** @import { OrsIdPair, OverseasSiteMatchDecisionsRepository, OverseasSiteMatchDecisionsRepositoryFactory, PairOutcome } from '../repository/port.js' */
 
 /** @type {RegAccredApiConfig} */
 export const regAccredApi = {
@@ -64,11 +64,21 @@ export const registrationServiceResult = {
   registrationNumber: REGISTRATION_NUMBER,
   pairs: [
     { from: '002', to: '004', outcome: 'corrected', years: [2027] },
-    { from: '004', to: '011', outcome: 'generated', years: [2027] }
+    { from: '004', to: '011', outcome: 'corrected', years: [2027] }
   ],
   released: [],
   warnings: [],
   applications: [{ applicationReference: 'APP-0001', year: 2027 }]
+}
+
+/** What a dry run answers when it is asked for the new ORS ID. */
+const offeredResult = {
+  ...registrationServiceResult,
+  dryRun: true,
+  pairs: [
+    { from: '002', to: '004', outcome: 'corrected', years: [2027] },
+    { from: '004', to: '011', outcome: 'generated', years: [2027] }
+  ]
 }
 
 /** What the registration service says it did, as the module holds it. */
@@ -106,8 +116,8 @@ const isDryRun = (request) =>
   new URL(request.url).searchParams.get('dryRun') === 'true'
 
 /**
- * Has the stand-in registration service answer every dry run as it does by
- * default, and every request to apply with `respond`, and collects each
+ * Has the stand-in registration service answer every dry run with the new
+ * ORS ID it offers, and every request to apply with `respond`, and collects each
  * request to apply.
  *
  * @param {SetupServer} mswServer
@@ -122,7 +132,7 @@ export const serveApplies = (
   mswServer.use(
     http.put(ORS_IDS_URL, ({ request }) => {
       if (isDryRun(request)) {
-        return HttpResponse.json({ ...registrationServiceResult, dryRun: true })
+        return HttpResponse.json(offeredResult)
       }
       applies.push(request.clone())
       return respond()
@@ -157,10 +167,9 @@ export const serveRegistrationHolding = (mswServer, siteNames) => {
         happenFirst()
         happenFirst = () => {}
       }
-      const { pairs: asked } =
-        /** @type {{ pairs: { from: string, to: string | null }[] }} */ (
-          await request.clone().json()
-        )
+      const { pairs: asked } = /** @type {{ pairs: OrsIdPair[] }} */ (
+        await request.clone().json()
+      )
       const changing = new Set(asked.map(({ from }) => from))
       const kept = new Map([...held].filter(([orsId]) => !changing.has(orsId)))
       const taken = asked.flatMap(({ to }) => (to && kept.has(to) ? [to] : []))
@@ -175,6 +184,7 @@ export const serveRegistrationHolding = (mswServer, siteNames) => {
         })
       }
       const inUse = [...kept.keys(), ...asked.flatMap(({ to }) => to ?? [])]
+      /** @type {PairOutcome[]} */
       const made = asked.map(({ from, to }) => {
         const given = to ?? orsIdText(Math.max(0, ...inUse.map(Number)) + 1)
         inUse.push(given)

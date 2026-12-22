@@ -28,12 +28,11 @@ import { appliedResponseSchema } from './response.schema.js'
 import { decisionMakerOf } from './write.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
-/** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { OrganisationReadRepository } from '#organisation-read-model/index.js' */
 /** @import { RegistrationServiceRefusal } from '../registration-service-ors-ids.js' */
 /** @import { Application, ApplicationSent, OrsIdMove, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from '../repository/port.js' */
-/** @import { CorrectionDocument, RegistrationKey } from './ors-id-changes.js' */
+/** @import { CorrectionHapiRequest, RegistrationKey } from './ors-id-changes.js' */
 
 /**
  * The moves to send in a request, who it is sent for and when, and whether it
@@ -69,7 +68,10 @@ const areSameMoves = (a, b) =>
 
 /**
  * The registration's pending request that sent exactly these moves, when it
- * has one, with the new ORS IDs it was sent with.
+ * has one, with the new ORS IDs it was sent with. A request that a later one
+ * has replaced on any of its sites is left out. Its other sites' moves are not
+ * all it sent, and the registration service refuses a request ID it has had
+ * with other pairs.
  *
  * @param {OverseasSiteRecord[]} records - the registration's records
  * @param {OrsIdMove[]} asked
@@ -78,8 +80,16 @@ const areSameMoves = (a, b) =>
 const pendingSendingOf = (records, asked) => {
   /** @type {Map<string, ApplicationSent>} */
   const pending = new Map()
+  const replaced = new Set(
+    records.flatMap(({ earlierApplications = [] }) =>
+      earlierApplications.map(({ requestId }) => requestId)
+    )
+  )
   for (const { application } of records) {
-    if (application?.status === 'pending') {
+    if (
+      application?.status === 'pending' &&
+      !replaced.has(application.requestId)
+    ) {
       const { requestId, moves, appliedBy, appliedAt } = application
       pending.set(requestId, {
         requestId,
@@ -139,10 +149,7 @@ const isPickedOrsIdTaken = ({ problems }, moves) =>
 const applyCorrection =
   (regAccredApi) =>
   /**
-   * @param {HapiRequest<CorrectionDocument> & {
-   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
-   *   organisationReadRepository: OrganisationReadRepository
-   * }} request
+   * @param {CorrectionHapiRequest} request
    * @param {HapiResponseToolkit} h
    */
   async (request, h) => {

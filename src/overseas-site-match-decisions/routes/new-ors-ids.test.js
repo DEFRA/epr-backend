@@ -172,6 +172,34 @@ describe('the new ORS ID of a site that gives up a 2026 one', () => {
     })
   })
 
+  it('is not one picked for an earlier request that was refused, though no site holds it now', async () => {
+    const registration = serveRegistrationHolding(mswServer, {
+      '005': 'New Mill'
+    })
+    const { server, repository } = await createServerWithRecords({
+      orsIdsOf2026: ['005']
+    })
+    await repository.recordApplication(siteKey('005'), {
+      status: 'refused',
+      requestId: '0b7a5c1d-2e3f-4a5b-9c6d-7e8f9a0b1c2d',
+      moves: [
+        {
+          copy: change(5, '005', null).copy,
+          from: '005',
+          to: null,
+          picked: '006'
+        }
+      ],
+      problems: [{ code: 'ors_id_taken', orsIds: ['006'] }],
+      appliedBy: { id: 'person-0', email: 'earlier@example.com' },
+      appliedAt: new Date('2026-12-22T15:40:00.000Z')
+    })
+
+    await apply(server, [change(5, '005', null)])
+
+    expect(registration.sites()).toStrictEqual({ '007': 'New Mill' })
+  })
+
   it('differs for each site that needs one', async () => {
     const registration = serveRegistrationHolding(mswServer, {
       '004': 'New Mill',
