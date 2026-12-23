@@ -7,20 +7,6 @@ exclude:
     - 'src/adapters/repositories/uploads/test-helpers/**'
 
 ignore:
-  # Zip Slip via unzipper. Triggers only when EXTRACTING archive entries to disk
-  # (unzipper Extract / Open.directory write-to-path APIs). The summary-log
-  # parser reads the xlsx zip in memory via unzipper.Open.buffer() and never
-  # writes extracted entries to the filesystem, so the traversal sink is not
-  # reachable. exceljs's nested unzipper 0.10 is loaded only by its streaming
-  # WorkbookReader, which the backend does not use. No upstream patch is
-  # available for unzipper.
-  SNYK-JS-UNZIPPER-18365659:
-    - '*':
-        reason: >-
-          Disk-extraction-only sink; unreachable — parser uses
-          unzipper.Open.buffer (in-memory), never extracts to disk. No upstream
-          patch available.
-        expires: 2027-02-27T00:00:00.000Z
   # axios data: URL size-check bypass. Affects only the Fetch adapter when
   # attacker-supplied URLs reach axios. axios is used only by
   # notifications-node-client, which runs on Node's default http adapter and
