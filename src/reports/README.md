@@ -4,7 +4,7 @@ This module holds the periodic reports that operators submit for each registrati
 
 Code outside the module imports from three entry points, and each lists its exports by name:
 
-- **`index.js`** is the public interface: the report and period types, the cadence and period rules, the type of the reports repository port, and the functions other modules call, such as the report service, the compliance read and the handlers for summary log uploads and PRN cancellations. It loads no route or adapter code.
+- **`index.js`** is the public interface: the report and period types, the cadence and period rules, the type of the reports repository port, and the functions other modules call, such as the report service, the compliance read and the handlers for summary log uploads and PRN cancellations. It loads no route, adapter or Hapi code.
 - **`plugin.js`** holds the module's production plugins: the report routes and the MongoDB adapter of the reports repository. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 - **`test-support.js`** holds what tests need: the in-memory repository and its plugin, the MongoDB repository factory, and the report builders. Only a test may import it. The test server registers the in-memory repository's plugin.
 
@@ -24,7 +24,7 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs from.
 
-- **`index.js` loads Hapi, config, the logger and the auditing client.** The completeness checks and the staleness rules throw Boom errors. The two event handlers load `application/audit.js`, which pulls in `#auditing/helpers.js`, and that loads the config module, the logger and `@defra/cdp-auditing`. The compliance read loads the report calendar, which reads a feature flag from config. So importing `index.js` validates config and sets up logging. The rule: `index.js` "loads no route, adapter or Hapi code."
+- **`index.js` loads config.** The two event handlers load `application/audit.js`, which pulls in `#auditing/helpers.js`, and that loads the config module. The compliance read loads the report calendar, which reads a feature flag from config. The reportable registrations import `parse-test-organisations.js`, and the period schema's year rule reads the `openNextYear` setting. So importing `index.js` validates config. The rule: `index.js` "holds the module's types, including the type of each port it provides, its constants and its pure rules."
 - **Other modules build the module's services themselves.** The summary logs module builds the report service and the summary log upload handler from `index.js`, and the PRN module builds the cancellation handler. The public register calls `generateReportCompliance` with the reports repository it was given, and market insights calls `groupByRegistration` and `reportableRegistrations`. The rule: "A module uses another module's capability only through its port."
 - **The adapter plugins are not made with `portAdapter`.** The MongoDB adapter and the in-memory adapter each call `registerDependency` themselves. The rule: "Each adapter of a port is its own plugin, made with `portAdapter`."
 - **The routes and the report calendar read config and feature flags themselves.** The report creation route and the report detail route each read a config value off the request, and the calendar reads a feature flag from the config module. The rules: "A route plugin takes its config as options," and "no route reads config itself."

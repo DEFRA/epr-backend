@@ -2,9 +2,12 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
+import { jsonApiFailure } from './json-api-failure.js'
+
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
 /** @import { ObjectSchema, ValidationError, ValidationOptions } from 'joi' */
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { JsonApiError } from './json-api-failure.js' */
 
 export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
 
@@ -112,19 +115,6 @@ export const hasUnsupportedParameter = (contentType) => {
   return mediaType.type === JSON_API_MEDIA_TYPE && !isPlainJsonApi(mediaType)
 }
 
-/**
- * A JSON:API error object. `code` is the same for every error of its kind.
- *
- * @typedef {{
- *   status: string
- *   code: string
- *   title: string
- *   detail?: string
- *   source?: { pointer: string } | { parameter: string }
- *   meta?: Record<string, unknown>
- * }} JsonApiError
- */
-
 /** A JSON:API error document. */
 export const jsonApiErrorsSchema = Joi.object({
   errors: Joi.array()
@@ -198,20 +188,6 @@ export const validatedByJoi = (schemas, refuse) => ({
 /** @param {ValidationFailure} failure */
 export const failedPartOf = (failure) =>
   failure.output.payload.validation.source
-
-/**
- * A failed request, carrying the JSON:API errors that describe it.
- *
- * @param {number} statusCode
- * @param {Omit<JsonApiError, 'status'>[]} errors
- */
-export const jsonApiFailure = (statusCode, errors) =>
-  new Boom.Boom(errors.map(({ title }) => title).join('; '), {
-    statusCode,
-    data: {
-      errors: errors.map((error) => ({ status: String(statusCode), ...error }))
-    }
-  })
 
 /**
  * The failure for a query that `noQuerySchema` refused, naming each parameter.
