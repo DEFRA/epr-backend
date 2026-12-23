@@ -277,7 +277,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/reject`, () => {
 
   it('rejects a 2026 PRN after the year has closed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+    vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
     const testOrgId = new ObjectId().toString()
     const testRegId = new ObjectId().toString()
     const testAccId = new ObjectId().toString()

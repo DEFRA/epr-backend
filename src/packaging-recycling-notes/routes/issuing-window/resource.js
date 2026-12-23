@@ -21,7 +21,10 @@ export const prnIssuingWindowResource = {
     type: RESOURCE_TYPE,
     statuses: PRN_ISSUING_WINDOW_STATUS,
     closedReasons: PRN_ISSUING_WINDOW_CLOSED_REASON,
-    period: Joi.object({ to: Joi.string().isoDate().required() })
+    period: Joi.object({
+      to: Joi.string().isoDate().required(),
+      closesAt: Joi.string().isoDate().required()
+    })
       .required()
       .label('PrnIssuingPeriod')
   })

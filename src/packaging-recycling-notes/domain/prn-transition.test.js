@@ -146,7 +146,7 @@ describe('a transition the state machine refuses', () => {
     const outcome = decide({
       fromStatus: PRN_STATUS.AWAITING_AUTHORISATION,
       newStatus: PRN_STATUS.AWAITING_ACCEPTANCE,
-      now: new Date('2027-02-01T00:00:00.000Z')
+      now: new Date('2027-01-31T23:30:00.000Z')
     })
 
     expect(outcome).toEqual({
