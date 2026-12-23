@@ -331,7 +331,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     vi.useRealTimers()
   })
 
-  it('rejects cancellation one millisecond after the deadline', async () => {
+  it('rejects cancellation from 23:30 on 31 January', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
@@ -667,7 +667,7 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       vi.useRealTimers()
     })
 
-    it('rejects cancellation one millisecond after the deadline', async () => {
+    it('rejects cancellation from 23:30 on 31 January', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
