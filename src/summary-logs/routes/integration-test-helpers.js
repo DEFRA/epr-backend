@@ -921,8 +921,13 @@ const REPORT_CHANGED_BY = { id: 'u1', name: 'Test User', position: 'Officer' }
  *
  * @param {Awaited<ReturnType<typeof setupWasteBalanceIntegrationEnvironment>>} env
  * @param {{ year: Year, cadence: 'monthly' | 'quarterly', period: number }} period
+ * @param {number} [submissionNumber]
  */
-export const submitReport = async (env, { year, cadence, period }) => {
+export const submitReport = async (
+  env,
+  { year, cadence, period },
+  submissionNumber = 1
+) => {
   const organisation =
     await env.organisationReadRepository.findByOrganisationNumberInAllYears(
       env.reportKey.organisationNumber
@@ -946,7 +951,7 @@ export const submitReport = async (env, { year, cadence, period }) => {
       accreditation?.accreditationNumber ?? null
     ),
     period,
-    submissionNumber: 1,
+    submissionNumber,
     requiredPeriods: generateAllPeriodsForYear(cadence, year),
     changedBy: REPORT_CHANGED_BY
   })
