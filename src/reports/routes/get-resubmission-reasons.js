@@ -5,6 +5,7 @@ import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
 import { fetchReportBySubmissionNumber } from '#reports/application/report-service.js'
 import { resubmissionReasonsFor } from '#reports/application/resubmission-reasons.js'
+import { isResubmitted } from '#reports/application/submission-lookup.js'
 import { isResubmissionRequired } from '#reports/domain/resubmission.js'
 import { ledgerIdAtPath } from '#waste-balances/index.js'
 
@@ -55,6 +56,14 @@ export const reportsGetResubmissionReasons = {
         await resubmissionReasonsFor({
           report,
           resubmissionRequired,
+          resubmitted: isResubmitted(
+            await reportsRepository.findPeriodicReport({
+              organisationNumber: params.organisationNumber,
+              registrationNumber: params.registrationNumber,
+              year
+            }),
+            { cadence, period, submissionNumber: params.submissionNumber }
+          ),
           period: { year, cadence, period },
           reportRegistration: { registration, accreditation },
           ledgerId: ledgerIdAtPath(params, accreditation),

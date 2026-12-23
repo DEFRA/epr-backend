@@ -1,7 +1,9 @@
 import { findPeriodSlot } from '#reports/domain/find-period-slot.js'
+import { REPORT_STATUS } from '#reports/domain/report-status.js'
 
 /**
  * @import { Cadence } from '#reports/domain/cadence.js'
+ * @import { PeriodRef } from '#reports/domain/period-key.js'
  * @import { PeriodicReport } from '#reports/repository/port.js'
  */
 
@@ -65,4 +67,22 @@ export function findReportIdBySubmissionNumber(
 export function hasStoredSubmission(periodicReport, cadence, period) {
   const slot = findPeriodSlot(periodicReport, { cadence, period })
   return Boolean(slot?.current) || (slot?.previousSubmissions?.length ?? 0) > 0
+}
+
+/**
+ * Whether a later submission of the period has been submitted.
+ * @param {PeriodicReport | null} periodicReport
+ * @param {Pick<PeriodRef, 'cadence' | 'period'> & { submissionNumber: number }} submission
+ * @returns {boolean}
+ */
+export function isResubmitted(
+  periodicReport,
+  { cadence, period, submissionNumber }
+) {
+  const slot = findPeriodSlot(periodicReport, { cadence, period })
+  return [slot?.current, ...(slot?.previousSubmissions ?? [])].some(
+    (later) =>
+      later?.status === REPORT_STATUS.SUBMITTED &&
+      later.submissionNumber > submissionNumber
+  )
 }

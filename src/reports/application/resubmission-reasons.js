@@ -5,6 +5,7 @@ import {
 import { reportOperatorCategory } from '#reports/domain/operator-category.js'
 import { toPerson } from '#reports/domain/person.js'
 import { sectionDifferences } from '#reports/domain/resubmission/section-differences.js'
+import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { wasteRecordStatesForHead } from '#waste-records/index.js'
 
 /**
@@ -12,7 +13,7 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
  * @import { PeriodRef } from '#reports/domain/period-key.js'
  * @import { ReportRegistration } from '#reports/domain/operator-category.js'
  * @import { Report, ReportResubmissionRequired } from '#reports/repository/port.js'
- * @import { SummaryLogsRepository } from '#summary-logs/repository/port.js'
+ * @import { KeyedSubmittedSummaryLogWithId, KeyedSummaryLogWithId, SummaryLogsRepository } from '#summary-logs/repository/port.js'
  * @import { SummaryLogRowStatesRepository } from '#waste-records/index.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/index.js'
  *
@@ -21,11 +22,13 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
 
 /**
  * Why a flagged report requires resubmission, and what changed since it was
- * submitted. Worked out on demand: nothing is stored.
+ * submitted: up to the latest summary log, or for a resubmitted report up to
+ * the summary log it was flagged on. Worked out on demand: nothing is stored.
  *
  * @param {object} params
  * @param {Report} params.report
  * @param {ReportResubmissionRequired} params.resubmissionRequired
+ * @param {boolean} params.resubmitted
  * @param {PeriodRef} params.period
  * @param {ReportRegistration} params.reportRegistration
  * @param {WasteBalanceLedgerId} params.ledgerId
@@ -35,18 +38,19 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
 export const resubmissionReasonsFor = async ({
   report,
   resubmissionRequired,
+  resubmitted,
   period,
   reportRegistration,
   ledgerId,
   summaryLogsRepository,
   summaryLogRowStatesRepository
 }) => {
-  const referenceTo = await summaryLogReferencer(
-    summaryLogsRepository,
-    ledgerId
-  )
+  const summaryLogs = await summaryLogsRepository.findAll(ledgerId)
+  const referenceTo = summaryLogReferencer(summaryLogs)
 
-  const latest = await latestSubmittedReference(summaryLogsRepository, ledgerId)
+  const latest = resubmitted
+    ? flaggedOnReference(resubmissionRequired, summaryLogs, referenceTo)
+    : await latestSubmittedReference(summaryLogsRepository, ledgerId)
   const latestRowStates = await wasteRecordStatesForHead(
     summaryLogRowStatesRepository,
     ledgerId,
@@ -103,15 +107,15 @@ export const resubmissionReasonsFor = async ({
  * Resolves the file ids the flag and the report source record to summary logs
  * of the ledger.
  *
- * @param {SummaryLogsRepository} summaryLogsRepository
- * @param {WasteBalanceLedgerId} ledgerId
- * @returns {Promise<(fileId: SummaryLogFileId) => SummaryLogReference>}
+ * @param {KeyedSummaryLogWithId[]} summaryLogs
+ * @returns {(fileId: SummaryLogFileId) => SummaryLogReference}
  */
-const summaryLogReferencer = async (summaryLogsRepository, ledgerId) => {
+const summaryLogReferencer = (summaryLogs) => {
   const known = new Map(
-    (await summaryLogsRepository.findAll(ledgerId)).map(
-      ({ id, summaryLog }) => [summaryLog.file.id, { id, summaryLog }]
-    )
+    summaryLogs.map(({ id, summaryLog }) => [
+      summaryLog.file.id,
+      { id, summaryLog }
+    ])
   )
   return (fileId) => {
     const found = known.get(fileId)
@@ -138,6 +142,57 @@ const latestSubmittedReference = async (summaryLogsRepository, ledgerId) => {
         submittedAt: found.summaryLog.submittedAt
       }
 }
+
+/**
+ * The summary log a resubmitted report was flagged on. A restating upload
+ * re-flags the report until it is resubmitted, so it is always the later of
+ * the two reasons.
+ *
+ * @param {ReportResubmissionRequired} resubmissionRequired
+ * @param {KeyedSummaryLogWithId[]} summaryLogs
+ * @param {(fileId: SummaryLogFileId) => SummaryLogReference} referenceTo
+ * @returns {SummaryLogReference | null}
+ */
+const flaggedOnReference = (
+  { closedPeriodRestated, operatorRequested },
+  summaryLogs,
+  referenceTo
+) =>
+  closedPeriodRestated
+    ? referenceTo(closedPeriodRestated.summaryLogId)
+    : latestSubmittedBy(
+        summaryLogs,
+        /** @type {NonNullable<typeof operatorRequested>} */ (operatorRequested)
+          .requestedAt
+      )
+
+/**
+ * @param {KeyedSummaryLogWithId[]} summaryLogs
+ * @param {string} at
+ * @returns {SummaryLogReference | null}
+ */
+const latestSubmittedBy = (summaryLogs, at) => {
+  const [found] = summaryLogs
+    .filter(isSubmitted)
+    .filter(({ summaryLog }) => summaryLog.submittedAt <= at)
+    .sort((a, b) =>
+      b.summaryLog.submittedAt.localeCompare(a.summaryLog.submittedAt)
+    )
+  return found
+    ? {
+        summaryLogId: found.id,
+        fileId: found.summaryLog.file.id,
+        submittedAt: found.summaryLog.submittedAt
+      }
+    : null
+}
+
+/**
+ * @param {KeyedSummaryLogWithId} entry
+ * @returns {entry is KeyedSubmittedSummaryLogWithId}
+ */
+const isSubmitted = (entry) =>
+  entry.summaryLog.status === SUMMARY_LOG_STATUS.SUBMITTED
 
 /**
  * @param {SummaryLogFileId | null | undefined} fileId - none when the report was built from no summary log

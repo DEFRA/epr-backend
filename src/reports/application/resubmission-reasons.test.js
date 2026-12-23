@@ -36,30 +36,41 @@ const summaryLogsRepository = /** @type {SummaryLogsRepository} */ (
 const summaryLogRowStatesRepository =
   /** @type {SummaryLogRowStatesRepository} */ (/** @type {unknown} */ ({}))
 
-describe('resubmissionReasonsFor', () => {
-  it('says why no comparison is possible for a report that records no source, with nothing to link', async () => {
-    const reasons = await resubmissionReasonsFor({
-      report: reportWithNoSource,
-      resubmissionRequired: {
-        operatorRequested: {
-          requestedAt: '2026-12-02T10:14:00.000Z',
-          requestedBy: { id: 'user-1', position: 'Director' }
-        }
-      },
-      period: { year: toYear(2026), cadence: 'quarterly', period: 1 },
-      reportRegistration: {
-        registration: buildReadReprocessorRegistration(),
-        accreditation: null
-      },
-      ledgerId: LEDGER_ID,
-      summaryLogsRepository,
-      summaryLogRowStatesRepository
-    })
-
-    expect(reasons.changesSinceSubmission).toEqual({
-      cannotCompare: 'its report records no source',
-      reportSource: null,
-      latest: null
-    })
+/** @param {boolean} resubmitted */
+const reasonsForOperatorRequest = (resubmitted) =>
+  resubmissionReasonsFor({
+    report: reportWithNoSource,
+    resubmissionRequired: {
+      operatorRequested: {
+        requestedAt: '2026-12-02T10:14:00.000Z',
+        requestedBy: { id: 'user-1', position: 'Director' }
+      }
+    },
+    resubmitted,
+    period: { year: toYear(2026), cadence: 'quarterly', period: 1 },
+    reportRegistration: {
+      registration: buildReadReprocessorRegistration(),
+      accreditation: null
+    },
+    ledgerId: LEDGER_ID,
+    summaryLogsRepository,
+    summaryLogRowStatesRepository
   })
+
+describe('resubmissionReasonsFor', () => {
+  it.each([
+    ['still requires resubmission', false],
+    ['has since been resubmitted', true]
+  ])(
+    'says why no comparison is possible for a report that records no source and %s, with nothing to link',
+    async (_, resubmitted) => {
+      const reasons = await reasonsForOperatorRequest(resubmitted)
+
+      expect(reasons.changesSinceSubmission).toEqual({
+        cannotCompare: 'its report records no source',
+        reportSource: null,
+        latest: null
+      })
+    }
+  )
 })
