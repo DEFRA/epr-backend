@@ -36,6 +36,7 @@ const { buildOrganisation } = createOrganisationBuilders()
 /** @import { ExporterRegistration, Organisation } from '#organisation-read-model/domain/model.js' */
 /** @import { ExternalAccreditation } from '#organisation-read-model/domain/model.js' */
 /** @import { OrganisationReadRepositoryWith } from '#vite/fixtures/organisation-read-mongo.js' */
+/** @import { OrganisationReadRepositoryOptions } from './mongodb-and-reg-accred-api.js' */
 
 describe('findByOrganisationNumber', () => {
   it('returns the organisation with granted registrations keyed by number and accreditations by year', async ({
@@ -581,7 +582,7 @@ describe('findByOrganisationNumber for years', () => {
    * @param {ReturnType<typeof buildOrganisation>} storedOrganisation
    * @param {number} year
    * @param {ExternalAccreditation[]} [externalAccreditations]
-   * @param {{ openNextYear?: boolean }} [options]
+   * @param {Partial<OrganisationReadRepositoryOptions>} [options]
    * @returns {Promise<Organisation>}
    */
   const findInYear = async (

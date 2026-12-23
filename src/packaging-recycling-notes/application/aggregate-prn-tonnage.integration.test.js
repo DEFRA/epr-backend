@@ -653,7 +653,7 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports an accreditation known only by its number', async () => {
-    // External accreditations are held for 2027, so load only once it is open
+    // `yearSchema` reads the setting from config
     config.set('openNextYear', true)
     onTestFinished(() => config.reset('openNextYear'))
     organisationReadRepository = readRepositoryWith({ openNextYear: true })
@@ -706,6 +706,7 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports a stored accreditation beside a later one known only by its number', async () => {
+    // `yearSchema` reads the setting from config
     config.set('openNextYear', true)
     onTestFinished(() => config.reset('openNextYear'))
     organisationReadRepository = readRepositoryWith({ openNextYear: true })

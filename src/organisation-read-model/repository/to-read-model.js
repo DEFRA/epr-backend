@@ -99,17 +99,21 @@ const byRegistrationAndYear = (externalAccreditations, onDrop) =>
   )
 
 /**
+ * @typedef {{
+ *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
+ *   logger: Pick<TypedLogger, 'warn'>
+ *   openNextYear: boolean
+ * }} ReadModelDependencies
+ */
+
+/**
  * The stored organisations as the read model shows them, with the external
  * accreditations held for their registrations. An organisation the model
  * cannot represent is left out and reported through `logger.warn`.
  *
  * @param {StoredOrganisation[]} stored
  * @param {ExternalAccreditation[]} externalAccreditations
- * @param {{
- *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
- *   logger: Pick<TypedLogger, 'warn'>
- *   openNextYear: boolean
- * }} dependencies
+ * @param {ReadModelDependencies} dependencies
  * @param {Year} [year]
  * @returns {Promise<Organisation[]>}
  */

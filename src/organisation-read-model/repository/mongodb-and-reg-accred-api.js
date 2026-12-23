@@ -7,12 +7,11 @@ import { createRegAccredAccreditationsLoader } from './reg-accred-accreditations
 import { toReadModelOrganisations } from './to-read-model.js'
 
 /** @import { Collection, Db } from 'mongodb' */
-/** @import { TypedLogger } from '#common/hapi-types.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
-/** @import { OverseasSitesRepository } from '#overseas-sites/index.js' */
 /** @import { OrganisationReadRepository } from './port.js' */
+/** @import { ReadModelDependencies } from './to-read-model.js' */
 /** @import { ExternalAccreditation } from '#organisation-read-model/domain/model.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
 
@@ -97,14 +96,12 @@ const createMongoExternalAccreditationsLoader =
  *
  * @param {Db} db
  * @param {OrganisationReadRepositoryOptions} options
- * @returns {(dependencies: {
- *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
- *   logger: Pick<TypedLogger, 'warn'>
- * }) => OrganisationReadRepository}
+ * @returns {(dependencies: Omit<ReadModelDependencies, 'openNextYear'>) => OrganisationReadRepository}
  */
 export const createMongoOrganisationReadRepository =
   (db, { openNextYear, regAccredApi }) =>
   (dependencies) => {
+    /** @type {ReadModelDependencies} */
     const readModelDependencies = { ...dependencies, openNextYear }
     const loadExternalAccreditations = whileYearIsOpen(
       openNextYear,
