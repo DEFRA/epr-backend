@@ -1009,6 +1009,16 @@
         },
         "required": ["id", "email"]
       },
+      "EarlierApplications": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/PendingApplication" },
+            { "$ref": "#/x-alt-definitions/AppliedApplication" },
+            { "$ref": "#/x-alt-definitions/RefusedApplication" }
+          ]
+        }
+      },
       "DecisionAttributes": {
         "type": "object",
         "properties": {
@@ -1025,6 +1035,9 @@
               { "$ref": "#/x-alt-definitions/AppliedApplication" },
               { "$ref": "#/x-alt-definitions/RefusedApplication" }
             ]
+          },
+          "earlierApplications": {
+            "$ref": "#/components/schemas/EarlierApplications"
           }
         },
         "required": ["organisationNumber", "registrationNumber", "orsId"]
@@ -7965,7 +7978,8 @@
       "properties": {
         "copy": { "$ref": "#/x-alt-definitions/CounterpartCopy" },
         "from": { "type": "string" },
-        "to": { "type": "string", "nullable": true }
+        "to": { "type": "string", "nullable": true },
+        "picked": { "type": "string" }
       },
       "required": ["copy", "from", "to"]
     },
