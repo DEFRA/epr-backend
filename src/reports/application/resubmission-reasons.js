@@ -174,7 +174,9 @@ const flaggedOnReference = (
 const latestSubmittedBy = (summaryLogs, at) => {
   const [found] = summaryLogs
     .filter(isSubmitted)
-    .filter(({ summaryLog }) => summaryLog.submittedAt <= at)
+    .filter(
+      ({ summaryLog }) => Date.parse(summaryLog.submittedAt) <= Date.parse(at)
+    )
     .sort((a, b) =>
       b.summaryLog.submittedAt.localeCompare(a.summaryLog.submittedAt)
     )
