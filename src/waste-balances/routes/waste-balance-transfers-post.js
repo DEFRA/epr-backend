@@ -13,7 +13,6 @@ import {
   failedPartOf,
   invalidRequestRefusal,
   JSON_API_MEDIA_TYPE,
-  jsonApiFailure,
   jsonApiResponse,
   negotiateJsonApi,
   noQuerySchema,
@@ -21,6 +20,7 @@ import {
   respondWithJsonApiErrors,
   validatedByJoi
 } from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { withCdpLogFields } from '#common/helpers/logging/cdp-boom.js'
 import { ACCREDITATION_STATUS } from '#domain/organisations/model.js'
 import { accreditationIdentifier } from '#organisation-read-model/index.js'
@@ -52,7 +52,8 @@ import {
  * @import { Request, ResponseToolkit } from '@hapi/hapi'
  * @import { HapiRequest, HapiResponseToolkit, HumanCredentials } from '#common/hapi-types.js'
  * @import { Year } from '#common/helpers/dates/year.js'
- * @import { JsonApiError, ValidationFailure } from '#common/helpers/json-api.js'
+ * @import { JsonApiError } from '#common/helpers/json-api-failure.js'
+ * @import { ValidationFailure } from '#common/helpers/json-api.js'
  * @import { OrganisationNumber, RegistrationNumber } from '#domain/organisations/numbers.js'
  * @import { AccreditationCommon } from '#organisation-read-model/index.js'
  * @import { DecemberWasteWindow } from '#packaging-recycling-notes/index.js'

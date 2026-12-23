@@ -191,20 +191,6 @@ export const failedPartOf = (failure) =>
   failure.output.payload.validation.source
 
 /**
- * A failed request, carrying the JSON:API errors that describe it.
- *
- * @param {number} statusCode
- * @param {Omit<JsonApiError, 'status'>[]} errors
- */
-export const jsonApiFailure = (statusCode, errors) =>
-  new Boom.Boom(errors.map(({ title }) => title).join('; '), {
-    statusCode,
-    data: {
-      errors: errors.map((error) => ({ status: String(statusCode), ...error }))
-    }
-  })
-
-/**
  * Refuses a resource whose type is not the one the route takes.
  *
  * @param {{ type: string }} data
