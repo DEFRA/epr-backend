@@ -1,4 +1,4 @@
-import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
+import { latestOpenYearGiven } from '#common/helpers/dates/year.js'
 import { storedOrgId } from '#repositories/organisations/helpers.js'
 import { findAll, findOne, findPage } from './mongodb-find.js'
 import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from '../external-accreditations/collection.js'
@@ -26,8 +26,10 @@ import { toReadModelOrganisations } from './to-read-model.js'
 /**
  * Given `regAccredApi`, external accreditations come from Reg Accred. Left
  * out, they come from the `external-accreditations` collection.
+ * `openNextYear` opens next year as well as this one.
  *
  * @typedef {{
+ *   openNextYear: boolean
  *   regAccredApi?: RegAccredApiConfig
  * }} OrganisationReadRepositoryOptions
  */
@@ -50,11 +52,15 @@ const isRegAccredYear = (year) => year === REG_ACCRED_ACCREDITATION_YEAR
  * collection for one. It checks on every load, so loading starts when the
  * year opens, without a restart.
  *
+ * @param {boolean} openNextYear
  * @param {ExternalAccreditationsLoader} load
  * @returns {ExternalAccreditationsLoader}
  */
-const whileYearIsOpen = (load) => async (year, organisationNumber) =>
-  year <= latestOpenYear() ? load(year, organisationNumber) : []
+const whileYearIsOpen =
+  (openNextYear, load) => async (year, organisationNumber) =>
+    year <= latestOpenYearGiven(openNextYear)
+      ? load(year, organisationNumber)
+      : []
 
 /**
  * Loads external accreditations from the `external-accreditations` collection,
@@ -90,16 +96,18 @@ const createMongoExternalAccreditationsLoader =
  * towards `totalItems`, so its page comes back short.
  *
  * @param {Db} db
- * @param {OrganisationReadRepositoryOptions} [options]
+ * @param {OrganisationReadRepositoryOptions} options
  * @returns {(dependencies: {
  *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
  *   logger: Pick<TypedLogger, 'warn'>
  * }) => OrganisationReadRepository}
  */
 export const createMongoOrganisationReadRepository =
-  (db, { regAccredApi } = {}) =>
+  (db, { openNextYear, regAccredApi }) =>
   (dependencies) => {
+    const readModelDependencies = { ...dependencies, openNextYear }
     const loadExternalAccreditations = whileYearIsOpen(
+      openNextYear,
       regAccredApi
         ? createRegAccredAccreditationsLoader(regAccredApi, {
             onDrop: (message) => dependencies.logger.warn({ message })
@@ -134,7 +142,7 @@ export const createMongoOrganisationReadRepository =
       const [organisation] = await toReadModelOrganisations(
         [stored],
         await findExternalAccreditationsOf(stored, year),
-        dependencies,
+        readModelDependencies,
         year
       )
 
@@ -149,7 +157,7 @@ export const createMongoOrganisationReadRepository =
         stored.length > 0 && (isAllYears(year) || isRegAccredYear(year))
           ? await loadExternalAccreditations(REG_ACCRED_ACCREDITATION_YEAR)
           : [],
-        dependencies,
+        readModelDependencies,
         year
       )
     }
@@ -165,7 +173,11 @@ export const createMongoOrganisationReadRepository =
         const { items, ...page } = await findPage(db, params)
         return {
           ...page,
-          items: await toReadModelOrganisations(items, [], dependencies)
+          items: await toReadModelOrganisations(
+            items,
+            [],
+            readModelDependencies
+          )
         }
       },
 

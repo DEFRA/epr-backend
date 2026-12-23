@@ -4,7 +4,6 @@ import { it } from '#vite/fixtures/organisation-read-mongo.js'
 import { toYear } from '#common/helpers/dates/year.js'
 import { toRegistrationNumber } from '#domain/organisations/numbers.js'
 import { buildExternalAccreditationFor } from '#organisation-read-model/domain/test-data.js'
-import { config } from '#root/config.js'
 import {
   buildLinkedDefraOrg,
   createOrganisationBuilders
@@ -201,12 +200,10 @@ describe('findByOrganisationNumber', () => {
   describe('while next year is open', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10') })
-      config.set('openNextYear', true) // opens 2027
     })
 
     afterEach(() => {
       vi.useRealTimers()
-      config.reset('openNextYear')
     })
 
     it('gives the accreditations of every year when no year is asked for', async ({
@@ -223,7 +220,8 @@ describe('findByOrganisationNumber', () => {
           buildExternalAccreditationFor(stored, {
             registrationNumber: toRegistrationNumber(REPROCESSOR_NUMBER)
           })
-        ]
+        ],
+        openNextYear: true
       })
 
       const organisation = await findOrganisation(
@@ -547,7 +545,6 @@ describe('findByOrganisationNumber for years', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    config.reset('openNextYear')
   })
 
   /**
@@ -584,17 +581,20 @@ describe('findByOrganisationNumber for years', () => {
    * @param {ReturnType<typeof buildOrganisation>} storedOrganisation
    * @param {number} year
    * @param {ExternalAccreditation[]} [externalAccreditations]
+   * @param {{ openNextYear?: boolean }} [options]
    * @returns {Promise<Organisation>}
    */
   const findInYear = async (
     organisationReadRepositoryWith,
     storedOrganisation,
     year,
-    externalAccreditations = []
+    externalAccreditations = [],
+    options = {}
   ) => {
     const repository = await organisationReadRepositoryWith({
       organisations: [storedOrganisation],
-      externalAccreditations
+      externalAccreditations,
+      ...options
     })
     const organisation = await repository.findByOrganisationNumberInYear(
       storedOrganisation.organisationNumber,
@@ -823,7 +823,6 @@ describe('findByOrganisationNumber for years', () => {
     organisationReadRepositoryWith
   }) => {
     vi.setSystemTime(new Date('2026-06-15T10:00:00.000Z'))
-    config.set('openNextYear', true) // opens 2027
 
     const stored = buildOrganisation({
       registrations: [reprocessorFrom('2025-02-01')]
@@ -832,7 +831,9 @@ describe('findByOrganisationNumber for years', () => {
     const { registrations } = await findInYear(
       organisationReadRepositoryWith,
       stored,
-      2027
+      2027,
+      [],
+      { openNextYear: true }
     )
 
     expect(registrations[REPROCESSOR_NUMBER].status.current).toBe('approved')

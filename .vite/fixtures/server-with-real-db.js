@@ -56,7 +56,9 @@ export const it = /** @type {TestAPI<{ server: TestServerWithRealDb }>} */ (
           const packagingRecyclingNotesRepository =
             await createMongoPackagingRecyclingNotesRepository(mongoDb, [])
           const organisationReadRepository =
-            createMongoOrganisationReadRepository(mongoDb)({
+            createMongoOrganisationReadRepository(mongoDb, {
+              openNextYear: false
+            })({
               overseasSitesRepository: (
                 await createMongoOverseasSitesRepository(mongoDb)
               )(),

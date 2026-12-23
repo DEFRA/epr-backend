@@ -198,6 +198,16 @@ describe('aggregatePrnTonnage - Integration', () => {
   /** @type {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} */
   let prnRepository
 
+  /** @param {{ openNextYear: boolean }} options */
+  const readRepositoryWith = (options) =>
+    createMongoOrganisationReadRepository(
+      db,
+      options
+    )({
+      overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
+      logger: { warn: () => {} }
+    })
+
   beforeEach(
     async (
       /** @type {{ mongoClient: import('mongodb').MongoClient }} */ {
@@ -209,10 +219,7 @@ describe('aggregatePrnTonnage - Integration', () => {
       externalAccreditationsRepository = (
         await createMongoExternalAccreditationsRepository(db)
       )()
-      organisationReadRepository = createMongoOrganisationReadRepository(db)({
-        overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
-        logger: { warn: () => {} }
-      })
+      organisationReadRepository = readRepositoryWith({ openNextYear: false })
       prnRepository = (
         await createMongoPackagingRecyclingNotesRepository(db, [])
       )(createMockLogger())
@@ -649,6 +656,7 @@ describe('aggregatePrnTonnage - Integration', () => {
     // External accreditations are held for 2027, so load only once it is open
     config.set('openNextYear', true)
     onTestFinished(() => config.reset('openNextYear'))
+    organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const externalLedgerId = { ...ledgerId, year: toYear(2027) }
     const { accreditationId: _, ...registration } = reprocessorRegistration(
       REPROCESSING_TYPE.INPUT
@@ -700,6 +708,7 @@ describe('aggregatePrnTonnage - Integration', () => {
   it('reports a stored accreditation beside a later one known only by its number', async () => {
     config.set('openNextYear', true)
     onTestFinished(() => config.reset('openNextYear'))
+    organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const laterLedgerId = {
       ...ledgerId,
       accreditationNumber: toAccreditationNumber('ACC-2027'),

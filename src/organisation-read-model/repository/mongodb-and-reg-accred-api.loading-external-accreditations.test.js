@@ -6,7 +6,6 @@ import {
   toAccreditationNumber,
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
-import { config } from '#root/config.js'
 import { createMongoOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { it } from '#vite/fixtures/organisation-read-mongo.js'
@@ -188,7 +187,7 @@ const serveRegAccred = ({
 
 /**
  * @param {MongoClient} mongoClient
- * @param {OrganisationReadRepositoryOptions} [options]
+ * @param {Partial<OrganisationReadRepositoryOptions>} [options]
  * @param {Pick<TypedLogger, 'warn'>} [logger]
  */
 const repositoryWith = async (
@@ -197,10 +196,10 @@ const repositoryWith = async (
   logger = { warn: () => {} }
 ) => {
   const database = mongoClient.db('epr-backend')
-  return createMongoOrganisationReadRepository(
-    database,
-    options
-  )({
+  return createMongoOrganisationReadRepository(database, {
+    openNextYear: false,
+    ...options
+  })({
     overseasSitesRepository: (
       await createMongoOverseasSitesRepository(database)
     )(),
@@ -261,7 +260,7 @@ describe('loading external accreditations', () => {
    *
    * @typedef {{
    *   source: string
-   *   options: OrganisationReadRepositoryOptions | undefined
+   *   options: Partial<OrganisationReadRepositoryOptions> | undefined
    *   hold: (
    *     mongoClient: MongoClient,
    *     stored: Pick<StoredOrganisation, 'organisationNumber'>,
@@ -544,7 +543,7 @@ describe('loading external accreditations', () => {
 
   describe('without the Reg Accred API config', () => {
     it.for(
-      /** @type {[string, OrganisationReadRepositoryOptions | undefined][]} */ ([
+      /** @type {[string, Partial<OrganisationReadRepositoryOptions> | undefined][]} */ ([
         ['no options', undefined],
         ['no regAccredApi', {}]
       ])
@@ -736,10 +735,6 @@ describe('loading external accreditations', () => {
       vi.setSystemTime(new Date('2026-11-10'))
     })
 
-    afterEach(() => {
-      config.reset('openNextYear')
-    })
-
     it('asks Reg Accred nothing for findByOrganisationNumber', async ({
       organisationReadRepositoryWith,
       mongoClient
@@ -778,14 +773,16 @@ describe('loading external accreditations', () => {
       organisationReadRepositoryWith,
       mongoClient
     }) => {
-      config.set('openNextYear', true) // opens 2027
       const stored = await storeReprocessorWithExternalAccreditation(
         organisationReadRepositoryWith
       )
       const requested = serveRegAccred({
         organisationNumber: stored.organisationNumber
       })
-      const repository = await repositoryWith(mongoClient, { regAccredApi })
+      const repository = await repositoryWith(mongoClient, {
+        openNextYear: true,
+        regAccredApi
+      })
 
       const [organisation] = await repository.findAllInAllYears()
 
@@ -806,7 +803,6 @@ describe('loading external accreditations', () => {
         [, openNextYear, years],
         { organisationReadRepositoryWith, mongoClient }
       ) => {
-        config.set('openNextYear', openNextYear)
         const stored = buildOrganisation({ registrations: [reprocessor()] })
         await organisationReadRepositoryWith({
           organisations: [stored],
@@ -820,7 +816,7 @@ describe('loading external accreditations', () => {
             })
           ]
         })
-        const repository = await repositoryWith(mongoClient)
+        const repository = await repositoryWith(mongoClient, { openNextYear })
 
         const organisation = await findOrganisation(
           repository,
