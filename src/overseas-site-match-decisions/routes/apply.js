@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
@@ -8,69 +9,44 @@ import {
   noQuerySchema,
   validatedByJoi
 } from '#common/helpers/json-api.js'
-import { RegistrationServiceRefusal } from '../registration-service-ors-ids.js'
 import {
   askRegistrationService,
   assertIsCorrection,
   assertRegistrationServiceConfigured,
-  correctionOf,
+  movesOf,
   refuseInvalidWrite,
-  refused,
-  registrationKeyOf
+  registrationKeyOf,
+  requestOf
 } from './ors-id-changes.js'
 import { correctionDocumentSchema } from './ors-id-changes.schema.js'
+import {
+  recordsOfRegistration,
+  withNewOrsIdsPicked
+} from './pick-new-ors-ids.js'
 import { CORRECTION_TYPE, correctionsPath, toResource } from './resource.js'
 import { appliedResponseSchema } from './response.schema.js'
 import { decisionMakerOf } from './write.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
-/** @import { HapiRequest, HapiResponseToolkit, TypedLogger } from '#common/hapi-types.js' */
+/** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { Application, ApplicationSent, CorrectionRequest, CorrectionResult, OrsIdMove, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from '../repository/port.js' */
-/** @import { CorrectionDocument, OrsIdChange, RegistrationKey } from './ors-id-changes.js' */
+/** @import { Application, ApplicationSent, OrsIdMove, OverseasSiteMatchDecisionsRepository, OverseasSiteRecord } from '../repository/port.js' */
+/** @import { CorrectionHapiRequest, RegistrationKey } from './ors-id-changes.js' */
 
 /**
- * A request to send, who it is sent for and when, and whether it was sent
- * before.
+ * The moves to send in a request, who it is sent for and when, and whether it
+ * was sent before.
  *
- * @typedef {{
- *   request: CorrectionRequest
- *   appliedBy: ApplicationSent['appliedBy']
- *   appliedAt: Date
- *   isResend: boolean
- * }} Sending
+ * @typedef {ApplicationSent & { isResend: boolean }} Sending
  */
 
 /**
- * The 2026 ORS ID whose site records a change: the ORS ID the copy takes, or
- * the one it gives up when the registration service is to give it a new one.
+ * The 2026 ORS ID whose site records a move: the ORS ID the copy takes, or the
+ * one it gives up for a new one.
  *
- * @param {OrsIdChange} change
+ * @param {OrsIdMove} move
  */
-const siteOrsIdOf = ({ currentOrsId, newOrsId }) => newOrsId ?? currentOrsId
-
-/** @param {OrsIdChange} change */
-const moveOf = ({ copy, currentOrsId, newOrsId }) => ({
-  copy,
-  from: currentOrsId,
-  to: newOrsId
-})
-
-/**
- * Each 2026 ORS ID whose site records the changes, with the moves it records.
- *
- * @param {OrsIdChange[]} changes
- * @returns {Map<string, OrsIdMove[]>}
- */
-const movesBySite = (changes) => {
-  /** @type {Map<string, OrsIdMove[]>} */
-  const moves = new Map()
-  for (const change of changes) {
-    const orsId = siteOrsIdOf(change)
-    moves.set(orsId, [...(moves.get(orsId) ?? []), moveOf(change)])
-  }
-  return moves
-}
+const siteOrsIdOf = ({ from, to }) => to ?? from
 
 /** @param {OrsIdMove} move */
 const moveText = ({ copy, from, to }) =>
@@ -90,125 +66,92 @@ const areSameMoves = (a, b) =>
   a.length === b.length && inTextOrder(a).join() === inTextOrder(b).join()
 
 /**
- * A pending application of the request that sent exactly these changes, when
- * the registration has one.
+ * The registration's pending request that sent exactly these moves, when it
+ * has one, with the new ORS IDs it was sent with.
  *
  * @param {OverseasSiteRecord[]} records - the registration's records
- * @param {OrsIdChange[]} changes
+ * @param {OrsIdMove[]} asked
+ * @returns {ApplicationSent | null}
  */
-const pendingSendingOf = (records, changes) => {
-  const asked = changes.map(moveOf)
-  const pendingByRequest = Map.groupBy(
-    records.flatMap(({ application }) =>
-      application?.status === 'pending' ? [application] : []
+const pendingSendingOf = (records, asked) => {
+  /** @type {Map<string, ApplicationSent>} */
+  const pending = new Map()
+  for (const { application } of records) {
+    if (application?.status === 'pending') {
+      const { requestId, moves, appliedBy, appliedAt } = application
+      pending.set(requestId, {
+        requestId,
+        moves: [...(pending.get(requestId)?.moves ?? []), ...moves],
+        appliedBy,
+        appliedAt
+      })
+    }
+  }
+  return (
+    [...pending.values()].find(({ moves }) => areSameMoves(moves, asked)) ??
+    null
+  )
+}
+
+/**
+ * The pending request that sent exactly these moves, to send again, or a new
+ * request with its new ORS IDs picked.
+ *
+ * @param {CorrectionHapiRequest} request
+ * @param {RegAccredApiConfig} regAccredApi
+ * @param {{ registration: RegistrationKey, asked: OrsIdMove[], appliedBy: ApplicationSent['appliedBy'] }} correction
+ * @returns {Promise<Sending>}
+ */
+const sendingOf = async (
+  { overseasSiteMatchDecisionsRepository, organisationReadRepository, logger },
+  regAccredApi,
+  { registration, asked, appliedBy }
+) => {
+  const records = await recordsOfRegistration(
+    overseasSiteMatchDecisionsRepository,
+    registration
+  )
+  const pending = pendingSendingOf(records, asked)
+  if (pending) {
+    return { ...pending, isResend: true }
+  }
+  return {
+    requestId: randomUUID(),
+    moves: await withNewOrsIdsPicked(
+      asked,
+      { registration, records, appliedBy },
+      { organisations: organisationReadRepository, regAccredApi, logger }
     ),
-    ({ requestId }) => requestId
-  )
-  const sentBefore = [...pendingByRequest.values()].find((applications) =>
-    areSameMoves(
-      applications.flatMap(({ moves }) => moves),
-      asked
-    )
-  )
-  return sentBefore?.[0] ?? null
+    appliedBy,
+    appliedAt: new Date(),
+    isResend: false
+  }
 }
 
 /**
- * The request that sends the changes: the pending one that sent them before,
- * in the name of whoever sent it, or else a new one.
- *
- * @param {OverseasSiteRecord[]} records - the registration's records
- * @param {{ changes: OrsIdChange[], request: CorrectionRequest }} correction
- * @param {ApplicationSent['appliedBy']} appliedBy
- * @returns {Sending}
- */
-const sendingOf = (records, { changes, request }, appliedBy) => {
-  const pending = pendingSendingOf(records, changes)
-  return pending
-    ? {
-        request: { ...request, requestId: pending.requestId },
-        appliedBy: pending.appliedBy,
-        appliedAt: pending.appliedAt,
-        isResend: true
-      }
-    : { request, appliedBy, appliedAt: new Date(), isResend: false }
-}
-
-/**
- * Records, on each site the changes move, the application of its moves.
+ * Records, on each site the moves are recorded on, what became of its moves.
  *
  * @param {OverseasSiteMatchDecisionsRepository} repository
  * @param {RegistrationKey} registration
- * @param {Map<string, OrsIdMove[]>} moves
- * @param {(siteMoves: OrsIdMove[]) => Application} applicationOf
+ * @param {ApplicationSent} sent
+ * @param {(siteSent: ApplicationSent) => Application} outcomeOf
  */
-const recordOnEachSite = (repository, registration, moves, applicationOf) =>
+const recordOnEachSite = (
+  repository,
+  registration,
+  { requestId, moves, appliedBy, appliedAt },
+  outcomeOf
+) =>
   Promise.all(
-    [...moves]
+    [...Map.groupBy(moves, siteOrsIdOf)]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([orsId, siteMoves]) =>
         repository.recordApplication(
           { ...registration, orsId },
-          applicationOf(siteMoves)
+          outcomeOf({ requestId, moves: siteMoves, appliedBy, appliedAt })
         )
       )
   )
-
-/**
- * The records of the registration's sites.
- *
- * @param {OverseasSiteMatchDecisionsRepository} repository
- * @param {RegistrationKey} registration
- */
-const recordsOfRegistration = async (repository, registration) =>
-  (await repository.list()).filter(
-    (site) =>
-      site.organisationNumber === registration.organisationNumber &&
-      site.registrationNumber === registration.registrationNumber
-  )
-
-/**
- * Asks the registration service to apply the request. A refusal of a new
- * request is recorded on each site before it is refused to the client.
- *
- * @param {RegAccredApiConfig} regAccredApi
- * @param {RegistrationKey} registration
- * @param {Sending} sending
- * @param {(outcomeOf: (sent: ApplicationSent) => Application) => Promise<OverseasSiteRecord[]>} record
- * @param {TypedLogger} logger
- * @returns {Promise<CorrectionResult>}
- */
-const sendToRegistrationService = async (
-  regAccredApi,
-  registration,
-  sending,
-  record,
-  logger
-) => {
-  try {
-    return await askRegistrationService(
-      regAccredApi,
-      {
-        registrationNumber: registration.registrationNumber,
-        request: sending.request,
-        appliedBy: sending.appliedBy
-      },
-      { dryRun: false, logger }
-    )
-  } catch (error) {
-    if (error instanceof RegistrationServiceRefusal) {
-      if (!sending.isResend) {
-        await record((application) => ({
-          ...application,
-          status: 'refused',
-          problems: error.problems
-        }))
-      }
-      throw refused(error)
-    }
-    throw error
-  }
-}
 
 /**
  * @param {RegAccredApiConfig} regAccredApi
@@ -216,9 +159,7 @@ const sendToRegistrationService = async (
 const applyCorrection =
   (regAccredApi) =>
   /**
-   * @param {HapiRequest<CorrectionDocument> & {
-   *   overseasSiteMatchDecisionsRepository: OverseasSiteMatchDecisionsRepository
-   * }} request
+   * @param {CorrectionHapiRequest} request
    * @param {HapiResponseToolkit} h
    */
   async (request, h) => {
@@ -229,36 +170,41 @@ const applyCorrection =
     const registration = registrationKeyOf(data.attributes)
     const appliedBy = decisionMakerOf(auth.credentials)
     assertRegistrationServiceConfigured(regAccredApi)
-    const correction = correctionOf(data.attributes.changes)
-
-    const records = await recordsOfRegistration(
-      overseasSiteMatchDecisionsRepository,
-      registration
-    )
-    const sending = sendingOf(records, correction, appliedBy)
-    const moves = movesBySite(correction.changes)
+    const sending = await sendingOf(request, regAccredApi, {
+      registration,
+      asked: movesOf(data.attributes.changes),
+      appliedBy
+    })
     /** @param {(sent: ApplicationSent) => Application} outcomeOf */
     const record = (outcomeOf) =>
       recordOnEachSite(
         overseasSiteMatchDecisionsRepository,
         registration,
-        moves,
-        (siteMoves) =>
-          outcomeOf({
-            requestId: sending.request.requestId,
-            moves: siteMoves,
-            appliedBy: sending.appliedBy,
-            appliedAt: sending.appliedAt
-          })
+        sending,
+        outcomeOf
       )
 
     await record((application) => ({ ...application, status: 'pending' }))
-    const result = await sendToRegistrationService(
+    const result = await askRegistrationService(
       regAccredApi,
-      registration,
-      sending,
-      record,
-      logger
+      {
+        registrationNumber: registration.registrationNumber,
+        request: requestOf(sending.moves, sending.requestId),
+        appliedBy: sending.appliedBy
+      },
+      {
+        dryRun: false,
+        logger,
+        onRefusal: async (refusal) => {
+          if (!sending.isResend) {
+            await record((application) => ({
+              ...application,
+              status: 'refused',
+              problems: refusal.problems
+            }))
+          }
+        }
+      }
     )
     const applied = await record((application) => {
       const from = new Set(application.moves.map((move) => move.from))
@@ -274,7 +220,7 @@ const applyCorrection =
       {
         data: applied.map(toResource),
         meta: {
-          requestId: sending.request.requestId,
+          requestId: sending.requestId,
           released: result.released,
           warnings: result.warnings,
           applications: result.applications

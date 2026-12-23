@@ -1,6 +1,6 @@
 import { isSameCopy } from '../domain/counterpart.js'
 
-/** @import { CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
+/** @import { Application, CounterpartCopy, DecisionKey, OverseasSiteMatchDecision, OverseasSiteMatchDecisionsRepositoryFactory, OverseasSiteRecord } from './port.js' */
 
 /** @param {DecisionKey} key */
 const storageKeyOf = ({ organisationNumber, registrationNumber, orsId }) =>
@@ -24,7 +24,7 @@ const byKey = (a, b) =>
   compareText(a.orsId, b.orsId)
 
 /**
- * The site's key and application, without a person's decision.
+ * The site's key and applications, without a person's decision.
  *
  * @param {OverseasSiteRecord} record
  * @returns {OverseasSiteRecord | null}
@@ -33,11 +33,29 @@ const withoutDecision = ({
   organisationNumber,
   registrationNumber,
   orsId,
-  application
+  application,
+  earlierApplications
 }) =>
   application
-    ? { organisationNumber, registrationNumber, orsId, application }
+    ? {
+        organisationNumber,
+        registrationNumber,
+        orsId,
+        application,
+        ...(earlierApplications ? { earlierApplications } : {})
+      }
     : null
+
+/**
+ * The applications a site had before this one, from other requests.
+ *
+ * @param {OverseasSiteRecord | undefined} record
+ * @param {Application} application
+ */
+const applicationsBefore = (record, { requestId }) =>
+  record?.application && record.application.requestId !== requestId
+    ? [...(record.earlierApplications ?? []), record.application]
+    : record?.earlierApplications
 
 /**
  * @param {OverseasSiteRecord | undefined} record
@@ -126,12 +144,15 @@ export const createInMemoryOverseasSiteMatchDecisionsRepository = () => {
 
     recordApplication: async (key, application) => {
       const storageKey = storageKeyOf(key)
+      const held = decisions.get(storageKey)
+      const earlierApplications = applicationsBefore(held, application)
       const record = {
         organisationNumber: key.organisationNumber,
         registrationNumber: key.registrationNumber,
         orsId: key.orsId,
-        ...decisions.get(storageKey),
-        application: structuredClone(application)
+        ...held,
+        application: structuredClone(application),
+        ...(earlierApplications ? { earlierApplications } : {})
       }
       decisions.set(storageKey, record)
       return structuredClone(record)

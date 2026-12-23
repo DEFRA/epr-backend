@@ -8,7 +8,7 @@ import {
 import { counterpartCopy } from './write.schema.js'
 import { PREVIEW_TYPE } from './resource.js'
 
-/** @import { OrsIdChange } from './ors-id-changes.js' */
+/** @import { AskedChange } from './ors-id-changes.js' */
 
 /** The values that name a registration. */
 const registrationKey = {
@@ -22,8 +22,8 @@ const registrationKey = {
 
 /**
  * The copy's current ORS ID is taken as the copy holds it, malformed or not,
- * so that a malformed one can be corrected. A `null` new ORS ID asks the
- * registration service to give the copy a new one.
+ * so that a malformed one can be corrected. A `null` new ORS ID asks for a new
+ * one.
  */
 export const orsIdChange = Joi.object({
   copy: counterpartCopy.required(),
@@ -45,8 +45,8 @@ const askedChange = orsIdChange
  * Joi compares the items even when one has no copy, which the item schema
  * has already refused.
  *
- * @param {Partial<OrsIdChange> | null} a
- * @param {Partial<OrsIdChange> | null} b
+ * @param {Partial<AskedChange> | null} a
+ * @param {Partial<AskedChange> | null} b
  */
 const changeTheSameCopy = (a, b) => {
   const first = a?.copy
