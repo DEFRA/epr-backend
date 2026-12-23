@@ -1,10 +1,10 @@
 # Waste balances
 
-This module keeps the waste balance ledger of each registration and accreditation in each year. It classifies waste records against the ledger, credits tonnage to it from submitted summary logs, decides whether a PRN can draw on its balance, and serves the balances and the ledger through the waste balance routes.
+This module keeps the waste balance ledger of each registration and accreditation in each year. It classifies waste records against the ledger, credits tonnage to it from submitted summary logs, decides whether a PRN can draw on its balance, transfers tonnage between its pools, and serves the balances and the ledger through the waste balance routes.
 
 Code outside the module imports from three entry points, and each lists its exports by name:
 
-- **`index.js`** is the public interface. It holds the ledger's types, its identity and its event kinds and pools, the type of the ledger repository port and of the waste balance service, and the rules over them. Those rules include the waste balance classification, the PRN commands, the pool balances and the credited tonnage. It also holds the functions other modules call, such as the waste balance service factory and the latest submitted summary log of a ledger.
+- **`index.js`** is the public interface. It holds the ledger's types, its identity and its event kinds and pools, the type of the ledger repository port and of the waste balance service, and the rules over them. Those rules include the waste balance classification, the PRN commands, the transfers between pools, the pool balances and the credited tonnage. It also holds the functions other modules call, such as the waste balance service factory and the latest submitted summary log of a ledger.
 - **`plugin.js`** holds the module's production plugins: the waste balance routes, the MongoDB adapter of the ledger repository, and the waste balance service built over it. Only code in `src/server`, `src/plugins` and `src/test` may import it.
 - **`test-support.js`** holds what tests need: the in-memory ledger repository and its plugin, the in-memory waste balance service plugin, and the ledger event builders, with the production code its gap below lists. Only a test may import it. The test server registers the in-memory plugins.
 
@@ -14,8 +14,8 @@ Lint refuses any other import into the module, but it cannot see a `vi.mock` pat
 
 ## Shape
 
-- **`domain/`** holds the rules: the classification of a waste record for the balance, the PRN commands and the reasons they are refused, the pool balances, the closing balance and the credited tonnage of each month.
-- **`application/`** holds the waste balance service, the ledger reads, the reclassification of waste records, the December credit total, and the credited tonnage report.
+- **`domain/`** holds the rules: the classification of a waste record for the balance, the PRN commands and the reasons they are refused, the transfers between pools and the reasons they are refused, the pool balances, the closing balance and the credited tonnage of each month.
+- **`application/`** holds the waste balance service, the ledger reads, the commit of a transfer between pools and its metric, the reclassification of waste records, the December credit total, and the credited tonnage report.
 - **`repository/`** stores the ledger. It holds the port, its schema, its MongoDB and in-memory adapters, the contract tests both adapters pass, and the ledger event builders.
 - **`routes/`** holds the HTTP endpoints.
 

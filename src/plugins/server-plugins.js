@@ -106,7 +106,10 @@ export const moduleRoutePlugins = (config) => {
       }
     },
     systemLogsRoutesPlugin,
-    wasteBalancesRoutesPlugin,
+    {
+      plugin: wasteBalancesRoutesPlugin,
+      options: { decemberWaste: config.get('decemberWaste') }
+    },
     wasteRecordsExport
   ]
 }

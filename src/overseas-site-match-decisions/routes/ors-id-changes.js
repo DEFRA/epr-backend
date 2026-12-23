@@ -8,6 +8,9 @@ import {
 } from '#common/enums/index.js'
 import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import {
+  assertHasNoId,
+  assertResourceType,
+  assertSetsNone,
   failedPartOf,
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
@@ -20,7 +23,6 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { refuseInvalidRequest } from './resource.js'
-import { assertSetsNone } from './write.js'
 import { APPLIER_ATTRIBUTES } from './ors-id-changes.schema.js'
 
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
@@ -87,16 +89,6 @@ export const registrationKeyOf = ({
   registrationNumber: toRegistrationNumber(registrationNumber)
 })
 
-/** @param {string} type - the type the route takes */
-const typeMismatch = (type) =>
-  jsonApiFailure(StatusCodes.CONFLICT, [
-    {
-      code: 'type-mismatch',
-      title: `The resource's type must be ${type}`,
-      source: { pointer: '/data/type' }
-    }
-  ])
-
 /**
  * Refuses a document whose resource is not of the route's type, that gives
  * the resource an id, or that sets who applied them and when.
@@ -105,18 +97,8 @@ const typeMismatch = (type) =>
  * @param {string} type
  */
 export const assertIsCorrection = (data, type) => {
-  if (data.type !== type) {
-    throw typeMismatch(type)
-  }
-  if (Object.hasOwn(data, 'id')) {
-    throw jsonApiFailure(StatusCodes.FORBIDDEN, [
-      {
-        code: 'client-generated-id',
-        title: 'A client cannot give the changes an id',
-        source: { pointer: '/data/id' }
-      }
-    ])
-  }
+  assertResourceType(data, type)
+  assertHasNoId(data, 'A client cannot give the changes an id')
   assertSetsNone(data.attributes, APPLIER_ATTRIBUTES)
 }
 
@@ -145,8 +127,8 @@ export const refuseInvalidWrite =
       return refuseInvalidRequest(request, h, failure)
     }
     const typed = typedDocumentSchema.validate(request.payload)
-    if (!typed.error && typed.value.data.type !== type) {
-      throw typeMismatch(type)
+    if (!typed.error) {
+      assertResourceType(typed.value.data, type)
     }
     return refuseInvalidDocument(failure)
   }

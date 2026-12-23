@@ -246,4 +246,18 @@ describe('POST /ors-id-correction-previews', () => {
       }
     ])
   })
+
+  it('refuses a document that names no resource type as invalid, not as a mismatch', async () => {
+    const { server } = await createServerWithRecords()
+
+    const response = await server.inject({
+      ...previewRequest({ data: { attributes: {} } }),
+      ...asServiceMaintainerWrite()
+    })
+
+    expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
+    expect(jsonApiBodyOf(response).errors[0]).toMatchObject({
+      code: 'invalid-value'
+    })
+  })
 })

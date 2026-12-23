@@ -13,10 +13,18 @@
  * @param {import('../repository/ledger-port.js').WasteBalanceLedgerRepository} ledgerRepository
  * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId - The
  *   registration or accreditation whose ledger is read.
+ * @param {import('../repository/ledger-port.js').LedgerReadOptions} [readOptions]
  * @returns {Promise<import('../domain/model.js').WasteBalance | null>}
  */
-export const currentWasteBalance = async (ledgerRepository, ledgerId) => {
-  const { value: head } = await ledgerRepository.findLedgerHead(ledgerId)
+export const currentWasteBalance = async (
+  ledgerRepository,
+  ledgerId,
+  readOptions
+) => {
+  const { value: head } = await ledgerRepository.findLedgerHead(
+    ledgerId,
+    readOptions
+  )
 
   if (!head) {
     return null

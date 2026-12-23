@@ -469,8 +469,60 @@ describe('ledger and waste balance routes by natural key', () => {
         availableAmount: 100,
         decemberAmount: 10,
         decemberAvailableAmount: 10,
+        decemberPartTonne: 0,
         nonDecemberAvailableAmount: 90
       })
+    })
+
+    it('serves the part of the December available amount below a whole tonne', async () => {
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({
+            ...accreditedLedgerId,
+            closingBalance: {
+              amount: 500.35,
+              availableAmount: 500.35,
+              decemberAmount: 120.25,
+              decemberAvailableAmount: 120.25
+            }
+          })
+        ]
+      )
+
+      const response = await get(`${accreditationPath(2026)}/waste-balance`)
+
+      expect(body(response)).toEqual({
+        amount: 500.35,
+        availableAmount: 500.35,
+        decemberAmount: 120.25,
+        decemberAvailableAmount: 120.25,
+        decemberPartTonne: 0.25,
+        nonDecemberAvailableAmount: 380.1
+      })
+    })
+
+    it('serves the number of the latest ledger event as a strong ETag', async () => {
+      await seedLedgerEvents(
+        server.app.ledgerRepository,
+        server.laggingStores,
+        [
+          buildLedgerEvent({ ...accreditedLedgerId, number: 1 }),
+          buildLedgerEvent({ ...accreditedLedgerId, number: 2 })
+        ]
+      )
+
+      const response = await get(`${accreditationPath(2026)}/waste-balance`)
+
+      expect(response.headers.etag).toBe('"2"')
+      expect(response.headers['cache-control']).toContain('no-store')
+    })
+
+    it('serves ETag "0" for an accreditation with no ledger', async () => {
+      const response = await get(`${accreditationPath(2026)}/waste-balance`)
+
+      expect(response.headers.etag).toBe('"0"')
     })
 
     it('serves zeros for an accreditation with no ledger', async () => {
@@ -503,6 +555,7 @@ describe('ledger and waste balance routes by natural key', () => {
         availableAmount: 750,
         decemberAmount: 0,
         decemberAvailableAmount: 0,
+        decemberPartTonne: 0,
         nonDecemberAvailableAmount: 750
       })
     })
@@ -586,6 +639,7 @@ describe('ledger and waste balance routes by natural key', () => {
           availableAmount: 100,
           decemberAmount: 10,
           decemberAvailableAmount: 10,
+          decemberPartTonne: 0,
           nonDecemberAvailableAmount: 90
         }
       })
