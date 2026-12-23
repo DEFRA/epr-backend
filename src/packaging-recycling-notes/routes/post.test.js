@@ -618,8 +618,8 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
   })
 
   describe('relevant year', () => {
-    it('should create a PRN on the last instant of 31 January after the year', async () => {
-      vi.setSystemTime(new Date('2027-01-31T23:59:59.999Z'))
+    it('should create a PRN until 23:30 on 31 January after the year', async () => {
+      vi.setSystemTime(new Date('2027-01-31T23:29:59.999Z'))
 
       const response = await createPrn()
 
@@ -627,7 +627,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
     })
 
     it('should return 409 relevant-year-closed and create no PRN once the year has closed', async () => {
-      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+      vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
       const response = await createPrn()
 
@@ -637,14 +637,17 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           status: '409',
           code: 'relevant-year-closed',
           title: 'PRN issuing for this year has closed',
-          meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+          meta: {
+            reason: 'deadlinePassed',
+            period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+          }
         }
       ])
       expect(packagingRecyclingNotesRepository.create).not.toHaveBeenCalled()
     })
 
     it('should log the refusal with code relevant-year-closed', async () => {
-      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+      vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
       await createPrn()
 
@@ -763,7 +766,11 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
           title: 'December waste can only be declared within its window',
           meta: {
             reason: 'notStarted',
-            period: { from: '2026-12-01', to: '2027-01-31' }
+            period: {
+              from: '2026-12-01',
+              to: '2027-01-31',
+              closesAt: '2027-01-31T23:30:00.000Z'
+            }
           }
         }
       ])

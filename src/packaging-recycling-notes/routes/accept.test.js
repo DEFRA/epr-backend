@@ -202,7 +202,7 @@ describe(`POST /v1/packaging-recycling-notes/{prnNumber}/accept`, () => {
 
   it('accepts a 2026 PRN after the year has closed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+    vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
     await startServer(buildPrn())
 
     const response = await server.inject({

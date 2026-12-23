@@ -124,7 +124,10 @@ describe('GET a PRN issuing window', () => {
       data: {
         type: 'prnIssuingWindows',
         id: `${organisationNumber}/${ACCREDITED_NUMBER}/2026`,
-        attributes: { status: 'open', period: { to: '2027-01-31' } },
+        attributes: {
+          status: 'open',
+          period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+        },
         relationships: {
           accreditation: {
             data: {
@@ -139,15 +142,15 @@ describe('GET a PRN issuing window', () => {
     })
   })
 
-  it('serves a closed window from 1 February 2027', async () => {
-    requestOn('2027-02-01T00:00:00.000Z')
+  it('serves a closed window from 23:30 on 31 January 2027', async () => {
+    requestOn('2027-01-31T23:30:00.000Z')
 
     const response = await get(issuingWindow(ACCREDITED_NUMBER))
 
     expect(documentOf(response).data.attributes).toEqual({
       status: 'closed',
       reason: 'deadlinePassed',
-      period: { to: '2027-01-31' }
+      period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
     })
   })
 
@@ -157,7 +160,7 @@ describe('GET a PRN issuing window', () => {
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(documentOf(response).data.attributes).toEqual({
       status: 'open',
-      period: { to: '2027-01-31' }
+      period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
     })
   })
 
