@@ -1,10 +1,10 @@
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import {
   assertResourceType,
   failedPartOf,
-  jsonApiFailure,
   refuseInvalidDocument
 } from '#common/helpers/json-api.js'
 import { RESOURCE_TYPE, refuseInvalidRequest } from './resource.js'

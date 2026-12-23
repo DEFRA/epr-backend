@@ -2,9 +2,12 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { StatusCodes } from 'http-status-codes'
 
+import { jsonApiFailure } from './json-api-failure.js'
+
 /** @import { Request, ResponseToolkit } from '@hapi/hapi' */
 /** @import { ObjectSchema, ValidationError, ValidationOptions } from 'joi' */
 /** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { JsonApiError } from './json-api-failure.js' */
 
 export const JSON_API_MEDIA_TYPE = 'application/vnd.api+json'
 
@@ -111,19 +114,6 @@ export const hasUnsupportedParameter = (contentType) => {
   const mediaType = parseMediaType(contentType)
   return mediaType.type === JSON_API_MEDIA_TYPE && !isPlainJsonApi(mediaType)
 }
-
-/**
- * A JSON:API error object. `code` is the same for every error of its kind.
- *
- * @typedef {{
- *   status: string
- *   code: string
- *   title: string
- *   detail?: string
- *   source?: { pointer: string } | { parameter: string }
- *   meta?: Record<string, unknown>
- * }} JsonApiError
- */
 
 /** A JSON:API error document. */
 export const jsonApiErrorsSchema = Joi.object({

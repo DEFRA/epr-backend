@@ -43,13 +43,30 @@ Two exceptions are known, and others may turn up:
 
 A module has up to three entry points, and each lists its exports by name.
 
-- **`index.js`** is the public interface. It holds the module's types, including the type of each port it provides, its constants and its pure rules. It loads no route, adapter or Hapi code. Any code may import it.
+- **`index.js`** is the public interface. It holds the module's types, including the type of each port it provides, its constants and its pure rules. It loads no route, adapter or Hapi code, as [below](#what-an-index-may-load). Any code may import it.
 - **`plugin.js`** holds the module's production plugins and the rest of its server-side wiring: its route plugin, the production adapter plugin for each port it provides, and any command handlers the queue consumer runs for it. Only code in `src/server/`, `src/plugins/` and `src/test/` imports it.
 - **`test-support.js`** holds the module's in-memory adapters, their plugins and its test builders, for other code's tests. Only tests import it.
 
 Code outside a module reaches it through these three files only. That covers every import, including a JSDoc type import, such as `@import` or `import()` in a type annotation, and the path given to `vi.mock`.
 
 Lint enforces this only for a module that `eslint.config.js` fences, and only for an import in code, such as an `import` statement, a re-export or an `import()` call. Each fenced module has a `moduleFence` there, which names its entry points. It treats a file as a test when it sits under `src/test/`, or is named `*.test.js`, `*.contract.js`, `*-test-helpers.js`, `test-fixtures.js` or `test-support.js`. Lint does not see a JSDoc type import or a `vi.mock` path, so review catches those.
+
+## What an index may load
+
+An `index.js` loads no route, adapter or Hapi code, of its own module or any other, however many files down its imports lead. Any code may import an `index.js`, and whatever the index loads, that code loads too, even a domain rule that wants one constant. An index that reached an in-memory adapter would stop the production image starting while the tests still passed, because `.dockerignore` leaves `inmemory.js` files out of the image.
+
+Hapi code is the server, plugins, routes and any function that takes Hapi's request toolkit, `h`. These are not Hapi code, so an `index.js` may load them:
+
+- **`@hapi/boom`,**
+- **the shared logger,** and the `@defra/hapi-tracing` it brings with it.
+
+An `index.js` may also load the schemas, port types and stored-record types that sit beside an adapter in a `repository/` directory. A JSDoc type import loads no code, so it does not count.
+
+CI enforces this. `src/test/hapi-code-reached.test.js` follows the imports of every module's `index.js` and names the chain of files that leads to each breach. It goes by names and shapes, so review catches what these miss:
+
+- **A route or a plugin** is known by its file's name and directory, or by the shape of its object.
+- **An adapter** is known by its file's name, by a client package it loads, such as `mongodb`, by a call to `fetch`, or by a parameter named `db`, `database`, `mongoDb`, `mongoClient` or `collection`.
+- **A function that takes the request toolkit** is known by a parameter named `h` or `_h`, and one that takes the server by a parameter named `server`. Give those parameters no other name.
 
 ## The index and the port
 

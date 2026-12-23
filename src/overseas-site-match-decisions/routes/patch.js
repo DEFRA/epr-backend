@@ -2,10 +2,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import { SCOPES } from '#common/helpers/auth/constants.js'
 import { getAuthConfig } from '#common/helpers/auth/get-auth-config.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import {
   assertSetsNone,
   JSON_API_MEDIA_TYPE,
-  jsonApiFailure,
   jsonApiResponse,
   noQuerySchema,
   validatedByJoi

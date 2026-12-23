@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes'
 
 import { LOGGING_EVENT_ACTIONS } from '#common/enums/index.js'
-import { jsonApiFailure } from '#common/helpers/json-api.js'
+import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { withCdpLogFields } from '#common/helpers/logging/cdp-boom.js'
 import { PRN_ACTOR, PRN_STATUS } from './model.js'
 import {
