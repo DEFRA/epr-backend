@@ -47,7 +47,11 @@ describe('assertDecemberWasteDeclarable', () => {
           title: 'December waste can only be declared within its window',
           meta: {
             reason: 'notStarted',
-            period: { from: '2026-12-01', to: '2027-01-31' }
+            period: {
+              from: '2026-12-01',
+              to: '2027-01-31',
+              closesAt: '2027-01-31T23:30:00.000Z'
+            }
           }
         }
       ]
@@ -105,7 +109,7 @@ describe('assertDecemberWasteDeclarable once the deadline has passed', () => {
       assertDecemberWasteDeclarable({
         accreditation: outputReprocessor,
         isDecemberWaste: true,
-        now: new Date('2027-02-01T00:00:00.000Z'),
+        now: new Date('2027-01-31T23:30:00.000Z'),
         decemberWaste: DEFAULT_DECEMBER_WASTE_WINDOW
       })
     } catch (error) {
@@ -117,7 +121,11 @@ describe('assertDecemberWasteDeclarable once the deadline has passed', () => {
   it('should refuse with reason deadlinePassed', () => {
     expect(refusalOf()?.data.errors[0].meta).toEqual({
       reason: 'deadlinePassed',
-      period: { from: '2026-12-01', to: '2027-01-31' }
+      period: {
+        from: '2026-12-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 
@@ -161,13 +169,13 @@ describe('decemberWasteDeclarationWindow', () => {
       window: { status: 'open' }
     },
     {
-      description: 'open on the last instant of 31 January',
-      requestedAt: '2027-01-31T23:59:59.999Z',
+      description: 'open until 23:30 on 31 January',
+      requestedAt: '2027-01-31T23:29:59.999Z',
       window: { status: 'open' }
     },
     {
-      description: 'closed, deadline passed, from 1 February',
-      requestedAt: '2027-02-01T00:00:00.000Z',
+      description: 'closed, deadline passed, from 23:30 on 31 January',
+      requestedAt: '2027-01-31T23:30:00.000Z',
       window: { status: 'closed', reason: 'deadlinePassed' }
     }
   ])('should be $description', ({ requestedAt, window }) => {
@@ -179,7 +187,11 @@ describe('decemberWasteDeclarationWindow', () => {
       )
     ).toEqual({
       ...window,
-      period: { from: '2026-12-01', to: '2027-01-31' }
+      period: {
+        from: '2026-12-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 
@@ -197,13 +209,13 @@ describe('decemberWasteDeclarationWindow', () => {
     },
     {
       description: 'open on 31 January when the start is widened',
-      requestedAt: '2027-01-31T23:59:00.000Z',
+      requestedAt: '2027-01-31T23:29:00.000Z',
       window: { status: 'open' }
     },
     {
       description:
-        'closed, deadline passed, from 1 February when the start is widened',
-      requestedAt: '2027-02-01T00:00:00.000Z',
+        'closed, deadline passed, from 23:30 on 31 January when the start is widened',
+      requestedAt: '2027-01-31T23:30:00.000Z',
       window: { status: 'closed', reason: 'deadlinePassed' }
     }
   ])('should be $description', ({ requestedAt, window }) => {
@@ -213,7 +225,11 @@ describe('decemberWasteDeclarationWindow', () => {
       })
     ).toEqual({
       ...window,
-      period: { from: '2026-06-01', to: '2027-01-31' }
+      period: {
+        from: '2026-06-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 
@@ -226,7 +242,11 @@ describe('decemberWasteDeclarationWindow', () => {
       )
     ).toEqual({
       status: 'open',
-      period: { from: '2026-09-01', to: '2027-01-31' }
+      period: {
+        from: '2026-09-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 })

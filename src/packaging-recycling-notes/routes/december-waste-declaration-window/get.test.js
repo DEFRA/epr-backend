@@ -126,7 +126,11 @@ describe('GET a December waste declaration window', () => {
         id: `${organisationNumber}/${ACCREDITED_NUMBER}/2026`,
         attributes: {
           status: 'open',
-          period: { from: '2026-12-01', to: '2027-01-31' }
+          period: {
+            from: '2026-12-01',
+            to: '2027-01-31',
+            closesAt: '2027-01-31T23:30:00.000Z'
+          }
         },
         relationships: {
           accreditation: {
@@ -150,19 +154,27 @@ describe('GET a December waste declaration window', () => {
     expect(documentOf(response).data.attributes).toEqual({
       status: 'closed',
       reason: 'notStarted',
-      period: { from: '2026-12-01', to: '2027-01-31' }
+      period: {
+        from: '2026-12-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 
-  it('serves a closed window, deadline passed, from 1 February 2027', async () => {
-    requestOn('2027-02-01T00:00:00.000Z')
+  it('serves a closed window, deadline passed, from 23:30 on 31 January 2027', async () => {
+    requestOn('2027-01-31T23:30:00.000Z')
 
     const response = await get(decemberWindow(ACCREDITED_NUMBER))
 
     expect(documentOf(response).data.attributes).toEqual({
       status: 'closed',
       reason: 'deadlinePassed',
-      period: { from: '2026-12-01', to: '2027-01-31' }
+      period: {
+        from: '2026-12-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 
@@ -172,7 +184,11 @@ describe('GET a December waste declaration window', () => {
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(documentOf(response).data.attributes).toEqual({
       status: 'open',
-      period: { from: '2026-12-01', to: '2027-01-31' }
+      period: {
+        from: '2026-12-01',
+        to: '2027-01-31',
+        closesAt: '2027-01-31T23:30:00.000Z'
+      }
     })
   })
 

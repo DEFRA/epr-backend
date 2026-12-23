@@ -6,14 +6,14 @@ import { withCdpLogFields } from '#common/helpers/logging/cdp-boom.js'
 import { PRN_ACTOR, PRN_STATUS } from './model.js'
 import {
   RelevantYearWindowExpiredError,
-  isBeforeEndOfRelevantYear,
-  lastDayOfRelevantYear,
+  closingOfRelevantYear,
+  isBeforeRelevantYearCloses,
   relevantYearWindowRefusal
 } from './relevant-year.js'
 
-/** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { PrnActor, PrnStatus } from './model.js' */
+/** @import { RelevantYearClosing } from './relevant-year.js' */
 
 /** Open: a client treats any status but `open` as closed (ADR 0064). */
 export const PRN_ISSUING_WINDOW_STATUS = Object.freeze(
@@ -29,11 +29,7 @@ export const PRN_ISSUING_WINDOW_CLOSED_REASON = Object.freeze(
 
 /** @typedef {(typeof PRN_ISSUING_WINDOW_CLOSED_REASON)[keyof typeof PRN_ISSUING_WINDOW_CLOSED_REASON]} PrnIssuingWindowClosedReason */
 
-/**
- * The last day of the window, inclusive.
- *
- * @typedef {{ to: CalendarDate }} PrnIssuingPeriod
- */
+/** @typedef {RelevantYearClosing} PrnIssuingPeriod */
 
 /**
  * @typedef {{
@@ -81,10 +77,10 @@ const WRITES_AFTER_THE_YEAR_CLOSES = new Set([PRN_ACTOR.PRODUCER])
  * @param {Date} now
  */
 export const isIssuingWindowOpen = (accreditationYear, now) =>
-  isBeforeEndOfRelevantYear(accreditationYear, now)
+  isBeforeRelevantYearCloses(accreditationYear, now)
 
 /**
- * The refusal of a write once the issuing window has closed, at the end of 31
+ * The refusal of a write once the issuing window has closed, at 23:30 on 31
  * January after the year, or `undefined` when the write is allowed.
  *
  * @param {{ accreditationYear: Year, actor: PrnActor, now: Date }} write
@@ -103,7 +99,7 @@ export const issuingWindowRefusal = ({ accreditationYear, actor, now }) =>
  * @returns {PrnIssuingWindow}
  */
 export const prnIssuingWindow = (accreditationYear, requestedAt) => {
-  const period = { to: lastDayOfRelevantYear(accreditationYear) }
+  const period = closingOfRelevantYear(accreditationYear)
   return isIssuingWindowOpen(accreditationYear, requestedAt)
     ? { status: PRN_ISSUING_WINDOW_STATUS.OPEN, period }
     : {
@@ -136,7 +132,7 @@ export const issuingWindowClosedFailure = (
   /** @type {PrnIssuingWindowClosedMeta} */
   const meta = {
     reason: PRN_ISSUING_WINDOW_CLOSED_REASON.DEADLINE_PASSED,
-    period: { to: lastDayOfRelevantYear(refusal.relevantYear) }
+    period: closingOfRelevantYear(refusal.relevantYear)
   }
   return withCdpLogFields(
     jsonApiFailure(StatusCodes.CONFLICT, [

@@ -313,11 +313,11 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     })
   })
 
-  it('allows cancellation exactly at the 31 January deadline instant', async () => {
+  it('allows cancellation until 23:30 on 31 January', async () => {
     // Faking only Date leaves setTimeout/setInterval real, so Hapi's own
     // async request lifecycle (server.inject) is unaffected.
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-01-31T23:59:59.999Z'))
+    vi.setSystemTime(new Date('2027-01-31T23:29:59.999Z'))
 
     await startServer(buildAcceptedPrn({ accreditationYear: toYear(2026) }))
 
@@ -331,9 +331,9 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
     vi.useRealTimers()
   })
 
-  it('rejects cancellation one millisecond after the deadline', async () => {
+  it('rejects cancellation from 23:30 on 31 January', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+    vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
     await startServer(buildAcceptedPrn({ accreditationYear: toYear(2026) }))
 
@@ -349,7 +349,10 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
         status: '409',
         code: 'relevant-year-closed',
         title: 'PRN issuing for this year has closed',
-        meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+        meta: {
+          reason: 'deadlinePassed',
+          period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+        }
       }
     ])
 
@@ -646,9 +649,9 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       })
     })
 
-    it('allows cancellation exactly at the 31 January deadline instant', async () => {
+    it('allows cancellation until 23:30 on 31 January', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date('2027-01-31T23:59:59.999Z'))
+      vi.setSystemTime(new Date('2027-01-31T23:29:59.999Z'))
 
       await startServer(
         buildAwaitingAcceptancePrn({ accreditationYear: toYear(2026) })
@@ -664,9 +667,9 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       vi.useRealTimers()
     })
 
-    it('rejects cancellation one millisecond after the deadline', async () => {
+    it('rejects cancellation from 23:30 on 31 January', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+      vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
 
       await startServer(
         buildAwaitingAcceptancePrn({ accreditationYear: toYear(2026) })
@@ -682,7 +685,9 @@ describe(`POST ${adminPackagingRecyclingNotesCancelPath}`, () => {
       expect(JSON.parse(response.payload).errors).toMatchObject([
         {
           code: 'relevant-year-closed',
-          meta: { period: { to: '2027-01-31' } }
+          meta: {
+            period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+          }
         }
       ])
 
