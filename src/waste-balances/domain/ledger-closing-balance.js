@@ -218,3 +218,34 @@ export const closingForPrn = (
       throw new Error(`Unknown PRN event kind: ${kind}`)
   }
 }
+
+/**
+ * Compute closing balance for a transfer between the pools of one balance.
+ * The total and available amounts stay as they are; the December amounts move
+ * by the transfer, so the general pool (total less December) moves the other
+ * way.
+ *
+ * @param {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} opening
+ * @param {Pick<import('../repository/ledger-schema.js').WasteBalanceTransferredPayload, 'amount' | 'fromPool'>} transfer
+ * @returns {import('../repository/ledger-schema.js').LedgerBalanceSnapshot}
+ */
+export const closingForWasteBalanceTransfer = (
+  opening,
+  { amount, fromPool }
+) => {
+  const moveDecemberPortion =
+    fromPool === POOL.DECEMBER ? debitDecemberPortion : creditDecemberPortion
+  return {
+    ...opening,
+    decemberAmount: moveDecemberPortion(
+      opening.decemberAmount,
+      amount,
+      'decemberAmount'
+    ),
+    decemberAvailableAmount: moveDecemberPortion(
+      opening.decemberAvailableAmount,
+      amount,
+      'decemberAvailableAmount'
+    )
+  }
+}

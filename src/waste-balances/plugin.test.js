@@ -13,9 +13,12 @@ const serverWithDefaultAuth = () => {
   return server
 }
 
-const routesPlugin = /** @type {import('@hapi/hapi').Plugin<void>} */ (
-  /** @type {unknown} */ (wasteBalancesRoutesPlugin)
-)
+const routesPlugin = {
+  plugin: /** @type {import('@hapi/hapi').Plugin<unknown>} */ (
+    /** @type {unknown} */ (wasteBalancesRoutesPlugin)
+  ),
+  options: { decemberWaste: { windowStart: '12-01' } }
+}
 
 const PROVIDERS = [
   'ledgerRepository',
@@ -33,7 +36,8 @@ const ROUTES = [
   'get /v1/admin/waste-balances/credited-tonnage',
   `get ${REGISTRATION}/ledger/{year}`,
   `get ${REGISTRATION}/accreditations/{year}/ledger`,
-  `get ${REGISTRATION}/accreditations/{year}/waste-balance`
+  `get ${REGISTRATION}/accreditations/{year}/waste-balance`,
+  `post ${REGISTRATION}/accreditations/{year}/waste-balance-transfers`
 ]
 
 describe('the waste balances routes plugin', () => {

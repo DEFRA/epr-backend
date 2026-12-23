@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest'
 import { applyRoutesPlugin } from '#forms-submission-data/plugin.js'
 import { packagingRecyclingNotesRoutesPlugin } from '#packaging-recycling-notes/plugin.js'
 import { getConfig } from '#root/config.js'
+import { wasteBalancesRoutesPlugin } from '#waste-balances/plugin.js'
 
 import { moduleRoutePlugins, serverPlugins } from './server-plugins.js'
 
@@ -78,6 +79,15 @@ describe('serverPlugins', () => {
       prnRoutesEntry({ decemberWaste: { windowStart: '11-15' } })?.options
         .decemberWaste
     ).toEqual({ windowStart: '11-15' })
+  })
+
+  it('gives the waste balance routes the December Waste window from the config', () => {
+    const entry = serverPlugins(
+      getConfig({ decemberWaste: { windowStart: '11-15' } }),
+      []
+    ).find((candidate) => candidate.plugin === wasteBalancesRoutesPlugin)
+
+    expect(entry?.options.decemberWaste).toEqual({ windowStart: '11-15' })
   })
 
   it("leaves the modules' route plugins out when asked for none", () => {

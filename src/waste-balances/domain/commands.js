@@ -1,13 +1,22 @@
-import { LEDGER_EVENT_KIND, ZERO_BALANCE } from '../repository/ledger-schema.js'
+import { equals } from '#common/helpers/decimal-utils.js'
+
+import {
+  LEDGER_EVENT_KIND,
+  POOL,
+  WASTE_BALANCE_TRANSFER_KIND,
+  ZERO_BALANCE
+} from '../repository/ledger-schema.js'
 import {
   closingForSummaryLogSubmitted,
-  closingForPrn
+  closingForPrn,
+  closingForWasteBalanceTransfer
 } from './ledger-closing-balance.js'
 import {
   EXCEEDED_BALANCE,
   amountForPool,
   availableForPool,
-  balanceExceededBy
+  balanceExceededBy,
+  decemberPartTonneOf
 } from './pool-balances.js'
 
 /**
@@ -31,7 +40,7 @@ import {
  *
  * @typedef {Object} BalanceEvent
  * @property {import('../repository/ledger-schema.js').LedgerEventKind} kind
- * @property {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload | import('../repository/ledger-schema.js').PrnPayload | import('../repository/ledger-schema.js').PrnIssuedPayload | import('../repository/ledger-schema.js').PrnAcceptedPayload} payload
+ * @property {import('../repository/ledger-schema.js').SummaryLogSubmittedPayload | import('../repository/ledger-schema.js').PrnPayload | import('../repository/ledger-schema.js').PrnIssuedPayload | import('../repository/ledger-schema.js').PrnAcceptedPayload | import('../repository/ledger-schema.js').WasteBalanceTransferredPayload} payload
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} openingBalance
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} closingBalance
  */
@@ -252,3 +261,103 @@ export const acceptPrn = (balance, payload) =>
  */
 export const rejectPrn = (balance, payload) =>
   committed(LEDGER_EVENT_KIND.PRN_REJECTED, balance, payload)
+
+/**
+ * What each kind of transfer an operator may ask for moves: the pools, and how
+ * the amount is worked out from the balance. The amount is always the
+ * balance's own, never the one the client sends.
+ *
+ * @type {Readonly<Record<import('../repository/ledger-schema.js').WasteBalanceTransferKind, {
+ *   fromPool: import('../repository/ledger-schema.js').Pool,
+ *   toPool: import('../repository/ledger-schema.js').Pool,
+ *   amountOf: (balance: import('../repository/ledger-schema.js').LedgerBalanceSnapshot) => number
+ * }>>}
+ */
+const ALLOWED_TRANSFERS = Object.freeze({
+  [WASTE_BALANCE_TRANSFER_KIND.DECEMBER_PART_TONNE]: {
+    fromPool: POOL.DECEMBER,
+    toPool: POOL.GENERAL,
+    amountOf: decemberPartTonneOf
+  }
+})
+
+export const WASTE_BALANCE_TRANSFER_STATUS = Object.freeze(
+  /** @type {const} */ ({ COMMITTED: 'committed', REJECTED: 'rejected' })
+)
+
+export const WASTE_BALANCE_TRANSFER_REJECTION = Object.freeze(
+  /** @type {const} */ ({
+    NOTHING_TO_TRANSFER: 'nothing-to-transfer',
+    PART_TONNE_MISMATCH: 'part-tonne-mismatch'
+  })
+)
+
+/**
+ * @typedef {(typeof WASTE_BALANCE_TRANSFER_REJECTION)[keyof typeof WASTE_BALANCE_TRANSFER_REJECTION]} WasteBalanceTransferRejection
+ */
+
+/**
+ * The transfer an operator confirmed: its kind, and the tonnage they were
+ * shown.
+ *
+ * @typedef {{
+ *   kind: import('../repository/ledger-schema.js').WasteBalanceTransferKind,
+ *   tonnage: number
+ * }} WasteBalanceTransferRequest
+ */
+
+/**
+ * A rejection carries the amount the kind would move, so the refusal can
+ * state it.
+ *
+ * @typedef {{
+ *       status: typeof WASTE_BALANCE_TRANSFER_STATUS.COMMITTED,
+ *       transfer: import('../repository/ledger-schema.js').WasteBalanceTransferredPayload,
+ *       events: BalanceEvent[]
+ *     }
+ *   | {
+ *       status: typeof WASTE_BALANCE_TRANSFER_STATUS.REJECTED,
+ *       reason: WasteBalanceTransferRejection,
+ *       amount: number
+ *     }} WasteBalanceTransferDecision
+ */
+
+/**
+ * Transfer between the pools of a balance what the kind moves, only when that
+ * is the tonnage the operator confirmed.
+ *
+ * @param {import('../repository/ledger-schema.js').LedgerBalanceSnapshot} balance
+ * @param {WasteBalanceTransferRequest} request
+ * @returns {WasteBalanceTransferDecision}
+ */
+export const transferWasteBalance = (balance, { kind, tonnage }) => {
+  const { fromPool, toPool, amountOf } = ALLOWED_TRANSFERS[kind]
+  const amount = amountOf(balance)
+  if (amount === 0) {
+    return {
+      status: WASTE_BALANCE_TRANSFER_STATUS.REJECTED,
+      reason: WASTE_BALANCE_TRANSFER_REJECTION.NOTHING_TO_TRANSFER,
+      amount
+    }
+  }
+  if (!equals(tonnage, amount)) {
+    return {
+      status: WASTE_BALANCE_TRANSFER_STATUS.REJECTED,
+      reason: WASTE_BALANCE_TRANSFER_REJECTION.PART_TONNE_MISMATCH,
+      amount
+    }
+  }
+  const payload = { transferKind: kind, amount, fromPool, toPool }
+  return {
+    status: WASTE_BALANCE_TRANSFER_STATUS.COMMITTED,
+    transfer: payload,
+    events: [
+      {
+        kind: LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED,
+        payload,
+        openingBalance: balance,
+        closingBalance: closingForWasteBalanceTransfer(balance, payload)
+      }
+    ]
+  }
+}

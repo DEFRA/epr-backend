@@ -1,6 +1,10 @@
 import Joi from 'joi'
 
-import { LEDGER_EVENT_KIND } from '#waste-balances/index.js'
+import {
+  LEDGER_EVENT_KIND,
+  WASTE_BALANCE_NAME,
+  WASTE_BALANCE_TRANSFER_KIND
+} from '#waste-balances/index.js'
 
 const balanceSchema = Joi.object({
   total: Joi.number().required(),
@@ -46,6 +50,23 @@ const prnSchema = Joi.object({
   tonnage: Joi.number().required()
 })
 
+const wasteBalanceNameSchema = Joi.string().valid(
+  ...Object.values(WASTE_BALANCE_NAME)
+)
+
+/**
+ * `tonnage` is the amount moved from one waste balance to the other. The totals do not
+ * move.
+ */
+const transferSchema = Joi.object({
+  kind: Joi.string()
+    .valid(...Object.values(WASTE_BALANCE_TRANSFER_KIND))
+    .required(),
+  tonnage: Joi.number().required(),
+  from: wasteBalanceNameSchema.required(),
+  to: wasteBalanceNameSchema.required()
+})
+
 /**
  * What every event states, whichever thing it concerns. The ledger and the
  * `number` together address an event.
@@ -86,10 +107,19 @@ const prnEventSchema = Joi.object({
   prn: prnSchema.required()
 }).label('PrnLedgerEvent')
 
-/** An event is one of two whole shapes, and `kind` decides which. */
+const transferEventSchema = Joi.object({
+  ...commonEventKeys,
+  kind: Joi.string()
+    .valid(LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED)
+    .required(),
+  transfer: transferSchema.required()
+}).label('WasteBalanceTransferLedgerEvent')
+
+/** An event is one of three whole shapes, and `kind` decides which. */
 export const ledgerEventSchema = Joi.alternatives().try(
   summaryLogEventSchema,
-  prnEventSchema
+  prnEventSchema,
+  transferEventSchema
 )
 
 /**
@@ -101,7 +131,7 @@ export const ledgerEventSchema = Joi.alternatives().try(
  * schema is the runtime gate, those typedefs are the check-time gate.
  *
  * Swagger 2.0 has no union, so `/swagger` describes an event as the first
- * shape and carries the second under the `x-alternatives` extension, which a
+ * shape and carries the others under the `x-alternatives` extension, which a
  * standard reader ignores. The generated document understates the contract.
  */
 export const naturalKeyLedgerResponseSchema = Joi.object({

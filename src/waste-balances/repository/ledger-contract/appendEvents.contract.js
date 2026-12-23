@@ -7,7 +7,8 @@ import {
   buildLedgerEvent,
   buildLedgerId,
   buildPrnAcceptedEvent,
-  buildPrnIssuedEvent
+  buildPrnIssuedEvent,
+  buildWasteBalanceTransferredEvent
 } from '../ledger-test-helpers.js'
 import { LedgerSequenceError, LedgerSlotConflictError } from '../ledger-port.js'
 
@@ -66,6 +67,33 @@ export const testAppendEventsBehaviour = (it) => {
 
       expect(appended.payload).toEqual(event.payload)
       expect(read.payload).toEqual(event.payload)
+    })
+
+    it('stores a waste balance transfer and reads it back', async () => {
+      const ledger = {
+        registrationNumber: 'REG-transfer',
+        accreditationNumber: 'ACC-transfer'
+      }
+      const event = buildWasteBalanceTransferredEvent(ledger)
+
+      const [appended] = await repository.appendEvents([event])
+      await laggingStores.settled()
+      const {
+        value: [read]
+      } = await repository.findAllInLedger(buildLedgerId(ledger))
+
+      expect(appended.payload).toEqual(event.payload)
+      expect(read.kind).toBe(event.kind)
+      expect(read.payload).toEqual(event.payload)
+      expect(read.closingBalance).toEqual(event.closingBalance)
+    })
+
+    it('refuses a waste balance transfer in a registered-only ledger', async () => {
+      await expect(
+        repository.appendEvents([
+          buildWasteBalanceTransferredEvent({ accreditationNumber: null })
+        ])
+      ).rejects.toThrow('Invalid ledger event data')
     })
 
     it.for([

@@ -9,6 +9,7 @@ import {
   buildPrnCancelledAfterIssueEvent,
   buildPrnCreatedEvent,
   buildPrnIssuedEvent,
+  buildWasteBalanceTransferredEvent,
   seedLedgerEvents
 } from '../repository/ledger-test-helpers.js'
 import { readLedger } from './read-ledger.js'
@@ -101,6 +102,49 @@ describe('reading a waste balance ledger', () => {
         prn: { id: 'prn-9', prnNumber: 'EX123456789', tonnage: 40 }
       })
     ])
+  })
+
+  it('reads a transfer as a transfer between pools, naming no note or summary log', async () => {
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildWasteBalanceTransferredEvent()
+    ])
+
+    const {
+      events: [event]
+    } = await readLedger(ledgerRepository, noteReader, buildLedgerId())
+
+    expect(event.transfer).toEqual({
+      kind: 'decemberPartTonne',
+      tonnage: 0.25,
+      from: 'december',
+      to: 'nonDecember'
+    })
+    expect(event).not.toHaveProperty('prn')
+    expect(event).not.toHaveProperty('summaryLog')
+    expect(event.balance).toEqual({
+      opening: {
+        total: 500.35,
+        available: 500.35,
+        decemberTotal: 120.25,
+        decemberAvailable: 120.25
+      },
+      closing: {
+        total: 500.35,
+        available: 500.35,
+        decemberTotal: 120,
+        decemberAvailable: 120
+      }
+    })
+  })
+
+  it('reads no note for a transfer', async () => {
+    await seedLedgerEvents(ledgerRepository, laggingStores, [
+      buildWasteBalanceTransferredEvent()
+    ])
+
+    await readLedger(ledgerRepository, noteReader, buildLedgerId())
+
+    expect(noteReader.findByIds).not.toHaveBeenCalled()
   })
 
   it('gives a PRN event no number while the note it names holds none', async () => {
