@@ -24,7 +24,8 @@ const applicationSent = {
       Joi.object({
         copy: counterpartCopy.required(),
         from: Joi.string().required(),
-        to: Joi.string().allow(null).required()
+        to: Joi.string().allow(null).required(),
+        picked: Joi.string()
       })
     )
     .required(),
@@ -67,7 +68,10 @@ const decisionResource = Joi.object({
     reason: Joi.string().allow(''),
     decidedBy: person,
     decidedAt: Joi.string().isoDate(),
-    application
+    application,
+    earlierApplications: Joi.array()
+      .items(application)
+      .label('EarlierApplications')
   })
     .and('counterpart', 'reason', 'decidedBy', 'decidedAt')
     .or('decidedBy', 'application')
