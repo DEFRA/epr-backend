@@ -299,6 +299,50 @@ describe('createWasteBalanceService', () => {
       expect(all).toHaveLength(1)
     })
 
+    it('hands back the head its fold reached', async () => {
+      await service.commitSummaryLogSubmittedEvent(
+        ledgerId,
+        { summaryLogId: 'log-A', creditTotal: 150 },
+        createdBy
+      )
+      await laggingStores.timePassesBetweenRequests()
+      await service.commitSummaryLogSubmittedEvent(
+        ledgerId,
+        { summaryLogId: 'log-B', creditTotal: 200 },
+        createdBy
+      )
+      await laggingStores.timePassesBetweenRequests()
+
+      const { head } = await service.readBalanceForUpdate(ledgerId, createdBy)
+
+      expect(head).toBe(2)
+    })
+
+    it('folds at the version asked for when its read lags behind', async () => {
+      await service.commitSummaryLogSubmittedEvent(
+        ledgerId,
+        { summaryLogId: 'log-A', creditTotal: 150 },
+        createdBy
+      )
+
+      const { head, balance } = await service.readBalanceForUpdate(
+        ledgerId,
+        createdBy,
+        { minimumVersion: 1 }
+      )
+
+      expect({ head, amount: balance?.amount }).toEqual({
+        head: 1,
+        amount: 150
+      })
+    })
+
+    it('hands back head 0 when the ledger has no events', async () => {
+      const { head } = await service.readBalanceForUpdate(ledgerId, createdBy)
+
+      expect(head).toBe(0)
+    })
+
     it('hands back a null balance when the ledger has no events', async () => {
       // What a missing ledger means depends on the transition being made, so
       // the ledger reports it rather than ruling on it.

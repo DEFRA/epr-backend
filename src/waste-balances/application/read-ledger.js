@@ -2,9 +2,10 @@ import {
   ISSUED_PRN_STATUSES,
   LEDGER_EVENT_KIND_TO_PRN_STATUS
 } from '#packaging-recycling-notes/index.js'
+import { wasteBalanceNameOf } from '../repository/ledger-schema.js'
 
 /**
- * @import { LedgerEvent, LedgerBalanceSnapshot, LedgerEventKind, LedgerUserSummary, PrnPayload, SummaryLogSubmittedPayload, WasteBalanceLedgerId } from '../repository/ledger-schema.js'
+ * @import { LedgerEvent, LedgerBalanceSnapshot, LedgerEventKind, LedgerUserSummary, PrnPayload, SummaryLogSubmittedPayload, WasteBalanceLedgerId, WasteBalanceName, WasteBalanceTransferKind, WasteBalanceTransferredPayload } from '../repository/ledger-schema.js'
  * @import { WasteBalanceLedgerRepository } from '../repository/ledger-port.js'
  */
 
@@ -52,7 +53,8 @@ import {
  *
  * @typedef {LedgerEventCommon & {
  *   summaryLog: { id: string, creditTotal: number },
- *   prn?: never
+ *   prn?: never,
+ *   transfer?: never
  * }} SummaryLogEventResource
  */
 
@@ -62,19 +64,31 @@ import {
  *
  * @typedef {LedgerEventCommon & {
  *   prn: { id: string, prnNumber: string | null, tonnage: number },
- *   summaryLog?: never
+ *   summaryLog?: never,
+ *   transfer?: never
  * }} PrnEventResource
  */
 
 /**
- * An event names the one thing it concerns, and naming both is a type error.
+ * `tonnage` is the amount moved from one waste balance to the other. The totals do not
+ * move.
+ *
+ * @typedef {LedgerEventCommon & {
+ *   transfer: { kind: WasteBalanceTransferKind, tonnage: number, from: WasteBalanceName, to: WasteBalanceName },
+ *   summaryLog?: never,
+ *   prn?: never
+ * }} WasteBalanceTransferEventResource
+ */
+
+/**
+ * An event names the one thing it concerns, and naming two is a type error.
  *
  * Naming one and stating a `kind` belonging to the other is not. Tying `kind`
  * to the subject here needs a stored event discriminated on `kind`, and
  * `LedgerEventInsert` pairs the two through the insert schema instead. The
  * response schema refuses a mismatch at the wire.
  *
- * @typedef {SummaryLogEventResource | PrnEventResource} LedgerEventResource
+ * @typedef {SummaryLogEventResource | PrnEventResource | WasteBalanceTransferEventResource} LedgerEventResource
  */
 
 /**
@@ -123,16 +137,23 @@ const toBalance = ({
 const toActor = ({ id, name, email }) => ({ id, name, email })
 
 /**
- * The payload's own key tells the two apart: a summary log submission names the
- * log it credits, and every PRN event names the note it concerns.
+ * The payload's own key tells the events apart: a summary log submission names
+ * the log it credits, a PRN event names the note it concerns, and a transfer
+ * names the pools it moves between.
  *
  * A stored event whose kind and payload disagree does not exist: both adapters
  * validate an insert against `ledgerEventInsertSchema`, which couples the two.
  *
- * @param {SummaryLogSubmittedPayload | PrnPayload} payload
+ * @param {SummaryLogSubmittedPayload | PrnPayload | WasteBalanceTransferredPayload} payload
  * @returns {payload is SummaryLogSubmittedPayload}
  */
 const creditsASummaryLog = (payload) => 'summaryLogId' in payload
+
+/**
+ * @param {SummaryLogSubmittedPayload | PrnPayload | WasteBalanceTransferredPayload} payload
+ * @returns {payload is PrnPayload}
+ */
+const concernsANote = (payload) => 'prnId' in payload
 
 /**
  * The notes this ledger has issued. A note's last event on the ledger gives
@@ -145,9 +166,9 @@ const creditsASummaryLog = (payload) => 'summaryLogId' in payload
 const issuedNoteIds = (events) => {
   const noteStatuses = new Map(
     events.flatMap((event) =>
-      creditsASummaryLog(event.payload)
-        ? []
-        : [[event.payload.prnId, LEDGER_EVENT_KIND_TO_PRN_STATUS[event.kind]]]
+      concernsANote(event.payload)
+        ? [[event.payload.prnId, LEDGER_EVENT_KIND_TO_PRN_STATUS[event.kind]]]
+        : []
     )
   )
   return [...noteStatuses]
@@ -222,29 +243,42 @@ const toEventResource = (event, noteNumbers) => {
     }
   }
 
-  return creditsASummaryLog(event.payload)
-    ? {
-        ...common,
-        summaryLog: {
-          id: event.payload.summaryLogId,
-          creditTotal: event.payload.creditTotal
-        }
+  const { payload } = event
+
+  if (creditsASummaryLog(payload)) {
+    return {
+      ...common,
+      summaryLog: { id: payload.summaryLogId, creditTotal: payload.creditTotal }
+    }
+  }
+
+  if (concernsANote(payload)) {
+    return {
+      ...common,
+      prn: {
+        id: payload.prnId,
+        prnNumber: noteNumbers.get(payload.prnId) ?? null,
+        tonnage: payload.amount
       }
-    : {
-        ...common,
-        prn: {
-          id: event.payload.prnId,
-          prnNumber: noteNumbers.get(event.payload.prnId) ?? null,
-          tonnage: event.payload.amount
-        }
-      }
+    }
+  }
+
+  return {
+    ...common,
+    transfer: {
+      kind: payload.transferKind,
+      tonnage: payload.amount,
+      from: wasteBalanceNameOf(payload.fromPool),
+      to: wasteBalanceNameOf(payload.toPool)
+    }
+  }
 }
 
 /**
  * Reads one waste balance ledger.
  *
  * The whole ledger comes back. A ledger holds one event per submission and per
- * PRN decision, so the count follows the operator's own activity rather than
+ * PRN decision or transfer, so the count follows the operator's own activity rather than
  * the size of the service. The `events` key leaves room to page it later
  * without changing the shape.
  *

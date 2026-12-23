@@ -24,6 +24,7 @@ import { readLedger } from '#waste-balances/application/read-ledger.js'
 import { ledgerIdAtPath } from '#waste-balances/repository/ledger-schema.js'
 import { toBalanceBody } from './balance-body.js'
 import { wasteBalanceSchema } from './response.schema.js'
+import { wasteBalanceTransfersPost } from './waste-balance-transfers-post.js'
 
 /**
  * @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js'
@@ -32,7 +33,7 @@ import { wasteBalanceSchema } from './response.schema.js'
  * @import { AccreditationCommon, Organisation, Registration } from '#organisation-read-model/index.js'
  * @import { NaturalKeyRoute } from '#routes/organisations/at-natural-keys.js'
  * @import { OrganisationParams, RegistrationParams } from '#routes/organisations/natural-keys.js'
- * @import { PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/index.js'
+ * @import { DecemberWasteWindow, PackagingRecyclingNotesRepository } from '#packaging-recycling-notes/index.js'
  * @import { LedgerEventResource } from '#waste-balances/application/read-ledger.js'
  * @import { WasteBalanceLedgerId } from '#waste-balances/repository/ledger-schema.js'
  * @import { WasteBalanceLedgerRepository } from '#waste-balances/repository/ledger-port.js'
@@ -159,7 +160,11 @@ const accreditedLedgerGet = {
     h.response({ events: await readLedgerEvents(request) }).code(StatusCodes.OK)
 }
 
-/** The balance of the accreditation the path resolved to. */
+/**
+ * The balance of the accreditation the path resolved to. Its ETag is the
+ * number of the ledger's latest event, which a write based on this balance
+ * sends back in `If-Match` (ADR 0063).
+ */
 const accreditationWasteBalanceGet = {
   method: 'GET',
   options: {
@@ -175,7 +180,10 @@ const accreditationWasteBalanceGet = {
     const balance = await request.wasteBalanceService.currentBalance(
       ledgerIdOf(request)
     )
-    return h.response(toBalanceBody(balance)).code(StatusCodes.OK)
+    return h
+      .response(toBalanceBody(balance))
+      .etag(String(balance?.eventNumber ?? 0), { vary: false })
+      .code(StatusCodes.OK)
   }
 }
 
@@ -243,8 +251,10 @@ const organisationWasteBalancesGet = {
 /**
  * Ledger and waste balance routes addressed by organisation number,
  * registration number and year (ADR 0053), served beside the id-based routes.
+ *
+ * @param {{ decemberWaste: DecemberWasteWindow }} options
  */
-export const wasteBalanceRoutesByNaturalKey = [
+export const wasteBalanceRoutesByNaturalKey = ({ decemberWaste }) => [
   atLedgerKeys(registeredOnlyLedgerGet, `${registrationPath}/ledger/{year}`),
   atLedgerKeys(accreditedLedgerGet, `${accreditationPath}/ledger`, {
     accredited: true
@@ -252,6 +262,11 @@ export const wasteBalanceRoutesByNaturalKey = [
   atLedgerKeys(
     accreditationWasteBalanceGet,
     `${accreditationPath}/waste-balance`,
+    { accredited: true }
+  ),
+  atLedgerKeys(
+    wasteBalanceTransfersPost({ decemberWaste }),
+    `${accreditationPath}/waste-balance-transfers`,
     { accredited: true }
   ),
   organisationWasteBalancesGet
