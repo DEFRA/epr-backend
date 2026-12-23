@@ -1,4 +1,4 @@
-import { describe, beforeEach, expect, onTestFinished } from 'vitest'
+import { describe, beforeEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
 import { it, DATABASE_NAME } from '#vite/fixtures/mongo-client.js'
 import {
@@ -30,7 +30,6 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { config } from '#root/config.js'
 import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
@@ -653,9 +652,6 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports an accreditation known only by its number', async () => {
-    // `yearSchema` reads the setting from config
-    config.set('openNextYear', true)
-    onTestFinished(() => config.reset('openNextYear'))
     organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const externalLedgerId = { ...ledgerId, year: toYear(2027) }
     const { accreditationId: _, ...registration } = reprocessorRegistration(
@@ -706,9 +702,6 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports a stored accreditation beside a later one known only by its number', async () => {
-    // `yearSchema` reads the setting from config
-    config.set('openNextYear', true)
-    onTestFinished(() => config.reset('openNextYear'))
     organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const laterLedgerId = {
       ...ledgerId,

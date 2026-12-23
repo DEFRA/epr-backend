@@ -36,4 +36,4 @@ Each gap quotes the rule in [`src/modules.md`](../modules.md) that it departs fr
 - **The in-memory adapter's plugin is not made with `portAdapter`,** because it needs the organisation administration port, and the plugin that provides that port is named `organisationsRepository`. The rule: "Each adapter of a port is its own plugin, made with `portAdapter`".
 - **`test-support.js` exports a MongoDB factory,** `createRegistrationAccreditationAdminRepository`, for the shared test fixture that runs a server over a real database. The rule: "`test-support.js` holds the module's in-memory adapters, their plugins and its test builders, for other code's tests."
 
-Imports from code that is not yet in a module, such as `#domain/organisations/`, are out of scope here until that code is fenced.
+Imports of domain types, rules and schemas from code that is not yet in a module, such as `#domain/organisations/`, are out of scope here until that code is fenced.

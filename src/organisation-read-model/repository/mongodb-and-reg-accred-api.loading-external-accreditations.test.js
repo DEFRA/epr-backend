@@ -543,9 +543,9 @@ describe('loading external accreditations', () => {
 
   describe('without the Reg Accred API config', () => {
     it.for(
-      /** @type {[string, Partial<OrganisationReadRepositoryOptions> | undefined][]} */ ([
-        ['no options', undefined],
-        ['no regAccredApi', {}]
+      /** @type {[string, Partial<OrganisationReadRepositoryOptions>][]} */ ([
+        ['regAccredApi left out', {}],
+        ['regAccredApi undefined', { regAccredApi: undefined }]
       ])
     )(
       'serves the external accreditation held in the database with %s',
