@@ -2,9 +2,25 @@ import { describe, expect, it } from 'vitest'
 
 import {
   acceptsJsonApi,
+  assertHasNoId,
+  assertResourceType,
+  assertSetsNone,
   hasUnsupportedParameter,
   jsonApiErrorsSchema
 } from './json-api.js'
+
+/** @param {() => void} refuse */
+const refusalOf = (refuse) => {
+  try {
+    refuse()
+  } catch (failure) {
+    return {
+      statusCode: failure.output.statusCode,
+      errors: failure.data.errors
+    }
+  }
+  throw new Error('Expected a refusal')
+}
 
 describe('acceptsJsonApi', () => {
   it.each([
@@ -87,5 +103,82 @@ describe('jsonApiErrorsSchema', () => {
     })
 
     expect(error).toBeUndefined()
+  })
+})
+
+describe('assertResourceType', () => {
+  it('passes a resource of the type the route takes', () => {
+    expect(() =>
+      assertResourceType(
+        { type: 'wasteBalanceTransfers' },
+        'wasteBalanceTransfers'
+      )
+    ).not.toThrow()
+  })
+
+  it('refuses a resource of another type with 409 type-mismatch', () => {
+    expect(
+      refusalOf(() =>
+        assertResourceType({ type: 'prns' }, 'wasteBalanceTransfers')
+      )
+    ).toEqual({
+      statusCode: 409,
+      errors: [
+        {
+          status: '409',
+          code: 'type-mismatch',
+          title: "The resource's type must be wasteBalanceTransfers",
+          source: { pointer: '/data/type' }
+        }
+      ]
+    })
+  })
+})
+
+describe('assertHasNoId', () => {
+  it('passes a resource with no id', () => {
+    expect(() =>
+      assertHasNoId({}, 'The server gives a transfer its id')
+    ).not.toThrow()
+  })
+
+  it('refuses a client-set id with 403 client-generated-id', () => {
+    expect(
+      refusalOf(() =>
+        assertHasNoId({ id: 'mine' }, 'The server gives a transfer its id')
+      )
+    ).toEqual({
+      statusCode: 403,
+      errors: [
+        {
+          status: '403',
+          code: 'client-generated-id',
+          title: 'The server gives a transfer its id',
+          source: { pointer: '/data/id' }
+        }
+      ]
+    })
+  })
+})
+
+describe('assertSetsNone', () => {
+  it('passes attributes that set none of the names', () => {
+    expect(() => assertSetsNone({ kind: 'a' }, ['from', 'to'])).not.toThrow()
+  })
+
+  it('refuses with 403 read-only-attribute for each name set', () => {
+    expect(
+      refusalOf(() =>
+        assertSetsNone({ kind: 'a', from: 'x', to: 'y' }, ['from', 'to'])
+      )
+    ).toEqual({
+      statusCode: 403,
+      errors: ['from', 'to'].map((name) => ({
+        status: '403',
+        code: 'read-only-attribute',
+        title: 'A client cannot set this attribute',
+        source: { pointer: `/data/attributes/${name}` }
+      }))
+    })
   })
 })

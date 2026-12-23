@@ -13,7 +13,8 @@ export const LEDGER_EVENT_KIND = Object.freeze({
   PRN_CREATION_CANCELLED: 'prn-creation-cancelled',
   PRN_CANCELLED_AFTER_ISSUE: 'prn-cancelled-after-issue',
   PRN_ACCEPTED: 'prn-accepted',
-  PRN_REJECTED: 'prn-rejected'
+  PRN_REJECTED: 'prn-rejected',
+  WASTE_BALANCE_TRANSFERRED: 'waste-balance-transferred'
 })
 
 /**
@@ -40,15 +41,50 @@ export const POOL = Object.freeze({
  * @typedef {typeof POOL[keyof typeof POOL]} Pool
  */
 
+/**
+ * What clients call each pool: the December and non-December waste balances
+ * the frontend shows.
+ */
+export const WASTE_BALANCE_NAME = Object.freeze(
+  /** @type {const} */ ({ DECEMBER: 'december', NON_DECEMBER: 'nonDecember' })
+)
+
+/**
+ * @typedef {(typeof WASTE_BALANCE_NAME)[keyof typeof WASTE_BALANCE_NAME]} WasteBalanceName
+ */
+
+/**
+ * @param {Pool} pool
+ * @returns {WasteBalanceName}
+ */
+export const wasteBalanceNameOf = (pool) =>
+  pool === POOL.DECEMBER
+    ? WASTE_BALANCE_NAME.DECEMBER
+    : WASTE_BALANCE_NAME.NON_DECEMBER
+
 const poolValues = Object.values(POOL)
 
-const PRN_KINDS = new Set([
+/**
+ * The transfers between pools an operator may ask for. Each kind fixes the
+ * pools and how the amount is worked out (see `domain/commands.js`), so a
+ * client names the kind and never the pools.
+ */
+export const WASTE_BALANCE_TRANSFER_KIND = Object.freeze(
+  /** @type {const} */ ({ DECEMBER_PART_TONNE: 'decemberPartTonne' })
+)
+
+/**
+ * @typedef {typeof WASTE_BALANCE_TRANSFER_KIND[keyof typeof WASTE_BALANCE_TRANSFER_KIND]} WasteBalanceTransferKind
+ */
+
+const ACCREDITED_ONLY_KINDS = new Set([
   LEDGER_EVENT_KIND.PRN_CREATED,
   LEDGER_EVENT_KIND.PRN_ISSUED,
   LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED,
   LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE,
   LEDGER_EVENT_KIND.PRN_ACCEPTED,
-  LEDGER_EVENT_KIND.PRN_REJECTED
+  LEDGER_EVENT_KIND.PRN_REJECTED,
+  LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED
 ])
 
 /**
@@ -116,6 +152,18 @@ export const ZERO_BALANCE = Object.freeze({ amount: 0, availableAmount: 0 })
  */
 
 /**
+ * A transfer between the pools of one balance. The total and available amounts
+ * stay as they are; only the split between the pools moves.
+ *
+ * @typedef {{
+ *   transferKind: WasteBalanceTransferKind,
+ *   amount: number,
+ *   fromPool: Pool,
+ *   toPool: Pool
+ * }} WasteBalanceTransferredPayload
+ */
+
+/**
  * A waste balance ledger is keyed by the numbers of the registration or
  * accreditation whose balance it records, and by the year it records it for.
  * A registered-only ledger's accreditation number is `null`.
@@ -132,7 +180,7 @@ export const ZERO_BALANCE = Object.freeze({ amount: 0, availableAmount: 0 })
 /**
  * @typedef {LedgerPosition & {
  *   kind: LedgerEventKind,
- *   payload: SummaryLogSubmittedPayload | PrnPayload | PrnIssuedPayload | PrnAcceptedPayload,
+ *   payload: SummaryLogSubmittedPayload | PrnPayload | PrnIssuedPayload | PrnAcceptedPayload | WasteBalanceTransferredPayload,
  *   openingBalance: LedgerBalanceSnapshot,
  *   closingBalance: LedgerBalanceSnapshot,
  *   createdAt: Date,
@@ -206,6 +254,19 @@ const prnIssuedPayloadSchema = prnPayloadSchema.keys({
 
 const prnAcceptedPayloadSchema = prnPayloadSchema.keys({
   obligationYear: Joi.number().integer()
+})
+
+const wasteBalanceTransferredPayloadSchema = Joi.object({
+  transferKind: Joi.string()
+    .valid(...Object.values(WASTE_BALANCE_TRANSFER_KIND))
+    .required(),
+  amount: Joi.number().positive().required(),
+  fromPool: Joi.string()
+    .valid(...poolValues)
+    .required(),
+  toPool: Joi.string()
+    .valid(...poolValues)
+    .required()
 })
 
 export const ledgerIdKeys = Object.freeze({
@@ -299,16 +360,23 @@ const ledgerEventBaseSchema = Joi.object({
         LEDGER_EVENT_KIND.PRN_REJECTED
       ),
       then: prnPayloadSchema.required()
+    })
+    .when('kind', {
+      is: LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED,
+      then: wasteBalanceTransferredPayloadSchema.required()
     }),
   openingBalance: balanceSnapshotSchema.required(),
   closingBalance: balanceSnapshotSchema.required(),
   createdAt: Joi.date().required(),
   createdBy: userSummarySchema.required()
 }).custom((value, helpers) => {
-  if (value.accreditationNumber === null && PRN_KINDS.has(value.kind)) {
+  if (
+    value.accreditationNumber === null &&
+    ACCREDITED_ONLY_KINDS.has(value.kind)
+  ) {
     return helpers.error('any.custom', {
       message:
-        'PRN events are invalid in registered-only ledgers (accreditationNumber is null)'
+        'PRN and transfer events are invalid in registered-only ledgers (accreditationNumber is null)'
     })
   }
   return value
