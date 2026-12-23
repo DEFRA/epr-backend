@@ -1,4 +1,4 @@
-import { subtract, toNumber } from '#common/helpers/decimal-utils.js'
+import { subtract, toDecimal, toNumber } from '#common/helpers/decimal-utils.js'
 
 import { POOL } from '../repository/ledger-schema.js'
 
@@ -41,6 +41,19 @@ export const amountForPool = (balance, pool) =>
   pool === POOL.DECEMBER
     ? (balance.decemberAmount ?? 0)
     : toNumber(subtract(balance.amount, balance.decemberAmount ?? 0))
+
+/**
+ * The December part-tonne: the part of the December available balance below a
+ * whole tonne, which no PRN can draw on its own because PRNs are raised in
+ * whole tonnes. Zero when the pool is whole, empty, negative or absent.
+ *
+ * @param {LedgerBalanceSnapshot} balance
+ * @returns {number}
+ */
+export const decemberPartTonneOf = ({ decemberAvailableAmount = 0 }) => {
+  const december = toDecimal(decemberAvailableAmount)
+  return december.gt(0) ? toNumber(december.minus(december.floor())) : 0
+}
 
 export const EXCEEDED_BALANCE = Object.freeze(
   /** @type {const} */ ({ POOL: 'pool', COMBINED: 'combined' })

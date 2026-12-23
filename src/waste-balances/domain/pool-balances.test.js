@@ -5,7 +5,8 @@ import {
   EXCEEDED_BALANCE,
   availableForPool,
   amountForPool,
-  balanceExceededBy
+  balanceExceededBy,
+  decemberPartTonneOf
 } from './pool-balances.js'
 
 describe('availableForPool', () => {
@@ -109,5 +110,46 @@ describe('balanceExceededBy', () => {
     ]
   ])('names the lower balance as exceeded: %s', (_case, check, expected) => {
     expect(balanceExceededBy(check)).toBe(expected)
+  })
+})
+
+describe('decemberPartTonneOf', () => {
+  /** @param {number} [decemberAvailableAmount] */
+  const balanceWithDecember = (decemberAvailableAmount) => ({
+    amount: 500,
+    availableAmount: 500,
+    ...(decemberAvailableAmount !== undefined && {
+      decemberAmount: decemberAvailableAmount,
+      decemberAvailableAmount
+    })
+  })
+
+  it.each([
+    { decemberAvailableAmount: 120.25, partTonne: 0.25 },
+    { decemberAvailableAmount: 0.4, partTonne: 0.4 },
+    { decemberAvailableAmount: 10.3, partTonne: 0.3 },
+    { decemberAvailableAmount: 0.01, partTonne: 0.01 },
+    { decemberAvailableAmount: 120.99, partTonne: 0.99 }
+  ])(
+    'takes $partTonne below a whole tonne of a December available balance of $decemberAvailableAmount',
+    ({ decemberAvailableAmount, partTonne }) => {
+      expect(
+        decemberPartTonneOf(balanceWithDecember(decemberAvailableAmount))
+      ).toBe(partTonne)
+    }
+  )
+
+  it.each([
+    { case: 'a whole December balance', decemberAvailableAmount: 120 },
+    { case: 'an empty December balance', decemberAvailableAmount: 0 },
+    { case: 'a negative December balance', decemberAvailableAmount: -0.6 }
+  ])('finds no part-tonne in $case', ({ decemberAvailableAmount }) => {
+    expect(
+      decemberPartTonneOf(balanceWithDecember(decemberAvailableAmount))
+    ).toBe(0)
+  })
+
+  it('finds no part-tonne in a balance with no December portion', () => {
+    expect(decemberPartTonneOf(balanceWithDecember())).toBe(0)
   })
 })

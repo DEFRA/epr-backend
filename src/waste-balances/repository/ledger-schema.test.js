@@ -22,7 +22,8 @@ import {
   buildPrnCreationCancelledEvent,
   buildPrnCancelledAfterIssueEvent,
   buildPrnAcceptedEvent,
-  buildPrnRejectedEvent
+  buildPrnRejectedEvent,
+  buildWasteBalanceTransferredEvent
 } from './ledger-test-helpers.js'
 import {
   validateLedgerEventInsert,
@@ -130,6 +131,35 @@ describe('ledger event insert schema', () => {
       })
     )
     expect(error).toBeUndefined()
+  })
+
+  it('accepts a valid waste-balance-transferred event', () => {
+    const { error } = validate(buildWasteBalanceTransferredEvent())
+    expect(error).toBeUndefined()
+  })
+
+  it.each([
+    { field: 'transferKind', value: 'wholeDecemberTonnes' },
+    { field: 'amount', value: 0 },
+    { field: 'fromPool', value: 'january' },
+    { field: 'toPool', value: undefined }
+  ])(
+    'rejects a waste-balance-transferred event whose $field is $value',
+    ({ field, value }) => {
+      const event = buildWasteBalanceTransferredEvent()
+      const { error } = validate({
+        ...event,
+        payload: { ...event.payload, [field]: value }
+      })
+      expect(error).toBeDefined()
+    }
+  )
+
+  it('rejects a waste-balance-transferred event in a registered-only ledger', () => {
+    const { error } = validate(
+      buildWasteBalanceTransferredEvent({ accreditationNumber: null })
+    )
+    expect(error).toBeDefined()
   })
 
   it('rejects unknown kind values', () => {

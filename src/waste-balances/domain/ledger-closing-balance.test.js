@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest'
 
-import { LEDGER_EVENT_KIND, POOL } from '../repository/ledger-schema.js'
+import {
+  LEDGER_EVENT_KIND,
+  POOL,
+  WASTE_BALANCE_TRANSFER_KIND
+} from '../repository/ledger-schema.js'
 import {
   closingForSummaryLogSubmitted,
-  closingForPrn
+  closingForPrn,
+  closingForWasteBalanceTransfer
 } from './ledger-closing-balance.js'
 
 describe('closingForSummaryLogSubmitted', () => {
@@ -364,5 +369,65 @@ describe('closingForPrn', () => {
         ).toEqual(openingWithDecember)
       }
     )
+  })
+})
+
+describe('closingForWasteBalanceTransfer', () => {
+  /**
+   * @param {import('../repository/ledger-schema.js').Pool} fromPool
+   * @param {import('../repository/ledger-schema.js').Pool} toPool
+   */
+  const transferOf = (fromPool, toPool) => ({
+    transferKind: WASTE_BALANCE_TRANSFER_KIND.DECEMBER_PART_TONNE,
+    amount: 0.25,
+    fromPool,
+    toPool
+  })
+
+  it('moves a transfer out of both December amounts and leaves the totals', () => {
+    expect(
+      closingForWasteBalanceTransfer(
+        {
+          amount: 515.35,
+          availableAmount: 500.35,
+          decemberAmount: 135.25,
+          decemberAvailableAmount: 120.25
+        },
+        transferOf(POOL.DECEMBER, POOL.GENERAL)
+      )
+    ).toEqual({
+      amount: 515.35,
+      availableAmount: 500.35,
+      decemberAmount: 135,
+      decemberAvailableAmount: 120
+    })
+  })
+
+  it('moves a transfer into both December amounts when it comes from the general pool', () => {
+    expect(
+      closingForWasteBalanceTransfer(
+        {
+          amount: 500.35,
+          availableAmount: 500.35,
+          decemberAmount: 120,
+          decemberAvailableAmount: 120
+        },
+        transferOf(POOL.GENERAL, POOL.DECEMBER)
+      )
+    ).toEqual({
+      amount: 500.35,
+      availableAmount: 500.35,
+      decemberAmount: 120.25,
+      decemberAvailableAmount: 120.25
+    })
+  })
+
+  it('refuses a transfer from a balance with no December portion', () => {
+    expect(() =>
+      closingForWasteBalanceTransfer(
+        { amount: 500.35, availableAmount: 500.35 },
+        transferOf(POOL.DECEMBER, POOL.GENERAL)
+      )
+    ).toThrow('opening balance carries no decemberAmount')
   })
 })

@@ -1,7 +1,11 @@
 import { toSummaryLogFileId } from '#summary-logs/domain/ids.js'
 import { DEFAULT_LEDGER_ID } from '#waste-records/test-support.js'
 
-import { LEDGER_EVENT_KIND } from './ledger-schema.js'
+import {
+  LEDGER_EVENT_KIND,
+  POOL,
+  WASTE_BALANCE_TRANSFER_KIND
+} from './ledger-schema.js'
 
 /** @import { WasteBalanceLedgerId } from './ledger-schema.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
@@ -128,6 +132,35 @@ export const buildPrnRejectedEvent = (overrides = {}) =>
     payload: { prnId: 'prn-1', amount: 50 },
     openingBalance: { amount: 100, availableAmount: 50 },
     closingBalance: { amount: 100, availableAmount: 50 },
+    ...overrides
+  })
+
+/**
+ * Build a waste-balance-transferred event moving a December part-tonne of 0.25
+ * into the general pool.
+ * @param {object} [overrides]
+ */
+export const buildWasteBalanceTransferredEvent = (overrides = {}) =>
+  buildLedgerEvent({
+    kind: LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED,
+    payload: {
+      transferKind: WASTE_BALANCE_TRANSFER_KIND.DECEMBER_PART_TONNE,
+      amount: 0.25,
+      fromPool: POOL.DECEMBER,
+      toPool: POOL.GENERAL
+    },
+    openingBalance: {
+      amount: 500.35,
+      availableAmount: 500.35,
+      decemberAmount: 120.25,
+      decemberAvailableAmount: 120.25
+    },
+    closingBalance: {
+      amount: 500.35,
+      availableAmount: 500.35,
+      decemberAmount: 120,
+      decemberAvailableAmount: 120
+    },
     ...overrides
   })
 

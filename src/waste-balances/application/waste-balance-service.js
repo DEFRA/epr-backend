@@ -36,8 +36,13 @@ import { performUpdateViaLedger } from './update-via-ledger.js'
  * the fault is ours and retrying cannot fix it. Naming it as our bug is what
  * the guard is for. ADR-0036's detection over absorption, one layer up.
  *
+ * `head` is the number of the last event the fold reached, 0 for a ledger
+ * with no events. A caller holding the version a client based its request on
+ * compares it here, against the read the commit is bound to.
+ *
  * @typedef {Object} BalanceForUpdate
  * @property {import('../repository/ledger-schema.js').LedgerBalanceSnapshot | null} balance
+ * @property {number} head
  * @property {(events: import('../domain/commands.js').BalanceEvent[]) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} append
  * @property {(note: { prnId: string, afterEventNumber: number }) => Promise<import('../repository/ledger-port.js').LedgerEvent[]>} prnEventsAtHead
  */
@@ -56,10 +61,15 @@ const createLedgerCommands = (ledgerRepository) => {
    * decision is made at.
    *
    * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
+   * @param {import('../repository/ledger-port.js').LedgerReadOptions} [readOptions]
    * @returns {Promise<{ state: import('../domain/commands.js').LedgerState | null, head: number }>}
    */
-  const fold = async (ledgerId) => {
-    const balance = await currentWasteBalance(ledgerRepository, ledgerId)
+  const fold = async (ledgerId, readOptions) => {
+    const balance = await currentWasteBalance(
+      ledgerRepository,
+      ledgerId,
+      readOptions
+    )
     if (!balance) {
       return { state: null, head: 0 }
     }
@@ -135,16 +145,21 @@ const createLedgerCommands = (ledgerRepository) => {
    * state: whether that is a client error or corruption depends on the
    * transition, which the ledger does not know.
    *
+   * A caller holding the version a client based its request on passes it as
+   * `minimumVersion`, so a lagging secondary cannot make the head look older.
+   *
    * @param {import('../repository/ledger-schema.js').WasteBalanceLedgerId} ledgerId
    * @param {import('../repository/ledger-schema.js').LedgerUserSummary} createdBy
+   * @param {import('../repository/ledger-port.js').LedgerReadOptions} [readOptions]
    * @returns {Promise<BalanceForUpdate>}
    */
-  const readBalanceForUpdate = async (ledgerId, createdBy) => {
-    const { state, head } = await fold(ledgerId)
+  const readBalanceForUpdate = async (ledgerId, createdBy, readOptions) => {
+    const { state, head } = await fold(ledgerId, readOptions)
     let appendAttempted = false
 
     return {
       balance: state ? state.balance : null,
+      head,
       append: async (events) => {
         if (appendAttempted) {
           throw Boom.badImplementation(
