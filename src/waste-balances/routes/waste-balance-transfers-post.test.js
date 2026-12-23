@@ -348,10 +348,13 @@ describe('POST R/accreditations/{year}/waste-balance-transfers', () => {
       ])
     })
 
-    it('answers 500 for If-Match naming a version the ledger never reached, appending nothing', async () => {
+    it('answers 412 for If-Match naming a version the ledger never reached, appending nothing', async () => {
       const response = await post({ ifMatch: '"9"' })
 
-      expect(response.statusCode).toBe(StatusCodes.INTERNAL_SERVER_ERROR)
+      expect(response.statusCode).toBe(StatusCodes.PRECONDITION_FAILED)
+      expect(jsonApiBodyOf(response).errors).toEqual([
+        expect.objectContaining({ status: '412', code: 'precondition-failed' })
+      ])
       await server.laggingStores.settled()
       const ledger = await get(`${accreditationPath(APPROVED_NUMBER)}/ledger`)
       expect(JSON.parse(ledger.payload).events).toHaveLength(1)

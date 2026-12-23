@@ -27,10 +27,11 @@ export const WASTE_BALANCE_TRANSFER_OUTCOME = Object.freeze(
 
 /**
  * Commit a transfer the operator confirmed against the version of the ledger
- * they were shown. The read waits for that version, so only a ledger that has
- * moved past it is stale (ADR 0063). The version is compared against the read the append is
- * bound to, so a write that lands after that read still fails the append with
- * a `LedgerSlotConflictError` (ADR-0036), which the caller surfaces.
+ * they were shown: any other head is stale (ADR 0063), including one a lagging
+ * read has not reached yet, since a client's version may never exist. The
+ * version is compared against the read the append is bound to, so a write that
+ * lands after that read still fails the append with a `LedgerSlotConflictError`
+ * (ADR-0036), which the caller surfaces.
  *
  * @param {{
  *   wasteBalanceService: Pick<ReturnType<typeof createWasteBalanceService>, 'readBalanceForUpdate'>,
@@ -49,9 +50,7 @@ export const commitWasteBalanceTransfer = async ({
   user
 }) => {
   const { balance, head, append } =
-    await wasteBalanceService.readBalanceForUpdate(ledgerId, user, {
-      minimumVersion: basedOn
-    })
+    await wasteBalanceService.readBalanceForUpdate(ledgerId, user)
   if (head !== basedOn) {
     return { status: WASTE_BALANCE_TRANSFER_OUTCOME.STALE, head }
   }

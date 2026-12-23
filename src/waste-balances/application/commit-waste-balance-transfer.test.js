@@ -108,7 +108,7 @@ describe('commitWasteBalanceTransfer', () => {
     ).toHaveLength(2)
   })
 
-  it('waits for the version it was based on when its read lags behind', async () => {
+  it('refuses as stale a version its lagging read has not reached', async () => {
     await wasteBalanceService.commitSummaryLogSubmittedEvent(
       ledgerId,
       {
@@ -127,9 +127,9 @@ describe('commitWasteBalanceTransfer', () => {
       user
     })
 
-    expect(outcome).toMatchObject({
-      status: WASTE_BALANCE_TRANSFER_OUTCOME.COMMITTED,
-      event: { number: 3 }
+    expect(outcome).toEqual({
+      status: WASTE_BALANCE_TRANSFER_OUTCOME.STALE,
+      head: 1
     })
   })
 
