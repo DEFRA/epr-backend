@@ -545,7 +545,7 @@ const baseConfig = {
   },
   decemberWaste: {
     windowStart: {
-      doc: 'Recurring annual first day of the December Waste declaration window, as MM-DD, from midnight UK local time (Europe/London), for the accreditation relevant year. The window always closes 31 January the year after relevantYear.',
+      doc: 'Recurring annual first day of the December Waste declaration window, as MM-DD, from midnight UK local time (Europe/London), for the accreditation relevant year. The window always closes at 23:30 on 31 January the year after relevantYear.',
       format: 'december-waste-window-bound',
       default: '12-01',
       env: 'DECEMBER_WASTE_WINDOW_START'
