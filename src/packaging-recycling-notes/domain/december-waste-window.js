@@ -7,13 +7,14 @@ import { jsonApiFailure } from '#common/helpers/json-api-failure.js'
 import { withCdpLogFields } from '#common/helpers/logging/cdp-boom.js'
 import { LOGGING_EVENT_ACTIONS } from '#common/enums/index.js'
 import {
-  isBeforeEndOfRelevantYear,
-  lastDayOfRelevantYear
+  closingOfRelevantYear,
+  isBeforeRelevantYearCloses
 } from '#packaging-recycling-notes/domain/relevant-year.js'
 
 /** @import { CalendarDate } from '#common/helpers/date-formatter.js' */
 /** @import { Year } from '#common/helpers/dates/year.js' */
 /** @import { AccreditationNumber } from '#domain/organisations/numbers.js' */
+/** @import { RelevantYearClosing } from '#packaging-recycling-notes/domain/relevant-year.js' */
 
 /**
  * The day the December Waste declaration window opens each year, as `MM-DD`,
@@ -40,9 +41,9 @@ export const DECEMBER_WASTE_DECLARATION_WINDOW_CLOSED_REASON = Object.freeze(
 /** @typedef {(typeof DECEMBER_WASTE_DECLARATION_WINDOW_CLOSED_REASON)[keyof typeof DECEMBER_WASTE_DECLARATION_WINDOW_CLOSED_REASON]} DecemberWasteDeclarationWindowClosedReason */
 
 /**
- * The first and last days of the window, inclusive.
+ * `from` is the first day of the window, inclusive.
  *
- * @typedef {{ from: CalendarDate, to: CalendarDate }} DecemberWasteDeclarationPeriod
+ * @typedef {{ from: CalendarDate } & RelevantYearClosing} DecemberWasteDeclarationPeriod
  */
 
 /**
@@ -100,9 +101,9 @@ export const decemberWasteDeclarationWindow = (
 ) => {
   const period = {
     from: firstDayOfDecemberWasteWindow(relevantYear, decemberWaste),
-    to: lastDayOfRelevantYear(relevantYear)
+    ...closingOfRelevantYear(relevantYear)
   }
-  if (!isBeforeEndOfRelevantYear(relevantYear, requestedAt)) {
+  if (!isBeforeRelevantYearCloses(relevantYear, requestedAt)) {
     return {
       status: DECEMBER_WASTE_DECLARATION_WINDOW_STATUS.CLOSED,
       reason: DECEMBER_WASTE_DECLARATION_WINDOW_CLOSED_REASON.DEADLINE_PASSED,

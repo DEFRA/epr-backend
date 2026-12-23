@@ -208,7 +208,7 @@ describe("a PRN draws only on its own year's waste balance", () => {
 
   describe('once 2026 has closed', () => {
     beforeEach(() => {
-      vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+      vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
     })
 
     it('refuses a 2026 PRN and leaves both years alone', async () => {

@@ -23,7 +23,8 @@ export const decemberWasteDeclarationWindowResource = {
     closedReasons: DECEMBER_WASTE_DECLARATION_WINDOW_CLOSED_REASON,
     period: Joi.object({
       from: Joi.string().isoDate().required(),
-      to: Joi.string().isoDate().required()
+      to: Joi.string().isoDate().required(),
+      closesAt: Joi.string().isoDate().required()
     })
       .required()
       .label('DecemberWasteDeclarationPeriod')
