@@ -73,5 +73,6 @@ const changesSinceSubmissionSchema = Joi.alternatives()
 
 export const resubmissionReasonsSchema = Joi.object({
   flaggedBecause: flaggedBecauseSchema,
+  resubmittedAt: timestamp().allow(null).required(),
   changesSinceSubmission: changesSinceSubmissionSchema
 }).label('ResubmissionReasons')
