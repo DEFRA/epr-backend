@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 import { randomUUID } from 'node:crypto'
 
+import { startMongoServer } from '#vite/fixtures/mongo-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 import { SUMMARY_LOG_ROW_STATES_COLLECTION_NAME } from '#waste-records/test-support.js'
 import { PROCESSING_TYPES } from '#summary-logs/domain/meta-fields.js'
+
+/** @import { RunningMongo } from '#vite/fixtures/mongo-server.js' */
 
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',
@@ -17,8 +19,9 @@ vi.mock(
 )
 
 const startMongo = async () => {
-  await setupMongo({ serverOptions: {} })
-  process.env.MONGO_URI = globalThis.__MONGO_URI__
+  const mongo = await startMongoServer()
+  process.env.MONGO_URI = mongo.uri
+  return mongo
 }
 
 const bootServer = async () => {
@@ -35,16 +38,18 @@ describe('summary-log-row-states repository registration', () => {
   setupAuthContext()
 
   let server
+  /** @type {RunningMongo} */
+  let mongo
 
   beforeAll(async () => {
-    await startMongo()
+    mongo = await startMongo()
     server = await bootServer()
   })
 
   afterAll(async () => {
     await server.db.dropDatabase()
     await server.stop()
-    await teardownMongo()
+    await mongo.stop()
   })
 
   it('constructs the row-state repository', () => {

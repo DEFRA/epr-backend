@@ -1,5 +1,6 @@
 import { test as baseTest } from 'vitest'
-import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
+
+import { startMongoServer } from './mongo-server.js'
 
 // The `db` fixture yields the in-memory Mongo URI (a string). vitest cannot
 // infer a scoped fixture's value type in JSDoc, so the string type is asserted
@@ -16,16 +17,12 @@ export const it =
       db: [
         // eslint-disable-next-line no-empty-pattern
         async ({}, use) => {
-          await setupMongo({
-            serverOptions: {}
-          })
+          const mongo = await startMongoServer()
+          process.env.MONGO_URI = mongo.uri
 
-          const mongoUri = globalThis.__MONGO_URI__
-          process.env.MONGO_URI = mongoUri
+          await use(mongo.uri)
 
-          await use(mongoUri)
-
-          await teardownMongo()
+          await mongo.stop()
         },
         { scope: 'file' }
       ]

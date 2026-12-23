@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 import { randomUUID } from 'node:crypto'
 
 import { toOrganisationNumber } from '#domain/organisations/numbers.js'
 import { PRN_STATUS } from '#packaging-recycling-notes/index.js'
 import { buildAwaitingAcceptancePrn } from '#packaging-recycling-notes/test-support.js'
+import { startMongoServer } from '#vite/fixtures/mongo-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 /** @import { Server } from '@hapi/hapi' */
+/** @import { RunningMongo } from '#vite/fixtures/mongo-server.js' */
 /** @import { Db } from 'mongodb' */
 
 vi.mock(
@@ -24,10 +25,12 @@ describe('packaging recycling notes registration', () => {
 
   /** @type {Server & { db: Db }} */
   let server
+  /** @type {RunningMongo} */
+  let mongo
 
   beforeAll(async () => {
-    await setupMongo({ serverOptions: {} })
-    process.env.MONGO_URI = globalThis.__MONGO_URI__
+    mongo = await startMongoServer()
+    process.env.MONGO_URI = mongo.uri
     process.env.MONGO_DATABASE = `epr-backend-test-${randomUUID()}`
     const { createServer } = await import('#server/server.js')
     server = /** @type {Server & { db: Db }} */ (await createServer())
@@ -37,7 +40,7 @@ describe('packaging recycling notes registration', () => {
   afterAll(async () => {
     await server.db.dropDatabase()
     await server.stop()
-    await teardownMongo()
+    await mongo.stop()
   })
 
   it('registers the PRN repository', () => {

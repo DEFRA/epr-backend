@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { it as mongoIt } from '#vite/fixtures/mongo.js'
+import { startMongoReplicaSet } from '#vite/fixtures/mongo-server.js'
 import { MongoBulkWriteError, MongoClient, MongoServerError } from 'mongodb'
-import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
 import { logger } from '#common/helpers/logging/logger.js'
 import { WASTE_RECORD_TYPE } from '#waste-records/domain/model.js'
@@ -874,10 +874,8 @@ describe('row-state write reads', () => {
   // A standalone server ignores read preference, so only a replica set shows
   // where each read was sent. The driver leaves primary, the default, unstated.
   it('checks the rows a summary log already holds on the primary, where earlier writes have landed', async () => {
-    const replicaSet = await MongoMemoryReplSet.create({
-      replSet: { count: 1 }
-    })
-    const client = new MongoClient(replicaSet.getUri(), {
+    const replicaSet = await startMongoReplicaSet()
+    const client = new MongoClient(replicaSet.uri, {
       monitorCommands: true,
       readPreference: 'secondaryPreferred'
     })
