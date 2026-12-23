@@ -9,8 +9,12 @@ import { inject } from 'vitest'
  * @typedef {{ uri: string, stop: () => Promise<void> }} RunningMongo
  */
 
-const newDatabaseFolder = () =>
-  mkdtemp(path.join(inject('mongoRunFolder'), 'db-'))
+// mongod keeps its socket file in /tmp whatever folder it is given, and cannot
+// remove it when it is killed.
+const instanceOptions = async () => ({
+  dbPath: await mkdtemp(path.join(inject('mongoRunFolder'), 'db-')),
+  args: ['--nounixsocket']
+})
 
 /**
  * @param {MongoMemoryServer | MongoMemoryReplSet} server
@@ -25,16 +29,12 @@ const running = (server) => ({
 })
 
 export const startMongoServer = async () =>
-  running(
-    await MongoMemoryServer.create({
-      instance: { dbPath: await newDatabaseFolder() }
-    })
-  )
+  running(await MongoMemoryServer.create({ instance: await instanceOptions() }))
 
 export const startMongoReplicaSet = async () =>
   running(
     await MongoMemoryReplSet.create({
       replSet: { count: 1 },
-      instanceOpts: [{ dbPath: await newDatabaseFolder() }]
+      instanceOpts: [await instanceOptions()]
     })
   )

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { MongoClient } from 'mongodb'
 
-import { startMongoServer } from './mongo-server.js'
+import { startMongoReplicaSet, startMongoServer } from './mongo-server.js'
 
 /** @import { RunningMongo } from './mongo-server.js' */
 
@@ -34,5 +34,20 @@ describe('startMongoServer', () => {
     await second.stop()
 
     expect(existsSync(secondFolder)).toBe(false)
+  })
+})
+
+describe.each([
+  ['startMongoServer', startMongoServer],
+  ['startMongoReplicaSet', startMongoReplicaSet]
+])('a server from %s', (_name, start) => {
+  it('makes no socket file in /tmp', async () => {
+    const mongo = await start()
+    const { port } = new URL(mongo.uri)
+
+    const madeSocket = existsSync(`/tmp/mongodb-${port}.sock`)
+    await mongo.stop()
+
+    expect(madeSocket).toBe(false)
   })
 })

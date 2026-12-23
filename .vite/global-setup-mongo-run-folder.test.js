@@ -17,7 +17,9 @@ const runWithOneServer = `
     provide: async (_key, folder) => {
       const dbPath = folder + '/db'
       mkdirSync(dbPath)
-      const server = await MongoMemoryServer.create({ instance: { dbPath } })
+      const server = await MongoMemoryServer.create({
+        instance: { dbPath, args: ['--nounixsocket'] }
+      })
       const { pid } = server.instanceInfo.instance.mongodProcess
       console.log(JSON.stringify({ folder, pid }))
     }
@@ -26,13 +28,18 @@ const runWithOneServer = `
 `
 
 const startRun = async () => {
-  const run = spawn(process.execPath, [
-    '--input-type=module',
-    '--eval',
-    runWithOneServer
-  ])
+  const run = spawn(
+    process.execPath,
+    ['--input-type=module', '--eval', runWithOneServer],
+    { stdio: ['pipe', 'pipe', 'inherit'] }
+  )
   const exited = once(run, 'exit')
-  const [line] = await once(createInterface(run.stdout), 'line')
+  const [line] = await Promise.race([
+    once(createInterface(run.stdout), 'line'),
+    exited.then(([code]) => {
+      throw new Error(`The run exited with ${code} before its server started`)
+    })
+  ])
   return { run, exited, ...JSON.parse(line) }
 }
 

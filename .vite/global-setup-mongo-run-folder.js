@@ -8,7 +8,8 @@ const stopSignals = /** @type {const} */ (['SIGINT', 'SIGTERM', 'SIGHUP'])
 
 /**
  * A mongod whose folder is removed while it runs dumps core. Each keeps its
- * process id in its lock file, and empties the file when it stops.
+ * process id in its lock file, and empties the file when it stops. One that is
+ * still starting has written no process id, so it is missed.
  * @param {string} folder
  */
 const killServersIn = (folder) => {
