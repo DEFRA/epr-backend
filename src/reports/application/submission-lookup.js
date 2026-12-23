@@ -4,7 +4,7 @@ import { REPORT_STATUS } from '#reports/domain/report-status.js'
 /**
  * @import { Cadence } from '#reports/domain/cadence.js'
  * @import { PeriodRef } from '#reports/domain/period-key.js'
- * @import { PeriodicReport } from '#reports/repository/port.js'
+ * @import { PeriodicReport, ReportSummary } from '#reports/repository/port.js'
  */
 
 /**
@@ -70,19 +70,26 @@ export function hasStoredSubmission(periodicReport, cadence, period) {
 }
 
 /**
- * Whether a later submission of the period has been submitted.
+ * When the period's next submission after this one was submitted, or null
+ * while none has been.
  * @param {PeriodicReport | null} periodicReport
  * @param {Pick<PeriodRef, 'cadence' | 'period'> & { submissionNumber: number }} submission
- * @returns {boolean}
+ * @returns {string | null}
  */
-export function isResubmitted(
+export function resubmittedAt(
   periodicReport,
   { cadence, period, submissionNumber }
 ) {
   const slot = findPeriodSlot(periodicReport, { cadence, period })
-  return [slot?.current, ...(slot?.previousSubmissions ?? [])].some(
-    (later) =>
-      later?.status === REPORT_STATUS.SUBMITTED &&
-      later.submissionNumber > submissionNumber
-  )
+  const [resubmission] = [slot?.current, ...(slot?.previousSubmissions ?? [])]
+    .filter(isSubmitted)
+    .filter((later) => later.submissionNumber > submissionNumber)
+    .sort((a, b) => a.submissionNumber - b.submissionNumber)
+  return resubmission ? resubmission.submittedAt : null
 }
+
+/**
+ * @param {ReportSummary | null | undefined} report
+ * @returns {report is ReportSummary}
+ */
+const isSubmitted = (report) => report?.status === REPORT_STATUS.SUBMITTED

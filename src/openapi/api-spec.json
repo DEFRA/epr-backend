@@ -682,6 +682,11 @@
         "type": "object",
         "properties": {
           "flaggedBecause": { "$ref": "#/components/schemas/flaggedBecause" },
+          "resubmittedAt": {
+            "type": "string",
+            "nullable": true,
+            "x-format": { "isoDate": true }
+          },
           "changesSinceSubmission": {
             "anyOf": [
               { "$ref": "#/x-alt-definitions/changesSinceSubmission" },
@@ -689,7 +694,11 @@
             ]
           }
         },
-        "required": ["flaggedBecause", "changesSinceSubmission"]
+        "required": [
+          "flaggedBecause",
+          "resubmittedAt",
+          "changesSinceSubmission"
+        ]
       },
       "ReportStatusTransition": {
         "type": "string",

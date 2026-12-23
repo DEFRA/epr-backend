@@ -28,7 +28,7 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
  * @param {object} params
  * @param {Report} params.report
  * @param {ReportResubmissionRequired} params.resubmissionRequired
- * @param {boolean} params.resubmitted
+ * @param {string | null} params.resubmittedAt - when a later submission was submitted, null while awaiting resubmission
  * @param {PeriodRef} params.period
  * @param {ReportRegistration} params.reportRegistration
  * @param {WasteBalanceLedgerId} params.ledgerId
@@ -38,7 +38,7 @@ import { wasteRecordStatesForHead } from '#waste-records/index.js'
 export const resubmissionReasonsFor = async ({
   report,
   resubmissionRequired,
-  resubmitted,
+  resubmittedAt,
   period,
   reportRegistration,
   ledgerId,
@@ -48,7 +48,7 @@ export const resubmissionReasonsFor = async ({
   const summaryLogs = await summaryLogsRepository.findAll(ledgerId)
   const referenceTo = summaryLogReferencer(summaryLogs)
 
-  const latest = resubmitted
+  const latest = resubmittedAt
     ? flaggedOnReference(resubmissionRequired, summaryLogs, referenceTo)
     : await latestSubmittedReference(summaryLogsRepository, ledgerId)
   const latestRowStates = await wasteRecordStatesForHead(
@@ -71,6 +71,7 @@ export const resubmissionReasonsFor = async ({
   if ('cannotCompare' in comparison) {
     return {
       flaggedBecause: flagged,
+      resubmittedAt,
       changesSinceSubmission: {
         cannotCompare: comparison.cannotCompare,
         reportSource: sourceReference(
@@ -85,6 +86,7 @@ export const resubmissionReasonsFor = async ({
   const sourceFileId = comparison.baseline.sourceSummaryLogId
   return {
     flaggedBecause: flagged,
+    resubmittedAt,
     changesSinceSubmission: {
       reportSource: sourceReference(sourceFileId, referenceTo),
       latest,
@@ -134,14 +136,18 @@ const summaryLogReferencer = (summaryLogs) => {
  */
 const latestSubmittedReference = async (summaryLogsRepository, ledgerId) => {
   const found = await summaryLogsRepository.findLatestSubmitted(ledgerId)
-  return found === null
-    ? null
-    : {
-        summaryLogId: found.id,
-        fileId: found.summaryLog.file.id,
-        submittedAt: found.summaryLog.submittedAt
-      }
+  return found === null ? null : submittedReference(found)
 }
+
+/**
+ * @param {KeyedSubmittedSummaryLogWithId} submitted
+ * @returns {SummaryLogReference}
+ */
+const submittedReference = ({ id, summaryLog }) => ({
+  summaryLogId: id,
+  fileId: summaryLog.file.id,
+  submittedAt: summaryLog.submittedAt
+})
 
 /**
  * The summary log a resubmitted report was flagged on. A restating upload
@@ -167,26 +173,17 @@ const flaggedOnReference = (
       )
 
 /**
- * @param {KeyedSummaryLogWithId[]} summaryLogs
+ * @param {KeyedSummaryLogWithId[]} summaryLogs - newest first
  * @param {string} at
  * @returns {SummaryLogReference | null}
  */
 const latestSubmittedBy = (summaryLogs, at) => {
-  const [found] = summaryLogs
+  const found = summaryLogs
     .filter(isSubmitted)
-    .filter(
+    .find(
       ({ summaryLog }) => Date.parse(summaryLog.submittedAt) <= Date.parse(at)
     )
-    .sort((a, b) =>
-      b.summaryLog.submittedAt.localeCompare(a.summaryLog.submittedAt)
-    )
-  return found
-    ? {
-        summaryLogId: found.id,
-        fileId: found.summaryLog.file.id,
-        submittedAt: found.summaryLog.submittedAt
-      }
-    : null
+  return found ? submittedReference(found) : null
 }
 
 /**

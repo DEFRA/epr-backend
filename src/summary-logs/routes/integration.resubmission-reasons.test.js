@@ -93,6 +93,7 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
 
     expect(response.statusCode).toBe(StatusCodes.OK)
     expect(JSON.parse(response.payload)).toEqual({
+      resubmittedAt: null,
       flaggedBecause: {
         closedPeriodRestated: {
           uploadedAt: expect.any(String),
@@ -353,6 +354,19 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
 
     const resubmitJanuary = (env) => submitReport(env, JANUARY_MONTHLY, 2)
 
+    const requestResubmission = async (env) => {
+      await env.reportsRepository.markSubmittedReportRequiringResubmissionByOperator(
+        {
+          ...env.reportKey,
+          ...JANUARY_MONTHLY,
+          submissionNumber: 1,
+          requestedBy: REQUESTED_BY,
+          requestedAt: new Date().toISOString()
+        }
+      )
+      await env.server.laggingStores.settled()
+    }
+
     it('compares against the upload that restated the period, not uploads after the resubmission', async () => {
       const env = await setUpClosedJanuary()
       await submit(
@@ -369,6 +383,7 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
 
       const body = JSON.parse((await getReasons(env)).payload)
 
+      expect(body.resubmittedAt).toStrictEqual(expect.any(String))
       expect(body.changesSinceSubmission.latest).toMatchObject({
         summaryLogId: 'sl-restated',
         fileId: fileIdOf('sl-restated')
@@ -397,16 +412,7 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
         ])
       )
       aMinuteLater()
-      await env.reportsRepository.markSubmittedReportRequiringResubmissionByOperator(
-        {
-          ...env.reportKey,
-          ...JANUARY_MONTHLY,
-          submissionNumber: 1,
-          requestedBy: REQUESTED_BY,
-          requestedAt: new Date().toISOString()
-        }
-      )
-      await env.server.laggingStores.settled()
+      await requestResubmission(env)
       aMinuteLater()
       await resubmitJanuary(env)
       await submit(
@@ -422,6 +428,35 @@ describe('GET …/submissions/{submissionNumber}/resubmission-reasons (from real
         fileId: fileIdOf('sl-before-request')
       })
       expect(body.changesSinceSubmission.changedFields).toEqual([])
+    })
+
+    it('compares a report flagged for both reasons against the restating upload that followed the request', async () => {
+      const env = await setUpClosedJanuary()
+      aMinuteLater()
+      await requestResubmission(env)
+      aMinuteLater()
+      await submit(
+        env,
+        'sl-restated',
+        createUploadData([{ rowId: 1001, tonnageReceived: 500 }])
+      )
+      await resubmitJanuary(env)
+      await submit(
+        env,
+        'sl-after-resubmission',
+        createUploadData([{ rowId: 1001, tonnageReceived: 700 }])
+      )
+
+      const body = JSON.parse((await getReasons(env)).payload)
+
+      expect(Object.keys(body.flaggedBecause).sort()).toEqual([
+        'closedPeriodRestated',
+        'operatorRequested'
+      ])
+      expect(body.changesSinceSubmission.latest).toMatchObject({
+        summaryLogId: 'sl-restated',
+        fileId: fileIdOf('sl-restated')
+      })
     })
   })
 

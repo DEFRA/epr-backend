@@ -36,8 +36,8 @@ const summaryLogsRepository = /** @type {SummaryLogsRepository} */ (
 const summaryLogRowStatesRepository =
   /** @type {SummaryLogRowStatesRepository} */ (/** @type {unknown} */ ({}))
 
-/** @param {boolean} resubmitted */
-const reasonsForOperatorRequest = (resubmitted) =>
+/** @param {string | null} resubmittedAt */
+const reasonsForOperatorRequest = (resubmittedAt) =>
   resubmissionReasonsFor({
     report: reportWithNoSource,
     resubmissionRequired: {
@@ -46,7 +46,7 @@ const reasonsForOperatorRequest = (resubmitted) =>
         requestedBy: { id: 'user-1', position: 'Director' }
       }
     },
-    resubmitted,
+    resubmittedAt,
     period: { year: toYear(2026), cadence: 'quarterly', period: 1 },
     reportRegistration: {
       registration: buildReadReprocessorRegistration(),
@@ -59,13 +59,14 @@ const reasonsForOperatorRequest = (resubmitted) =>
 
 describe('resubmissionReasonsFor', () => {
   it.each([
-    ['still requires resubmission', false],
-    ['has since been resubmitted', true]
+    ['still requires resubmission', null],
+    ['has since been resubmitted', '2026-12-10T09:00:00.000Z']
   ])(
     'says why no comparison is possible for a report that records no source and %s, with nothing to link',
-    async (_, resubmitted) => {
-      const reasons = await reasonsForOperatorRequest(resubmitted)
+    async (_, resubmittedAt) => {
+      const reasons = await reasonsForOperatorRequest(resubmittedAt)
 
+      expect(reasons.resubmittedAt).toBe(resubmittedAt)
       expect(reasons.changesSinceSubmission).toEqual({
         cannotCompare: 'its report records no source',
         reportSource: null,
