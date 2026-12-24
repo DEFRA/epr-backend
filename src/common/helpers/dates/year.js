@@ -44,6 +44,18 @@ export function currentUtcYear(now = new Date()) {
 export const nextYear = (year) => toYear(year + 1)
 
 /**
+ * The latest year open: the current UTC year, or the year after it where next
+ * year is opened early.
+ * @param {boolean} openNextYear
+ * @param {Date} [now]
+ * @returns {Year}
+ */
+export function latestOpenYearGiven(openNextYear, now = new Date()) {
+  const current = currentUtcYear(now)
+  return openNextYear ? nextYear(current) : current
+}
+
+/**
  * The year before `year`.
  * @param {Year} year
  * @returns {Year}

@@ -1,5 +1,5 @@
 import { config } from '#root/config.js'
-import { currentUtcYear, nextYear } from './year.js'
+import { latestOpenYearGiven } from './year.js'
 
 /** @import { Year } from './year.js' */
 
@@ -10,6 +10,5 @@ import { currentUtcYear, nextYear } from './year.js'
  * @returns {Year}
  */
 export function latestOpenYear(now = new Date()) {
-  const current = currentUtcYear(now)
-  return config.get('openNextYear') ? nextYear(current) : current
+  return latestOpenYearGiven(config.get('openNextYear'), now)
 }

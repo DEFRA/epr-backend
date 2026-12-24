@@ -13,7 +13,12 @@ import {
   findOrganisation,
   reprocessor
 } from './repository/contract/organisation-read-test-helpers.js'
-import { buildExternalAccreditationPayload } from '#organisation-read-model/domain/test-data.js'
+import {
+  buildExternalAccreditationFor,
+  buildExternalAccreditationPayload
+} from '#organisation-read-model/domain/test-data.js'
+import { toRegistrationNumber } from '#domain/organisations/numbers.js'
+import { EXTERNAL_ACCREDITATIONS_COLLECTION_NAME } from './external-accreditations/collection.js'
 
 /** @import { ServerApp, StartedServer } from '#common/hapi-types.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
@@ -195,3 +200,73 @@ describe('the production server with dev endpoints on', () => {
     ).toBe(payload.accreditationNumber)
   })
 })
+
+describe.each([
+  {
+    openNextYear: 'false',
+    accreditationsIn2026: [],
+    yearsOfStandingIn2026: ['2026']
+  },
+  {
+    openNextYear: 'true',
+    accreditationsIn2026: ['2027'],
+    yearsOfStandingIn2026: ['2026', '2027']
+  }
+])(
+  'the production server with OPEN_NEXT_YEAR=$openNextYear',
+  ({ openNextYear, accreditationsIn2026, yearsOfStandingIn2026 }) => {
+    setupAuthContext()
+
+    /** @type {StartedServer} */
+    let server
+    /** @type {StoredOrganisation} */
+    let stored
+
+    beforeAll(async () => {
+      server = await startProductionServer({
+        OPEN_NEXT_YEAR: openNextYear,
+        EXTERNAL_ACCREDITATION_SOURCE: 'MONGO_STUB_COLLECTION'
+      })
+      stored = /** @type {StoredOrganisation} */ (
+        buildOrganisation({
+          registrations: [reprocessor()]
+        })
+      )
+      await insertOrganisation(server, stored)
+      await server.db
+        .collection(EXTERNAL_ACCREDITATIONS_COLLECTION_NAME)
+        .insertOne(
+          buildExternalAccreditationFor(stored, {
+            registrationNumber: toRegistrationNumber(REPROCESSOR_NUMBER)
+          })
+        )
+    })
+
+    afterAll(() => stopProductionServer(server))
+
+    const readRegistration = async () => {
+      const organisation = await findOrganisation(
+        /** @type {ServerApp} */ (server.app).organisationReadRepository,
+        stored.organisationNumber
+      )
+      return organisation.registrations[REPROCESSOR_NUMBER]
+    }
+
+    it('serves 2027 during 2026 only where next year is open', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31') })
+
+      const { accreditations, standingByDate } = await readRegistration()
+
+      expect(Object.keys(accreditations)).toStrictEqual(accreditationsIn2026)
+      expect(Object.keys(standingByDate)).toStrictEqual(yearsOfStandingIn2026)
+    })
+
+    it('serves 2027 once it starts, without a restart', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-01') })
+
+      const { accreditations } = await readRegistration()
+
+      expect(Object.keys(accreditations)).toStrictEqual(['2027'])
+    })
+  }
+)

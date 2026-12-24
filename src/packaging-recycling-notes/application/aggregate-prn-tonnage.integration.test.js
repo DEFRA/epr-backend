@@ -1,4 +1,4 @@
-import { describe, beforeEach, expect, onTestFinished } from 'vitest'
+import { describe, beforeEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
 import { it, DATABASE_NAME } from '#vite/fixtures/mongo-client.js'
 import {
@@ -30,7 +30,6 @@ import {
 } from '#organisation-read-model/test-support.js'
 import { createInMemoryOverseasSitesRepository } from '#overseas-sites/test-support.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { config } from '#root/config.js'
 import { createMongoPackagingRecyclingNotesRepository } from '#packaging-recycling-notes/repository/mongodb.js'
 import { createMockLogger } from '#test/mock-logger.js'
 import {
@@ -198,6 +197,16 @@ describe('aggregatePrnTonnage - Integration', () => {
   /** @type {import('#packaging-recycling-notes/repository/port.js').PackagingRecyclingNotesRepository} */
   let prnRepository
 
+  /** @param {{ openNextYear: boolean }} options */
+  const readRepositoryWith = (options) =>
+    createMongoOrganisationReadRepository(
+      db,
+      options
+    )({
+      overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
+      logger: { warn: () => {} }
+    })
+
   beforeEach(
     async (
       /** @type {{ mongoClient: import('mongodb').MongoClient }} */ {
@@ -209,10 +218,7 @@ describe('aggregatePrnTonnage - Integration', () => {
       externalAccreditationsRepository = (
         await createMongoExternalAccreditationsRepository(db)
       )()
-      organisationReadRepository = createMongoOrganisationReadRepository(db)({
-        overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
-        logger: { warn: () => {} }
-      })
+      organisationReadRepository = readRepositoryWith({ openNextYear: false })
       prnRepository = (
         await createMongoPackagingRecyclingNotesRepository(db, [])
       )(createMockLogger())
@@ -646,9 +652,7 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports an accreditation known only by its number', async () => {
-    // External accreditations are held for 2027, so load only once it is open
-    config.set('openNextYear', true)
-    onTestFinished(() => config.reset('openNextYear'))
+    organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const externalLedgerId = { ...ledgerId, year: toYear(2027) }
     const { accreditationId: _, ...registration } = reprocessorRegistration(
       REPROCESSING_TYPE.INPUT
@@ -698,8 +702,7 @@ describe('aggregatePrnTonnage - Integration', () => {
   })
 
   it('reports a stored accreditation beside a later one known only by its number', async () => {
-    config.set('openNextYear', true)
-    onTestFinished(() => config.reset('openNextYear'))
+    organisationReadRepository = readRepositoryWith({ openNextYear: true })
     const laterLedgerId = {
       ...ledgerId,
       accreditationNumber: toAccreditationNumber('ACC-2027'),

@@ -254,7 +254,9 @@ describe('aggregateTonnageByMaterial - Integration', () => {
       await db.collection(SUMMARY_LOG_ROW_STATES_COLLECTION_NAME).deleteMany({})
       await db.collection(WASTE_BALANCE_EVENTS_COLLECTION_NAME).deleteMany({})
       ledgerRepository = (await createMongoLedgerRepository(db))()
-      organisationReadRepository = createMongoOrganisationReadRepository(db)({
+      organisationReadRepository = createMongoOrganisationReadRepository(db, {
+        openNextYear: false
+      })({
         overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
         logger: { warn: () => {} }
       })

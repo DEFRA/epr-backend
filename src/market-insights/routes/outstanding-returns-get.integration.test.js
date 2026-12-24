@@ -68,7 +68,8 @@ const it =
                 await createOrganisationsRepository(mongoDb)
               )(),
               organisationReadRepository: createMongoOrganisationReadRepository(
-                mongoDb
+                mongoDb,
+                { openNextYear: false }
               )({
                 overseasSitesRepository: (
                   await createMongoOverseasSitesRepository(mongoDb)

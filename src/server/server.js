@@ -155,7 +155,10 @@ function getProductionPlugins(config) {
     overseasSiteMatchDecisionsRepositoryPlugin,
     {
       plugin: organisationReadRepositoryPlugin,
-      options: { regAccredApi: regAccredApiOf(config) }
+      options: {
+        openNextYear: config.get('openNextYear'),
+        regAccredApi: regAccredApiOf(config)
+      }
     },
     orsImportsRepositoryPlugin,
     mongoSummaryLogRowStatesRepositoryPlugin,
