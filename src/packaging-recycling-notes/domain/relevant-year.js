@@ -20,7 +20,7 @@ import { nextYear } from '#common/helpers/dates/year.js'
  */
 
 /**
- * Thrown when an instant falls after the end of a relevant year's window.
+ * Thrown once a relevant year's window has closed.
  */
 export class RelevantYearWindowExpiredError extends Error {
   /**
@@ -29,7 +29,7 @@ export class RelevantYearWindowExpiredError extends Error {
   constructor(relevantYear) {
     const deadlineYear = nextYear(relevantYear)
     super(
-      `The deadline for a ${relevantYear} relevant year was 31 January ${deadlineYear}.`
+      `The deadline for a ${relevantYear} relevant year was 23:30 on 31 January ${deadlineYear}.`
     )
     this.relevantYear = relevantYear
   }
@@ -38,22 +38,20 @@ export class RelevantYearWindowExpiredError extends Error {
 // Month index 0 = January.
 const JANUARY = 0
 const LAST_DAY_OF_JANUARY = 31
-const END_OF_DAY_HOURS = 23
-const END_OF_DAY_MINUTES = 59
-const END_OF_DAY_SECONDS = 59
-const END_OF_DAY_MILLISECONDS = 999
+const CLOSING_HOUR = 23
+const CLOSING_MINUTE = 30
 
 /**
- * The last instant (UTC) of 31 January in the year immediately following
- * `relevantYear` — inclusive.
+ * The first instant writes are refused: 23:30 on 31 January after
+ * `relevantYear`, when RPD last fetches the year's PRNs (PAE-2403).
  *
  * @param {Year} relevantYear
  * @returns {Date}
  */
-function endOfRelevantYear(relevantYear) {
+function relevantYearClosesAt(relevantYear) {
   if (!Number.isFinite(relevantYear)) {
     throw new TypeError(
-      `Cannot compute the end of a relevant year: relevantYear must be a finite number, got ${relevantYear}`
+      `Cannot compute when a relevant year closes: relevantYear must be a finite number, got ${relevantYear}`
     )
   }
   return new Date(
@@ -61,36 +59,40 @@ function endOfRelevantYear(relevantYear) {
       nextYear(relevantYear),
       JANUARY,
       LAST_DAY_OF_JANUARY,
-      END_OF_DAY_HOURS,
-      END_OF_DAY_MINUTES,
-      END_OF_DAY_SECONDS,
-      END_OF_DAY_MILLISECONDS
+      CLOSING_HOUR,
+      CLOSING_MINUTE
     )
   )
 }
 
 /**
- * @param {Year} relevantYear
- * @returns {CalendarDate}
+ * `to` is the last day, inclusive. `closesAt` is the first instant refused, as
+ * an ISO timestamp.
+ *
+ * @typedef {{ to: CalendarDate, closesAt: string }} RelevantYearClosing
  */
-export const lastDayOfRelevantYear = (relevantYear) =>
-  formatDateISO(nextYear(relevantYear), JANUARY, LAST_DAY_OF_JANUARY)
 
 /**
- * Whether `now` falls on or before the end of `relevantYear` (31 January of
- * the following year, inclusive).
- *
+ * @param {Year} relevantYear
+ * @returns {RelevantYearClosing}
+ */
+export const closingOfRelevantYear = (relevantYear) => ({
+  to: formatDateISO(nextYear(relevantYear), JANUARY, LAST_DAY_OF_JANUARY),
+  closesAt: relevantYearClosesAt(relevantYear).toISOString()
+})
+
+/**
  * @param {Year} relevantYear
  * @param {Date} now
  * @returns {boolean}
  */
-export function isBeforeEndOfRelevantYear(relevantYear, now) {
-  return now.getTime() <= endOfRelevantYear(relevantYear).getTime()
+export function isBeforeRelevantYearCloses(relevantYear, now) {
+  return now.getTime() < relevantYearClosesAt(relevantYear).getTime()
 }
 
 /**
- * The refusal when `now` falls after the end of `relevantYear`, or `undefined`
- * when it is still open. Reads the window through the predicate above so the
+ * The refusal once `relevantYear` has closed, or `undefined` while it is still
+ * open. Reads the window through the predicate above so the
  * deadline is stated once.
  *
  * @param {Year} relevantYear
@@ -98,7 +100,7 @@ export function isBeforeEndOfRelevantYear(relevantYear, now) {
  * @returns {RelevantYearWindowExpiredError | undefined}
  */
 export function relevantYearWindowRefusal(relevantYear, now) {
-  return isBeforeEndOfRelevantYear(relevantYear, now)
+  return isBeforeRelevantYearCloses(relevantYear, now)
     ? undefined
     : new RelevantYearWindowExpiredError(relevantYear)
 }

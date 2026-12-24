@@ -455,7 +455,7 @@ describe('POST R/accreditations/{year}/waste-balance-transfers', () => {
   describe('the December waste window', () => {
     it.each([
       ['the day before it opens', '2026-11-30T23:59:59.999Z', 'notStarted'],
-      ['the day after it closes', '2027-02-01T00:00:00.000Z', 'deadlinePassed']
+      ['23:30 on its last day', '2027-01-31T23:30:00.000Z', 'deadlinePassed']
     ])('refuses a transfer on %s', async (_when, now, reason) => {
       vi.setSystemTime(new Date(now))
 
@@ -468,14 +468,21 @@ describe('POST R/accreditations/{year}/waste-balance-transfers', () => {
           code: 'waste-balance-transfers-closed',
           title:
             'A waste balance can only be transferred within the December waste window',
-          meta: { reason, period: { from: '2026-12-01', to: '2027-01-31' } }
+          meta: {
+            reason,
+            period: {
+              from: '2026-12-01',
+              to: '2027-01-31',
+              closesAt: '2027-01-31T23:30:00.000Z'
+            }
+          }
         }
       ])
     })
 
     it.each([
       ['the day it opens', '2026-12-01T00:00:00.000Z'],
-      ['its last minute', '2027-01-31T23:59:00.000Z']
+      ['its last minute', '2027-01-31T23:29:00.000Z']
     ])('accepts a transfer on %s', async (_when, now) => {
       vi.setSystemTime(new Date(now))
 

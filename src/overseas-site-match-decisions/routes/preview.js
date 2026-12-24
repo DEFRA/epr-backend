@@ -8,27 +8,30 @@ import {
   noQuerySchema,
   validatedByJoi
 } from '#common/helpers/json-api.js'
-import { RegistrationServiceRefusal } from '../registration-service-ors-ids.js'
 import {
   askRegistrationService,
   assertIsCorrection,
   assertRegistrationServiceConfigured,
-  correctionOf,
+  movesOf,
   refuseInvalidWrite,
-  refused,
-  registrationKeyOf
+  registrationKeyOf,
+  requestOf
 } from './ors-id-changes.js'
 import {
   correctionDocumentSchema,
   previewResponseSchema
 } from './ors-id-changes.schema.js'
+import {
+  recordsOfRegistration,
+  withNewOrsIdsPicked
+} from './pick-new-ors-ids.js'
 import { PREVIEW_TYPE, previewsPath } from './resource.js'
 import { decisionMakerOf } from './write.js'
 
 /** @import { RouteOptionsValidate } from '@hapi/hapi' */
-/** @import { HapiRequest, HapiResponseToolkit } from '#common/hapi-types.js' */
+/** @import { HapiResponseToolkit } from '#common/hapi-types.js' */
 /** @import { RegAccredApiConfig } from '#common/helpers/reg-accred-api.js' */
-/** @import { CorrectionDocument } from './ors-id-changes.js' */
+/** @import { CorrectionHapiRequest } from './ors-id-changes.js' */
 
 /**
  * The route that asks the registration service what correcting one
@@ -57,29 +60,45 @@ export const orsIdCorrectionPreviewPost = ({ regAccredApi }) => ({
     response: { status: { 200: previewResponseSchema } }
   },
   /**
-   * @param {HapiRequest<CorrectionDocument>} request
+   * @param {CorrectionHapiRequest} request
    * @param {HapiResponseToolkit} h
    */
   handler: async (request, h) => {
-    const { payload, auth, logger } = request
+    const {
+      overseasSiteMatchDecisionsRepository,
+      organisationReadRepository,
+      payload,
+      auth,
+      logger
+    } = request
     const { data } = payload
     assertIsCorrection(data, PREVIEW_TYPE)
     const key = registrationKeyOf(data.attributes)
     const appliedBy = decisionMakerOf(auth.credentials)
     assertRegistrationServiceConfigured(regAccredApi)
 
-    const { request: preview } = correctionOf(data.attributes.changes)
+    const asked = movesOf(data.attributes.changes)
+    const moves = await withNewOrsIdsPicked(
+      asked,
+      {
+        registration: key,
+        records: await recordsOfRegistration(
+          overseasSiteMatchDecisionsRepository,
+          key
+        ),
+        appliedBy
+      },
+      { organisations: organisationReadRepository, regAccredApi, logger }
+    )
     const result = await askRegistrationService(
       regAccredApi,
       {
         registrationNumber: key.registrationNumber,
-        request: preview,
+        request: requestOf(moves),
         appliedBy
       },
       { dryRun: true, logger }
-    ).catch((error) => {
-      throw error instanceof RegistrationServiceRefusal ? refused(error) : error
-    })
+    )
 
     return jsonApiResponse(
       h,

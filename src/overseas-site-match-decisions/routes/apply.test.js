@@ -23,7 +23,7 @@ import {
   problemResponse,
   regAccredApi,
   registrationServiceResult,
-  serveOrsIds,
+  serveApplies,
   bodyOf
 } from './ors-id-changes-test-helpers.js'
 
@@ -80,7 +80,7 @@ const person = {
  */
 const moves = [
   { copy: changes[0].copy, from: '002', to: '004' },
-  { copy: changes[1].copy, from: '004', to: null }
+  { copy: changes[1].copy, from: '004', to: null, picked: '011' }
 ]
 
 /** A change that moves a third copy onto another 2026 site's ORS ID. */
@@ -205,7 +205,7 @@ describe('POST /ors-id-corrections', () => {
 
   describe('reached by', () => {
     beforeEach(() => {
-      serveOrsIds(mswServer)
+      serveApplies(mswServer)
     })
 
     testWhatReachesTheRoute(
@@ -216,7 +216,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('sends the registration service a request with a new request ID, the pairs and the reason, for the person applying', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server } = await createServerWithRecords()
 
     await server.inject({
@@ -236,7 +236,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('records the moves on the site whose ORS ID they take or give up, with what the registration service did, and returns that record with its answer', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server, repository } = await createServerWithRecords()
 
     const response = await server.inject({
@@ -282,7 +282,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('records each site apart, with the pairs that moved its copies, in order of ORS ID', async () => {
-    serveOrsIds(mswServer, () =>
+    serveApplies(mswServer, () =>
       HttpResponse.json({
         ...registrationServiceResult,
         pairs: [
@@ -322,7 +322,7 @@ describe('POST /ors-id-corrections', () => {
     const { server, repository } = await createServerWithRecords()
     /** @type {unknown[]} */
     let recordedWhenSent = []
-    serveOrsIds(mswServer, async () => {
+    serveApplies(mswServer, async () => {
       recordedWhenSent = await repository.list()
       return HttpResponse.json(registrationServiceResult)
     })
@@ -345,7 +345,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it("keeps a person's decision on a site it records", async () => {
-    serveOrsIds(mswServer)
+    serveApplies(mswServer)
     const { server, repository } = await createServerWithRecords()
     const decision = buildOverseasSiteMatchDecision({
       ...siteKey('004'),
@@ -370,7 +370,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('records a person with no name by their email', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server, repository } = await createServerWithRecords()
 
     await server.inject({
@@ -385,7 +385,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('sends a pair once, however many copies hold it, and leaves out a change to the ORS ID a copy already has', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server } = await createServerWithRecords()
 
     await server.inject({
@@ -412,7 +412,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('refuses changes that leave nothing to change, sending and recording nothing', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server, repository } = await createServerWithRecords()
 
     const response = await server.inject({
@@ -435,7 +435,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('refuses, with an error on each, a change to a copy with no ORS ID, which no pair can name', async () => {
-    const requests = serveOrsIds(mswServer)
+    const requests = serveApplies(mswServer)
     const { server, repository } = await createServerWithRecords()
 
     const response = await server.inject({
@@ -459,7 +459,7 @@ describe('POST /ors-id-corrections', () => {
   })
 
   it('passes on each problem with which the registration service refuses a new request, and records them', async () => {
-    const requests = serveOrsIds(mswServer, refusal)
+    const requests = serveApplies(mswServer, refusal)
     const { server, repository } = await createServerWithRecords()
 
     const response = await server.inject({
@@ -485,7 +485,7 @@ describe('POST /ors-id-corrections', () => {
   it.for(refusalsOfARealRun)(
     'passes on the refusal of a new request $given, and records it',
     async ({ respond, problem }) => {
-      const requests = serveOrsIds(mswServer, respond)
+      const requests = serveApplies(mswServer, respond)
       const { server, repository } = await createServerWithRecords()
 
       const response = await server.inject({
@@ -527,7 +527,7 @@ describe('POST /ors-id-corrections', () => {
   ])(
     'answers 502 and leaves each site pending when the registration service $given, logging why',
     async ({ respond }) => {
-      const requests = serveOrsIds(mswServer, respond)
+      const requests = serveApplies(mswServer, respond)
       const { server, repository } = await createServerWithRecords()
 
       const response = await server.inject({
@@ -559,7 +559,7 @@ describe('POST /ors-id-corrections', () => {
 
   describe('with the same changes sent earlier and no known outcome', () => {
     it('sends the same request again, for the person who first sent it, and records what became of it', async () => {
-      const requests = serveOrsIds(mswServer)
+      const requests = serveApplies(mswServer)
       const { server, repository } = await createServerWithRecords()
       await storePendingSentEarlier(repository)
 
@@ -590,7 +590,7 @@ describe('POST /ors-id-corrections', () => {
     })
 
     it('sends it again for the same changes in another order', async () => {
-      const requests = serveOrsIds(mswServer)
+      const requests = serveApplies(mswServer)
       const { server, repository } = await createServerWithRecords()
       await storePendingSentEarlier(repository)
 
@@ -607,7 +607,7 @@ describe('POST /ors-id-corrections', () => {
     })
 
     it('sends it again while an older request is pending on another site', async () => {
-      const requests = serveOrsIds(mswServer)
+      const requests = serveApplies(mswServer)
       const { server, repository } = await createServerWithRecords()
       const older = {
         ...pendingSentEarlier,
@@ -634,7 +634,7 @@ describe('POST /ors-id-corrections', () => {
     })
 
     it('passes on a refusal of the request sent again, and keeps it pending, in case the first sending was applied', async () => {
-      serveOrsIds(mswServer, refusal)
+      serveApplies(mswServer, refusal)
       const { server, repository } = await createServerWithRecords()
       await storePendingSentEarlier(repository)
 
@@ -654,7 +654,7 @@ describe('POST /ors-id-corrections', () => {
     it.for(refusalsOfARealRun)(
       'passes on the refusal of the request sent again $given, and keeps it pending',
       async ({ respond, problem }) => {
-        serveOrsIds(mswServer, respond)
+        serveApplies(mswServer, respond)
         const { server, repository } = await createServerWithRecords()
         await storePendingSentEarlier(repository)
 
@@ -675,7 +675,7 @@ describe('POST /ors-id-corrections', () => {
     )
 
     it('answers 502 and keeps it pending when the registration service fails again', async () => {
-      serveOrsIds(mswServer, () => new HttpResponse('Down', { status: 500 }))
+      serveApplies(mswServer, () => new HttpResponse('Down', { status: 500 }))
       const { server, repository } = await createServerWithRecords()
       await storePendingSentEarlier(repository)
 
@@ -705,7 +705,7 @@ describe('POST /ors-id-corrections', () => {
   ])(
     'sends $given than are pending as a new request, for the person applying',
     async ({ sent }) => {
-      const requests = serveOrsIds(mswServer)
+      const requests = serveApplies(mswServer)
       const { server, repository } = await createServerWithRecords()
       await storePendingSentEarlier(repository)
 

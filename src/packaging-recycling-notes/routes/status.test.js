@@ -941,7 +941,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       ])(
         'should return 409 relevant-year-closed and leave the PRN $description once the year has closed',
         async ({ from, to }) => {
-          vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+          vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
           const closedYearPrnId = '507f1f77bcf86cd799439055'
           packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
             createMockPrn({
@@ -972,7 +972,13 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
               status: '409',
               code: 'relevant-year-closed',
               title: 'PRN issuing for this year has closed',
-              meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+              meta: {
+                reason: 'deadlinePassed',
+                period: {
+                  to: '2027-01-31',
+                  closesAt: '2027-01-31T23:30:00.000Z'
+                }
+              }
             }
           ])
           expect(
@@ -982,7 +988,7 @@ describe('POST /organisations/{organisationNumber}/registrations/{registrationNu
       )
 
       it('should log the refusal with code relevant-year-closed', async () => {
-        vi.setSystemTime(new Date('2027-02-01T00:00:00.000Z'))
+        vi.setSystemTime(new Date('2027-01-31T23:30:00.000Z'))
         const closedYearPrnId = '507f1f77bcf86cd799439056'
         packagingRecyclingNotesRepository.findById.mockResolvedValueOnce(
           createMockPrn({ id: closedYearPrnId })

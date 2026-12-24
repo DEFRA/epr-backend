@@ -132,13 +132,14 @@
 
 /**
  * The move of one copy from the ORS ID it had, as the change list read it, to
- * the ORS ID it is to have. A `null` `to` asks the registration service to
- * give the copy a new one.
+ * the ORS ID it is to have. A `null` `to` says the copy gives up a 2026 site's
+ * ORS ID for a new one, and `picked` is the new one it was sent with.
  *
  * @typedef {{
  *   copy: CounterpartCopy
  *   from: string
  *   to: string | null
+ *   picked?: string
  * }} OrsIdMove
  */
 
@@ -172,10 +173,13 @@
 /**
  * What the collection holds about one 2026 site: a person's decision, what
  * applying its registration's changes did to it, or both. A site no person
- * decided has an application alone.
+ * decided has an application alone. `application` is that of the latest
+ * request, and `earlierApplications` holds those of the requests before it,
+ * oldest first, where there were any.
  *
- * @typedef {(OverseasSiteMatchDecision & { application?: Application })
- *   | (DecisionKey & { application: Application })} OverseasSiteRecord
+ * @typedef {((OverseasSiteMatchDecision & { application?: Application })
+ *   | (DecisionKey & { application: Application }))
+ *   & { earlierApplications?: Application[] }} OverseasSiteRecord
  */
 
 /**
@@ -183,9 +187,10 @@
  * ID. `create` and `change` act on a person's decision, and keep the site's
  * application. A site with an application alone has no decision to change,
  * and a create gives it one. `remove` takes away a person's decision and
- * keeps the site's application. `recordApplication` gives a site an
- * application in place of any it had, making a record for a site that has
- * none.
+ * keeps the site's applications. `recordApplication` gives a site an
+ * application in place of the one it had from the same request, and keeps one
+ * from another request among its earlier ones. It makes a record for a site
+ * that has none.
  *
  * @typedef {{
  *   create: (decision: OverseasSiteMatchDecision) => Promise<CreateResult>

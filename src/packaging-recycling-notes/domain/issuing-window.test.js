@@ -13,30 +13,36 @@ import {
 import { PRN_ACTOR, PRN_STATUS } from './model.js'
 import { RelevantYearWindowExpiredError } from './relevant-year.js'
 
-const LAST_INSTANT = new Date('2027-01-31T23:59:59.999Z')
-const CLOSED = new Date('2027-02-01T00:00:00.000Z')
+const LAST_INSTANT = new Date('2027-01-31T23:29:59.999Z')
+const CLOSED = new Date('2027-01-31T23:30:00.000Z')
 
 describe('prnIssuingWindow', () => {
-  it('is open on its last day, 31 January 2027', () => {
+  it('is open until 23:30 on 31 January 2027', () => {
     expect(
-      prnIssuingWindow(toYear(2026), new Date('2027-01-31T23:59:59.999Z'))
-    ).toEqual({ status: 'open', period: { to: '2027-01-31' } })
-  })
-
-  it('is closed because the deadline has passed from 1 February 2027', () => {
-    expect(
-      prnIssuingWindow(toYear(2026), new Date('2027-02-01T00:00:00.000Z'))
+      prnIssuingWindow(toYear(2026), new Date('2027-01-31T23:29:59.999Z'))
     ).toEqual({
-      status: 'closed',
-      reason: 'deadlinePassed',
-      period: { to: '2027-01-31' }
+      status: 'open',
+      period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
     })
   })
 
-  it('is open for 2027 on 1 February 2027, until 31 January 2028', () => {
+  it('is closed because the deadline has passed from 23:30 on 31 January 2027', () => {
     expect(
-      prnIssuingWindow(toYear(2027), new Date('2027-02-01T00:00:00.000Z'))
-    ).toEqual({ status: 'open', period: { to: '2028-01-31' } })
+      prnIssuingWindow(toYear(2026), new Date('2027-01-31T23:30:00.000Z'))
+    ).toEqual({
+      status: 'closed',
+      reason: 'deadlinePassed',
+      period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+    })
+  })
+
+  it('is open for 2027 once 2026 closes, until 23:30 on 31 January 2028', () => {
+    expect(
+      prnIssuingWindow(toYear(2027), new Date('2027-01-31T23:30:00.000Z'))
+    ).toEqual({
+      status: 'open',
+      period: { to: '2028-01-31', closesAt: '2028-01-31T23:30:00.000Z' }
+    })
   })
 })
 
@@ -59,7 +65,7 @@ describe('issuingWindowRefusal', () => {
   ]
 
   it.for(writesThatClose)(
-    'should allow $description on the last instant of 31 January after the year',
+    'should allow $description until 23:30 on 31 January after the year',
     ({ actor }) => {
       expect(
         issuingWindowRefusal({
@@ -95,7 +101,7 @@ describe('issuingWindowRefusal', () => {
     ).toBeUndefined()
   })
 
-  it('should leave a 2027 write open in February 2027', () => {
+  it('should leave a 2027 write open once 2026 has closed', () => {
     expect(
       issuingWindowRefusal({
         accreditationYear: toYear(2027),
@@ -163,7 +169,10 @@ describe('issuingWindowClosedFailure', () => {
         status: '409',
         code: 'relevant-year-closed',
         title: 'PRN issuing for this year has closed',
-        meta: { reason: 'deadlinePassed', period: { to: '2027-01-31' } }
+        meta: {
+          reason: 'deadlinePassed',
+          period: { to: '2027-01-31', closesAt: '2027-01-31T23:30:00.000Z' }
+        }
       }
     ])
   })

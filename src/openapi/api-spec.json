@@ -443,9 +443,10 @@
         "type": "object",
         "properties": {
           "from": { "type": "string", "x-format": { "isoDate": true } },
-          "to": { "type": "string", "x-format": { "isoDate": true } }
+          "to": { "type": "string", "x-format": { "isoDate": true } },
+          "closesAt": { "type": "string", "x-format": { "isoDate": true } }
         },
-        "required": ["from", "to"]
+        "required": ["from", "to", "closesAt"]
       },
       "DecemberWasteDeclarationWindowAttributes": {
         "type": "object",
@@ -543,9 +544,10 @@
       "PrnIssuingPeriod": {
         "type": "object",
         "properties": {
-          "to": { "type": "string", "x-format": { "isoDate": true } }
+          "to": { "type": "string", "x-format": { "isoDate": true } },
+          "closesAt": { "type": "string", "x-format": { "isoDate": true } }
         },
-        "required": ["to"]
+        "required": ["to", "closesAt"]
       },
       "PrnIssuingWindowAttributes": {
         "type": "object",
@@ -680,6 +682,11 @@
         "type": "object",
         "properties": {
           "flaggedBecause": { "$ref": "#/components/schemas/flaggedBecause" },
+          "resubmittedAt": {
+            "type": "string",
+            "nullable": true,
+            "x-format": { "isoDate": true }
+          },
           "changesSinceSubmission": {
             "anyOf": [
               { "$ref": "#/x-alt-definitions/changesSinceSubmission" },
@@ -687,7 +694,11 @@
             ]
           }
         },
-        "required": ["flaggedBecause", "changesSinceSubmission"]
+        "required": [
+          "flaggedBecause",
+          "resubmittedAt",
+          "changesSinceSubmission"
+        ]
       },
       "ReportStatusTransition": {
         "type": "string",
@@ -998,6 +1009,16 @@
         },
         "required": ["id", "email"]
       },
+      "EarlierApplications": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            { "$ref": "#/x-alt-definitions/PendingApplication" },
+            { "$ref": "#/x-alt-definitions/AppliedApplication" },
+            { "$ref": "#/x-alt-definitions/RefusedApplication" }
+          ]
+        }
+      },
       "DecisionAttributes": {
         "type": "object",
         "properties": {
@@ -1014,6 +1035,9 @@
               { "$ref": "#/x-alt-definitions/AppliedApplication" },
               { "$ref": "#/x-alt-definitions/RefusedApplication" }
             ]
+          },
+          "earlierApplications": {
+            "$ref": "#/components/schemas/EarlierApplications"
           }
         },
         "required": ["organisationNumber", "registrationNumber", "orsId"]
@@ -7954,7 +7978,8 @@
       "properties": {
         "copy": { "$ref": "#/x-alt-definitions/CounterpartCopy" },
         "from": { "type": "string" },
-        "to": { "type": "string", "nullable": true }
+        "to": { "type": "string", "nullable": true },
+        "picked": { "type": "string" }
       },
       "required": ["copy", "from", "to"]
     },
