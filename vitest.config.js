@@ -56,7 +56,10 @@ export default defineConfig({
         functions: 100
       }
     },
-    globalSetup: ['.vite/global-setup-mongo-binary.js'],
+    globalSetup: [
+      '.vite/global-setup-mongo-binary.js',
+      '.vite/global-setup-mongo-run-folder.js'
+    ],
     setupFiles: [
       '.vite/setup-auditing.js',
       '.vite/setup-files.js',

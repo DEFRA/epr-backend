@@ -149,7 +149,6 @@
     "prettier": "3.10.3",
     "testcontainers": "12.2.3",
     "typescript": "7.0.2",
-    "vitest": "5.1.2",
-    "vitest-mongodb": "1.0.3"
+    "vitest": "5.1.2"
   }
 }

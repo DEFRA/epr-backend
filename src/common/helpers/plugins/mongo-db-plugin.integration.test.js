@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 import { Db, MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 import { randomUUID } from 'node:crypto'
+import { startMongoServer } from '#vite/fixtures/mongo-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 
 /** @import { HapiServer } from '#common/hapi-types.js' */
+/** @import { RunningMongo } from '#vite/fixtures/mongo-server.js' */
+
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',
   async () => import('#adapters/sqs-command-executor/mock.plugin.js')
@@ -17,18 +19,16 @@ vi.mock(
 
 describe('MongoDB plugin', () => {
   let server
+  /** @type {RunningMongo} */
+  let mongo
   let originalMongoDatabase
   const testDbName = `epr-backend-test-${randomUUID()}`
   setupAuthContext()
 
   beforeAll(async () => {
-    await setupMongo({
-      serverOptions: {}
-    })
-
-    const mongoUri = globalThis.__MONGO_URI__
+    mongo = await startMongoServer()
     originalMongoDatabase = process.env.MONGO_DATABASE
-    process.env.MONGO_URI = mongoUri
+    process.env.MONGO_URI = mongo.uri
     process.env.MONGO_DATABASE = testDbName
 
     const { createServer } = await import('#server/server.js')
@@ -42,7 +42,7 @@ describe('MongoDB plugin', () => {
       await server.stop()
     }
     process.env.MONGO_DATABASE = originalMongoDatabase
-    await teardownMongo()
+    await mongo.stop()
   })
 
   it('should have expected decorators', () => {

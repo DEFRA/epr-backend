@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { http, HttpResponse } from 'msw'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { setup as setupMongo, teardown as teardownMongo } from 'vitest-mongodb'
 
 import { toYear } from '#common/helpers/dates/year.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { toStoredOrganisation } from '#repositories/organisations/helpers.js'
+import { startMongoServer } from '#vite/fixtures/mongo-server.js'
 import { setupAuthContext } from '#vite/helpers/setup-auth-mocking.js'
 import {
   REPROCESSOR_NUMBER,
@@ -17,6 +17,7 @@ import { buildExternalAccreditationPayload } from '#organisation-read-model/doma
 
 /** @import { ServerApp, StartedServer } from '#common/hapi-types.js' */
 /** @import { Organisation as StoredOrganisation } from '#domain/organisations/model.js' */
+/** @import { RunningMongo } from '#vite/fixtures/mongo-server.js' */
 
 vi.mock(
   '#adapters/sqs-command-executor/sqs-command-executor.plugin.js',
@@ -33,14 +34,14 @@ const REG_ACCRED_ACCREDITATION_NUMBER = 'A27ER5000560001AL'
 const { buildOrganisation } = createOrganisationBuilders()
 
 /**
- * Starts the production server over its own database, with `env` stubbed.
+ * Starts the production server over `mongo`, with `env` stubbed.
  *
+ * @param {RunningMongo} mongo
  * @param {Record<string, string>} env
  * @returns {Promise<StartedServer>}
  */
-const startProductionServer = async (env) => {
-  await setupMongo({ serverOptions: {} })
-  vi.stubEnv('MONGO_URI', globalThis.__MONGO_URI__)
+const startProductionServer = async (mongo, env) => {
+  vi.stubEnv('MONGO_URI', mongo.uri)
   vi.stubEnv('MONGO_DATABASE', `epr-backend-test-${randomUUID()}`)
   for (const [name, value] of Object.entries(env)) {
     vi.stubEnv(name, value)
@@ -54,11 +55,14 @@ const startProductionServer = async (env) => {
   return server
 }
 
-/** @param {StartedServer} server */
-const stopProductionServer = async (server) => {
+/**
+ * @param {StartedServer} server
+ * @param {RunningMongo} mongo
+ */
+const stopProductionServer = async (server, mongo) => {
   await server.db.dropDatabase()
   await server.stop()
-  await teardownMongo()
+  await mongo.stop()
   vi.unstubAllEnvs()
   vi.useRealTimers()
 }
@@ -77,18 +81,21 @@ const insertOrganisation = async (server, stored) => {
 describe('the production server loading external accreditations from Reg Accred', () => {
   const { getServer } = setupAuthContext()
 
+  /** @type {RunningMongo} */
+  let mongo
   /** @type {StartedServer} */
   let server
 
   beforeAll(async () => {
-    server = await startProductionServer({
+    mongo = await startMongoServer()
+    server = await startProductionServer(mongo, {
       EXTERNAL_ACCREDITATION_SOURCE: 'REG_ACCRED',
       REG_ACCRED_API_BASE_URL: REG_ACCRED_BASE_URL,
       REG_ACCRED_API_SHARED_SECRET: 'secret'
     })
   })
 
-  afterAll(() => stopProductionServer(server))
+  afterAll(() => stopProductionServer(server, mongo))
 
   it('reads the 2027 accreditation from Reg Accred', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-10') })
@@ -147,17 +154,20 @@ describe('the production server loading external accreditations from Reg Accred'
 describe('the production server with dev endpoints on', () => {
   setupAuthContext()
 
+  /** @type {RunningMongo} */
+  let mongo
   /** @type {StartedServer} */
   let server
 
   beforeAll(async () => {
-    server = await startProductionServer({
+    mongo = await startMongoServer()
+    server = await startProductionServer(mongo, {
       FEATURE_FLAG_DEV_ENDPOINTS: 'true',
       EXTERNAL_ACCREDITATION_SOURCE: 'MONGO_STUB_COLLECTION'
     })
   })
 
-  afterAll(() => stopProductionServer(server))
+  afterAll(() => stopProductionServer(server, mongo))
 
   it('serves the 2027 accreditation stored through the dev route', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-10') })
