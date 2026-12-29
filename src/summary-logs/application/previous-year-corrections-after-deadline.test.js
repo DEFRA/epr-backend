@@ -1,7 +1,6 @@
 import { toYear } from '#common/helpers/dates/year.js'
 import { MAX_PREVIOUS_YEAR_CORRECTED_ROWS } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js'
 import { tableSchemasOf } from '#summary-logs/domain/table-schemas/index.js'
-import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { WASTE_RECORD_TYPE, recordKey } from '#waste-records/index.js'
 
 import { partialMock } from '#test/type-helpers.js'
@@ -13,7 +12,6 @@ import { RECORD_CHANGE } from './record-change.js'
 /** @import { WasteRecordType, WasteRecordState } from '#waste-records/index.js' */
 /** @import { ValidatedWasteRecord } from './transform-from-summary-log.js' */
 /** @import { RecordChange } from './record-change.js' */
-/** @import { RowOutcome } from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
 
 const INTERIM_SITE = 'DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE'
 
@@ -37,43 +35,22 @@ const correctedRow = (rowId, wasteRecordType = WASTE_RECORD_TYPE.EXPORTED) => ({
  * @param {string} rowId
  * @param {Record<string, unknown>} data
  * @param {WasteRecordType} [wasteRecordType]
- * @param {RowOutcome} [outcome]
  * @returns {ValidatedWasteRecord}
  */
 const wasteRecord = (
   rowId,
   data,
-  wasteRecordType = WASTE_RECORD_TYPE.EXPORTED,
-  outcome = ROW_OUTCOME.INCLUDED
-) => partialMock({ record: { type: wasteRecordType, rowId, data }, outcome })
+  wasteRecordType = WASTE_RECORD_TYPE.EXPORTED
+) => partialMock({ record: { type: wasteRecordType, rowId, data } })
 
 /**
- * A submitted row state linked, by default, to the previous year row the
- * upload's corrected row names.
  * @param {string} rowId
  * @param {Record<string, unknown>} data
- * @param {string | null} [previousYearRowId] - null for a row that linked none
  * @returns {[string, WasteRecordState]}
  */
-const submitted = (
-  rowId,
-  data,
-  previousYearRowId = correctedRow(rowId).previousYearRowId
-) => [
+const submitted = (rowId, data) => [
   recordKey(WASTE_RECORD_TYPE.EXPORTED, rowId),
-  partialMock({
-    rowId,
-    wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
-    data,
-    ...(previousYearRowId && {
-      link: {
-        year: toYear(2026),
-        rowId: previousYearRowId,
-        rowStateId: `row-state-${previousYearRowId}`,
-        suppliedFields: []
-      }
-    })
-  })
+  partialMock({ rowId, wasteRecordType: WASTE_RECORD_TYPE.EXPORTED, data })
 ]
 
 /**
@@ -140,56 +117,6 @@ describe('previousYearCorrectionsAfterDeadlineOf', () => {
         ]
       })
     ).toStrictEqual({ previousYear: 2026, count: 0, rows: [] })
-  })
-
-  it.for([
-    { linkedBefore: 'no previous year row', previousYearRowId: null },
-    { linkedBefore: 'another previous year row', previousYearRowId: '1600' }
-  ])(
-    'lists every corrected column on a submitted row that linked $linkedBefore, though its value is unchanged',
-    ({ previousYearRowId }) => {
-      expect(
-        correctionsOf({
-          wasteRecords: [wasteRecord('1001', { [INTERIM_SITE]: 'Yes' })],
-          rowsCorrectedAfterDeadline: [correctedRow('1001')],
-          submittedRowStates: [
-            submitted('1001', { [INTERIM_SITE]: 'Yes' }, previousYearRowId)
-          ]
-        })?.rows
-      ).toStrictEqual([correctedRow('1001')])
-    }
-  )
-
-  it('does not list a row ignored as outside the accreditation dates', () => {
-    expect(
-      correctionsOf({
-        wasteRecords: [
-          wasteRecord(
-            '1001',
-            { [INTERIM_SITE]: 'Yes' },
-            WASTE_RECORD_TYPE.EXPORTED,
-            ROW_OUTCOME.IGNORED
-          )
-        ],
-        rowsCorrectedAfterDeadline: [correctedRow('1001')]
-      })
-    ).toStrictEqual({ previousYear: 2026, count: 0, rows: [] })
-  })
-
-  it('lists a row once when the upload repeats its row ID', () => {
-    expect(
-      correctionsOf({
-        wasteRecords: [
-          wasteRecord('1001', { [INTERIM_SITE]: 'Yes' }),
-          wasteRecord('1001', { [INTERIM_SITE]: 'Yes' })
-        ],
-        rowsCorrectedAfterDeadline: [correctedRow('1001'), correctedRow('1001')]
-      })
-    ).toStrictEqual({
-      previousYear: 2026,
-      count: 1,
-      rows: [correctedRow('1001')]
-    })
   })
 
   it('does not list a row this upload does not correct', () => {

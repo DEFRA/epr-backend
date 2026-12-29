@@ -2,7 +2,6 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { previousYear } from '#common/helpers/dates/year.js'
 import { MAX_PREVIOUS_YEAR_CORRECTED_ROWS } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js'
-import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 import { recordKey } from '#waste-records/index.js'
 
 import { byTableThenRowId } from './affected-later-year-rows.js'
@@ -24,10 +23,8 @@ const tellsOperatorAboutCorrectionsAfterDeadline = (tableSchemas) =>
 
 /**
  * The corrections this upload makes that the latest submitted log does not
- * already hold: every one on a row new to the log or newly linked to its
- * previous year row, and on any other row only the columns whose value has
- * changed since, so a correction is told once. Rows ignored as outside the
- * accreditation dates are not used, so are not listed.
+ * already hold: every one on a row new to the log, and on any other row only
+ * the columns whose value has changed since, so a correction is told once.
  *
  * Null when not looked for, as for affected later-year rows (ADR-0062).
  *
@@ -64,20 +61,16 @@ export const previousYearCorrectionsAfterDeadlineOf = ({
       row
     ])
   )
-  const usedRecordsByKey = new Map(
-    wasteRecords
-      .filter(({ outcome }) => outcome !== ROW_OUTCOME.IGNORED)
-      .map(({ record }) => [recordKey(record.type, record.rowId), record])
-  )
-  const rows = [...usedRecordsByKey]
-    .flatMap(([key, record]) => {
+  const rows = wasteRecords
+    .flatMap(({ record }) => {
+      const key = recordKey(record.type, record.rowId)
       const correctedRow = correctedRowsByKey.get(key)
       if (correctedRow === undefined) {
         return []
       }
       const submitted = submittedRowStatesByKey.get(key)
       const fields =
-        submitted?.link?.rowId !== correctedRow.previousYearRowId
+        submitted === undefined
           ? correctedRow.fields
           : correctedRow.fields.filter(
               ({ field }) =>
