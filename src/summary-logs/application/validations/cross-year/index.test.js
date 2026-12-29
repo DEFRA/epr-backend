@@ -86,7 +86,8 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
       : [])
   ],
   requiredOnPreviousYearRow: [{ require: ['NET_WEIGHT'] }],
-  belongsOnPreviousYearRow: []
+  belongsOnPreviousYearRow: [],
+  shownWhenCorrectedAfterDeadline: []
 }
 
 const tableSchemas = {
@@ -294,6 +295,30 @@ const check = (
     options,
     previousSubmission
   }).issues.getAllIssues()
+
+/**
+ * @param {FilledInRow[]} rows
+ * @param {SummaryLogValidationOptions} [options]
+ */
+const correctedRows = (rows, options = AFTER_2026_CORRECTION_DEADLINE) =>
+  checkCrossYearRules({
+    parsed: {
+      meta: {},
+      data: {
+        LOADS: {
+          location: { sheet: 'Exported', row: 7, column: 'B' },
+          headers: HEADERS,
+          rows
+        }
+      }
+    },
+    tableSchemas: schemasWithLinking({
+      suppliableOnLinkedRow: ['DATE_OF_EXPORT', 'OSR_NAME'],
+      shownWhenCorrectedAfterDeadline: ['OSR_NAME']
+    }),
+    options,
+    previousSubmission: null
+  }).rowsCorrectedAfterDeadline
 
 describe('checkCrossYearRules', () => {
   it('rejects a date a linked row supplies in an earlier year that can still be corrected', () => {
@@ -1990,5 +2015,114 @@ describe('linked rows', () => {
       { table: 'LOADS', row: 8 },
       { table: 'LOADS', row: 9 }
     ])
+  })
+
+  describe('a linked row that corrects the previous year row after the correction deadline', () => {
+    it('lists the row with each column it gives differently that the operator is told about', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            osrName: 'Overseas 2027 Ltd',
+            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+          })
+        ])
+      ).toStrictEqual([
+        {
+          wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+          rowId: '1001',
+          previousYearRowId: '1500',
+          fields: [{ field: 'OSR_NAME' }]
+        }
+      ])
+    })
+
+    it.each([
+      {
+        description: 'the last correction day',
+        createdAt: '2027-02-27T23:59:59.000Z',
+        expected: 0
+      },
+      {
+        description: 'the day after it',
+        createdAt: '2027-02-28T00:00:00.000Z',
+        expected: 1
+      }
+    ])(
+      'lists it from the day after the last correction day, not on $description',
+      ({ createdAt, expected }) => {
+        expect(
+          correctedRows(
+            [
+              filledInRow({
+                dateOfExport: '2026-11-01',
+                osrName: 'Overseas 2027 Ltd',
+                suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+              })
+            ],
+            {
+              ...BEFORE_2026_CORRECTION_DEADLINE,
+              createdAt: new Date(createdAt)
+            }
+          )
+        ).toHaveLength(expected)
+      }
+    )
+
+    it('does not list a row that leaves the column blank', () => {
+      expect(
+        correctedRows([filledInRow({ dateOfExport: '2026-11-01' })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row that repeats the previous year value', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            osrName: 'Overseas 2026 Ltd',
+            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row that fills in a column the previous year row left blank', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            osrName: 'Overseas 2027 Ltd',
+            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME'],
+            previousYearCompletion: { OSR_NAME: null }
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a column the operator is not told about, even when given differently', () => {
+      expect(
+        correctedRows([filledInRow({ dateOfExport: '2026-12-15' })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row whose previous year row is not found', () => {
+      expect(
+        correctedRows([unmatchedRow({ previousYearRowId: 9999 })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a linked row with no row ID', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            rowId: null,
+            dateOfExport: '2026-11-01',
+            osrName: 'Overseas 2027 Ltd',
+            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+          })
+        ])
+      ).toStrictEqual([])
+    })
   })
 })

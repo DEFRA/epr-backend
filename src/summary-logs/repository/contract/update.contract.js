@@ -8,6 +8,7 @@ import {
 import { emptyLoadsByReportingPeriod } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import {
   buildAffectedLaterYearRows,
+  buildPreviousYearCorrectionsAfterDeadline,
   buildFile,
   buildPendingFile,
   buildSummaryLogCommit,
@@ -172,6 +173,28 @@ export const testUpdateBehaviour = (it) => {
         const found = await repository.findById(id, current.version + 1)
         expect(found.summaryLog.affectedLaterYearRows).toEqual(
           affectedLaterYearRows
+        )
+      })
+
+      it('keeps the previous-year corrections after the deadline validation saves', async () => {
+        const id = `contract-update-previous-year-corrections-${randomUUID()}`
+        const previousYearCorrectionsAfterDeadline =
+          buildPreviousYearCorrectionsAfterDeadline()
+
+        const current = await seedSummaryLog(
+          repository,
+          id,
+          summaryLogFactory.validating()
+        )
+
+        await repository.update(id, current.version, {
+          ...transitionStatus(current.summaryLog, SUMMARY_LOG_STATUS.VALIDATED),
+          previousYearCorrectionsAfterDeadline
+        })
+
+        const found = await repository.findById(id, current.version + 1)
+        expect(found.summaryLog.previousYearCorrectionsAfterDeadline).toEqual(
+          previousYearCorrectionsAfterDeadline
         )
       })
     })

@@ -381,6 +381,23 @@ describe('summaryLogMetrics', () => {
       )
     })
 
+    it('recordPreviousYearCorrectionsAfterDeadline records the count by processingType', async () => {
+      await summaryLogMetrics.recordPreviousYearCorrectionsAfterDeadline(
+        { processingType: PROCESSING_TYPES.EXPORTER },
+        2
+      )
+
+      expect(mockPutDimensions).toHaveBeenCalledWith({
+        processingType: 'exporter'
+      })
+      expect(mockPutMetric).toHaveBeenCalledWith(
+        'summaryLog.previousYearCorrectionsAfterDeadline',
+        2,
+        Unit.Count,
+        StorageResolution.Standard
+      )
+    })
+
     it('recordAffectedLaterYearRows records the count by processingType', async () => {
       await summaryLogMetrics.recordAffectedLaterYearRows(
         { processingType: PROCESSING_TYPES.EXPORTER_REGISTERED_ONLY },

@@ -4,6 +4,7 @@ import { SUMMARY_LOG_STATUS } from '#summary-logs/domain/status.js'
 import { loadsSchema } from '#summary-logs/domain/loads-schema.js'
 import { loadsByReportingPeriodSchema } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import { affectedLaterYearRowsSchema } from '#summary-logs/domain/affected-later-year-rows-schema.js'
+import { previousYearCorrectionsAfterDeadlineSchema } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js'
 import { summaryLogCommitSchema } from '#summary-logs/domain/commit.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 
@@ -105,6 +106,8 @@ export const summaryLogUpdateSchema = Joi.object({
   loads: loadsSchema.optional(),
   loadsByReportingPeriod: loadsByReportingPeriodSchema.optional(),
   affectedLaterYearRows: affectedLaterYearRowsSchema.optional(),
+  previousYearCorrectionsAfterDeadline:
+    previousYearCorrectionsAfterDeadlineSchema.optional(),
   commit: summaryLogCommitSchema.optional(),
   file: fileSchema.optional(),
   meta: metaSchema.optional(),

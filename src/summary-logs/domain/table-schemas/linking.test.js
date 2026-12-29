@@ -82,7 +82,8 @@ const EXPECTED = {
       'SUPPLIER_EMAIL',
       'SUPPLIER_PHONE_NUMBER',
       'ACTIVITIES_CARRIED_OUT_BY_SUPPLIER'
-    ]
+    ],
+    shownWhenCorrectedAfterDeadline: ['DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE']
   },
   'EXPORTER_REGISTERED_ONLY 2027 LOADS_EXPORTED': {
     suppliable: [
@@ -108,7 +109,8 @@ const EXPECTED = {
       'WAS_THE_WASTE_STOPPED'
     ],
     prefilledOnLinkedRow: {},
-    belongsOnPreviousYearRow: []
+    belongsOnPreviousYearRow: [],
+    shownWhenCorrectedAfterDeadline: []
   }
 }
 
@@ -178,6 +180,20 @@ describe('tables that link years', () => {
         expect(linking.belongsOnPreviousYearRow).toStrictEqual(
           EXPECTED[table].belongsOnPreviousYearRow
         )
+      })
+
+      it('tells the operator about a correction after the deadline only in the columns decided for it', () => {
+        expect(linking.shownWhenCorrectedAfterDeadline).toStrictEqual(
+          EXPECTED[table].shownWhenCorrectedAfterDeadline
+        )
+      })
+
+      it('tells the operator only about corrections a linked row can supply', () => {
+        expect(
+          linking.shownWhenCorrectedAfterDeadline.filter(
+            (column) => !linking.suppliableOnLinkedRow.includes(column)
+          )
+        ).toStrictEqual([])
       })
 
       it('never reports a column missing from the previous year row twice', () => {

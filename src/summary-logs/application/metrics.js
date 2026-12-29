@@ -137,6 +137,23 @@ async function recordAffectedLaterYearRows({ processingType }, count) {
 }
 
 /**
+ * Records how many rows an upload lists as correcting a previous-year row
+ * after its correction deadline
+ * @param {ProcessingTypeDimensions} dimensions
+ * @param {number} count
+ */
+async function recordPreviousYearCorrectionsAfterDeadline(
+  { processingType },
+  count
+) {
+  await incrementCounter(
+    'summaryLog.previousYearCorrectionsAfterDeadline',
+    buildDimensions({ processingType }),
+    count
+  )
+}
+
+/**
  * Records the duration of a validation operation
  * @param {ProcessingTypeDimensions} dimensions
  * @param {number} durationMs - The duration in milliseconds
@@ -202,6 +219,7 @@ async function recordRowOutcome({ outcome, processingType }, count) {
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordLinkedRows
  * @property {(dimensions: RejectedLinkedRowDimensions, count: number) => Promise<void>} recordRejectedLinkedRows
  * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordAffectedLaterYearRows
+ * @property {(dimensions: ProcessingTypeDimensions, count: number) => Promise<void>} recordPreviousYearCorrectionsAfterDeadline
  * @property {(dimensions: ProcessingTypeDimensions, durationMs: number) => Promise<void>} recordValidationDuration - Records validation duration metric
  * @property {<T>(dimensions: ProcessingTypeDimensions, fn: () => Promise<T> | T) => Promise<T>} timedSubmission - Executes function and records submission duration
  * @property {(dimensions: ValidationIssueDimensions, count: number) => Promise<void>} recordValidationIssues - Records validation issues metric
@@ -217,6 +235,7 @@ export const summaryLogMetrics = {
   recordLinkedRows,
   recordRejectedLinkedRows,
   recordAffectedLaterYearRows,
+  recordPreviousYearCorrectionsAfterDeadline,
   recordValidationDuration,
   timedSubmission,
   recordValidationIssues,

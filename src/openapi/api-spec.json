@@ -8352,6 +8352,42 @@
       },
       "required": ["year", "count", "rows"]
     },
+    "Model1": {
+      "type": "object",
+      "properties": { "field": { "type": "string" } },
+      "required": ["field"]
+    },
+    "Model2": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/x-alt-definitions/Model1" }
+    },
+    "Model3": {
+      "type": "object",
+      "properties": {
+        "wasteRecordType": { "$ref": "#/x-alt-definitions/wasteRecordType" },
+        "rowId": { "type": "string" },
+        "previousYearRowId": { "type": "string" },
+        "fields": { "$ref": "#/x-alt-definitions/Model2" }
+      },
+      "required": ["wasteRecordType", "rowId", "previousYearRowId", "fields"]
+    },
+    "Model4": {
+      "type": "array",
+      "maxItems": 100,
+      "x-constraint": {},
+      "items": { "$ref": "#/x-alt-definitions/Model3" }
+    },
+    "previousYearCorrectionsAfterDeadline": {
+      "type": "object",
+      "description": "Present once validation has compared the linked rows of a template that tells the operator about corrections after the correction deadline, with count 0 when it found none. Absent otherwise.",
+      "properties": {
+        "previousYear": { "type": "integer", "minimum": 2024, "maximum": 2100 },
+        "count": { "type": "integer", "minimum": 0 },
+        "rows": { "$ref": "#/x-alt-definitions/Model4" }
+      },
+      "required": ["previousYear", "count", "rows"]
+    },
     "AccreditedLedgerAccreditationKind": {
       "type": "string",
       "enum": ["accredited"]
@@ -8388,6 +8424,9 @@
         "loadsByReportingPeriod": { "type": "string" },
         "affectedLaterYearRows": {
           "$ref": "#/x-alt-definitions/affectedLaterYearRows"
+        },
+        "previousYearCorrectionsAfterDeadline": {
+          "$ref": "#/x-alt-definitions/previousYearCorrectionsAfterDeadline"
         },
         "processingType": { "type": "string" },
         "material": { "type": "string" },

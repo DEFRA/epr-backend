@@ -16,6 +16,7 @@ import { createOrganisationBuilders } from '#repositories/organisations/contract
 import {
   createInMemorySummaryLogsRepository,
   buildAffectedLaterYearRows,
+  buildPreviousYearCorrectionsAfterDeadline,
   summaryLogFactory,
   seedSummaryLog,
   seedSummaryLogUpdate
@@ -181,6 +182,33 @@ describe('GET /organisations/{organisationNumber}/registrations/{registrationNum
       expect(response.statusCode).toBe(StatusCodes.OK)
       const payload = JSON.parse(response.payload)
       expect(payload).not.toHaveProperty('loads')
+    })
+  })
+
+  describe('previous-year corrections after the deadline in response', () => {
+    it('includes the rows validation found correcting a previous-year row', async () => {
+      const { server, summaryLogsRepository } = await createServer()
+      const previousYearCorrectionsAfterDeadline =
+        buildPreviousYearCorrectionsAfterDeadline()
+      await seedSummaryLog(
+        summaryLogsRepository,
+        summaryLogId,
+        summaryLogFactory.validated({
+          ...numbers,
+          meta: { PROCESSING_TYPE: 'EXPORTER' }
+        })
+      )
+      await seedSummaryLogUpdate(summaryLogsRepository, summaryLogId, 1, {
+        previousYearCorrectionsAfterDeadline
+      })
+
+      const response = await makeRequest(server)
+
+      expect(response.statusCode).toBe(StatusCodes.OK)
+      const payload = JSON.parse(response.payload)
+      expect(payload.previousYearCorrectionsAfterDeadline).toEqual(
+        previousYearCorrectionsAfterDeadline
+      )
     })
   })
 

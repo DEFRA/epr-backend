@@ -162,6 +162,7 @@ export const LOADS_EXPORTED_2027 = {
       LOADS_EXPORTED_FIELDS_2027.DWT_EXPORT_ID
     ],
     mayDifferBeforeCorrectionDeadline: [],
+    shownWhenCorrectedAfterDeadline: [],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
     dateOfExportField: FIELDS.DATE_OF_EXPORT,
     previousYearTable: LOADS_EXPORTED,

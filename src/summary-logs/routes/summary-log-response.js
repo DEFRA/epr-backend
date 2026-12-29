@@ -33,6 +33,10 @@ export const toSummaryLogResponse = (summaryLog) => ({
   ...(summaryLog.affectedLaterYearRows && {
     affectedLaterYearRows: summaryLog.affectedLaterYearRows
   }),
+  ...(summaryLog.previousYearCorrectionsAfterDeadline && {
+    previousYearCorrectionsAfterDeadline:
+      summaryLog.previousYearCorrectionsAfterDeadline
+  }),
   year: summaryLog.year,
   ledgerAccreditation: ledgerAccreditationOf(summaryLog),
   ...extractResponseMetaFields(summaryLog.meta)

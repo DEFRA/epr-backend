@@ -480,6 +480,9 @@ export const RECEIVED_LOADS_FOR_EXPORT_2027 = {
       RECEIVED_LOADS_FIELDS_2027.DWT_SUPPLY_ID
     ],
     mayDifferBeforeCorrectionDeadline: CALCULATED_COLUMNS,
+    shownWhenCorrectedAfterDeadline: [
+      FIELDS.DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE
+    ],
     answeredLaterOnLinkedRow: ANSWERED_LATER_ON_LINKED_ROW,
     dateOfExportField: FIELDS.DATE_OF_EXPORT,
     prefilledOnLinkedRow: {
