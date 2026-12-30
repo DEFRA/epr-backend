@@ -44,13 +44,33 @@ const wasteRecord = (
 ) => partialMock({ record: { type: wasteRecordType, rowId, data } })
 
 /**
+ * Submitted linked to the same previous year row as {@link correctedRow},
+ * unless told otherwise.
+ *
  * @param {string} rowId
  * @param {Record<string, unknown>} data
+ * @param {{ previousYearRowId?: string | null }} [link]
  * @returns {[string, WasteRecordState]}
  */
-const submitted = (rowId, data) => [
+const submitted = (
+  rowId,
+  data,
+  { previousYearRowId = String(Number(rowId) + 500) } = {}
+) => [
   recordKey(WASTE_RECORD_TYPE.EXPORTED, rowId),
-  partialMock({ rowId, wasteRecordType: WASTE_RECORD_TYPE.EXPORTED, data })
+  partialMock({
+    rowId,
+    wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+    data,
+    ...(previousYearRowId !== null && {
+      link: {
+        year: toYear(2026),
+        rowId: previousYearRowId,
+        rowStateId: `row-state-${previousYearRowId}`,
+        suppliedFields: [INTERIM_SITE]
+      }
+    })
+  })
 ]
 
 /**
@@ -118,6 +138,24 @@ describe('previousYearCorrectionsAfterDeadlineOf', () => {
       })
     ).toStrictEqual({ previousYear: 2026, count: 0, rows: [] })
   })
+
+  it.each([
+    { kind: 'submitted with no link', previousYearRowId: null },
+    { kind: 'submitted linked to another 2026 row', previousYearRowId: '1600' }
+  ])(
+    'lists a column whose value has not changed on a row $kind',
+    ({ previousYearRowId }) => {
+      expect(
+        correctionsOf({
+          wasteRecords: [wasteRecord('1001', { [INTERIM_SITE]: 'Yes' })],
+          rowsCorrectedAfterDeadline: [correctedRow('1001')],
+          submittedRowStates: [
+            submitted('1001', { [INTERIM_SITE]: 'Yes' }, { previousYearRowId })
+          ]
+        })?.rows
+      ).toStrictEqual([correctedRow('1001')])
+    }
+  )
 
   it('does not list a row this upload does not correct', () => {
     expect(

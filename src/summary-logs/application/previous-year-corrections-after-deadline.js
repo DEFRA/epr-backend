@@ -23,8 +23,9 @@ const tellsOperatorAboutCorrectionsAfterDeadline = (tableSchemas) =>
 
 /**
  * The corrections this upload makes that the latest submitted log does not
- * already hold: every one on a row new to the log, and on any other row only
- * the columns whose value has changed since, so a correction is told once.
+ * already hold: every one on a row new to the log or linked to a different
+ * previous year row since, and on any other row only the columns whose value
+ * has changed since, so a correction is told once.
  *
  * Null when not looked for, as for affected later-year rows (ADR-0062).
  *
@@ -70,7 +71,7 @@ export const previousYearCorrectionsAfterDeadlineOf = ({
       }
       const submitted = submittedRowStatesByKey.get(key)
       const fields =
-        submitted === undefined
+        submitted?.link?.rowId !== correctedRow.previousYearRowId
           ? correctedRow.fields
           : correctedRow.fields.filter(
               ({ field }) =>
