@@ -260,6 +260,7 @@ const previousYearLinkIssue = (
     actual,
     expected: 2026,
     errorCode,
+    previousYear: 2026,
     ...(previousYearRowId && { previousYearRowId }),
     ...(alreadyLinkedRowId && { alreadyLinkedRowId }),
     ...(deadline && { deadline }),

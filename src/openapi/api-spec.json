@@ -8136,6 +8136,7 @@
         "actual": { "type": "string" },
         "expected": { "type": "string" },
         "deadline": { "type": "string", "x-format": { "isoDate": true } },
+        "previousYear": { "type": "integer", "minimum": 2024, "maximum": 2100 },
         "previousYearRowId": { "type": "string" },
         "alreadyLinkedRowId": { "type": "string" },
         "affectedReport": { "$ref": "#/x-alt-definitions/affectedReport" },

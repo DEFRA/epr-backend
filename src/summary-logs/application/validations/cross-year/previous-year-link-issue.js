@@ -58,6 +58,7 @@ export const toPreviousYearLinkIssue = ({
       actual: enteredValue,
       expected: previousYear(linkedRow.options.summaryLogYear),
       errorCode,
+      previousYear: previousYear(linkedRow.options.summaryLogYear),
       ...(previousYearLink.status === PREVIOUS_YEAR_LINK_STATUS.FOUND && {
         previousYearRowId: previousYearLink.link.rowId
       }),

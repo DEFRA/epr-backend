@@ -35,6 +35,10 @@ const transformFatalIssue = (issue) => {
     result.deadline = issue.context.deadline
   }
 
+  if (issue.context?.previousYear !== undefined) {
+    result.previousYear = issue.context.previousYear
+  }
+
   if (issue.context?.previousYearRowId !== undefined) {
     result.previousYearRowId = issue.context.previousYearRowId
   }
@@ -78,6 +82,10 @@ const transformDataIssue = (issue) => {
 
   if (issue.context?.deadline !== undefined) {
     result.deadline = issue.context.deadline
+  }
+
+  if (issue.context?.previousYear !== undefined) {
+    result.previousYear = issue.context.previousYear
   }
 
   if (issue.context?.previousYearRowId !== undefined) {
