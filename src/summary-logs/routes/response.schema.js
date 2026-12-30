@@ -33,21 +33,28 @@ const validationIssueSchema = Joi.object({
     header: Joi.string().optional(),
     column: Joi.string().optional()
   }).optional()
-})
+}).label('SummaryLogValidationIssue')
 
+const tableConcernsSchema = Joi.object({
+  sheet: Joi.string().required(),
+  rows: Joi.array()
+    .items(
+      Joi.object({
+        row: Joi.number().required(),
+        issues: Joi.array()
+          .items(validationIssueSchema)
+          .label('SummaryLogRowIssues')
+          .required()
+      }).label('SummaryLogRowConcerns')
+    )
+    .required()
+}).label('SummaryLogTableConcerns')
+
+// hapi-swagger ignores the label on the value of a pattern, so the value goes in
+// an alternative, which it does name by label
 const validationConcernsSchema = Joi.object().pattern(
   Joi.string(),
-  Joi.object({
-    sheet: Joi.string().required(),
-    rows: Joi.array()
-      .items(
-        Joi.object({
-          row: Joi.number().required(),
-          issues: Joi.array().items(validationIssueSchema).required()
-        })
-      )
-      .required()
-  })
+  Joi.alternatives(tableConcernsSchema)
 )
 
 export const summaryLogResponseSchema = Joi.object({
@@ -96,12 +103,14 @@ export const summaryLogResponseSchema = Joi.object({
       Joi.object({
         kind: Joi.string()
           .valid(LEDGER_ACCREDITATION_KIND.ACCREDITED)
+          .label('AccreditedLedgerAccreditationKind')
           .required(),
         accreditationNumber: Joi.string().required()
       }).label('AccreditedLedgerAccreditation'),
       Joi.object({
         kind: Joi.string()
           .valid(LEDGER_ACCREDITATION_KIND.REGISTERED_ONLY)
+          .label('RegisteredOnlyLedgerAccreditationKind')
           .required()
       }).label('RegisteredOnlyLedgerAccreditation')
     )

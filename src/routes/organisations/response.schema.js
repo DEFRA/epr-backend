@@ -32,6 +32,14 @@ const regulatorSchema = Joi.object({
     .required()
 }).required()
 
+/**
+ * hapi-swagger ignores the label on the value of a pattern, so the value goes
+ * in an alternative, which it does name by label.
+ *
+ * @param {Joi.Schema} schema
+ */
+const namedPatternValue = (schema) => Joi.alternatives(schema)
+
 const yearKey = Joi.string().pattern(/^\d{4}$/)
 
 const isoDate = isoDateString()
@@ -46,14 +54,16 @@ const overseasSiteViewSchema = Joi.object({
     postcode: Joi.string(),
     stateOrRegion: Joi.string(),
     townOrCity: Joi.string().required()
-  }).required(),
+  })
+    .label('OverseasSiteAddress')
+    .required(),
   coordinates: Joi.string(),
   name: Joi.string().required(),
   validFrom: isoDateTime
-})
+}).label('OverseasSiteView')
 
 const overseasSitesViewSchema = Joi.object()
-  .pattern(orsIdKey, overseasSiteViewSchema)
+  .pattern(orsIdKey, namedPatternValue(overseasSiteViewSchema))
   .required()
 
 const accreditedOverseasSitesViewSchema =
@@ -61,50 +71,59 @@ const accreditedOverseasSitesViewSchema =
 
 /**
  * @param {readonly string[]} statuses
+ * @param {string} name
  */
-const statusTimelineSchema = (statuses) =>
+const statusTimelineSchema = (statuses, name) =>
   Joi.array()
     .items(
       Joi.object({
         at: isoDateTime.required().description('When the change takes effect.'),
         status: Joi.string()
           .valid(...statuses)
+          .label(`${name}StatusValue`)
           .required()
-      })
+      }).label(`${name}StatusChange`)
     )
     .description(
       'Every status change, oldest first. Changes that share a time are in the order they were recorded.'
     )
+    .label(`${name}StatusTimeline`)
     .required()
 
 /**
  * @param {readonly string[]} statuses
+ * @param {string} name
  */
-const statusSchema = (statuses) =>
+const statusSchema = (statuses, name) =>
   Joi.object({
     current: Joi.string()
       .valid(...statuses)
+      .label(`${name}StatusValue`)
       .required(),
     lastUpdatedAt: isoDateTime
       .required()
       .description('When the last change in the timeline was recorded.'),
-    timeline: statusTimelineSchema(statuses)
-  }).required()
+    timeline: statusTimelineSchema(statuses, name)
+  })
+    .label(`${name}Status`)
+    .required()
 
 const accreditationCommon = {
   accreditationNumber: Joi.string().required(),
   prnIssuance: Joi.object({
     tonnageBand: tonnageBandSchema.required()
   }).required(),
-  status: statusSchema(ACCREDITATION_STATUSES)
+  status: statusSchema(ACCREDITATION_STATUSES, 'Accreditation')
 }
 
-const reprocessorAccreditationSchema = Joi.object(accreditationCommon)
+const reprocessorAccreditationSchema = Joi.object(accreditationCommon).label(
+  'ReprocessorAccreditation'
+)
 
 const exporterAccreditationSchema = Joi.object({
   ...accreditationCommon,
   overseasSites: accreditedOverseasSitesViewSchema
-})
+}).label('ExporterAccreditation')
 
 /**
  * @param {Joi.Schema} schema
@@ -119,8 +138,8 @@ const ukAddressSchema = Joi.alternatives().try(
     line2: Joi.string(),
     postcode: Joi.string().required(),
     town: Joi.string()
-  }),
-  Joi.object({ fullAddress: Joi.string().required() })
+  }).label('UkAddress'),
+  Joi.object({ fullAddress: Joi.string().required() }).label('UkFullAddress')
 )
 
 const standingByDateSchema = keyedByYear(
@@ -139,13 +158,15 @@ const standingByDateSchema = keyedByYear(
 const registrationCommon = {
   material: materialSchema.required(),
   standingByDate: standingByDateSchema,
-  status: statusSchema(REGISTRATION_STATUSES),
+  status: statusSchema(REGISTRATION_STATUSES, 'Registration'),
   submittedToRegulator: regulatorSchema
 }
 
 const registrationViewSchema = Joi.alternatives().try(
   Joi.object({
-    accreditations: keyedByYear(reprocessorAccreditationSchema),
+    accreditations: keyedByYear(
+      namedPatternValue(reprocessorAccreditationSchema)
+    ),
     ...registrationCommon,
     reprocessingType: Joi.string()
       .valid(...Object.values(REPROCESSING_TYPE))
@@ -155,14 +176,16 @@ const registrationViewSchema = Joi.alternatives().try(
     }).required(),
     wasteProcessingType: Joi.string()
       .valid(WASTE_PROCESSING_TYPE.REPROCESSOR)
+      .label('ReprocessorWasteProcessingType')
       .required()
   }).label('ReprocessorRegistration'),
   Joi.object({
-    accreditations: keyedByYear(exporterAccreditationSchema),
+    accreditations: keyedByYear(namedPatternValue(exporterAccreditationSchema)),
     ...registrationCommon,
     overseasSites: overseasSitesViewSchema,
     wasteProcessingType: Joi.string()
       .valid(WASTE_PROCESSING_TYPE.EXPORTER)
+      .label('ExporterWasteProcessingType')
       .required()
   }).label('ExporterRegistration')
 )

@@ -31,7 +31,10 @@ const fileSchema = Joi.object({
 export const orsUploadCompletedPayloadSchema = Joi.object({
   form: Joi.object({
     orsUpload: Joi.alternatives()
-      .try(fileSchema, Joi.array().items(fileSchema).min(1))
+      .try(
+        fileSchema,
+        Joi.array().items(fileSchema).min(1).label('OrsUploadFiles')
+      )
       .required()
   })
     .label('OrsUploadForm')

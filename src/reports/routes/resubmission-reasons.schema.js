@@ -40,7 +40,7 @@ const rowDifferenceSchema = Joi.object({
         field: Joi.string().required(),
         before: Joi.any().required(),
         after: Joi.any().required()
-      })
+      }).label('FieldDifference')
     )
     .required()
 }).label('RowDifference')
@@ -63,11 +63,11 @@ const changesSinceSubmissionSchema = Joi.alternatives()
         wasteRepatriated: sectionSchema,
         wasteSentOn: sectionSchema
       }).required()
-    }),
+    }).label('ComparedChangesSinceSubmission'),
     Joi.object({
       ...sourcesSchema,
       cannotCompare: Joi.string().required()
-    })
+    }).label('UncomparableChangesSinceSubmission')
   )
   .required()
 
