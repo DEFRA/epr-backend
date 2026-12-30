@@ -7,48 +7,44 @@ import {
 /** @import {ValidationIssue} from '#common/validation/validation-issues.js' */
 /** @import {Validation} from '#summary-logs/domain/model.js' */
 
+/** The context fields an issue's response carries as they are, when present. */
+const CONTEXT_FIELDS = Object.freeze([
+  'actual',
+  'expected',
+  'deadline',
+  'previousYear',
+  'previousYearRowId'
+])
+
+const FATAL_CONTEXT_FIELDS = Object.freeze([
+  ...CONTEXT_FIELDS,
+  'alreadyLinkedRowId',
+  'affectedReport'
+])
+
+/**
+ * @param {{ context?: Record<string, unknown> }} issue
+ * @param {readonly string[]} fields
+ */
+const contextFieldsOf = ({ context = {} }, fields) =>
+  Object.fromEntries(
+    fields
+      .filter((field) => context[field] !== undefined)
+      .map((field) => [field, context[field]])
+  )
+
 /**
  * Transforms a fatal validation issue to HTTP response format
  *
  * @param {Object} issue - The validation issue
  * @returns {Object} Fatal error in HTTP format
  */
-const transformFatalIssue = (issue) => {
-  const result = {
-    code: issue.code,
-    errorCode: errorCodeOf(issue)
-  }
-
-  if (issue.context?.location) {
-    result.location = { ...issue.context.location }
-  }
-
-  if (issue.context?.actual !== undefined) {
-    result.actual = issue.context.actual
-  }
-
-  if (issue.context?.expected !== undefined) {
-    result.expected = issue.context.expected
-  }
-
-  if (issue.context?.deadline !== undefined) {
-    result.deadline = issue.context.deadline
-  }
-
-  if (issue.context?.previousYearRowId !== undefined) {
-    result.previousYearRowId = issue.context.previousYearRowId
-  }
-
-  if (issue.context?.alreadyLinkedRowId !== undefined) {
-    result.alreadyLinkedRowId = issue.context.alreadyLinkedRowId
-  }
-
-  if (issue.context?.affectedReport !== undefined) {
-    result.affectedReport = issue.context.affectedReport
-  }
-
-  return result
-}
+const transformFatalIssue = (issue) => ({
+  code: issue.code,
+  errorCode: errorCodeOf(issue),
+  ...contextFieldsOf(issue, FATAL_CONTEXT_FIELDS),
+  ...(issue.context?.location && { location: { ...issue.context.location } })
+})
 
 /** @param {Pick<ValidationIssue, 'severity'>} issue */
 const getIssueType = (issue) => (countsAgainstRow(issue) ? 'error' : 'warning')
@@ -59,33 +55,14 @@ const getIssueType = (issue) => (countsAgainstRow(issue) ? 'error' : 'warning')
  * @param {Object} issue - The validation issue
  * @returns {Object} Issue in HTTP format with type, code, header, column, etc.
  */
-const transformDataIssue = (issue) => {
-  const result = {
-    type: getIssueType(issue),
-    code: issue.code,
-    errorCode: errorCodeOf(issue),
-    header: issue.context?.location?.header,
-    column: issue.context?.location?.column
-  }
-
-  if (issue.context?.actual !== undefined) {
-    result.actual = issue.context.actual
-  }
-
-  if (issue.context?.expected !== undefined) {
-    result.expected = issue.context.expected
-  }
-
-  if (issue.context?.deadline !== undefined) {
-    result.deadline = issue.context.deadline
-  }
-
-  if (issue.context?.previousYearRowId !== undefined) {
-    result.previousYearRowId = issue.context.previousYearRowId
-  }
-
-  return result
-}
+const transformDataIssue = (issue) => ({
+  type: getIssueType(issue),
+  code: issue.code,
+  errorCode: errorCodeOf(issue),
+  header: issue.context?.location?.header,
+  column: issue.context?.location?.column,
+  ...contextFieldsOf(issue, CONTEXT_FIELDS)
+})
 
 /**
  * Groups and transforms row-level validation issues by table
