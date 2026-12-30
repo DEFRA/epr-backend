@@ -36,10 +36,15 @@ const previousYearCorrectedRowSchema = Joi.object({
   rowId: Joi.string().required(),
   previousYearRowId: Joi.string().required(),
   fields: Joi.array()
-    .items(Joi.object({ field: Joi.string().required() }))
+    .items(
+      Joi.object({ field: Joi.string().required() }).label(
+        'PreviousYearCorrectedField'
+      )
+    )
     .min(1)
     .required()
-})
+    .label('PreviousYearCorrectedFields')
+}).label('PreviousYearCorrectedRow')
 
 export const previousYearCorrectionsAfterDeadlineSchema = Joi.object({
   previousYear: yearSchema().required(),
@@ -51,6 +56,7 @@ export const previousYearCorrectionsAfterDeadlineSchema = Joi.object({
     )
     .max(MAX_PREVIOUS_YEAR_CORRECTED_ROWS)
     .required()
+    .label('PreviousYearCorrectedRows')
 }).description(
   'Present once validation has compared the linked rows of a template that tells the operator about corrections after the correction deadline, with count 0 when it found none. Absent otherwise.'
 )

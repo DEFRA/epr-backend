@@ -8352,31 +8352,31 @@
       },
       "required": ["year", "count", "rows"]
     },
-    "Model1": {
+    "PreviousYearCorrectedField": {
       "type": "object",
       "properties": { "field": { "type": "string" } },
       "required": ["field"]
     },
-    "Model2": {
+    "PreviousYearCorrectedFields": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/x-alt-definitions/Model1" }
+      "items": { "$ref": "#/x-alt-definitions/PreviousYearCorrectedField" }
     },
-    "Model3": {
+    "PreviousYearCorrectedRow": {
       "type": "object",
       "properties": {
         "wasteRecordType": { "$ref": "#/x-alt-definitions/wasteRecordType" },
         "rowId": { "type": "string" },
         "previousYearRowId": { "type": "string" },
-        "fields": { "$ref": "#/x-alt-definitions/Model2" }
+        "fields": { "$ref": "#/x-alt-definitions/PreviousYearCorrectedFields" }
       },
       "required": ["wasteRecordType", "rowId", "previousYearRowId", "fields"]
     },
-    "Model4": {
+    "PreviousYearCorrectedRows": {
       "type": "array",
       "maxItems": 100,
       "x-constraint": {},
-      "items": { "$ref": "#/x-alt-definitions/Model3" }
+      "items": { "$ref": "#/x-alt-definitions/PreviousYearCorrectedRow" }
     },
     "previousYearCorrectionsAfterDeadline": {
       "type": "object",
@@ -8384,7 +8384,7 @@
       "properties": {
         "previousYear": { "type": "integer", "minimum": 2024, "maximum": 2100 },
         "count": { "type": "integer", "minimum": 0 },
-        "rows": { "$ref": "#/x-alt-definitions/Model4" }
+        "rows": { "$ref": "#/x-alt-definitions/PreviousYearCorrectedRows" }
       },
       "required": ["previousYear", "count", "rows"]
     },
