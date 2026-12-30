@@ -27,6 +27,8 @@ import { checkCrossYearRules } from './index.js'
 /** @import {CrossYearTableSchema} from './index.js' */
 /** @import {PreviousSubmissionRows} from './row-holding-the-link.js' */
 
+const INTERIM_SITE = 'DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE'
+
 const HEADERS = [
   'ROW_ID',
   'PREVIOUS_YEAR_ROW_ID',
@@ -37,7 +39,8 @@ const HEADERS = [
   'NET_WEIGHT',
   'WAS_THE_WASTE_REFUSED',
   'WAS_THE_WASTE_STOPPED',
-  'TONNAGE_EXPORTED'
+  'TONNAGE_EXPORTED',
+  INTERIM_SITE
 ]
 
 /** @type {YearLinking} */
@@ -151,6 +154,7 @@ const rowOf = (cells) => HEADERS.map((header) => cells[header] ?? null)
  *   previousYearCompletion?: Record<string, unknown>,
  *   dateReceivedByOsr?: string,
  *   osrName?: string | null,
+ *   interimSite?: string | null,
  *   netWeight?: number | null,
  *   wasteRefused?: string | null,
  *   wasteStopped?: string | null
@@ -168,6 +172,7 @@ const filledInRow = ({
   previousYearCompletion = {},
   dateReceivedByOsr,
   osrName = null,
+  interimSite = null,
   netWeight = null,
   wasteRefused = null,
   wasteStopped = null
@@ -177,6 +182,7 @@ const filledInRow = ({
     ROW_ID: previousYearRowId,
     DATE_OF_EXPORT: previousYearDateOfExport,
     OSR_NAME: 'Overseas 2026 Ltd',
+    DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE: 'No',
     NET_WEIGHT: 850,
     ...previousYearCompletion
   }
@@ -186,6 +192,7 @@ const filledInRow = ({
     PREVIOUS_YEAR_ROW_ID: previousYearRowId,
     DATE_OF_EXPORT: dateOfExport,
     OSR_NAME: osrName,
+    DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE: interimSite,
     DATE_RECEIVED_BY_OSR: dateReceivedByOsr,
     NET_WEIGHT: netWeight,
     WAS_THE_WASTE_REFUSED: wasteRefused,
@@ -313,8 +320,8 @@ const correctedRows = (rows, options = AFTER_2026_CORRECTION_DEADLINE) =>
       }
     },
     tableSchemas: schemasWithLinking({
-      suppliableOnLinkedRow: ['DATE_OF_EXPORT', 'OSR_NAME'],
-      shownWhenCorrectedAfterDeadline: ['OSR_NAME']
+      suppliableOnLinkedRow: ['DATE_OF_EXPORT', INTERIM_SITE],
+      shownWhenCorrectedAfterDeadline: [INTERIM_SITE]
     }),
     options,
     previousSubmission: null
@@ -2023,8 +2030,8 @@ describe('linked rows', () => {
         correctedRows([
           filledInRow({
             dateOfExport: '2026-11-01',
-            osrName: 'Overseas 2027 Ltd',
-            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
           })
         ])
       ).toStrictEqual([
@@ -2032,7 +2039,7 @@ describe('linked rows', () => {
           wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
           rowId: '1001',
           previousYearRowId: '1500',
-          fields: [{ field: 'OSR_NAME' }]
+          fields: [{ field: INTERIM_SITE }]
         }
       ])
     })
@@ -2056,8 +2063,8 @@ describe('linked rows', () => {
             [
               filledInRow({
                 dateOfExport: '2026-11-01',
-                osrName: 'Overseas 2027 Ltd',
-                suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+                interimSite: 'Yes',
+                suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
               })
             ],
             {
@@ -2080,8 +2087,8 @@ describe('linked rows', () => {
         correctedRows([
           filledInRow({
             dateOfExport: '2026-11-01',
-            osrName: 'Overseas 2026 Ltd',
-            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+            interimSite: 'No',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
           })
         ])
       ).toStrictEqual([])
@@ -2092,9 +2099,9 @@ describe('linked rows', () => {
         correctedRows([
           filledInRow({
             dateOfExport: '2026-11-01',
-            osrName: 'Overseas 2027 Ltd',
-            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME'],
-            previousYearCompletion: { OSR_NAME: null }
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE],
+            previousYearCompletion: { [INTERIM_SITE]: null }
           })
         ])
       ).toStrictEqual([])
@@ -2118,8 +2125,8 @@ describe('linked rows', () => {
           filledInRow({
             rowId: null,
             dateOfExport: '2026-11-01',
-            osrName: 'Overseas 2027 Ltd',
-            suppliedFields: ['DATE_OF_EXPORT', 'OSR_NAME']
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
           })
         ])
       ).toStrictEqual([])
