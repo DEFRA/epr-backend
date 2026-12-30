@@ -234,7 +234,7 @@ export const toReportDetail = (body) => {
 export const personSchema = Joi.object({
   name: Joi.string(),
   position: Joi.string().required()
-})
+}).label('ReportPerson')
 
 const sourceSchema = Joi.object({
   summaryLogId: Joi.string().required(),
@@ -266,7 +266,7 @@ const incompleteSummaryLogRowsSchema = Joi.object({
         sheet: Joi.string().required(),
         rowId: Joi.string().required(),
         field: Joi.string().required()
-      })
+      }).label('IncompleteSummaryLogRowIssue')
     )
     .required()
 })
@@ -289,6 +289,7 @@ const storedReportSchema = Joi.object({
   dueDate: Joi.string().isoDate().required(),
   status: Joi.string()
     .valid(...Object.values(REPORT_STATUS))
+    .label('StoredReportStatus')
     .required(),
   createdAt: Joi.string().isoDate().required(),
   createdBy: personSchema.required(),
@@ -296,25 +297,28 @@ const storedReportSchema = Joi.object({
   submittedBy: personSchema,
   version: Joi.number().integer().min(1).required(),
   recyclingActivity: recyclingActivitySchema,
-  prn: prnSchema,
+  prn: prnSchema.label('StoredReportPrn'),
   supportingInformation: Joi.string().allow(''),
   stale: staleSchema,
   resubmissionRequired: resubmissionRequiredSchema
-})
+}).label('StoredReport')
 
 const previewSchema = Joi.object({
   ...periodKeys,
-  status: Joi.string().valid(PREVIEW_STATUS).required(),
-  recyclingActivity: recyclingActivitySchema.fork(
-    ['tonnageRecycled', 'tonnageNotRecycled'],
-    (key) => key.forbidden()
-  ),
-  prn: prnSchema.fork(
-    ['totalRevenue', 'freeTonnage', 'averagePricePerTonne'],
-    (key) => key.forbidden()
-  ),
+  status: Joi.string()
+    .valid(PREVIEW_STATUS)
+    .label('ReportPreviewStatus')
+    .required(),
+  recyclingActivity: recyclingActivitySchema
+    .fork(['tonnageRecycled', 'tonnageNotRecycled'], (key) => key.forbidden())
+    .label('ReportPreviewRecyclingActivity'),
+  prn: prnSchema
+    .fork(['totalRevenue', 'freeTonnage', 'averagePricePerTonne'], (key) =>
+      key.forbidden()
+    )
+    .label('ReportPreviewPrn'),
   incompleteSummaryLogRows: incompleteSummaryLogRowsSchema
-})
+}).label('ReportPreview')
 
 export const reportResourceSchema = Joi.alternatives().try(
   storedReportSchema,
@@ -327,6 +331,8 @@ const detailSchema = Joi.object({
 
 /** The report resource a read can expand with `detail`. */
 export const expandableReportResourceSchema = Joi.alternatives().try(
-  storedReportSchema.keys({ detail: detailSchema }),
-  previewSchema.keys({ detail: detailSchema })
+  storedReportSchema
+    .keys({ detail: detailSchema })
+    .label('ExpandableStoredReport'),
+  previewSchema.keys({ detail: detailSchema }).label('ExpandableReportPreview')
 )

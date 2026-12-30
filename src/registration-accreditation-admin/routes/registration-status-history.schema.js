@@ -1,6 +1,7 @@
 import Joi from 'joi'
 import { REGISTRATION_STATUS } from '#domain/organisations/model.js'
 import { isoDateString } from '#common/validation/iso-date-schema.js'
+import { onlyStatus } from './only-status.schema.js'
 
 /**
  * Discriminated union over the explicit from/to status pair: each supported
@@ -15,40 +16,40 @@ import { isoDateString } from '#common/validation/iso-date-schema.js'
 // the grant supplies it rather than relying on whatever was already stored.
 // Registrations do not expire (PAE-1904), so there is no validTo to supply.
 const createdToApprovedSchema = Joi.object({
-  fromStatus: Joi.string().valid(REGISTRATION_STATUS.CREATED).required(),
-  toStatus: Joi.string().valid(REGISTRATION_STATUS.APPROVED).required(),
+  fromStatus: onlyStatus(REGISTRATION_STATUS.CREATED),
+  toStatus: onlyStatus(REGISTRATION_STATUS.APPROVED),
   validFrom: isoDateString().required(),
   registrationNumber: Joi.string().trim().min(1).required()
-})
+}).label('RegistrationCreatedToApproved')
 
 // Refusing a non-compliant application (PAE-1609): the operator is not
 // registered for the site/material — no number or validity dates involved.
 const createdToRejectedSchema = Joi.object({
-  fromStatus: Joi.string().valid(REGISTRATION_STATUS.CREATED).required(),
-  toStatus: Joi.string().valid(REGISTRATION_STATUS.REJECTED).required()
-})
+  fromStatus: onlyStatus(REGISTRATION_STATUS.CREATED),
+  toStatus: onlyStatus(REGISTRATION_STATUS.REJECTED)
+}).label('RegistrationCreatedToRejected')
 
 // Reopening a rejected application for rework (PAE-1614).
 const rejectedToCreatedSchema = Joi.object({
-  fromStatus: Joi.string().valid(REGISTRATION_STATUS.REJECTED).required(),
-  toStatus: Joi.string().valid(REGISTRATION_STATUS.CREATED).required()
-})
+  fromStatus: onlyStatus(REGISTRATION_STATUS.REJECTED),
+  toStatus: onlyStatus(REGISTRATION_STATUS.CREATED)
+}).label('RegistrationRejectedToCreated')
 
 // Registrations cancel directly from approved (PAE-1615): there is no
 // suspended state (PAE-1705). The repository cascade force-cancels the
 // linked live accreditation in the same replace.
 const approvedToCancelledSchema = Joi.object({
-  fromStatus: Joi.string().valid(REGISTRATION_STATUS.APPROVED).required(),
-  toStatus: Joi.string().valid(REGISTRATION_STATUS.CANCELLED).required()
-})
+  fromStatus: onlyStatus(REGISTRATION_STATUS.APPROVED),
+  toStatus: onlyStatus(REGISTRATION_STATUS.CANCELLED)
+}).label('RegistrationApprovedToCancelled')
 
 // Reinstatement after a cancellation is overturned on appeal (PAE-1616),
 // effective on the day it is actioned — not retrospective. The
 // cascade-cancelled accreditation is NOT auto-reinstated.
 const cancelledToApprovedSchema = Joi.object({
-  fromStatus: Joi.string().valid(REGISTRATION_STATUS.CANCELLED).required(),
-  toStatus: Joi.string().valid(REGISTRATION_STATUS.APPROVED).required()
-})
+  fromStatus: onlyStatus(REGISTRATION_STATUS.CANCELLED),
+  toStatus: onlyStatus(REGISTRATION_STATUS.APPROVED)
+}).label('RegistrationCancelledToApproved')
 
 export const registrationStatusHistoryPayloadSchema = Joi.alternatives()
   .try(

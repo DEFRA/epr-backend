@@ -651,7 +651,7 @@
         },
         "required": ["uploadedAt", "summaryLog"]
       },
-      "requestedBy": {
+      "ReportPerson": {
         "type": "object",
         "properties": {
           "name": { "type": "string" },
@@ -663,7 +663,7 @@
         "type": "object",
         "properties": {
           "requestedAt": { "type": "string", "x-format": { "isoDate": true } },
-          "requestedBy": { "$ref": "#/components/schemas/requestedBy" }
+          "requestedBy": { "$ref": "#/components/schemas/ReportPerson" }
         },
         "required": ["requestedAt", "requestedBy"]
       },
@@ -689,8 +689,10 @@
           },
           "changesSinceSubmission": {
             "anyOf": [
-              { "$ref": "#/x-alt-definitions/changesSinceSubmission" },
-              { "$ref": "#/x-alt-definitions/Model38" }
+              { "$ref": "#/x-alt-definitions/ComparedChangesSinceSubmission" },
+              {
+                "$ref": "#/x-alt-definitions/UncomparableChangesSinceSubmission"
+              }
             ]
           }
         },
@@ -1116,21 +1118,13 @@
         "type": "string",
         "enum": ["in_progress", "ready_to_submit", "submitted"]
       },
-      "submittedBy": {
-        "type": "object",
-        "properties": {
-          "name": { "type": "string" },
-          "position": { "type": "string" }
-        },
-        "required": ["position"]
-      },
       "CalendarReport": {
         "type": "object",
         "properties": {
           "status": { "$ref": "#/components/schemas/CalendarReportStatus" },
           "submissionNumber": { "type": "integer" },
           "submittedAt": { "type": "string" },
-          "submittedBy": { "$ref": "#/components/schemas/submittedBy" }
+          "submittedBy": { "$ref": "#/components/schemas/ReportPerson" }
         },
         "required": ["status", "submissionNumber", "submittedAt", "submittedBy"]
       },
@@ -2987,7 +2981,7 @@
             "required": ["orsUpload"],
             "anyOf": [
               { "$ref": "#/x-alt-definitions/orsUpload" },
-              { "$ref": "#/x-alt-definitions/Model84" }
+              { "$ref": "#/x-alt-definitions/OrsUploadFiles" }
             ]
           }
         },
@@ -4056,8 +4050,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model27" },
-                    { "$ref": "#/x-alt-definitions/Model32" }
+                    { "$ref": "#/x-alt-definitions/ExpandableStoredReport" },
+                    { "$ref": "#/x-alt-definitions/ExpandableReportPreview" }
                   ]
                 }
               }
@@ -4119,8 +4113,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -4175,8 +4169,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -4233,8 +4227,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -4352,8 +4346,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -4411,8 +4405,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -4975,8 +4969,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model27" },
-                    { "$ref": "#/x-alt-definitions/Model32" }
+                    { "$ref": "#/x-alt-definitions/ExpandableStoredReport" },
+                    { "$ref": "#/x-alt-definitions/ExpandableReportPreview" }
                   ]
                 }
               }
@@ -5038,8 +5032,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -5094,8 +5088,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -5152,8 +5146,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -5271,8 +5265,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -5330,8 +5324,8 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
-                    { "$ref": "#/x-alt-definitions/Model34" },
-                    { "$ref": "#/x-alt-definitions/Model36" }
+                    { "$ref": "#/x-alt-definitions/StoredReport" },
+                    { "$ref": "#/x-alt-definitions/ReportPreview" }
                   ]
                 }
               }
@@ -6609,13 +6603,27 @@
             "application/json": {
               "schema": {
                 "anyOf": [
-                  { "$ref": "#/x-alt-definitions/Model51" },
-                  { "$ref": "#/x-alt-definitions/Model54" },
-                  { "$ref": "#/x-alt-definitions/Model57" },
-                  { "$ref": "#/x-alt-definitions/Model60" },
-                  { "$ref": "#/x-alt-definitions/Model63" },
-                  { "$ref": "#/x-alt-definitions/Model66" },
-                  { "$ref": "#/x-alt-definitions/Model69" }
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationApprovedToSuspended"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationSuspendedToApproved"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationSuspendedToCancelled"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationCancelledToApproved"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationCreatedToApproved"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationCreatedToRejected"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/AccreditationRejectedToCreated"
+                  }
                 ]
               }
             }
@@ -6681,11 +6689,21 @@
             "application/json": {
               "schema": {
                 "anyOf": [
-                  { "$ref": "#/x-alt-definitions/Model72" },
-                  { "$ref": "#/x-alt-definitions/Model75" },
-                  { "$ref": "#/x-alt-definitions/Model78" },
-                  { "$ref": "#/x-alt-definitions/Model80" },
-                  { "$ref": "#/x-alt-definitions/Model83" }
+                  {
+                    "$ref": "#/x-alt-definitions/RegistrationCreatedToApproved"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/RegistrationCreatedToRejected"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/RegistrationRejectedToCreated"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/RegistrationApprovedToCancelled"
+                  },
+                  {
+                    "$ref": "#/x-alt-definitions/RegistrationCancelledToApproved"
+                  }
                 ]
               }
             }
@@ -7055,15 +7073,11 @@
       },
       "required": ["tonnageBand"]
     },
-    "current": {
+    "AccreditationStatusValue": {
       "type": "string",
       "enum": ["approved", "suspended", "cancelled"]
     },
-    "status": {
-      "type": "string",
-      "enum": ["approved", "suspended", "cancelled"]
-    },
-    "Model1": {
+    "AccreditationStatusChange": {
       "type": "object",
       "properties": {
         "at": {
@@ -7071,34 +7085,36 @@
           "description": "When the change takes effect.",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
         },
-        "status": { "$ref": "#/x-alt-definitions/status" }
+        "status": { "$ref": "#/x-alt-definitions/AccreditationStatusValue" }
       },
       "required": ["at", "status"]
     },
-    "timeline": {
+    "AccreditationStatusTimeline": {
       "type": "array",
       "description": "Every status change, oldest first. Changes that share a time are in the order they were recorded.",
-      "items": { "$ref": "#/x-alt-definitions/Model1" }
+      "items": { "$ref": "#/x-alt-definitions/AccreditationStatusChange" }
     },
-    "Model2": {
+    "AccreditationStatus": {
       "type": "object",
       "properties": {
-        "current": { "$ref": "#/x-alt-definitions/current" },
+        "current": { "$ref": "#/x-alt-definitions/AccreditationStatusValue" },
         "lastUpdatedAt": {
           "type": "string",
           "description": "When the last change in the timeline was recorded.",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
         },
-        "timeline": { "$ref": "#/x-alt-definitions/timeline" }
+        "timeline": {
+          "$ref": "#/x-alt-definitions/AccreditationStatusTimeline"
+        }
       },
       "required": ["current", "lastUpdatedAt", "timeline"]
     },
-    "string": {
+    "ReprocessorAccreditation": {
       "type": "object",
       "properties": {
         "accreditationNumber": { "type": "string" },
         "prnIssuance": { "$ref": "#/x-alt-definitions/prnIssuance" },
-        "status": { "$ref": "#/x-alt-definitions/Model2" }
+        "status": { "$ref": "#/x-alt-definitions/AccreditationStatus" }
       },
       "required": ["accreditationNumber", "prnIssuance", "status"]
     },
@@ -7119,9 +7135,11 @@
       "type": "object",
       "description": "By year, the date each standing starts. A standing holds until the next date, or the end of the year."
     },
-    "Model3": { "type": "string", "enum": ["approved", "cancelled"] },
-    "Model4": { "type": "string", "enum": ["approved", "cancelled"] },
-    "Model5": {
+    "RegistrationStatusValue": {
+      "type": "string",
+      "enum": ["approved", "cancelled"]
+    },
+    "RegistrationStatusChange": {
       "type": "object",
       "properties": {
         "at": {
@@ -7129,25 +7147,25 @@
           "description": "When the change takes effect.",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
         },
-        "status": { "$ref": "#/x-alt-definitions/Model4" }
+        "status": { "$ref": "#/x-alt-definitions/RegistrationStatusValue" }
       },
       "required": ["at", "status"]
     },
-    "Model6": {
+    "RegistrationStatusTimeline": {
       "type": "array",
       "description": "Every status change, oldest first. Changes that share a time are in the order they were recorded.",
-      "items": { "$ref": "#/x-alt-definitions/Model5" }
+      "items": { "$ref": "#/x-alt-definitions/RegistrationStatusChange" }
     },
-    "Model7": {
+    "RegistrationStatus": {
       "type": "object",
       "properties": {
-        "current": { "$ref": "#/x-alt-definitions/Model3" },
+        "current": { "$ref": "#/x-alt-definitions/RegistrationStatusValue" },
         "lastUpdatedAt": {
           "type": "string",
           "description": "When the last change in the timeline was recorded.",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
         },
-        "timeline": { "$ref": "#/x-alt-definitions/Model6" }
+        "timeline": { "$ref": "#/x-alt-definitions/RegistrationStatusTimeline" }
       },
       "required": ["current", "lastUpdatedAt", "timeline"]
     },
@@ -7158,7 +7176,7 @@
       "required": ["code"]
     },
     "reprocessingType": { "type": "string", "enum": ["input", "output"] },
-    "address": {
+    "UkAddress": {
       "type": "object",
       "properties": {
         "county": { "type": "string" },
@@ -7170,7 +7188,7 @@
       },
       "required": ["line1", "postcode"]
     },
-    "Model8": {
+    "UkFullAddress": {
       "type": "object",
       "properties": { "fullAddress": { "type": "string" } },
       "required": ["fullAddress"]
@@ -7180,31 +7198,40 @@
       "properties": {
         "address": {
           "anyOf": [
-            { "$ref": "#/x-alt-definitions/address" },
-            { "$ref": "#/x-alt-definitions/Model8" }
+            { "$ref": "#/x-alt-definitions/UkAddress" },
+            { "$ref": "#/x-alt-definitions/UkFullAddress" }
           ]
         }
       },
       "required": ["address"]
     },
-    "wasteProcessingType": { "type": "string", "enum": ["reprocessor"] },
+    "ReprocessorWasteProcessingType": {
+      "type": "string",
+      "enum": ["reprocessor"]
+    },
     "ReprocessorRegistration": {
       "type": "object",
       "properties": {
         "accreditations": {
           "type": "object",
-          "properties": { "string": { "$ref": "#/x-alt-definitions/string" } }
+          "properties": {
+            "string": {
+              "anyOf": [
+                { "$ref": "#/x-alt-definitions/ReprocessorAccreditation" }
+              ]
+            }
+          }
         },
         "material": { "$ref": "#/x-alt-definitions/material" },
         "standingByDate": { "$ref": "#/x-alt-definitions/standingByDate" },
-        "status": { "$ref": "#/x-alt-definitions/Model7" },
+        "status": { "$ref": "#/x-alt-definitions/RegistrationStatus" },
         "submittedToRegulator": {
           "$ref": "#/x-alt-definitions/submittedToRegulator"
         },
         "reprocessingType": { "$ref": "#/x-alt-definitions/reprocessingType" },
         "site": { "$ref": "#/x-alt-definitions/site" },
         "wasteProcessingType": {
-          "$ref": "#/x-alt-definitions/wasteProcessingType"
+          "$ref": "#/x-alt-definitions/ReprocessorWasteProcessingType"
         }
       },
       "required": [
@@ -7218,34 +7245,36 @@
         "wasteProcessingType"
       ]
     },
-    "Model9": { "type": "string", "enum": ["pending"] },
-    "Model10": {
+    "PendingOverseasSiteStatus": { "type": "string", "enum": ["pending"] },
+    "PendingOverseasSite": {
       "type": "object",
-      "properties": { "status": { "$ref": "#/x-alt-definitions/Model9" } },
+      "properties": {
+        "status": { "$ref": "#/x-alt-definitions/PendingOverseasSiteStatus" }
+      },
       "required": ["status"]
     },
-    "Model11": { "type": "string", "enum": ["approved"] },
-    "Model12": {
+    "ApprovedOverseasSiteStatus": { "type": "string", "enum": ["approved"] },
+    "ApprovedOverseasSite": {
       "type": "object",
       "properties": {
         "approvedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-        "status": { "$ref": "#/x-alt-definitions/Model11" }
+        "status": { "$ref": "#/x-alt-definitions/ApprovedOverseasSiteStatus" }
       },
       "required": ["approvedOn", "status"]
     },
-    "Model13": {
+    "ExporterAccreditation": {
       "type": "object",
       "properties": {
         "accreditationNumber": { "type": "string" },
         "prnIssuance": { "$ref": "#/x-alt-definitions/prnIssuance" },
-        "status": { "$ref": "#/x-alt-definitions/Model2" },
+        "status": { "$ref": "#/x-alt-definitions/AccreditationStatus" },
         "overseasSites": {
           "type": "object",
           "properties": {
             "string": {
               "anyOf": [
-                { "$ref": "#/x-alt-definitions/Model10" },
-                { "$ref": "#/x-alt-definitions/Model12" }
+                { "$ref": "#/x-alt-definitions/PendingOverseasSite" },
+                { "$ref": "#/x-alt-definitions/ApprovedOverseasSite" }
               ]
             }
           }
@@ -7258,7 +7287,7 @@
         "overseasSites"
       ]
     },
-    "Model14": {
+    "OverseasSiteAddress": {
       "type": "object",
       "properties": {
         "country": { "type": "string" },
@@ -7270,10 +7299,10 @@
       },
       "required": ["country", "line1", "townOrCity"]
     },
-    "Model15": {
+    "OverseasSiteView": {
       "type": "object",
       "properties": {
-        "address": { "$ref": "#/x-alt-definitions/Model14" },
+        "address": { "$ref": "#/x-alt-definitions/OverseasSiteAddress" },
         "coordinates": { "type": "string" },
         "name": { "type": "string" },
         "validFrom": {
@@ -7283,25 +7312,35 @@
       },
       "required": ["address", "name"]
     },
-    "Model16": { "type": "string", "enum": ["exporter"] },
+    "ExporterWasteProcessingType": { "type": "string", "enum": ["exporter"] },
     "ExporterRegistration": {
       "type": "object",
       "properties": {
         "accreditations": {
           "type": "object",
-          "properties": { "string": { "$ref": "#/x-alt-definitions/Model13" } }
+          "properties": {
+            "string": {
+              "anyOf": [{ "$ref": "#/x-alt-definitions/ExporterAccreditation" }]
+            }
+          }
         },
         "material": { "$ref": "#/x-alt-definitions/material" },
         "standingByDate": { "$ref": "#/x-alt-definitions/standingByDate" },
-        "status": { "$ref": "#/x-alt-definitions/Model7" },
+        "status": { "$ref": "#/x-alt-definitions/RegistrationStatus" },
         "submittedToRegulator": {
           "$ref": "#/x-alt-definitions/submittedToRegulator"
         },
         "overseasSites": {
           "type": "object",
-          "properties": { "string": { "$ref": "#/x-alt-definitions/Model15" } }
+          "properties": {
+            "string": {
+              "anyOf": [{ "$ref": "#/x-alt-definitions/OverseasSiteView" }]
+            }
+          }
         },
-        "wasteProcessingType": { "$ref": "#/x-alt-definitions/Model16" }
+        "wasteProcessingType": {
+          "$ref": "#/x-alt-definitions/ExporterWasteProcessingType"
+        }
       },
       "required": [
         "accreditations",
@@ -7350,7 +7389,10 @@
       },
       "required": ["opening", "closing"]
     },
-    "kind": { "type": "string", "enum": ["summary-log-submitted"] },
+    "SummaryLogLedgerEventKind": {
+      "type": "string",
+      "enum": ["summary-log-submitted"]
+    },
     "summaryLog": {
       "type": "object",
       "properties": {
@@ -7366,7 +7408,9 @@
         "createdAt": { "type": "string", "format": "date" },
         "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
         "balance": { "$ref": "#/x-alt-definitions/balance" },
-        "kind": { "$ref": "#/x-alt-definitions/kind" },
+        "kind": {
+          "anyOf": [{ "$ref": "#/x-alt-definitions/SummaryLogLedgerEventKind" }]
+        },
         "summaryLog": { "$ref": "#/x-alt-definitions/summaryLog" }
       },
       "required": [
@@ -7378,7 +7422,7 @@
         "summaryLog"
       ]
     },
-    "Model17": {
+    "PrnLedgerEventKind": {
       "type": "string",
       "enum": [
         "prn-created",
@@ -7405,19 +7449,29 @@
         "createdAt": { "type": "string", "format": "date" },
         "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
         "balance": { "$ref": "#/x-alt-definitions/balance" },
-        "kind": { "$ref": "#/x-alt-definitions/Model17" },
+        "kind": {
+          "anyOf": [{ "$ref": "#/x-alt-definitions/PrnLedgerEventKind" }]
+        },
         "prn": { "$ref": "#/x-alt-definitions/prn" }
       },
       "required": ["number", "createdAt", "createdBy", "balance", "kind", "prn"]
     },
-    "Model18": { "type": "string", "enum": ["waste-balance-transferred"] },
-    "Model19": { "type": "string", "enum": ["decemberPartTonne"] },
+    "WasteBalanceTransferLedgerEventKind": {
+      "type": "string",
+      "enum": ["waste-balance-transferred"]
+    },
+    "WasteBalanceTransferKind": {
+      "type": "string",
+      "enum": ["decemberPartTonne"]
+    },
     "from": { "type": "string", "enum": ["december", "nonDecember"] },
     "to": { "type": "string", "enum": ["december", "nonDecember"] },
     "transfer": {
       "type": "object",
       "properties": {
-        "kind": { "$ref": "#/x-alt-definitions/Model19" },
+        "kind": {
+          "anyOf": [{ "$ref": "#/x-alt-definitions/WasteBalanceTransferKind" }]
+        },
         "tonnage": { "type": "number" },
         "from": { "$ref": "#/x-alt-definitions/from" },
         "to": { "$ref": "#/x-alt-definitions/to" }
@@ -7431,7 +7485,13 @@
         "createdAt": { "type": "string", "format": "date" },
         "createdBy": { "$ref": "#/x-alt-definitions/createdBy" },
         "balance": { "$ref": "#/x-alt-definitions/balance" },
-        "kind": { "$ref": "#/x-alt-definitions/Model18" },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/x-alt-definitions/WasteBalanceTransferLedgerEventKind"
+            }
+          ]
+        },
         "transfer": { "$ref": "#/x-alt-definitions/transfer" }
       },
       "required": [
@@ -7444,7 +7504,7 @@
       ]
     },
     "cadence": { "type": "string", "enum": ["monthly", "quarterly"] },
-    "Model20": {
+    "ReportOverseasSite": {
       "type": "object",
       "properties": {
         "orsId": { "type": "string" },
@@ -7463,9 +7523,9 @@
     },
     "overseasSites": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model20" }
+      "items": { "$ref": "#/x-alt-definitions/ReportOverseasSite" }
     },
-    "Model21": {
+    "ReportUnapprovedOverseasSite": {
       "type": "object",
       "properties": {
         "orsId": { "type": "string" },
@@ -7475,7 +7535,7 @@
     },
     "unapprovedOverseasSites": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model21" }
+      "items": { "$ref": "#/x-alt-definitions/ReportUnapprovedOverseasSite" }
     },
     "exportActivity": {
       "type": "object",
@@ -7505,7 +7565,7 @@
         "tonnageRepatriated"
       ]
     },
-    "Model22": {
+    "ReportFinalDestination": {
       "type": "object",
       "properties": {
         "recipientName": { "type": "string", "nullable": true },
@@ -7517,7 +7577,7 @@
     },
     "finalDestinations": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model22" }
+      "items": { "$ref": "#/x-alt-definitions/ReportFinalDestination" }
     },
     "wasteSent": {
       "type": "object",
@@ -7542,11 +7602,11 @@
       },
       "required": ["summaryLogId", "lastUploadedAt"]
     },
-    "Model23": {
+    "StoredReportStatus": {
       "type": "string",
       "enum": ["in_progress", "ready_to_submit", "submitted"]
     },
-    "Model24": {
+    "ReportPerson": {
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -7554,15 +7614,7 @@
       },
       "required": ["position"]
     },
-    "submittedBy": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "position": { "type": "string" }
-      },
-      "required": ["position"]
-    },
-    "Model25": {
+    "ReportSupplier": {
       "type": "object",
       "properties": {
         "supplierName": { "type": "string", "nullable": true },
@@ -7576,7 +7628,7 @@
     },
     "suppliers": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model25" }
+      "items": { "$ref": "#/x-alt-definitions/ReportSupplier" }
     },
     "recyclingActivity": {
       "type": "object",
@@ -7592,7 +7644,7 @@
       },
       "required": ["suppliers", "totalTonnageReceived"]
     },
-    "Model26": {
+    "StoredReportPrn": {
       "type": "object",
       "properties": {
         "issuedTonnage": { "type": "integer", "minimum": 0 },
@@ -7636,19 +7688,11 @@
       },
       "required": ["uploadedAt"]
     },
-    "requestedBy": {
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "position": { "type": "string" }
-      },
-      "required": ["position"]
-    },
     "operatorRequested": {
       "type": "object",
       "properties": {
         "requestedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "requestedBy": { "$ref": "#/x-alt-definitions/requestedBy" }
+        "requestedBy": { "$ref": "#/x-alt-definitions/ReportPerson" }
       },
       "required": ["requestedAt", "requestedBy"]
     },
@@ -7662,7 +7706,7 @@
       }
     },
     "detail": { "type": "object" },
-    "Model27": {
+    "ExpandableStoredReport": {
       "type": "object",
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
@@ -7676,16 +7720,16 @@
         "wasteSent": { "$ref": "#/x-alt-definitions/wasteSent" },
         "source": { "$ref": "#/x-alt-definitions/source" },
         "dueDate": { "type": "string", "x-format": { "isoDate": true } },
-        "status": { "$ref": "#/x-alt-definitions/Model23" },
+        "status": { "$ref": "#/x-alt-definitions/StoredReportStatus" },
         "createdAt": { "type": "string", "x-format": { "isoDate": true } },
-        "createdBy": { "$ref": "#/x-alt-definitions/Model24" },
+        "createdBy": { "$ref": "#/x-alt-definitions/ReportPerson" },
         "submittedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "submittedBy": { "$ref": "#/x-alt-definitions/submittedBy" },
+        "submittedBy": { "$ref": "#/x-alt-definitions/ReportPerson" },
         "version": { "type": "integer", "minimum": 1 },
         "recyclingActivity": {
           "$ref": "#/x-alt-definitions/recyclingActivity"
         },
-        "prn": { "$ref": "#/x-alt-definitions/Model26" },
+        "prn": { "$ref": "#/x-alt-definitions/StoredReportPrn" },
         "supportingInformation": { "type": "string" },
         "stale": { "$ref": "#/x-alt-definitions/stale" },
         "resubmissionRequired": {
@@ -7710,8 +7754,8 @@
         "recyclingActivity"
       ]
     },
-    "Model28": { "type": "string", "enum": ["not_started"] },
-    "Model29": {
+    "ReportPreviewStatus": { "type": "string", "enum": ["not_started"] },
+    "ReportPreviewRecyclingActivity": {
       "type": "object",
       "properties": {
         "suppliers": { "$ref": "#/x-alt-definitions/suppliers" },
@@ -7719,12 +7763,12 @@
       },
       "required": ["suppliers", "totalTonnageReceived"]
     },
-    "Model30": {
+    "ReportPreviewPrn": {
       "type": "object",
       "properties": { "issuedTonnage": { "type": "integer", "minimum": 0 } },
       "required": ["issuedTonnage"]
     },
-    "Model31": {
+    "IncompleteSummaryLogRowIssue": {
       "type": "object",
       "properties": {
         "sheet": { "type": "string" },
@@ -7735,7 +7779,7 @@
     },
     "issues": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model31" }
+      "items": { "$ref": "#/x-alt-definitions/IncompleteSummaryLogRowIssue" }
     },
     "incompleteSummaryLogRows": {
       "type": "object",
@@ -7745,7 +7789,7 @@
       },
       "required": ["total", "issues"]
     },
-    "Model32": {
+    "ExpandableReportPreview": {
       "type": "object",
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
@@ -7758,9 +7802,11 @@
         "exportActivity": { "$ref": "#/x-alt-definitions/exportActivity" },
         "wasteSent": { "$ref": "#/x-alt-definitions/wasteSent" },
         "source": { "$ref": "#/x-alt-definitions/source" },
-        "status": { "$ref": "#/x-alt-definitions/Model28" },
-        "recyclingActivity": { "$ref": "#/x-alt-definitions/Model29" },
-        "prn": { "$ref": "#/x-alt-definitions/Model30" },
+        "status": { "$ref": "#/x-alt-definitions/ReportPreviewStatus" },
+        "recyclingActivity": {
+          "$ref": "#/x-alt-definitions/ReportPreviewRecyclingActivity"
+        },
+        "prn": { "$ref": "#/x-alt-definitions/ReportPreviewPrn" },
         "incompleteSummaryLogRows": {
           "$ref": "#/x-alt-definitions/incompleteSummaryLogRows"
         },
@@ -7779,11 +7825,7 @@
         "recyclingActivity"
       ]
     },
-    "Model33": {
-      "type": "string",
-      "enum": ["in_progress", "ready_to_submit", "submitted"]
-    },
-    "Model34": {
+    "StoredReport": {
       "type": "object",
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
@@ -7797,16 +7839,16 @@
         "wasteSent": { "$ref": "#/x-alt-definitions/wasteSent" },
         "source": { "$ref": "#/x-alt-definitions/source" },
         "dueDate": { "type": "string", "x-format": { "isoDate": true } },
-        "status": { "$ref": "#/x-alt-definitions/Model33" },
+        "status": { "$ref": "#/x-alt-definitions/StoredReportStatus" },
         "createdAt": { "type": "string", "x-format": { "isoDate": true } },
-        "createdBy": { "$ref": "#/x-alt-definitions/Model24" },
+        "createdBy": { "$ref": "#/x-alt-definitions/ReportPerson" },
         "submittedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "submittedBy": { "$ref": "#/x-alt-definitions/submittedBy" },
+        "submittedBy": { "$ref": "#/x-alt-definitions/ReportPerson" },
         "version": { "type": "integer", "minimum": 1 },
         "recyclingActivity": {
           "$ref": "#/x-alt-definitions/recyclingActivity"
         },
-        "prn": { "$ref": "#/x-alt-definitions/Model26" },
+        "prn": { "$ref": "#/x-alt-definitions/StoredReportPrn" },
         "supportingInformation": { "type": "string" },
         "stale": { "$ref": "#/x-alt-definitions/stale" },
         "resubmissionRequired": {
@@ -7830,8 +7872,7 @@
         "recyclingActivity"
       ]
     },
-    "Model35": { "type": "string", "enum": ["not_started"] },
-    "Model36": {
+    "ReportPreview": {
       "type": "object",
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
@@ -7844,9 +7885,11 @@
         "exportActivity": { "$ref": "#/x-alt-definitions/exportActivity" },
         "wasteSent": { "$ref": "#/x-alt-definitions/wasteSent" },
         "source": { "$ref": "#/x-alt-definitions/source" },
-        "status": { "$ref": "#/x-alt-definitions/Model35" },
-        "recyclingActivity": { "$ref": "#/x-alt-definitions/Model29" },
-        "prn": { "$ref": "#/x-alt-definitions/Model30" },
+        "status": { "$ref": "#/x-alt-definitions/ReportPreviewStatus" },
+        "recyclingActivity": {
+          "$ref": "#/x-alt-definitions/ReportPreviewRecyclingActivity"
+        },
+        "prn": { "$ref": "#/x-alt-definitions/ReportPreviewPrn" },
         "incompleteSummaryLogRows": {
           "$ref": "#/x-alt-definitions/incompleteSummaryLogRows"
         }
@@ -7897,7 +7940,7 @@
       "type": "string",
       "enum": ["added", "removed", "movedIn", "movedOut", "changed"]
     },
-    "Model37": {
+    "FieldDifference": {
       "type": "object",
       "properties": {
         "field": { "type": "string" },
@@ -7908,7 +7951,7 @@
     },
     "fields": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model37" }
+      "items": { "$ref": "#/x-alt-definitions/FieldDifference" }
     },
     "RowDifference": {
       "type": "object",
@@ -7945,7 +7988,7 @@
         "wasteSentOn": { "$ref": "#/x-alt-definitions/wasteSentOn" }
       }
     },
-    "changesSinceSubmission": {
+    "ComparedChangesSinceSubmission": {
       "type": "object",
       "properties": {
         "reportSource": { "$ref": "#/x-alt-definitions/reportSource" },
@@ -7955,7 +7998,7 @@
       },
       "required": ["reportSource", "latest", "changedFields", "sections"]
     },
-    "Model38": {
+    "UncomparableChangesSinceSubmission": {
       "type": "object",
       "properties": {
         "reportSource": { "$ref": "#/x-alt-definitions/reportSource" },
@@ -7973,7 +8016,7 @@
       },
       "required": ["year", "siteId"]
     },
-    "Model39": {
+    "ApplicationMove": {
       "type": "object",
       "properties": {
         "copy": { "$ref": "#/x-alt-definitions/CounterpartCopy" },
@@ -7985,7 +8028,7 @@
     },
     "moves": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model39" }
+      "items": { "$ref": "#/x-alt-definitions/ApplicationMove" }
     },
     "Person": {
       "type": "object",
@@ -7996,7 +8039,7 @@
       },
       "required": ["id", "email"]
     },
-    "Model40": { "type": "string", "enum": ["pending"] },
+    "PendingApplicationStatus": { "type": "string", "enum": ["pending"] },
     "PendingApplication": {
       "type": "object",
       "properties": {
@@ -8004,11 +8047,11 @@
         "moves": { "$ref": "#/x-alt-definitions/moves" },
         "appliedBy": { "$ref": "#/x-alt-definitions/Person" },
         "appliedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "status": { "$ref": "#/x-alt-definitions/Model40" }
+        "status": { "$ref": "#/x-alt-definitions/PendingApplicationStatus" }
       },
       "required": ["requestId", "moves", "appliedBy", "appliedAt", "status"]
     },
-    "Model41": { "type": "string", "enum": ["applied"] },
+    "AppliedApplicationStatus": { "type": "string", "enum": ["applied"] },
     "PairOutcomeYears": { "type": "array", "items": { "type": "integer" } },
     "PairOutcome": {
       "type": "object",
@@ -8031,7 +8074,7 @@
         "moves": { "$ref": "#/x-alt-definitions/moves" },
         "appliedBy": { "$ref": "#/x-alt-definitions/Person" },
         "appliedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "status": { "$ref": "#/x-alt-definitions/Model41" },
+        "status": { "$ref": "#/x-alt-definitions/AppliedApplicationStatus" },
         "pairs": { "$ref": "#/x-alt-definitions/pairs" }
       },
       "required": [
@@ -8043,7 +8086,7 @@
         "pairs"
       ]
     },
-    "Model42": { "type": "string", "enum": ["refused"] },
+    "RefusedApplicationStatus": { "type": "string", "enum": ["refused"] },
     "orsIds": { "type": "array", "items": { "type": "string" } },
     "Problem": {
       "type": "object",
@@ -8065,7 +8108,7 @@
         "moves": { "$ref": "#/x-alt-definitions/moves" },
         "appliedBy": { "$ref": "#/x-alt-definitions/Person" },
         "appliedAt": { "type": "string", "x-format": { "isoDate": true } },
-        "status": { "$ref": "#/x-alt-definitions/Model42" },
+        "status": { "$ref": "#/x-alt-definitions/RefusedApplicationStatus" },
         "problems": { "$ref": "#/x-alt-definitions/problems" }
       },
       "required": [
@@ -8125,7 +8168,7 @@
         "column": { "type": "string" }
       }
     },
-    "Model43": {
+    "SummaryLogValidationIssue": {
       "type": "object",
       "properties": {
         "type": { "$ref": "#/x-alt-definitions/type" },
@@ -8146,25 +8189,25 @@
     },
     "failures": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model43" }
+      "items": { "$ref": "#/x-alt-definitions/SummaryLogValidationIssue" }
     },
-    "Model44": {
+    "SummaryLogRowIssues": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model43" }
+      "items": { "$ref": "#/x-alt-definitions/SummaryLogValidationIssue" }
     },
-    "Model45": {
+    "SummaryLogRowConcerns": {
       "type": "object",
       "properties": {
         "row": { "type": "number" },
-        "issues": { "$ref": "#/x-alt-definitions/Model44" }
+        "issues": { "$ref": "#/x-alt-definitions/SummaryLogRowIssues" }
       },
       "required": ["row", "issues"]
     },
     "rows": {
       "type": "array",
-      "items": { "$ref": "#/x-alt-definitions/Model45" }
+      "items": { "$ref": "#/x-alt-definitions/SummaryLogRowConcerns" }
     },
-    "Model46": {
+    "SummaryLogTableConcerns": {
       "type": "object",
       "properties": {
         "sheet": { "type": "string" },
@@ -8188,7 +8231,13 @@
         "failures": { "$ref": "#/x-alt-definitions/failures" },
         "concerns": {
           "type": "object",
-          "properties": { "string": { "$ref": "#/x-alt-definitions/Model46" } }
+          "properties": {
+            "string": {
+              "anyOf": [
+                { "$ref": "#/x-alt-definitions/SummaryLogTableConcerns" }
+              ]
+            }
+          }
         },
         "counts": { "$ref": "#/x-alt-definitions/counts" }
       },
@@ -8279,7 +8328,7 @@
       "properties": { "rowId": { "type": "string" } },
       "required": ["rowId"]
     },
-    "Model47": {
+    "AffectedLaterYearRow": {
       "type": "object",
       "properties": {
         "wasteRecordType": { "$ref": "#/x-alt-definitions/wasteRecordType" },
@@ -8288,11 +8337,11 @@
       },
       "required": ["wasteRecordType", "rowId", "link"]
     },
-    "Model48": {
+    "AffectedLaterYearRowList": {
       "type": "array",
       "maxItems": 100,
       "x-constraint": {},
-      "items": { "$ref": "#/x-alt-definitions/Model47" }
+      "items": { "$ref": "#/x-alt-definitions/AffectedLaterYearRow" }
     },
     "affectedLaterYearRows": {
       "type": "object",
@@ -8300,23 +8349,35 @@
       "properties": {
         "year": { "type": "integer", "minimum": 2024, "maximum": 2100 },
         "count": { "type": "integer", "minimum": 0 },
-        "rows": { "$ref": "#/x-alt-definitions/Model48" }
+        "rows": { "$ref": "#/x-alt-definitions/AffectedLaterYearRowList" }
       },
       "required": ["year", "count", "rows"]
     },
-    "Model49": { "type": "string", "enum": ["accredited"] },
+    "AccreditedLedgerAccreditationKind": {
+      "type": "string",
+      "enum": ["accredited"]
+    },
     "AccreditedLedgerAccreditation": {
       "type": "object",
       "properties": {
-        "kind": { "$ref": "#/x-alt-definitions/Model49" },
+        "kind": {
+          "$ref": "#/x-alt-definitions/AccreditedLedgerAccreditationKind"
+        },
         "accreditationNumber": { "type": "string" }
       },
       "required": ["kind", "accreditationNumber"]
     },
-    "Model50": { "type": "string", "enum": ["registeredOnly"] },
+    "RegisteredOnlyLedgerAccreditationKind": {
+      "type": "string",
+      "enum": ["registeredOnly"]
+    },
     "RegisteredOnlyLedgerAccreditation": {
       "type": "object",
-      "properties": { "kind": { "$ref": "#/x-alt-definitions/Model50" } },
+      "properties": {
+        "kind": {
+          "$ref": "#/x-alt-definitions/RegisteredOnlyLedgerAccreditationKind"
+        }
+      },
       "required": ["kind"]
     },
     "SummaryLogResponse": {
@@ -8898,53 +8959,47 @@
       },
       "required": ["exporterAndReprocessor"]
     },
-    "fromStatus": { "type": "string", "enum": ["approved"] },
-    "toStatus": { "type": "string", "enum": ["suspended"] },
-    "Model51": {
+    "ApprovedStatus": { "type": "string", "enum": ["approved"] },
+    "SuspendedStatus": { "type": "string", "enum": ["suspended"] },
+    "AccreditationApprovedToSuspended": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/fromStatus" },
-        "toStatus": { "$ref": "#/x-alt-definitions/toStatus" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/SuspendedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model52": { "type": "string", "enum": ["suspended"] },
-    "Model53": { "type": "string", "enum": ["approved"] },
-    "Model54": {
+    "AccreditationSuspendedToApproved": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model52" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model53" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/SuspendedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model55": { "type": "string", "enum": ["suspended"] },
-    "Model56": { "type": "string", "enum": ["cancelled"] },
-    "Model57": {
+    "CancelledStatus": { "type": "string", "enum": ["cancelled"] },
+    "AccreditationSuspendedToCancelled": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model55" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model56" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/SuspendedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/CancelledStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model58": { "type": "string", "enum": ["cancelled"] },
-    "Model59": { "type": "string", "enum": ["approved"] },
-    "Model60": {
+    "AccreditationCancelledToApproved": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model58" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model59" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/CancelledStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model61": { "type": "string", "enum": ["created"] },
-    "Model62": { "type": "string", "enum": ["approved"] },
-    "Model63": {
+    "CreatedStatus": { "type": "string", "enum": ["created"] },
+    "AccreditationCreatedToApproved": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model61" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model62" },
+        "fromStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" },
         "validFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "validTo": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "accreditationNumber": {
@@ -8961,33 +9016,28 @@
         "accreditationNumber"
       ]
     },
-    "Model64": { "type": "string", "enum": ["created"] },
-    "Model65": { "type": "string", "enum": ["rejected"] },
-    "Model66": {
+    "RejectedStatus": { "type": "string", "enum": ["rejected"] },
+    "AccreditationCreatedToRejected": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model64" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model65" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/RejectedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model67": { "type": "string", "enum": ["rejected"] },
-    "Model68": { "type": "string", "enum": ["created"] },
-    "Model69": {
+    "AccreditationRejectedToCreated": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model67" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model68" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/RejectedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model70": { "type": "string", "enum": ["created"] },
-    "Model71": { "type": "string", "enum": ["approved"] },
-    "Model72": {
+    "RegistrationCreatedToApproved": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model70" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model71" },
+        "fromStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" },
         "validFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "registrationNumber": {
           "type": "string",
@@ -8997,42 +9047,35 @@
       },
       "required": ["fromStatus", "toStatus", "validFrom", "registrationNumber"]
     },
-    "Model73": { "type": "string", "enum": ["created"] },
-    "Model74": { "type": "string", "enum": ["rejected"] },
-    "Model75": {
+    "RegistrationCreatedToRejected": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model73" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model74" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/RejectedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model76": { "type": "string", "enum": ["rejected"] },
-    "Model77": { "type": "string", "enum": ["created"] },
-    "Model78": {
+    "RegistrationRejectedToCreated": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model76" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model77" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/RejectedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/CreatedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model79": { "type": "string", "enum": ["cancelled"] },
-    "Model80": {
+    "RegistrationApprovedToCancelled": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/fromStatus" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model79" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/CancelledStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
-    "Model81": { "type": "string", "enum": ["cancelled"] },
-    "Model82": { "type": "string", "enum": ["approved"] },
-    "Model83": {
+    "RegistrationCancelledToApproved": {
       "type": "object",
       "properties": {
-        "fromStatus": { "$ref": "#/x-alt-definitions/Model81" },
-        "toStatus": { "$ref": "#/x-alt-definitions/Model82" }
+        "fromStatus": { "$ref": "#/x-alt-definitions/CancelledStatus" },
+        "toStatus": { "$ref": "#/x-alt-definitions/ApprovedStatus" }
       },
       "required": ["fromStatus", "toStatus"]
     },
@@ -9053,7 +9096,7 @@
       },
       "required": ["fileId", "filename", "fileStatus", "s3Bucket", "s3Key"]
     },
-    "Model84": {
+    "OrsUploadFiles": {
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/x-alt-definitions/orsUpload" }
