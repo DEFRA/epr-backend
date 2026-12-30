@@ -26,7 +26,7 @@ const applicationSent = {
         from: Joi.string().required(),
         to: Joi.string().allow(null).required(),
         picked: Joi.string()
-      })
+      }).label('ApplicationMove')
     )
     .required(),
   appliedBy: person.required(),
@@ -37,16 +37,16 @@ const applicationSent = {
 const application = Joi.alternatives().try(
   Joi.object({
     ...applicationSent,
-    status: Joi.valid('pending').required()
+    status: Joi.valid('pending').label('PendingApplicationStatus').required()
   }).label('PendingApplication'),
   Joi.object({
     ...applicationSent,
-    status: Joi.valid('applied').required(),
+    status: Joi.valid('applied').label('AppliedApplicationStatus').required(),
     pairs: Joi.array().items(pairOutcome).required()
   }).label('AppliedApplication'),
   Joi.object({
     ...applicationSent,
-    status: Joi.valid('refused').required(),
+    status: Joi.valid('refused').label('RefusedApplicationStatus').required(),
     problems: Joi.array().items(problem).required()
   }).label('RefusedApplication')
 )

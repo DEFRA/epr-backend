@@ -6,6 +6,21 @@ import {
   WASTE_BALANCE_TRANSFER_KIND
 } from '#waste-balances/index.js'
 
+/**
+ * A `kind` with its own name in the OpenAPI document. A label would replace the
+ * path in a validation error, so the name is metadata, which hapi-swagger reads
+ * only on an alternative.
+ *
+ * @param {string} name
+ * @param {readonly string[]} kinds
+ */
+const kindSchema = (name, kinds) =>
+  Joi.alternatives(
+    Joi.string()
+      .valid(...kinds)
+      .meta({ swaggerLabel: name })
+  ).required()
+
 const balanceSchema = Joi.object({
   total: Joi.number().required(),
   available: Joi.number().required(),
@@ -59,9 +74,10 @@ const wasteBalanceNameSchema = Joi.string().valid(
  * move.
  */
 const transferSchema = Joi.object({
-  kind: Joi.string()
-    .valid(...Object.values(WASTE_BALANCE_TRANSFER_KIND))
-    .required(),
+  kind: kindSchema(
+    'WasteBalanceTransferKind',
+    Object.values(WASTE_BALANCE_TRANSFER_KIND)
+  ),
   tonnage: Joi.number().required(),
   from: wasteBalanceNameSchema.required(),
   to: wasteBalanceNameSchema.required()
@@ -83,7 +99,9 @@ const commonEventKeys = {
 
 const summaryLogEventSchema = Joi.object({
   ...commonEventKeys,
-  kind: Joi.string().valid(LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED).required(),
+  kind: kindSchema('SummaryLogLedgerEventKind', [
+    LEDGER_EVENT_KIND.SUMMARY_LOG_SUBMITTED
+  ]),
   summaryLog: summaryLogSchema.required()
 }).label('SummaryLogLedgerEvent')
 
@@ -94,24 +112,22 @@ const summaryLogEventSchema = Joi.object({
  */
 const prnEventSchema = Joi.object({
   ...commonEventKeys,
-  kind: Joi.string()
-    .valid(
-      LEDGER_EVENT_KIND.PRN_CREATED,
-      LEDGER_EVENT_KIND.PRN_ISSUED,
-      LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED,
-      LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE,
-      LEDGER_EVENT_KIND.PRN_ACCEPTED,
-      LEDGER_EVENT_KIND.PRN_REJECTED
-    )
-    .required(),
+  kind: kindSchema('PrnLedgerEventKind', [
+    LEDGER_EVENT_KIND.PRN_CREATED,
+    LEDGER_EVENT_KIND.PRN_ISSUED,
+    LEDGER_EVENT_KIND.PRN_CREATION_CANCELLED,
+    LEDGER_EVENT_KIND.PRN_CANCELLED_AFTER_ISSUE,
+    LEDGER_EVENT_KIND.PRN_ACCEPTED,
+    LEDGER_EVENT_KIND.PRN_REJECTED
+  ]),
   prn: prnSchema.required()
 }).label('PrnLedgerEvent')
 
 const transferEventSchema = Joi.object({
   ...commonEventKeys,
-  kind: Joi.string()
-    .valid(LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED)
-    .required(),
+  kind: kindSchema('WasteBalanceTransferLedgerEventKind', [
+    LEDGER_EVENT_KIND.WASTE_BALANCE_TRANSFERRED
+  ]),
   transfer: transferSchema.required()
 }).label('WasteBalanceTransferLedgerEvent')
 

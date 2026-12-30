@@ -40,7 +40,7 @@ const affectedLaterYearRowSchema = Joi.object({
   link: Joi.object({
     rowId: Joi.string().required()
   }).required()
-})
+}).label('AffectedLaterYearRow')
 
 export const affectedLaterYearRowsSchema = Joi.object({
   year: yearSchema().required(),
@@ -51,6 +51,7 @@ export const affectedLaterYearRowsSchema = Joi.object({
       (a, b) => a.wasteRecordType === b.wasteRecordType && a.rowId === b.rowId
     )
     .max(MAX_AFFECTED_LATER_YEAR_ROWS)
+    .label('AffectedLaterYearRowList')
     .required()
 }).description(
   'Present once validation has looked for later-year rows this upload affects, with count 0 when it found none. Absent when it did not look.'
