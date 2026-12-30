@@ -258,7 +258,6 @@ const previousYearLinkIssue = (
   context: {
     location: { sheet: 'Exported', table: 'LOADS', ...cell },
     actual,
-    expected: 2026,
     errorCode,
     previousYear: 2026,
     ...(previousYearRowId && { previousYearRowId }),
