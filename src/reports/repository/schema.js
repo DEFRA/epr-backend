@@ -73,7 +73,7 @@ const supplierSchema = Joi.object({
   supplierPhone: Joi.string().allow(null).optional(),
   supplierEmail: Joi.string().allow(null).optional(),
   tonnageReceived: tonnage().required()
-})
+}).label('ReportSupplier')
 
 export const recyclingActivitySchema = Joi.object({
   suppliers: Joi.array().items(supplierSchema).required(),
@@ -87,12 +87,12 @@ const overseasSiteSchema = Joi.object({
   country: Joi.string().allow(null).required(),
   tonnageExported: tonnage().required(),
   approved: Joi.boolean().required()
-})
+}).label('ReportOverseasSite')
 
 const unapprovedOverseasSiteSchema = Joi.object({
   orsId: Joi.string().required(),
   tonnageExported: tonnage().required()
-})
+}).label('ReportUnapprovedOverseasSite')
 
 export const exportActivitySchema = Joi.object({
   overseasSites: Joi.array().items(overseasSiteSchema).required(),
@@ -112,7 +112,7 @@ const finalDestinationSchema = Joi.object({
   facilityType: Joi.string().allow(null).optional(),
   address: Joi.string().allow(null).optional(),
   tonnageSentOn: tonnage().required()
-})
+}).label('ReportFinalDestination')
 
 export const wasteSentSchema = Joi.object({
   tonnageSentToReprocessor: tonnage().required(),

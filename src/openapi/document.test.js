@@ -49,15 +49,19 @@ describe('committed OpenAPI document', () => {
   })
 
   it('names every schema', () => {
-    const { schemas } = JSON.parse(response.payload).components
-
-    const generatedNames = Object.keys(schemas).filter((name) =>
-      /^Model\d+$/.test(name)
+    // hapi-swagger keeps the schemas inside a Joi alternatives apart from the rest
+    const { components, 'x-alt-definitions': alternatives } = JSON.parse(
+      response.payload
     )
+
+    const generatedNames = [
+      ...Object.keys(components.schemas),
+      ...Object.keys(alternatives)
+    ].filter((name) => /^Model\d+$/.test(name))
 
     expect(
       generatedNames,
-      'give each Joi schema a `.label()`; hapi-swagger numbers the unlabelled ones'
+      'give each Joi schema its own `.label()`; hapi-swagger numbers the unlabelled ones and those that share a name'
     ).toStrictEqual([])
   })
 })
