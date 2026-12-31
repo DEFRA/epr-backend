@@ -7,6 +7,7 @@ import { loadsByReportingPeriodSchema } from '#summary-logs/domain/loads-by-peri
 import { affectedLaterYearRowsSchema } from '#summary-logs/domain/affected-later-year-rows-schema.js'
 import { previousYearCorrectionsAfterDeadlineSchema } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js'
 import { periodRefSchema } from '#reports/index.js'
+import { yearSchema } from '#common/validation/year-schema.js'
 
 const countSchema = Joi.number().integer().min(0).required()
 
@@ -20,6 +21,7 @@ const validationIssueSchema = Joi.object({
   actual: Joi.any().optional(),
   expected: Joi.any().optional(),
   deadline: Joi.string().isoDate().optional(),
+  previousYear: yearSchema().optional(),
   previousYearRowId: Joi.string().optional(),
   alreadyLinkedRowId: Joi.string().optional(),
   affectedReport: periodRefSchema.optional(),

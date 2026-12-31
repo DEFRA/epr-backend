@@ -1053,7 +1053,7 @@ describe('2027 rows linked to a 2026 row', () => {
           code: 'PREVIOUS_YEAR_LINK',
           errorCode: 'PREVIOUS_YEAR_ROW_NOT_FOUND',
           actual: 1999,
-          expected: 2026,
+          previousYear: 2026,
           location: expect.objectContaining({
             sheet: 'Exported (sections 1, 2 and 3)',
             table: 'RECEIVED_LOADS_FOR_EXPORT',
@@ -1110,7 +1110,7 @@ describe('2027 rows linked to a 2026 row', () => {
           code: 'PREVIOUS_YEAR_LINK',
           errorCode: 'PREVIOUS_YEAR_ROW_ALREADY_LINKED',
           actual: 1500,
-          expected: 2026,
+          previousYear: 2026,
           previousYearRowId: '1500',
           alreadyLinkedRowId: '1001',
           location: expect.objectContaining({
@@ -1187,7 +1187,7 @@ describe('2027 rows linked to a 2026 row', () => {
           code: 'PREVIOUS_YEAR_LINK',
           errorCode: 'PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR',
           actual: null,
-          expected: 2026,
+          previousYear: 2026,
           previousYearRowId: '1500',
           location: expect.objectContaining({
             rowId: '1001',
@@ -1271,7 +1271,7 @@ describe('2027 rows linked to a 2026 row', () => {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
             actual: null,
-            expected: 2026,
+            previousYear: 2026,
             previousYearRowId: '1500',
             deadline: '2027-02-27',
             location: expect.objectContaining({
@@ -1331,7 +1331,7 @@ describe('2027 rows linked to a 2026 row', () => {
         code: 'PREVIOUS_YEAR_LINK',
         errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
         actual,
-        expected: 2026,
+        previousYear: 2026,
         previousYearRowId: '1500',
         deadline: '2027-02-27',
         location: expect.objectContaining({
@@ -1622,7 +1622,7 @@ describe('2027 rows linked to a 2026 row', () => {
           expect.objectContaining({
             errorCode: 'PREVIOUS_YEAR_ROW_VALUE_DIFFERS',
             actual: 'WB2027',
-            expected: 2026,
+            previousYear: 2026,
             previousYearRowId: '1500',
             deadline: '2027-02-27',
             location: expect.objectContaining({
@@ -2101,7 +2101,7 @@ describe('2027 rows linked to a 2026 row', () => {
             code: 'PREVIOUS_YEAR_LINK',
             errorCode: 'PREVIOUS_YEAR_ROW_MISSING_DATA',
             actual: 100,
-            expected: 2026,
+            previousYear: 2026,
             previousYearRowId: '2001',
             deadline: '2027-03-20',
             location: expect.objectContaining({

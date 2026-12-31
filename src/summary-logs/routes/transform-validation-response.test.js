@@ -100,8 +100,8 @@ describe('transformValidationResponse', () => {
                 header: 'DATE_RECEIVED_BY_OSR'
               },
               actual: '2026-12-14',
-              expected: 2026,
               errorCode: 'PREVIOUS_YEAR_ROW_RECEIVED_BY_OSR',
+              previousYear: 2026,
               previousYearRowId: '1000'
             }
           }
@@ -131,7 +131,7 @@ describe('transformValidationResponse', () => {
             header: 'DATE_RECEIVED_BY_OSR'
           },
           actual: '2026-12-14',
-          expected: 2026,
+          previousYear: 2026,
           previousYearRowId: '1000'
         }
       ])
@@ -467,8 +467,8 @@ describe('transformValidationResponse', () => {
                 header: 'DATE_THE_REFUSED_STOPPED_WASTE_REPATRIATED'
               },
               actual: '2026-12-20',
-              expected: 2026,
               errorCode: 'PREVIOUS_YEAR_ROW_REPATRIATED',
+              previousYear: 2026,
               previousYearRowId: '1000'
             }
           }
@@ -479,7 +479,7 @@ describe('transformValidationResponse', () => {
 
       expect(
         result.validation.concerns.RECEIVED_LOADS_FOR_EXPORT.rows[0].issues[0]
-      ).toMatchObject({ previousYearRowId: '1000' })
+      ).toMatchObject({ previousYear: 2026, previousYearRowId: '1000' })
     })
 
     it('sorts rows in ascending order', () => {
