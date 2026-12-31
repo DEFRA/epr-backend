@@ -3,7 +3,7 @@ import {
   utcCalendarDate
 } from '#common/helpers/date-formatter.js'
 import { isOneOf } from '#common/helpers/is-one-of.js'
-import { latestOpenYear } from '#common/helpers/dates/latest-open-year.js'
+import { latestOpenYearGiven } from '#common/helpers/dates/year.js'
 import { WASTE_PROCESSING_TYPE } from '#domain/organisations/model.js'
 import { resolveMaterial } from '#domain/organisations/registration-utils.js'
 import { STORED_ACCREDITATION_YEAR } from '#repositories/organisations/schema/accreditation.js'
@@ -44,6 +44,7 @@ import { toLinkedDefraOrganisation } from './stored-organisation.js'
  *   onDrop: OnDrop
  *   overseasSitesById: Map<string, StoredOverseasSite>
  *   today: CalendarDate
+ *   openYear: Year
  * }} Context
  */
 
@@ -98,23 +99,28 @@ const byRegistrationAndYear = (externalAccreditations, onDrop) =>
   )
 
 /**
+ * @typedef {{
+ *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
+ *   logger: Pick<TypedLogger, 'warn'>
+ *   openNextYear: boolean
+ * }} ReadModelDependencies
+ */
+
+/**
  * The stored organisations as the read model shows them, with the external
  * accreditations held for their registrations. An organisation the model
  * cannot represent is left out and reported through `logger.warn`.
  *
  * @param {StoredOrganisation[]} stored
  * @param {ExternalAccreditation[]} externalAccreditations
- * @param {{
- *   overseasSitesRepository: Pick<OverseasSitesRepository, 'findByIds'>
- *   logger: Pick<TypedLogger, 'warn'>
- * }} dependencies
+ * @param {ReadModelDependencies} dependencies
  * @param {Year} [year]
  * @returns {Promise<Organisation[]>}
  */
 export async function toReadModelOrganisations(
   stored,
   externalAccreditations,
-  { overseasSitesRepository, logger },
+  { overseasSitesRepository, logger, openNextYear },
   year
 ) {
   const siteIds = stored.flatMap(({ registrations }) =>
@@ -126,11 +132,13 @@ export async function toReadModelOrganisations(
   )
   const sites = await overseasSitesRepository.findByIds(siteIds)
 
+  const today = toCalendarDate(new Date())
   /** @type {Context} */
   const context = {
     onDrop: (message) => logger.warn({ message }),
     overseasSitesById: new Map(sites.map((site) => [site.id, site])),
-    today: toCalendarDate(new Date())
+    today,
+    openYear: latestOpenYearGiven(openNextYear, new Date(today))
   }
   const externalByRegistration = byRegistrationAndYear(
     externalAccreditations,
@@ -300,7 +308,6 @@ function toRegistrationEntry(
     return null
   }
 
-  const openYear = latestOpenYear(new Date(context.today))
   /** @type {Status<RegistrationStatus>} */
   const registrationStatus = { current: status, ...statusTimeline }
   const overseasSites = exporterOverseasSitesOf(registration, context)
@@ -339,7 +346,7 @@ function toRegistrationEntry(
       registrationNumber,
       {
         ...converted,
-        standingByDate: standingByYear(converted, openYear)
+        standingByDate: standingByYear(converted, context.openYear)
       }
     ]
   )

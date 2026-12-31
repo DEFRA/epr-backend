@@ -1,4 +1,4 @@
-import { describe, beforeEach, expect, onTestFinished } from 'vitest'
+import { describe, beforeEach, expect } from 'vitest'
 import { ObjectId } from 'mongodb'
 import { it, DATABASE_NAME } from '#vite/fixtures/mongo-client.js'
 import { aggregateAvailableBalance } from './aggregate-available-balance.js'
@@ -14,7 +14,6 @@ import {
   toRegistrationNumber
 } from '#domain/organisations/numbers.js'
 import { toYear } from '#common/helpers/dates/year.js'
-import { config } from '#root/config.js'
 import { WASTE_BALANCE_EVENTS_COLLECTION_NAME } from '#waste-balances/index.js'
 import {
   createMongoLedgerRepository,
@@ -137,6 +136,16 @@ describe('aggregateAvailableBalance - Integration', () => {
       year
     )
 
+  /** @param {{ openNextYear: boolean }} options */
+  const readRepositoryWith = (options) =>
+    createMongoOrganisationReadRepository(
+      db,
+      options
+    )({
+      overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
+      logger: { warn: () => {} }
+    })
+
   beforeEach(
     async (
       /** @type {{ mongoClient: import('mongodb').MongoClient }} */ {
@@ -148,10 +157,7 @@ describe('aggregateAvailableBalance - Integration', () => {
       externalAccreditationsRepository = (
         await createMongoExternalAccreditationsRepository(db)
       )()
-      organisationReadRepository = createMongoOrganisationReadRepository(db)({
-        overseasSitesRepository: createInMemoryOverseasSitesRepository([])(),
-        logger: { warn: () => {} }
-      })
+      organisationReadRepository = readRepositoryWith({ openNextYear: false })
       await db.collection(ORGANISATIONS_COLLECTION).deleteMany({})
       await db
         .collection(EXTERNAL_ACCREDITATIONS_COLLECTION_NAME)
@@ -258,8 +264,7 @@ describe('aggregateAvailableBalance - Integration', () => {
 
   it('includes an accreditation held outside re-ex', async () => {
     // External accreditations are held for 2027, so load only once it is open
-    config.set('openNextYear', true)
-    onTestFinished(() => config.reset('openNextYear'))
+    organisationReadRepository = readRepositoryWith({ openNextYear: true })
     await db
       .collection(ORGANISATIONS_COLLECTION)
       .insertOne(
@@ -304,8 +309,7 @@ describe('aggregateAvailableBalance - Integration', () => {
   ])(
     'reports only the balance of accreditations held for the year asked for, %i',
     async ([year, expectedTotal]) => {
-      config.set('openNextYear', true)
-      onTestFinished(() => config.reset('openNextYear'))
+      organisationReadRepository = readRepositoryWith({ openNextYear: true })
       await db.collection(ORGANISATIONS_COLLECTION).insertOne(
         storedOrganisation('507f1f77bcf86cd799439011', orgId1, [
           {

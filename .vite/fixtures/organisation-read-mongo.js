@@ -22,6 +22,7 @@ import {
  * @typedef {(data: {
  *   externalAccreditations?: ExternalAccreditation[]
  *   logger?: { warn: (...args: any[]) => void }
+ *   openNextYear?: boolean
  *   organisations: object[]
  *   overseasSites?: object[]
  * }) => Promise<OrganisationReadRepository>} OrganisationReadRepositoryWith
@@ -72,7 +73,8 @@ export const it = /** @type {TestAPI<MongoFixtures>} */ (
         organisations,
         overseasSites = [],
         externalAccreditations = [],
-        logger = { warn: () => {} }
+        logger = { warn: () => {} },
+        openNextYear = false
       }) => {
         for (const organisation of organisations) {
           await database
@@ -97,7 +99,9 @@ export const it = /** @type {TestAPI<MongoFixtures>} */ (
           await externalAccreditationsRepository.upsert(externalAccreditation)
         }
 
-        return createMongoOrganisationReadRepository(database)({
+        return createMongoOrganisationReadRepository(database, {
+          openNextYear
+        })({
           overseasSitesRepository: (
             await createMongoOverseasSitesRepository(database)
           )(),

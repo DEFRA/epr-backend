@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { config } from '#root/config.js'
 import { createOrganisationBuilders } from '#repositories/organisations/contract/test-data.js'
 import { createInMemoryOrganisationsRepository } from '#repositories/organisations/inmemory.js'
 import { partialMock } from '#test/type-helpers.js'
@@ -31,7 +30,8 @@ const reprocessorOf = async (organisation) => {
   ])().findById(organisation.id)
   const [served] = await toReadModelOrganisations([stored], [], {
     overseasSitesRepository: { findByIds: async () => [] },
-    logger: { warn: () => {} }
+    logger: { warn: () => {} },
+    openNextYear: false
   })
   return served.registrations[REPROCESSOR_NUMBER]
 }
@@ -52,7 +52,6 @@ describe('toReadModelOrganisations', () => {
 
   afterEach(() => {
     vi.useRealTimers()
-    config.reset('openNextYear')
   })
 
   it('sorts changes by when they were recorded, even when the history is stored out of order', async () => {
@@ -189,7 +188,8 @@ describe('toReadModelOrganisations', () => {
       ],
       {
         overseasSitesRepository: { findByIds: async () => [] },
-        logger: { warn: () => {} }
+        logger: { warn: () => {} },
+        openNextYear: false
       }
     )
 

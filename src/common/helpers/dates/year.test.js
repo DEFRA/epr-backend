@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   currentUtcYear,
+  latestOpenYearGiven,
   nextYear,
   previousYear,
   toYear,
@@ -33,6 +34,29 @@ describe('utcYearOf', () => {
 describe('nextYear', () => {
   it('gives the year after', () => {
     expect(nextYear(toYear(2026))).toBe(2027)
+  })
+})
+
+describe('latestOpenYearGiven', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ['this year', false, 2026],
+    ['next year, where it is opened early', true, 2027]
+  ])('gives %s', (_, openNextYear, year) => {
+    expect(
+      latestOpenYearGiven(openNextYear, new Date('2026-12-31T23:59:59.999Z'))
+    ).toBe(year)
+  })
+
+  it('moves on when the year turns', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31') })
+    expect(latestOpenYearGiven(false)).toBe(2026)
+
+    vi.setSystemTime(new Date('2027-01-01'))
+    expect(latestOpenYearGiven(false)).toBe(2027)
   })
 })
 
