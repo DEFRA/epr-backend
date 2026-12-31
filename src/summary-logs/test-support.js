@@ -4,6 +4,7 @@ export { createSummaryLogsRepository } from './repository/mongodb.js'
 export {
   WITHIN_DEFAULT_TEMPLATE_YEAR,
   buildAffectedLaterYearRows,
+  buildPreviousYearCorrectionsAfterDeadline,
   buildSummaryLogCommit,
   buildSummaryLogCommitFor,
   summaryLogFactory

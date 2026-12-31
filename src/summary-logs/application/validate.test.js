@@ -374,7 +374,8 @@ vi.mock('#summary-logs/application/metrics.js', () => ({
     recordRowOutcome: (...args) => mockRecordRowOutcome(...args),
     recordLinkedRows: vi.fn(),
     recordRejectedLinkedRows: vi.fn(),
-    recordAffectedLaterYearRows: vi.fn()
+    recordAffectedLaterYearRows: vi.fn(),
+    recordPreviousYearCorrectionsAfterDeadline: vi.fn()
   }
 }))
 

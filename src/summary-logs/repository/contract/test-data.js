@@ -18,6 +18,7 @@ import { WASTE_RECORD_TYPE } from '#waste-records/index.js'
 
 /** @import { OrganisationNumber } from '#domain/organisations/numbers.js' */
 /** @import { AffectedLaterYearRow, AffectedLaterYearRows } from '#summary-logs/domain/affected-later-year-rows-schema.js' */
+/** @import { PreviousYearCorrectionsAfterDeadline } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js' */
 /** @import { SummaryLogCommit } from '#summary-logs/domain/commit.js' */
 
 export const generateFileId = () => toSummaryLogFileId(`file-${randomUUID()}`)
@@ -71,6 +72,20 @@ export const buildAffectedLaterYearRows = (
   year: toYear(DEFAULT_TEMPLATE_YEAR + 1),
   count: rows.length,
   rows
+})
+
+/** @returns {PreviousYearCorrectionsAfterDeadline} */
+export const buildPreviousYearCorrectionsAfterDeadline = () => ({
+  previousYear: toYear(DEFAULT_TEMPLATE_YEAR - 1),
+  count: 1,
+  rows: [
+    {
+      wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+      rowId: '1001',
+      previousYearRowId: '1500',
+      fields: [{ field: 'DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE' }]
+    }
+  ]
 })
 
 /**

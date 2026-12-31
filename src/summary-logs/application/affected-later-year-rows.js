@@ -24,10 +24,10 @@ import { latestSubmittedSummaryLog } from '#waste-balances/index.js'
 /** @import { SubmittedSummaryLog } from './validate-issue-logging.js' */
 
 /**
- * @param {AffectedLaterYearRow} a
- * @param {AffectedLaterYearRow} b
+ * @param {Pick<AffectedLaterYearRow, 'wasteRecordType' | 'rowId'>} a
+ * @param {Pick<AffectedLaterYearRow, 'wasteRecordType' | 'rowId'>} b
  */
-const byTableThenRowId = (a, b) =>
+export const byTableThenRowId = (a, b) =>
   a.wasteRecordType.localeCompare(b.wasteRecordType) ||
   Number(a.rowId) - Number(b.rowId)
 

@@ -5,6 +5,7 @@ import {
 } from '#common/validation/validation-issues.js'
 import { ROW_OUTCOME } from '#summary-logs/domain/table-schemas/validation-pipeline.js'
 
+/** @import {PreviousYearCorrectionsAfterDeadline} from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js' */
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {ValidationIssue, ValidationIssueLocation, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */
@@ -170,6 +171,23 @@ export const recordAffectedLaterYearRowsMetric = async (
   await summaryLogMetrics.recordAffectedLaterYearRows(
     { processingType },
     affectedLaterYearRows.count
+  )
+}
+
+/**
+ * @param {PreviousYearCorrectionsAfterDeadline | null} previousYearCorrectionsAfterDeadline
+ * @param {ProcessingType} processingType
+ */
+export const recordPreviousYearCorrectionsAfterDeadlineMetric = async (
+  previousYearCorrectionsAfterDeadline,
+  processingType
+) => {
+  if (!previousYearCorrectionsAfterDeadline?.count) {
+    return
+  }
+  await summaryLogMetrics.recordPreviousYearCorrectionsAfterDeadline(
+    { processingType },
+    previousYearCorrectionsAfterDeadline.count
   )
 }
 

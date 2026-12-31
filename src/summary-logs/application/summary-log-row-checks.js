@@ -14,6 +14,7 @@ import { transformAndValidateData } from './transform-and-validate-data.js'
 import { checkCrossYearRules } from './validations/cross-year/index.js'
 import { createDataSyntaxValidator } from './validations/data-syntax.js'
 
+/** @import {PreviousYearCorrectedRow} from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js' */
 /** @import {ValidatedWasteRecord} from '#summary-logs/application/transform-from-summary-log.js' */
 /** @import {ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
@@ -71,7 +72,9 @@ const validationOptionsOf = (summaryLog, meta) => ({
  * The checks on the log's rows: fills in linked rows, then the data syntax,
  * cross-year and data business checks, stopping before the business checks
  * when an earlier one is fatal. `wasteRecords` is null when they were not
- * reached. `linkedRows` are the rows that name a previous year's row.
+ * reached. `linkedRows` are the rows that name a previous year's row, and
+ * `rowsCorrectedAfterDeadline` those that correct one after its correction
+ * deadline.
  *
  * @param {{
  *   summaryLog: SubmittedSummaryLog,
@@ -82,7 +85,7 @@ const validationOptionsOf = (summaryLog, meta) => ({
  *   summaryLogRowStatesRepository: SummaryLogRowStatesRepository,
  *   ledgerRepository: WasteBalanceLedgerRepository
  * }} params
- * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null, linkedRows: LinkedRowPosition[] }>}
+ * @returns {Promise<{ issues: ValidationIssuesCollector, wasteRecords: ValidatedWasteRecord[] | null, linkedRows: LinkedRowPosition[], rowsCorrectedAfterDeadline: PreviousYearCorrectedRow[] }>}
  */
 export const summaryLogRowIssuesOf = async ({
   summaryLog,
@@ -115,7 +118,11 @@ export const summaryLogRowIssuesOf = async ({
     latestSubmittedSummaryLog,
     summaryLogRowStatesRepository
   })
-  const { issues: crossYearIssues, linkedRows } = checkCrossYearRules({
+  const {
+    issues: crossYearIssues,
+    linkedRows,
+    rowsCorrectedAfterDeadline
+  } = checkCrossYearRules({
     parsed: filledIn,
     tableSchemas,
     options,
@@ -124,7 +131,12 @@ export const summaryLogRowIssuesOf = async ({
   issues.merge(crossYearIssues)
 
   if (issues.isFatal()) {
-    return { issues, wasteRecords: null, linkedRows }
+    return {
+      issues,
+      wasteRecords: null,
+      linkedRows,
+      rowsCorrectedAfterDeadline
+    }
   }
 
   const dataResult = transformAndValidateData({
@@ -135,5 +147,10 @@ export const summaryLogRowIssuesOf = async ({
   markIgnoredByDateRange(dataResult.wasteRecords, classificationContext)
   issues.merge(dataResult.issues)
 
-  return { issues, wasteRecords: dataResult.wasteRecords, linkedRows }
+  return {
+    issues,
+    wasteRecords: dataResult.wasteRecords,
+    linkedRows,
+    rowsCorrectedAfterDeadline
+  }
 }

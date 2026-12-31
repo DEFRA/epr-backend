@@ -30,6 +30,7 @@ import { REPROCESSOR_REGISTERED_ONLY_TEMPLATES } from './reprocessor-registered-
  * @property {(previousYearRow: Record<string, unknown>, previousYear: Year) => readonly CompleteConditionMet[]} completeConditionsMetBy - The complete conditions the previous year's row meets, so no row can link to it; empty while it is open. A date counts only if it is real and no later than the previous year.
  * @property {readonly RequiredOnPreviousYearRow[]} requiredOnPreviousYearRow - The columns the previous year's row should have by now; no row can link to it while one is blank, until the correction deadline passes
  * @property {readonly string[]} belongsOnPreviousYearRow - Columns reported in the previous year, so a linked row cannot give one the previous year's row left blank until that year's correction deadline passes
+ * @property {readonly string[]} shownWhenCorrectedAfterDeadline - Columns the operator is told about when a linked row gives them differently once the previous year's correction deadline has passed; each is suppliable, so the linked row's value is the one used
  */
 
 /**

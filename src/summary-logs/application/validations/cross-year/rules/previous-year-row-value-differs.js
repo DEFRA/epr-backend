@@ -13,7 +13,7 @@ import {
  * @param {ComparedLinkedRow} linkedRow
  * @returns {readonly string[]}
  */
-const columnsGivenDifferently = ({ comparisonByColumn }) =>
+export const columnsGivenDifferently = ({ comparisonByColumn }) =>
   [...comparisonByColumn]
     .filter(([, { check }]) => check === LINKED_COLUMN_CHECK.VALUE_DIFFERS)
     .map(([column]) => column)

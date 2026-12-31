@@ -13,6 +13,7 @@ import { isFilled } from '#summary-logs/domain/table-schemas/validation-pipeline
 
 import { buildHeaderToIndexMap, toRowObject } from '../data-syntax.js'
 import { checkAgainstPreviousYearRow } from './rules/index.js'
+import { correctionAfterDeadlineOf } from './correction-after-deadline.js'
 import { linkedRowMissingRowId } from './linked-row-missing-row-id.js'
 import { previousYearRowNotFound } from './previous-year-row-not-found.js'
 import { rowHoldingEachLink } from './row-holding-the-link.js'
@@ -21,6 +22,8 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
 /** @import {CalendarDate} from '#common/helpers/date-formatter.js' */
 /** @import {ValidationIssue, ValidationIssuesCollector} from '#common/validation/validation-issues.js' */
 /** @import {CellLocation, ParsedSummaryLog} from '#summary-logs/domain/extractor/port.js' */
+/** @import {PreviousYearCorrectedRow} from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js' */
+/** @import {WasteRecordType} from '#waste-records/index.js' */
 /** @import {ColumnComparison, CompleteConditionMet} from '#summary-logs/domain/linked-row.js' */
 /** @import {TableSchema, YearLinking} from '#summary-logs/domain/table-schemas/index.js' */
 /** @import {SummaryLogValidationOptions} from '#summary-logs/domain/table-schemas/validation-pipeline.js' */
@@ -78,6 +81,7 @@ import { rowHoldingEachLink } from './row-holding-the-link.js'
  *   location: CellLocation,
  *   headerToIndexMap: Map<string, number>,
  *   rowIdField: string,
+ *   wasteRecordType: WasteRecordType,
  *   linking: YearLinking,
  *   columnSchemas: ReadonlyMap<string, Schema>,
  *   options: SummaryLogValidationOptions,
@@ -154,9 +158,16 @@ const comparedLinkedRow = (linkedRow, table) => {
 }
 
 /**
+ * @typedef {{
+ *   issues: readonly ValidationIssue[],
+ *   rowsCorrectedAfterDeadline: readonly PreviousYearCorrectedRow[]
+ * }} LinkedRowCheck
+ */
+
+/**
  * @param {RowWithPreviousYearRowId} row
  * @param {TableBeingChecked} table
- * @returns {readonly ValidationIssue[]}
+ * @returns {LinkedRowCheck}
  */
 const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
   const { headerToIndexMap, tableName, location, rowIdField } = table
@@ -169,11 +180,14 @@ const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
   }
   const rowIdValue = rowObject[rowIdField]
   if (!isFilled(rowIdValue)) {
-    return linkedRowMissingRowId({
-      previousYearLink,
-      rowIdField,
-      issueLocation
-    })
+    return {
+      issues: linkedRowMissingRowId({
+        previousYearLink,
+        rowIdField,
+        issueLocation
+      }),
+      rowsCorrectedAfterDeadline: []
+    }
   }
 
   const linkedRow = {
@@ -184,11 +198,20 @@ const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
     options: table.options,
     issueLocation
   }
-  return previousYearLink.status === PREVIOUS_YEAR_LINK_STATUS.FOUND
-    ? checkAgainstPreviousYearRow(
-        comparedLinkedRow({ ...linkedRow, previousYearLink }, table)
-      )
-    : previousYearRowNotFound({ ...linkedRow, previousYearLink })
+  if (previousYearLink.status !== PREVIOUS_YEAR_LINK_STATUS.FOUND) {
+    return {
+      issues: previousYearRowNotFound({ ...linkedRow, previousYearLink }),
+      rowsCorrectedAfterDeadline: []
+    }
+  }
+  const compared = comparedLinkedRow({ ...linkedRow, previousYearLink }, table)
+  return {
+    issues: checkAgainstPreviousYearRow(compared),
+    rowsCorrectedAfterDeadline: correctionAfterDeadlineOf(
+      compared,
+      table.wasteRecordType
+    )
+  }
 }
 
 /**
@@ -202,7 +225,7 @@ const checkLinkedRow = ({ rowNumber, rowObject, previousYearLink }, table) => {
  *   options: SummaryLogValidationOptions,
  *   previousSubmission: PreviousSubmissionRows | null
  * }} params
- * @returns {{ issues: ValidationIssue[], linkedRows: LinkedRowPosition[] }}
+ * @returns {{ issues: ValidationIssue[], linkedRows: LinkedRowPosition[], rowsCorrectedAfterDeadline: PreviousYearCorrectedRow[] }}
  */
 const checkLinkedRows = ({
   tableName,
@@ -227,6 +250,7 @@ const checkLinkedRows = ({
     location,
     headerToIndexMap,
     rowIdField: schema.rowIdField,
+    wasteRecordType: schema.wasteRecordType,
     linking,
     columnSchemas: toColumnSchemas(schema.validationSchema),
     options,
@@ -236,12 +260,16 @@ const checkLinkedRows = ({
       previousSubmission
     })
   }
+  const checks = linkedRows.map((row) => checkLinkedRow(row, table))
   return {
-    issues: linkedRows.flatMap((row) => checkLinkedRow(row, table)),
+    issues: checks.flatMap(({ issues }) => issues),
     linkedRows: linkedRows.map(({ rowNumber }) => ({
       table: tableName,
       row: rowNumber
-    }))
+    })),
+    rowsCorrectedAfterDeadline: checks.flatMap(
+      ({ rowsCorrectedAfterDeadline }) => rowsCorrectedAfterDeadline
+    )
   }
 }
 
@@ -249,7 +277,8 @@ const checkLinkedRows = ({
  * The rules on a row that names a previous year's row (ADR-0060): that the
  * row exists, that it is still open, that no other row links it, and how
  * the linked row compares with it. The field schemas know only that a row
- * was filled in. Also gives where each linked row sits, found or not.
+ * was filled in. Also gives where each linked row sits, found or not, and
+ * the rows that correct a previous-year row after its correction deadline.
  *
  * @param {{
  *   parsed: ParsedSummaryLog,
@@ -257,7 +286,7 @@ const checkLinkedRows = ({
  *   options: SummaryLogValidationOptions,
  *   previousSubmission: PreviousSubmissionRows | null
  * }} params
- * @returns {{ issues: ValidationIssuesCollector, linkedRows: LinkedRowPosition[] }}
+ * @returns {{ issues: ValidationIssuesCollector, linkedRows: LinkedRowPosition[], rowsCorrectedAfterDeadline: PreviousYearCorrectedRow[] }}
  */
 export const checkCrossYearRules = ({
   parsed,
@@ -289,6 +318,9 @@ export const checkCrossYearRules = ({
     issues: createValidationIssues(
       checkedTables.flatMap(({ issues }) => issues)
     ),
-    linkedRows: checkedTables.flatMap(({ linkedRows }) => linkedRows)
+    linkedRows: checkedTables.flatMap(({ linkedRows }) => linkedRows),
+    rowsCorrectedAfterDeadline: checkedTables.flatMap(
+      ({ rowsCorrectedAfterDeadline }) => rowsCorrectedAfterDeadline
+    )
   }
 }

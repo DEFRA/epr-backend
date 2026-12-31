@@ -16,12 +16,8 @@ import { PermanentError } from '#server/queue-consumer/permanent-error.js'
 import { SUMMARY_LOG_META_FIELDS } from '#summary-logs/domain/meta-fields.js'
 import { summaryLogContextOf } from './classification-context.js'
 import { summaryLogRowIssuesOf } from './summary-log-row-checks.js'
-import {
-  classifyLoads,
-  fetchPeriodicReport,
-  filterWasteBalanceRecords
-} from './classify-and-persist.js'
-import { withPeriodsRequiringResubmission } from './periods-requiring-resubmission.js'
+import { filterWasteBalanceRecords } from './classify-and-persist.js'
+import { compareWithSubmitted } from './compare-with-submitted.js'
 import { logValidationIssues } from './validate-issue-logging.js'
 import { validateMetaBusiness } from './validations/meta-business.js'
 import { validateMetaSyntax } from './validations/meta-syntax.js'
@@ -29,11 +25,10 @@ import { capIssuesForStorage } from './cap-issues-for-storage.js'
 import { registrationForSummaryLog } from './registration-for-summary-log.js'
 import {
   recordAffectedLaterYearRowsMetric,
+  recordPreviousYearCorrectionsAfterDeadlineMetric,
   recordValidationMetrics
 } from './validation-metrics.js'
 import { stageSubmission } from './stage-submission.js'
-import { loadSubmittedRowStatesByKey } from './submitted-row-states-by-key.js'
-import { affectedLaterYearRowsOf } from './affected-later-year-rows.js'
 
 export { MAX_VALIDATION_ISSUES } from './validate-issue-logging.js'
 export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
@@ -57,6 +52,7 @@ export { MAX_ACTUAL_LENGTH } from './cap-issues-for-storage.js'
 /** @import {SummaryLogContext} from './classification-context.js' */
 /** @import {SummaryLogCommit} from '#summary-logs/domain/commit.js' */
 /** @import {AffectedLaterYearRows} from '#summary-logs/domain/affected-later-year-rows-schema.js' */
+/** @import {PreviousYearCorrectedRow, PreviousYearCorrectionsAfterDeadline} from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js' */
 /** @import {LinkedRowPosition} from './validations/cross-year/index.js' */
 
 /**
@@ -128,6 +124,7 @@ const fetchRegistration = async ({
  * @property {ValidationIssuesCollector} issues - Validation issues object with methods like getAllIssues(), isFatal()
  * @property {ValidatedWasteRecord[]|null} wasteRecords - Waste records with validation issues (null if transformation not reached)
  * @property {LinkedRowPosition[]} linkedRows - The rows that name a previous year's row (empty if the row checks were not reached)
+ * @property {PreviousYearCorrectedRow[]} rowsCorrectedAfterDeadline - The rows that correct a previous year's row after its correction deadline (empty if the row checks were not reached)
  * @property {ExtractedMeta} [meta] - Extracted metadata values (only present after successful extraction)
  * @property {SummaryLogRegistration} [registration] - Registration fetched during validation
  * @property {SummaryLogContext} [classificationContext] - What the rows are read against, once meta syntax has chosen the template and the registration is read
@@ -213,7 +210,8 @@ const performValidationChecks = async (params) => {
   const result = {
     issues: createValidationIssues(),
     wasteRecords: null,
-    linkedRows: []
+    linkedRows: [],
+    rowsCorrectedAfterDeadline: []
   }
 
   try {
@@ -311,6 +309,7 @@ const runValidationChecks = async (
   })
   result.wasteRecords = rowChecks.wasteRecords
   result.linkedRows = rowChecks.linkedRows
+  result.rowsCorrectedAfterDeadline = rowChecks.rowsCorrectedAfterDeadline
   issues.merge(rowChecks.issues)
 }
 
@@ -357,6 +356,7 @@ const logServerEvent = (logger, message, action) =>
  * @param {Loads | null} params.loads
  * @param {LoadsByReportingPeriod | null} params.loadsByReportingPeriod
  * @param {AffectedLaterYearRows | null} params.affectedLaterYearRows
+ * @param {PreviousYearCorrectionsAfterDeadline | null} params.previousYearCorrectionsAfterDeadline
  * @param {ExtractedMeta | undefined} params.meta
  * @param {SummaryLogStatus} params.status
  * @param {SummaryLog} params.summaryLog
@@ -371,6 +371,7 @@ const persistValidationResult = async ({
   loads,
   loadsByReportingPeriod,
   affectedLaterYearRows,
+  previousYearCorrectionsAfterDeadline,
   meta,
   status,
   summaryLog,
@@ -390,81 +391,12 @@ const persistValidationResult = async ({
     ...(loads && { loads }),
     ...(loadsByReportingPeriod && { loadsByReportingPeriod }),
     ...(affectedLaterYearRows && { affectedLaterYearRows }),
+    ...(previousYearCorrectionsAfterDeadline && {
+      previousYearCorrectionsAfterDeadline
+    }),
     ...(commit && { commit }),
     ...(meta && { meta })
   })
-}
-
-/**
- * What this upload changes compared with the registration's submitted rows
- * and periodic reports, ready to persist.
- */
-const compareWithSubmitted = async ({
-  status,
-  summaryLogId,
-  processingType,
-  wasteBalanceRecords,
-  wasteRecords,
-  registration,
-  classificationContext,
-  summaryLog,
-  organisationReadRepository,
-  summaryLogRowStatesRepository,
-  ledgerRepository,
-  reportsService,
-  logger
-}) => {
-  const periodicReport = await fetchPeriodicReport({
-    registration,
-    status,
-    summaryLog,
-    reportsService
-  })
-
-  const submittedRowStatesByKey = await loadSubmittedRowStatesByKey({
-    ledgerRepository,
-    summaryLogRowStatesRepository,
-    summaryLog
-  })
-
-  const { loads, loadsByReportingPeriod, recordChanges } = classifyLoads({
-    status,
-    wasteBalanceRecords,
-    wasteRecords,
-    periodicReport,
-    classificationContext,
-    registration,
-    submittedRowStatesByKey
-  })
-
-  const withResubmissions = await withPeriodsRequiringResubmission({
-    loadsByReportingPeriod,
-    periodicReport,
-    wasteRecords,
-    registration,
-    classificationContext,
-    summaryLog,
-    summaryLogId,
-    reportsService,
-    summaryLogRowStatesRepository,
-    logger
-  })
-
-  const affectedLaterYearRows = await affectedLaterYearRowsOf({
-    processingType,
-    recordChanges,
-    summaryLog,
-    organisationReadRepository,
-    ledgerRepository,
-    summaryLogRowStatesRepository
-  })
-
-  return {
-    loads,
-    loadsByReportingPeriod: withResubmissions,
-    affectedLaterYearRows,
-    recordChanges
-  }
 }
 
 /**
@@ -478,6 +410,7 @@ const compareAndPersistResult = async ({
   processingType,
   wasteBalanceRecords,
   wasteRecords,
+  rowsCorrectedAfterDeadline,
   registration,
   classificationContext,
   meta,
@@ -494,6 +427,7 @@ const compareAndPersistResult = async ({
     loads,
     loadsByReportingPeriod,
     affectedLaterYearRows,
+    previousYearCorrectionsAfterDeadline,
     recordChanges
   } = await compareWithSubmitted({
     status,
@@ -501,6 +435,7 @@ const compareAndPersistResult = async ({
     processingType,
     wasteBalanceRecords,
     wasteRecords,
+    rowsCorrectedAfterDeadline,
     registration,
     classificationContext,
     summaryLog,
@@ -529,6 +464,7 @@ const compareAndPersistResult = async ({
     loads,
     loadsByReportingPeriod,
     affectedLaterYearRows,
+    previousYearCorrectionsAfterDeadline,
     meta,
     status,
     summaryLog,
@@ -538,6 +474,10 @@ const compareAndPersistResult = async ({
   })
   // After the status update, so a redelivered validation does not count again
   await recordAffectedLaterYearRowsMetric(affectedLaterYearRows, processingType)
+  await recordPreviousYearCorrectionsAfterDeadlineMetric(
+    previousYearCorrectionsAfterDeadline,
+    processingType
+  )
   return writtenSummaryLog
 }
 
@@ -588,6 +528,7 @@ const validateAndRecordMetrics = async ({ summaryLogId, ...params }) => {
     issues,
     wasteRecords,
     linkedRows,
+    rowsCorrectedAfterDeadline,
     meta,
     registration,
     classificationContext
@@ -617,6 +558,7 @@ const validateAndRecordMetrics = async ({ summaryLogId, ...params }) => {
     status,
     processingType,
     wasteRecords,
+    rowsCorrectedAfterDeadline,
     wasteBalanceRecords,
     meta,
     registration,
@@ -663,6 +605,7 @@ export const createSummaryLogsValidator = ({
       status,
       processingType,
       wasteRecords,
+      rowsCorrectedAfterDeadline,
       wasteBalanceRecords,
       meta,
       registration,
@@ -685,6 +628,7 @@ export const createSummaryLogsValidator = ({
       processingType,
       wasteBalanceRecords,
       wasteRecords,
+      rowsCorrectedAfterDeadline,
       registration,
       classificationContext,
       meta,

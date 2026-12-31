@@ -229,6 +229,7 @@ jobs:
           - { leg: december, test-suite: e2e, december-scope: only }
           - { leg: 2026-activities-open, test-suite: e2e, simulated-date: 2026-activities-open }
           - { leg: 2026-activities-closed, test-suite: e2e, simulated-date: 2026-activities-closed }
+          - { leg: 2026-correction-deadline, test-suite: e2e, simulated-date: 2026-correction-deadline }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

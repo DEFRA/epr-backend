@@ -41,6 +41,7 @@
 /** @import {Loads} from './loads-schema.js' */
 /** @import {LoadsByReportingPeriod} from './loads-by-period-status-schema.js' */
 /** @import {AffectedLaterYearRows} from './affected-later-year-rows-schema.js' */
+/** @import {PreviousYearCorrectionsAfterDeadline} from './previous-year-corrections-after-deadline-schema.js' */
 /** @import {ValidationIssueCounts} from '#common/validation/validation-issues.js' */
 /** @import {ProcessingType} from './meta-fields.js' */
 /** @import {SummaryLogStatus} from './status.js' */
@@ -90,6 +91,7 @@
  *   loads?: Loads,
  *   loadsByReportingPeriod?: LoadsByReportingPeriod,
  *   affectedLaterYearRows?: AffectedLaterYearRows,
+ *   previousYearCorrectionsAfterDeadline?: PreviousYearCorrectionsAfterDeadline,
  *   meta?: SummaryLogMeta,
  *   year: Year,
  *   organisationNumber?: OrganisationNumber,

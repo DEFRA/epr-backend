@@ -5,6 +5,7 @@ import { loadsSchema } from '#summary-logs/domain/loads-schema.js'
 import { LEDGER_ACCREDITATION_KIND } from '#domain/organisations/model.js'
 import { loadsByReportingPeriodSchema } from '#summary-logs/domain/loads-by-period-status-schema.js'
 import { affectedLaterYearRowsSchema } from '#summary-logs/domain/affected-later-year-rows-schema.js'
+import { previousYearCorrectionsAfterDeadlineSchema } from '#summary-logs/domain/previous-year-corrections-after-deadline-schema.js'
 import { periodRefSchema } from '#reports/index.js'
 import { yearSchema } from '#common/validation/year-schema.js'
 
@@ -90,6 +91,8 @@ export const summaryLogResponseSchema = Joi.object({
     otherwise: loadsByReportingPeriodSchema.optional()
   }),
   affectedLaterYearRows: affectedLaterYearRowsSchema.optional(),
+  previousYearCorrectionsAfterDeadline:
+    previousYearCorrectionsAfterDeadlineSchema.optional(),
   processingType: Joi.when('status', {
     is: SUMMARY_LOG_STATUS.VALIDATED,
     then: Joi.string().required(),

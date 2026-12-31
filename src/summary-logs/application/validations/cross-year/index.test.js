@@ -27,6 +27,8 @@ import { checkCrossYearRules } from './index.js'
 /** @import {CrossYearTableSchema} from './index.js' */
 /** @import {PreviousSubmissionRows} from './row-holding-the-link.js' */
 
+const INTERIM_SITE = 'DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE'
+
 const HEADERS = [
   'ROW_ID',
   'PREVIOUS_YEAR_ROW_ID',
@@ -37,7 +39,8 @@ const HEADERS = [
   'NET_WEIGHT',
   'WAS_THE_WASTE_REFUSED',
   'WAS_THE_WASTE_STOPPED',
-  'TONNAGE_EXPORTED'
+  'TONNAGE_EXPORTED',
+  INTERIM_SITE
 ]
 
 /** @type {YearLinking} */
@@ -86,7 +89,8 @@ const LINKING_WITHOUT_RECEIVED_OVERSEAS = {
       : [])
   ],
   requiredOnPreviousYearRow: [{ require: ['NET_WEIGHT'] }],
-  belongsOnPreviousYearRow: []
+  belongsOnPreviousYearRow: [],
+  shownWhenCorrectedAfterDeadline: []
 }
 
 const tableSchemas = {
@@ -150,6 +154,7 @@ const rowOf = (cells) => HEADERS.map((header) => cells[header] ?? null)
  *   previousYearCompletion?: Record<string, unknown>,
  *   dateReceivedByOsr?: string,
  *   osrName?: string | null,
+ *   interimSite?: string | null,
  *   netWeight?: number | null,
  *   wasteRefused?: string | null,
  *   wasteStopped?: string | null
@@ -167,6 +172,7 @@ const filledInRow = ({
   previousYearCompletion = {},
   dateReceivedByOsr,
   osrName = null,
+  interimSite = null,
   netWeight = null,
   wasteRefused = null,
   wasteStopped = null
@@ -176,6 +182,7 @@ const filledInRow = ({
     ROW_ID: previousYearRowId,
     DATE_OF_EXPORT: previousYearDateOfExport,
     OSR_NAME: 'Overseas 2026 Ltd',
+    DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE: 'No',
     NET_WEIGHT: 850,
     ...previousYearCompletion
   }
@@ -185,6 +192,7 @@ const filledInRow = ({
     PREVIOUS_YEAR_ROW_ID: previousYearRowId,
     DATE_OF_EXPORT: dateOfExport,
     OSR_NAME: osrName,
+    DID_WASTE_PASS_THROUGH_AN_INTERIM_SITE: interimSite,
     DATE_RECEIVED_BY_OSR: dateReceivedByOsr,
     NET_WEIGHT: netWeight,
     WAS_THE_WASTE_REFUSED: wasteRefused,
@@ -294,6 +302,30 @@ const check = (
     options,
     previousSubmission
   }).issues.getAllIssues()
+
+/**
+ * @param {FilledInRow[]} rows
+ * @param {SummaryLogValidationOptions} [options]
+ */
+const correctedRows = (rows, options = AFTER_2026_CORRECTION_DEADLINE) =>
+  checkCrossYearRules({
+    parsed: {
+      meta: {},
+      data: {
+        LOADS: {
+          location: { sheet: 'Exported', row: 7, column: 'B' },
+          headers: HEADERS,
+          rows
+        }
+      }
+    },
+    tableSchemas: schemasWithLinking({
+      suppliableOnLinkedRow: ['DATE_OF_EXPORT', INTERIM_SITE],
+      shownWhenCorrectedAfterDeadline: [INTERIM_SITE]
+    }),
+    options,
+    previousSubmission: null
+  }).rowsCorrectedAfterDeadline
 
 describe('checkCrossYearRules', () => {
   it('rejects a date a linked row supplies in an earlier year that can still be corrected', () => {
@@ -1990,5 +2022,114 @@ describe('linked rows', () => {
       { table: 'LOADS', row: 8 },
       { table: 'LOADS', row: 9 }
     ])
+  })
+
+  describe('a linked row that corrects the previous year row after the correction deadline', () => {
+    it('lists the row with each column it gives differently that the operator is told about', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
+          })
+        ])
+      ).toStrictEqual([
+        {
+          wasteRecordType: WASTE_RECORD_TYPE.EXPORTED,
+          rowId: '1001',
+          previousYearRowId: '1500',
+          fields: [{ field: INTERIM_SITE }]
+        }
+      ])
+    })
+
+    it.each([
+      {
+        description: 'the last correction day',
+        createdAt: '2027-02-27T23:59:59.000Z',
+        expected: 0
+      },
+      {
+        description: 'the day after it',
+        createdAt: '2027-02-28T00:00:00.000Z',
+        expected: 1
+      }
+    ])(
+      'lists it from the day after the last correction day, not on $description',
+      ({ createdAt, expected }) => {
+        expect(
+          correctedRows(
+            [
+              filledInRow({
+                dateOfExport: '2026-11-01',
+                interimSite: 'Yes',
+                suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
+              })
+            ],
+            {
+              ...BEFORE_2026_CORRECTION_DEADLINE,
+              createdAt: new Date(createdAt)
+            }
+          )
+        ).toHaveLength(expected)
+      }
+    )
+
+    it('does not list a row that leaves the column blank', () => {
+      expect(
+        correctedRows([filledInRow({ dateOfExport: '2026-11-01' })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row that repeats the previous year value', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            interimSite: 'No',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row that fills in a column the previous year row left blank', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            dateOfExport: '2026-11-01',
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE],
+            previousYearCompletion: { [INTERIM_SITE]: null }
+          })
+        ])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a column the operator is not told about, even when given differently', () => {
+      expect(
+        correctedRows([filledInRow({ dateOfExport: '2026-12-15' })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a row whose previous year row is not found', () => {
+      expect(
+        correctedRows([unmatchedRow({ previousYearRowId: 9999 })])
+      ).toStrictEqual([])
+    })
+
+    it('does not list a linked row with no row ID', () => {
+      expect(
+        correctedRows([
+          filledInRow({
+            rowId: null,
+            dateOfExport: '2026-11-01',
+            interimSite: 'Yes',
+            suppliedFields: ['DATE_OF_EXPORT', INTERIM_SITE]
+          })
+        ])
+      ).toStrictEqual([])
+    })
   })
 })
